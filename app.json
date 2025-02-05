@@ -1,6 +1,7 @@
 {
   "expo": {
     "name": "senswave",
+    "owner": "deve-lite",
     "slug": "senswave",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,10 +20,16 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
-      }
+      },
+      "package": "com.develite.senswave"
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "336b4797-39ec-45ea-9c3e-924efbe27fcc"
+      }
     }
   }
 }
