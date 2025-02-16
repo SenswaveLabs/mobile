@@ -1,15 +1,24 @@
 import { useSession } from "@/contexts/SessionProvider";
 import { Redirect, Stack } from "expo-router";
 import React from "react";
-import { Text } from "react-native";
+import * as SplashScreen from "expo-splash-screen";
+
+SplashScreen.preventAutoHideAsync();
+
+SplashScreen.setOptions({
+    duration: 1000,
+    fade: true,
+});
 
 export default function AppLayout() {
     const session = useSession();
 
     if (session.session.loading) {
         console.debug("[App Layout] Loading...");
-        return <Text>Loading...</Text>;
+        return null;
     }
+
+    SplashScreen.hide();
 
     if (!session.session.authenticated) {
         console.debug("[App Layout] Redirect to start...");

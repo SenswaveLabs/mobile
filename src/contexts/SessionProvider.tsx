@@ -1,11 +1,11 @@
-import React, { useState } from "react";
+import React, { FC, PropsWithChildren, useState } from "react";
 import * as SecureStore from "expo-secure-store";
 import { useRouter } from "expo-router";
 import { createContext, useContext, useEffect } from "react";
 
 const RememberMeName = "rememberMe";
 const RefreshTokenName = "refreshToken";
-//const AccessTokenName = "accessToken";
+const AccessTokenName = "accessToken";
 
 type Session = {
     loading: boolean;
@@ -30,16 +30,38 @@ const Initialized: Session = {
 
 interface SessionProperties {
     session: Session;
+    rememberMe: boolean;
+    toogleRememberMe: () => Promise<void>;
 }
 
 const SessionContext = createContext<SessionProperties>({
     session: Initialized,
+    rememberMe: false,
+    toogleRememberMe: async () => {},
 });
 
-export const SessionProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
+export const useSession = () => useContext(SessionContext);
+
+export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
     const router = useRouter();
 
     const [session, setSession] = useState<Session>(Initialized);
+    const [rememberMe, setRememberMe] = useState(false);
+
+    const toogleRememberMe = async (): Promise<void> => {
+        if (rememberMe) {
+            await SecureStore.setItemAsync(RememberMeName, "false");
+            await SecureStore.deleteItemAsync(AccessTokenName);
+            await SecureStore.deleteItemAsync(RefreshTokenName);
+            setRememberMe(false);
+            console.debug("[Session Provider] User data will not be remembered.");
+            return;
+        } else {
+            console.debug("[Session Provider] User data will be remembered.");
+            await SecureStore.setItemAsync(RememberMeName, "true");
+            setRememberMe(true);
+        }
+    };
 
     const refresh = async (refreshToken: string): Promise<boolean> => {
         return true;
@@ -48,9 +70,13 @@ export const SessionProvider: React.FC<React.PropsWithChildren> = ({ children })
     useEffect(() => {
         const initialize = async () => {
             try {
-                const rememberMe = await SecureStore.getItemAsync(RememberMeName);
+                const rememberMeString = await SecureStore.getItemAsync(RememberMeName);
 
-                if (rememberMe !== "true") {
+                if (rememberMeString === "true") {
+                    setRememberMe(true);
+                }
+
+                if (!rememberMe) {
                     console.debug("[Session Provider] User not remembered.");
                     setSession(Unauthenticated);
                     return;
@@ -80,7 +106,9 @@ export const SessionProvider: React.FC<React.PropsWithChildren> = ({ children })
         initialize();
     });
 
-    return <SessionContext.Provider value={{ session }}>{children}</SessionContext.Provider>;
+    return (
+        <SessionContext.Provider value={{ session, rememberMe, toogleRememberMe }}>
+            {children}
+        </SessionContext.Provider>
+    );
 };
-
-export const useSession = () => useContext(SessionContext);

@@ -1,0 +1,64 @@
+import { useTheme } from "@/contexts/ThemeProvider";
+import React, { FC } from "react";
+import { Text as BaseText, TextProps as BaseTextProps } from "react-native";
+
+interface TextProps extends BaseTextProps {
+    size: "small" | "medium" | "large" | "xlarge" | "title";
+    color: "onPrimary" | "onSecondary" | "onBackground" | "complementary";
+    children?: React.ReactNode;
+    style?: object;
+    bold?: boolean;
+}
+
+const Text: FC<TextProps> = ({
+    children,
+    style,
+    bold = false,
+    size = "medium",
+    color = "onPrimary",
+    ...props
+}) => {
+    const theme = useTheme();
+
+    const calculateFontSize = (size: string) => {
+        switch (size) {
+            case "small":
+                return 12;
+            case "medium":
+                return 16;
+            case "large":
+                return 20;
+            case "xlarge":
+                return 24;
+            default:
+                return 30;
+        }
+    };
+
+    const calculateTextColor = (color: string) => {
+        switch (color) {
+            case "onPrimary":
+                return theme.current.colors.textOnPrimary;
+            case "onSecondary":
+                return theme.current.colors.textOnSecondary;
+            case "complementary":
+                return theme.current.colors.complementary;
+            default:
+                return theme.current.colors.textOnBackground;
+        }
+    };
+
+    const overrideStyle = {
+        color: calculateTextColor(color),
+        fontSize: calculateFontSize(size),
+        fontWeight: bold ? "bold" : "normal",
+    };
+
+    return (
+        <BaseText style={[style, overrideStyle]} {...props}>
+            {children}
+        </BaseText>
+    );
+};
+
+export default Text;

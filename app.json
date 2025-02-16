@@ -6,31 +6,45 @@
     "slug": "senswave",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./src/assets/icon.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./src/assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#DFE6F8"
     },
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./src/assets/adaptive-icon.png",
+        "backgroundColor": "#DFE6F8"
       },
       "package": "com.develite.senswave"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./src/assets/favicon.png"
     },
     "extra": {
       "eas": {
         "projectId": "336b4797-39ec-45ea-9c3e-924efbe27fcc"
       }
-    }
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#DFE6F8",
+          "image": "./src/assets/splash-icon.png",
+          "dark": {
+            "image": "./src/assets/splash-icon-dark.png",
+            "backgroundColor": "#121212"
+          },
+          "imageWidth": 200
+        }
+      ]
+    ]
   }
 }

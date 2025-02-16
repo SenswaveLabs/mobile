@@ -1,4 +1,11 @@
-import React, { createContext, useState, ReactNode, useEffect } from "react";
+import React, {
+    createContext,
+    useState,
+    useEffect,
+    useContext,
+    FC,
+    PropsWithChildren,
+} from "react";
 import { useColorScheme } from "react-native";
 
 type ThemeColors = {
@@ -54,18 +61,16 @@ const Default: Theme = {
 };
 
 interface ThemeProperties {
-    theme: Theme;
+    current: Theme;
 }
 
-export const ThemeContext = createContext<ThemeProperties>({
-    theme: Default,
+const ThemeContext = createContext<ThemeProperties>({
+    current: Default,
 });
 
-interface ThemeProviderProps {
-    children: ReactNode;
-}
+export const useTheme = () => useContext(ThemeContext);
 
-export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
+export const ThemeProvider: FC<PropsWithChildren> = ({ children }) => {
     const [theme, setTheme] = useState<Theme>(Default);
 
     const colorScheme = useColorScheme();
@@ -74,12 +79,14 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
         const initialize: () => void = () => {
             if (colorScheme === "dark") {
                 setTheme({ type: "dark", colors: DarkMode });
+                console.debug("[Theme Provider] Dark mode enabled.");
             } else {
                 setTheme({ type: "light", colors: LightMode });
+                console.debug("[Theme Provider] Light mode enabled.");
             }
         };
         initialize();
     }, [colorScheme]);
 
-    return <ThemeContext.Provider value={{ theme }}>{children}</ThemeContext.Provider>;
+    return <ThemeContext.Provider value={{ current: theme }}>{children}</ThemeContext.Provider>;
 };
