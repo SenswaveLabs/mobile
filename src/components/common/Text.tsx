@@ -4,7 +4,7 @@ import { Text as BaseText, TextProps as BaseTextProps } from "react-native";
 
 interface TextProps extends BaseTextProps {
     size: "small" | "medium" | "large" | "xlarge" | "title";
-    color: "onPrimary" | "onSecondary" | "onBackground" | "complementary";
+    color: "onPrimary" | "onSecondary" | "onBackground" | "complementary" | "error";
     children?: React.ReactNode;
     style?: object;
     bold?: boolean;
@@ -43,6 +43,8 @@ const Text: FC<TextProps> = ({
                 return theme.current.colors.textOnSecondary;
             case "complementary":
                 return theme.current.colors.complementary;
+            case "error":
+                return theme.current.colors.error;
             default:
                 return theme.current.colors.textOnBackground;
         }

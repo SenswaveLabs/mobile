@@ -1,0 +1,130 @@
+import React, { createContext, FC, PropsWithChildren, useContext } from "react";
+import { useSession } from "./SessionProvider";
+import { executeTimeout, HttpResponse } from "@/utils/httpClient";
+import { senswaveUrl } from "@/utils/configuration";
+
+interface HttpClientContextProps {
+    get: (path: string) => Promise<HttpResponse>;
+    post: (path: string, body: any) => Promise<HttpResponse>;
+    patch: (path: string, body: any) => Promise<HttpResponse>;
+    put: (path: string, body: any) => Promise<HttpResponse>;
+    delete: (path: string) => Promise<HttpResponse>;
+}
+
+const failedResponse: HttpResponse = {
+    isSuccess: false,
+    statusCode: 0,
+    jsonString: "",
+    response: null,
+};
+
+const unauthorized: HttpResponse = {
+    isSuccess: false,
+    statusCode: 401,
+    jsonString: "Unauthorized",
+    response: null,
+};
+
+const HttpClientContext = createContext<HttpClientContextProps>({
+    get: async () => {
+        return failedResponse;
+    },
+    post: async () => {
+        return failedResponse;
+    },
+    patch: async () => {
+        return failedResponse;
+    },
+    put: async () => {
+        return failedResponse;
+    },
+    delete: async () => {
+        return failedResponse;
+    },
+});
+
+export const useHttpClient = () => useContext(HttpClientContext);
+
+export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
+    const session = useSession();
+
+    const executeRequest = async (
+        path: string,
+        method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
+        body?: any,
+        timeoutMs: number = 15000,
+    ): Promise<HttpResponse> => {
+        const url = senswaveUrl(path);
+
+        if (!session.session.authenticated) {
+            throw new Error("User is not authenticated");
+        }
+
+        const headers = {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.session.accessToken}`,
+        };
+
+        const options: RequestInit = {
+            method,
+            headers,
+            body: body ? JSON.stringify(body) : undefined,
+        };
+
+        const response = await executeTimeout(url, options, timeoutMs);
+
+        if (response.isSuccess) return response;
+
+        if (response.statusCode === 401) {
+            const refreshResult = await session.refresh();
+
+            if (!refreshResult) {
+                return unauthorized;
+            }
+        }
+
+        const retryHeaders = {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.session.accessToken}`,
+        };
+
+        const retryOptions: RequestInit = {
+            method,
+            headers: retryHeaders,
+            body: body ? JSON.stringify(body) : undefined,
+        };
+
+        return await executeTimeout(url, retryOptions, timeoutMs);
+    };
+
+    const get = async (path: string) => {
+        console.debug(`[HttpClient] POST ${path}`);
+        return await executeRequest(path, "GET");
+    };
+
+    const post = async (path: string, body: any) => {
+        console.debug(`[HttpClient] POST ${path} ${body}`);
+        return await executeRequest(path, "POST", body);
+    };
+
+    const patch = async (path: string, body: any) => {
+        console.debug(`[HttpClient] POST ${path} ${body}`);
+        return await executeRequest(path, "PATCH", body);
+    };
+
+    const put = async (path: string, body: any) => {
+        console.debug(`[HttpClient] POST ${path} ${body}`);
+        return await executeRequest(path, "PUT", body);
+    };
+
+    const deleteRequest = async (path: string) => {
+        console.debug(`[HttpClient] POST ${path}`);
+        return await executeRequest(path, "DELETE");
+    };
+
+    return (
+        <HttpClientContext.Provider value={{ get, post, patch, put, delete: deleteRequest }}>
+            {children}
+        </HttpClientContext.Provider>
+    );
+};

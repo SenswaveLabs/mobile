@@ -2,6 +2,8 @@ import React, { FC, PropsWithChildren, useState } from "react";
 import * as SecureStore from "expo-secure-store";
 import { useRouter } from "expo-router";
 import { createContext, useContext, useEffect } from "react";
+import { executeTimeout } from "@/utils/httpClient";
+import { senswaveUrl } from "@/utils/configuration";
 
 const RememberMeName = "rememberMe";
 const RefreshTokenName = "refreshToken";
@@ -32,12 +34,16 @@ interface SessionProperties {
     session: Session;
     rememberMe: boolean;
     toogleRememberMe: () => Promise<void>;
+    refresh: () => Promise<boolean>;
+    login: (username: string, password: string) => Promise<boolean>;
 }
 
 const SessionContext = createContext<SessionProperties>({
     session: Initialized,
     rememberMe: false,
     toogleRememberMe: async () => {},
+    refresh: async () => false,
+    login: async (username: string, password: string) => false,
 });
 
 export const useSession = () => useContext(SessionContext);
@@ -63,8 +69,100 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
         }
     };
 
-    const refresh = async (refreshToken: string): Promise<boolean> => {
-        return true;
+    const login = async (username: string, password: string): Promise<boolean> => {
+        try {
+            setSession({ ...session, loading: true });
+
+            const url = senswaveUrl("v1/auth/login");
+            const body = JSON.stringify({ username, password });
+            const options: RequestInit = {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body,
+            };
+
+            const result = await executeTimeout(url, options);
+
+            if (result.isSuccess) {
+                const data = await result.response!.json();
+                await SecureStore.setItemAsync(AccessTokenName, data.accessToken);
+                await SecureStore.setItemAsync(RefreshTokenName, data.refreshToken);
+
+                setSession({
+                    loading: false,
+                    authenticated: true,
+                    accessToken: data.accessToken,
+                    refreshToken: data.refreshToken,
+                });
+
+                console.debug("[Session Provider] User logged in successfully.");
+                router.replace({ pathname: "/" });
+
+                return true;
+            }
+
+            setSession(Unauthenticated);
+            console.debug(`[Session Provider] Login failed with status code ${result.statusCode}`);
+
+            return false;
+        } catch (error) {
+            console.error(`[Session Provider] ${error}`);
+            setSession(Unauthenticated);
+
+            return false;
+        }
+    };
+
+    const refresh = async (): Promise<boolean> => {
+        try {
+            setSession({ ...session, loading: true });
+
+            if (!session.refreshToken) {
+                return false;
+            }
+
+            const payload = { refreshToken: session.refreshToken };
+
+            const url = senswaveUrl("v1/auth/refresh");
+            const options: RequestInit = {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(payload),
+            };
+
+            const response = await executeTimeout(url, options);
+
+            if (response.statusCode === 200) {
+                console.debug("[Session Provider] Token refreshed successfully");
+
+                await SecureStore.setItemAsync(AccessTokenName, response.jsonString);
+                await SecureStore.setItemAsync(RefreshTokenName, session.refreshToken);
+                setSession({
+                    loading: false,
+                    authenticated: true,
+                    accessToken: response.jsonString,
+                    refreshToken: session.refreshToken,
+                });
+
+                return true;
+            }
+
+            setSession(Unauthenticated);
+            router.replace("start");
+            console.error(
+                `[Session Provider] Refresh failed with status code: ${response.statusCode}`,
+            );
+
+            return false;
+        } catch (error) {
+            setSession(Unauthenticated);
+            console.error(`[Session Provider] Unexpected error when refreshing tokens. ${error}`);
+            return false;
+        }
     };
 
     useEffect(() => {
@@ -90,7 +188,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
                     return;
                 }
 
-                const response = await refresh(refreshToken);
+                const response = await refresh();
 
                 if (!response) {
                     console.debug("[Session Provider] Failed to restore user.");
@@ -100,14 +198,17 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
                 router.replace({ pathname: "/" });
             } catch (error) {
                 setSession(Unauthenticated);
-                console.error(`[Session Provider] ${error}`);
+                console.error(
+                    `[Session Provider] Unexpected exception when refreshing token ${error}`,
+                );
             }
         };
         initialize();
-    });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     return (
-        <SessionContext.Provider value={{ session, rememberMe, toogleRememberMe }}>
+        <SessionContext.Provider value={{ session, rememberMe, toogleRememberMe, login, refresh }}>
             {children}
         </SessionContext.Provider>
     );

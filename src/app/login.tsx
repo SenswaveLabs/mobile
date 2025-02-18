@@ -1,47 +1,18 @@
+import { LoginForm } from "@/components/auth/LoginForm";
 import ImageButton from "@/components/common/ImageButton";
 import Text from "@/components/common/Text";
-import { useSession } from "@/contexts/SessionProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
-import { View, StyleSheet, SafeAreaView, TouchableOpacity, Button } from "react-native";
+import React from "react";
+import { View, StyleSheet, SafeAreaView, TouchableOpacity } from "react-native";
 
 export default function Login() {
     const theme = useTheme();
-    const session = useSession();
     const router = useRouter();
 
-    const [loading, setLoading] = useState(false);
-
-    const rememberMeClicked = async () => {
-        await session.toogleRememberMe();
-    };
-
-    const handleLogin = async (values: any) => {
-        try {
-            setLoading(true);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const submitClicked = (values: any) => {
-        console.debug("[Login Page] Login clicked");
-        handleLogin(values);
-    };
-
     const backClicked = () => {
-        if (loading) {
-            return;
-        }
-
         console.debug("[Login Page] Back clicked");
         router.back();
-    };
-
-    const forgotPasswordClicked = () => {
-        console.debug("[Login Page] Open forgot password page");
-        router.push({ pathname: "forgotPassword" });
     };
 
     const registerClicked = () => {
@@ -53,11 +24,7 @@ export default function Login() {
         <SafeAreaView
             style={[styles.container, { backgroundColor: theme.current.colors.background }]}>
             <View style={styles.header}>
-                <ImageButton
-                    onPress={backClicked}
-                    loading={loading}
-                    marginStyles={{ marginLeft: 15 }}
-                />
+                <ImageButton onPress={backClicked} marginStyles={{ marginLeft: 15 }} />
             </View>
             <View style={styles.content}>
                 <Text style={styles.contentTitle} size={"title"} color={"onBackground"} bold={true}>
@@ -65,9 +32,7 @@ export default function Login() {
                 </Text>
 
                 <View style={styles.contentContainer}>
-                    <Button title="Login" onPress={submitClicked} />
-                    <Button title="Remember Me" onPress={rememberMeClicked} />
-                    <Button title="Forgot Password" onPress={forgotPasswordClicked} />
+                    <LoginForm />
                 </View>
             </View>
             <View style={styles.footer}>
@@ -103,9 +68,9 @@ const styles = StyleSheet.create({
     content: {
         height: "70%",
         width: "100%",
+        paddingHorizontal: 15,
     },
     contentTitle: {
-        paddingHorizontal: 15,
         marginBottom: 15,
     },
     contentContainer: {

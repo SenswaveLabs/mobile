@@ -1,0 +1,100 @@
+import { useTheme } from "@/contexts/ThemeProvider";
+import React from "react";
+import Text from "@/components/common/Text";
+import { FC } from "react";
+import { TextInput, View, StyleSheet } from "react-native";
+import { shadowStyles } from "@/styles/shadowStyles";
+
+interface InputProps {
+    value: string;
+    setValue: (value: string) => void;
+    error: string;
+    title: string;
+    placeholder: string;
+    marginStyles?: {
+        marginTop?: number;
+        marginBottom?: number;
+        marginkLeft?: number;
+        marginRight?: number;
+    };
+    password?: boolean;
+    numberOfLines?: number;
+    keyboardType?: "numeric" | "default";
+}
+
+const Input: FC<InputProps> = ({
+    value,
+    setValue,
+    error,
+    title,
+    placeholder,
+    marginStyles = {
+        marginTop: 0,
+        marginBottom: 0,
+        marginkLeft: 0,
+        marginRight: 0,
+    },
+    password = false,
+    numberOfLines = 1,
+    keyboardType = "default",
+}: InputProps) => {
+    const theme = useTheme();
+
+    return (
+        <View style={[styles.container, marginStyles]}>
+            <Text size="medium" bold={true} color="onBackground" style={styles.text}>
+                {title}
+            </Text>
+
+            <TextInput
+                keyboardType={keyboardType}
+                secureTextEntry={password}
+                style={[
+                    styles.input,
+                    shadowStyles.default,
+                    {
+                        backgroundColor: theme.current.colors.primary,
+                        color: theme.current.colors.textOnPrimary,
+                    },
+                ]}
+                placeholder={placeholder}
+                placeholderTextColor={theme.current.colors.textOnBackground}
+                onChangeText={setValue}
+                value={value}
+                multiline={numberOfLines && numberOfLines !== 1 ? true : false}
+                numberOfLines={numberOfLines ?? 1}
+            />
+
+            {error && (
+                <Text style={styles.error} size={"small"} color={"error"}>
+                    {error}
+                </Text>
+            )}
+        </View>
+    );
+};
+
+export default Input;
+
+const styles = StyleSheet.create({
+    container: {
+        width: "100%",
+        padding: 0,
+        margin: 0,
+    },
+    text: {
+        marginTop: 0,
+        marginBottom: 5,
+    },
+    input: {
+        width: "100%",
+        padding: 10,
+        marginTop: 0,
+        marginBottom: 5,
+        borderRadius: 12,
+    },
+    error: {
+        marginTop: 0,
+        marginBottom: 5,
+    },
+});
