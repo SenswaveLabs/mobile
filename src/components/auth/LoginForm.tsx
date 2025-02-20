@@ -8,11 +8,13 @@ import Text from "../common/Text";
 import { useRouter } from "expo-router";
 import Checkbox from "expo-checkbox";
 import { useTheme } from "@/contexts/ThemeProvider";
+import { useToast } from "@/contexts/ToastProvider";
 
 export const LoginForm: FC = () => {
     const session = useSession();
     const router = useRouter();
     const theme = useTheme();
+    const toasts = useToast();
 
     const [loading, setLoading] = useState(false);
 
@@ -33,9 +35,10 @@ export const LoginForm: FC = () => {
 
         const result = await session.login(email, password);
 
-        if (result) {
+        if (result.isSuccess) {
             console.log("[Login Form] Login successful.");
         } else {
+            toasts.error(result.errorMessage!);
             console.log("[Login Form] Login failed.");
         }
 

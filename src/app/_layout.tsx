@@ -3,6 +3,8 @@ import { ThemeProvider, useTheme } from "@/contexts/ThemeProvider";
 import { Slot } from "expo-router";
 import React from "react";
 import { View } from "react-native";
+import { RootSiblingParent } from "react-native-root-siblings";
+import { ToastProvider } from "@/contexts/ToastProvider";
 
 function RootLayoutInner() {
     const theme = useTheme();
@@ -16,10 +18,14 @@ function RootLayoutInner() {
 
 export default function RootLayout() {
     return (
-        <SessionProvider>
-            <ThemeProvider>
-                <RootLayoutInner />
-            </ThemeProvider>
-        </SessionProvider>
+        <RootSiblingParent>
+            <ToastProvider>
+                <SessionProvider>
+                    <ThemeProvider>
+                        <RootLayoutInner />
+                    </ThemeProvider>
+                </SessionProvider>
+            </ToastProvider>
+        </RootSiblingParent>
     );
 }

@@ -25,7 +25,7 @@ export default function Start() {
     };
 
     return (
-        <View style={[styles.container]}>
+        <View style={styles.container}>
             <View style={styles.logoContainer}>
                 <View>
                     <Tile backgroundColor="primary">

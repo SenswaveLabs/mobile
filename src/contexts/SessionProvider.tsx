@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { createContext, useContext, useEffect } from "react";
 import { executeTimeout } from "@/utils/httpClient";
 import { senswaveUrl } from "@/utils/configuration";
+import { SimpleResult } from "@/utils/result";
 
 const RememberMeName = "rememberMe";
 const RefreshTokenName = "refreshToken";
@@ -35,7 +36,7 @@ interface SessionProperties {
     rememberMe: boolean;
     toogleRememberMe: () => Promise<void>;
     refresh: () => Promise<boolean>;
-    login: (username: string, password: string) => Promise<boolean>;
+    login: (username: string, password: string) => Promise<SimpleResult>;
 }
 
 const SessionContext = createContext<SessionProperties>({
@@ -43,7 +44,8 @@ const SessionContext = createContext<SessionProperties>({
     rememberMe: false,
     toogleRememberMe: async () => {},
     refresh: async () => false,
-    login: async (username: string, password: string) => false,
+    login: async (username: string, password: string) =>
+        SimpleResult.failure("Context not initialized"),
 });
 
 export const useSession = () => useContext(SessionContext);
@@ -69,7 +71,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
         }
     };
 
-    const login = async (username: string, password: string): Promise<boolean> => {
+    const login = async (username: string, password: string): Promise<SimpleResult> => {
         try {
             setSession({ ...session, loading: true });
 
@@ -100,19 +102,25 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
                 console.debug("[Session Provider] User logged in successfully.");
                 router.replace({ pathname: "/" });
 
-                return true;
+                return SimpleResult.success();
             }
 
             setSession(Unauthenticated);
             console.debug(`[Session Provider] Login failed with status code ${result.statusCode}`);
 
-            return false;
+            if (result.statusCode === 401) {
+                return SimpleResult.failure("Invalid email or password.");
+            }
+
+            if (result.statusCode === 500) {
+                return SimpleResult.failure("Server not available.");
+            }
         } catch (error) {
             console.error(`[Session Provider] ${error}`);
             setSession(Unauthenticated);
-
-            return false;
         }
+
+        return SimpleResult.failure("Login failed unexpectedly.");
     };
 
     const refresh = async (): Promise<boolean> => {

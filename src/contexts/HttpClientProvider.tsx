@@ -3,7 +3,7 @@ import { useSession } from "./SessionProvider";
 import { executeTimeout, HttpResponse } from "@/utils/httpClient";
 import { senswaveUrl } from "@/utils/configuration";
 
-interface HttpClientContextProps {
+interface HttpClientProviderProps {
     get: (path: string) => Promise<HttpResponse>;
     post: (path: string, body: any) => Promise<HttpResponse>;
     patch: (path: string, body: any) => Promise<HttpResponse>;
@@ -25,7 +25,7 @@ const unauthorized: HttpResponse = {
     response: null,
 };
 
-const HttpClientContext = createContext<HttpClientContextProps>({
+const HttpClientContext = createContext<HttpClientProviderProps>({
     get: async () => {
         return failedResponse;
     },

@@ -1,13 +1,11 @@
 import { LoginForm } from "@/components/auth/LoginForm";
 import ImageButton from "@/components/common/ImageButton";
 import Text from "@/components/common/Text";
-import { useTheme } from "@/contexts/ThemeProvider";
 import { useRouter } from "expo-router";
 import React from "react";
 import { View, StyleSheet, SafeAreaView, TouchableOpacity } from "react-native";
 
 export default function Login() {
-    const theme = useTheme();
     const router = useRouter();
 
     const backClicked = () => {
@@ -21,8 +19,7 @@ export default function Login() {
     };
 
     return (
-        <SafeAreaView
-            style={[styles.container, { backgroundColor: theme.current.colors.background }]}>
+        <SafeAreaView style={styles.container}>
             <View style={styles.header}>
                 <ImageButton onPress={backClicked} marginStyles={{ marginLeft: 15 }} />
             </View>

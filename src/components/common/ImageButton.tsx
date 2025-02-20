@@ -9,6 +9,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useTheme } from "@/contexts/ThemeProvider";
+import Icon from "./Icon";
 
 interface ImageButtonProps {
     type?: "default" | "alternative" | "outlined";
@@ -22,7 +23,6 @@ interface ImageButtonProps {
     size?: number;
     onPress?: (e: GestureResponderEvent) => void;
     icon?: keyof typeof Ionicons.glyphMap;
-    color?: string;
     additionalStyles?: any;
 }
 
@@ -37,7 +37,6 @@ const ImageButton: FC<ImageButtonProps> = ({
     loading = false,
     size = 32,
     onPress,
-    color,
     icon = "chevron-back-outline",
     additionalStyles,
 }) => {
@@ -45,10 +44,6 @@ const ImageButton: FC<ImageButtonProps> = ({
 
     let backgroundColor =
         type === "alternative" ? theme.current.colors.secondary : theme.current.colors.primary;
-
-    if (color) {
-        backgroundColor = color;
-    }
 
     const buttonStyles = {
         borderColor: type === "outlined" ? theme.current.colors.secondary : "transparent",
@@ -74,13 +69,7 @@ const ImageButton: FC<ImageButtonProps> = ({
                 {loading ? (
                     <ActivityIndicator size={size} color={iconColor} />
                 ) : (
-                    //TODO: Icon component
-                    <Ionicons
-                        size={size}
-                        name={icon}
-                        style={styles.icon}
-                        color={theme.current.colors.textOnPrimary}
-                    />
+                    <Icon size={size} icon={icon} color="textOnPrimary" />
                 )}
             </View>
         </Pressable>
@@ -102,10 +91,6 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         padding: 0,
         margin: 0,
-    },
-    icon: {
-        alignItems: "center",
-        justifyContent: "center",
     },
     buttonPressed: {
         opacity: 0.8,
