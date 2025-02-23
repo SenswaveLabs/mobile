@@ -10,7 +10,8 @@ export default function Login() {
 
     const backClicked = () => {
         console.debug("[Login Page] Back clicked");
-        router.back();
+        //router.back();
+        router.push({ pathname: "/" });
     };
 
     const registerClicked = () => {

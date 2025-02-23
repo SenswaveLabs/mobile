@@ -62,10 +62,14 @@ const Default: Theme = {
 
 interface ThemeProperties {
     current: Theme;
+    updateTheme: (theme: Theme) => void;
 }
 
 const ThemeContext = createContext<ThemeProperties>({
     current: Default,
+    updateTheme: () => {
+        console.debug("No theme update function provided.");
+    },
 });
 
 export const useTheme = () => useContext(ThemeContext);
@@ -77,6 +81,8 @@ export const ThemeProvider: FC<PropsWithChildren> = ({ children }) => {
 
     useEffect(() => {
         const initialize: () => void = () => {
+            // TODO: Impprove with persistence
+
             if (colorScheme === "dark") {
                 setTheme({ type: "dark", colors: DarkMode });
                 console.debug("[Theme Provider] Dark mode enabled.");
@@ -88,5 +94,14 @@ export const ThemeProvider: FC<PropsWithChildren> = ({ children }) => {
         initialize();
     }, [colorScheme]);
 
-    return <ThemeContext.Provider value={{ current: theme }}>{children}</ThemeContext.Provider>;
+    const updateTheme = (newTheme: Theme) => {
+        setTheme(newTheme);
+        console.debug("[Theme Provider] Theme updated.");
+    };
+
+    return (
+        <ThemeContext.Provider value={{ current: theme, updateTheme }}>
+            {children}
+        </ThemeContext.Provider>
+    );
 };

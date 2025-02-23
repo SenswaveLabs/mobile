@@ -14,31 +14,34 @@ interface HttpClientProviderProps {
 const failedResponse: HttpResponse = {
     isSuccess: false,
     statusCode: 0,
-    jsonString: "",
     response: null,
 };
 
 const unauthorized: HttpResponse = {
     isSuccess: false,
     statusCode: 401,
-    jsonString: "Unauthorized",
     response: null,
 };
 
 const HttpClientContext = createContext<HttpClientProviderProps>({
     get: async () => {
+        console.error("[HttpClient] Not initialized.");
         return failedResponse;
     },
     post: async () => {
+        console.error("[HttpClient] Not initialized.");
         return failedResponse;
     },
     patch: async () => {
+        console.error("[HttpClient] Not initialized.");
         return failedResponse;
     },
     put: async () => {
+        console.error("[HttpClient] Not initialized.");
         return failedResponse;
     },
     delete: async () => {
+        console.error("[HttpClient] Not initialized.");
         return failedResponse;
     },
 });
@@ -98,7 +101,7 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
     };
 
     const get = async (path: string) => {
-        console.debug(`[HttpClient] POST ${path}`);
+        console.debug(`[HttpClient] GET ${path}`);
         return await executeRequest(path, "GET");
     };
 
@@ -108,19 +111,21 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
     };
 
     const patch = async (path: string, body: any) => {
-        console.debug(`[HttpClient] POST ${path} ${body}`);
+        console.debug(`[HttpClient] PATCH ${path} ${body}`);
         return await executeRequest(path, "PATCH", body);
     };
 
     const put = async (path: string, body: any) => {
-        console.debug(`[HttpClient] POST ${path} ${body}`);
+        console.debug(`[HttpClient] PUT ${path} ${body}`);
         return await executeRequest(path, "PUT", body);
     };
 
     const deleteRequest = async (path: string) => {
-        console.debug(`[HttpClient] POST ${path}`);
+        console.debug(`[HttpClient] DELETE ${path}`);
         return await executeRequest(path, "DELETE");
     };
+
+    console.info("[HttpClient] Initialized.");
 
     return (
         <HttpClientContext.Provider value={{ get, post, patch, put, delete: deleteRequest }}>

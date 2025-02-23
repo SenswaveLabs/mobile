@@ -10,6 +10,12 @@ const RememberMeName = "rememberMe";
 const RefreshTokenName = "refreshToken";
 const AccessTokenName = "accessToken";
 
+type Tokens = {
+    tokenType: string;
+    refreshToken: string;
+    accessToken: string;
+};
+
 type Session = {
     loading: boolean;
     authenticated: boolean;
@@ -71,16 +77,18 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
         }
     };
 
-    const login = async (username: string, password: string): Promise<SimpleResult> => {
+    const login = async (email: string, password: string): Promise<SimpleResult> => {
         try {
             setSession({ ...session, loading: true });
 
             const url = senswaveUrl("v1/auth/login");
-            const body = JSON.stringify({ username, password });
+
+            const body = JSON.stringify({ email, password });
             const options: RequestInit = {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
+                    accept: "application/json",
                 },
                 body,
             };
@@ -88,7 +96,14 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
             const result = await executeTimeout(url, options);
 
             if (result.isSuccess) {
-                const data = await result.response!.json();
+                const data: Tokens = await result.response!.json();
+
+                if (data.tokenType !== "Bearer") {
+                    console.error(`[Session Provider] Unexpected token type: ${data.tokenType}`);
+                    setSession(Unauthenticated);
+                    return SimpleResult.failure("Login failed unexpectedly. Plase update app.");
+                }
+
                 await SecureStore.setItemAsync(AccessTokenName, data.accessToken);
                 await SecureStore.setItemAsync(RefreshTokenName, data.refreshToken);
 
@@ -116,7 +131,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
                 return SimpleResult.failure("Server not available.");
             }
         } catch (error) {
-            console.error(`[Session Provider] ${error}`);
+            console.error(`[Session Provider] Login error: ${error}`);
             setSession(Unauthenticated);
         }
 
@@ -147,13 +162,15 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
             if (response.statusCode === 200) {
                 console.debug("[Session Provider] Token refreshed successfully");
 
-                await SecureStore.setItemAsync(AccessTokenName, response.jsonString);
-                await SecureStore.setItemAsync(RefreshTokenName, session.refreshToken);
+                const data: Tokens = await response.response!.json();
+
+                await SecureStore.setItemAsync(AccessTokenName, data.accessToken);
+                await SecureStore.setItemAsync(RefreshTokenName, data.refreshToken);
                 setSession({
                     loading: false,
                     authenticated: true,
-                    accessToken: response.jsonString,
-                    refreshToken: session.refreshToken,
+                    accessToken: data.accessToken,
+                    refreshToken: data.refreshToken,
                 });
 
                 return true;

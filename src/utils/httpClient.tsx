@@ -1,7 +1,6 @@
 export interface HttpResponse {
     isSuccess: boolean;
     statusCode: number;
-    jsonString: string;
     response: Response | null;
 }
 
@@ -19,12 +18,15 @@ export const executeTimeout = async (
     };
 
     try {
+        console.debug(
+            `[HttpClient] Invoking request to ${url} with options ${JSON.stringify(overrideOptions)}`,
+        );
+
         const result = await fetch(url, overrideOptions);
 
         return {
             isSuccess: result.ok,
             statusCode: result.status,
-            jsonString: await result.text(),
             response: result,
         };
     } catch (error) {
@@ -36,7 +38,6 @@ export const executeTimeout = async (
             return {
                 isSuccess: false,
                 statusCode: 408,
-                jsonString: "",
                 response: null,
             };
         }
@@ -44,7 +45,6 @@ export const executeTimeout = async (
         return {
             isSuccess: false,
             statusCode: 500,
-            jsonString: "",
             response: null,
         };
     } finally {

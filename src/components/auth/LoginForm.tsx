@@ -9,6 +9,7 @@ import { useRouter } from "expo-router";
 import Checkbox from "expo-checkbox";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { useToast } from "@/contexts/ToastProvider";
+import { isDevelopment } from "@/utils/configuration";
 
 export const LoginForm: FC = () => {
     const session = useSession();
@@ -18,10 +19,12 @@ export const LoginForm: FC = () => {
 
     const [loading, setLoading] = useState(false);
 
-    const [email, setEmail] = useState("");
+    const emailValue = isDevelopment() ? "user2@gmail.com" : "";
+    const [email, setEmail] = useState(emailValue);
     const [emailError, setEmailError] = useState("");
 
-    const [password, setPassword] = useState("");
+    const passwordValue = isDevelopment() ? "User123!" : "";
+    const [password, setPassword] = useState(passwordValue);
     const [passwordError, setPasswordError] = useState("");
 
     const loginClicked = async () => {
@@ -39,7 +42,6 @@ export const LoginForm: FC = () => {
             console.log("[Login Form] Login successful.");
         } else {
             toasts.error(result.errorMessage!);
-            console.log("[Login Form] Login failed.");
         }
 
         setLoading(false);

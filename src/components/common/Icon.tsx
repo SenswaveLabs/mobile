@@ -6,7 +6,7 @@ import { useTheme } from "@/contexts/ThemeProvider";
 interface IconProps {
     icon: keyof typeof Ionicons.glyphMap;
     size: number;
-    color?: "textOnPrimary" | "error";
+    color?: "textOnPrimary" | "error" | "onBackground";
 }
 
 const Icon: FC<IconProps> = ({ icon, size, color = "textOnPrimary" }) => {
