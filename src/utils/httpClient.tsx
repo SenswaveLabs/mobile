@@ -4,6 +4,10 @@ export interface HttpResponse {
     response: Response | null;
 }
 
+export type ListResponse<T> = {
+    items: T[];
+};
+
 export const executeTimeout = async (
     url: URL,
     options: any,
@@ -18,9 +22,9 @@ export const executeTimeout = async (
     };
 
     try {
-        console.debug(
-            `[HttpClient] Invoking request to ${url} with options ${JSON.stringify(overrideOptions)}`,
-        );
+        // console.debug(
+        //     `[HttpClient] Invoking request to ${url} with options ${JSON.stringify(overrideOptions)}`,
+        // );
 
         const result = await fetch(url, overrideOptions);
 

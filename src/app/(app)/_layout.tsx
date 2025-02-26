@@ -7,6 +7,10 @@ import { UserProvider } from "@/contexts/domain/UserProvider";
 import { HttpClientProvider } from "@/contexts/HttpClientProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import Text from "../../components/common/Text";
+import { HomeProvider } from "@/contexts/domain/HomeProvider";
+import { SignalRProvider } from "@/contexts/SignalRProvider";
+import { LiveUpdateProvider } from "@/contexts/domain/LiveUpdateProvider";
+import { DeviceListProvider } from "@/contexts/custom/DeviceListProvider";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -40,23 +44,36 @@ export default function AppLayout() {
 
     return (
         <HttpClientProvider>
-            <UserProvider>
-                <Stack screenOptions={screenOptions}>
-                    <Stack.Screen
-                        name="user/profile"
-                        options={{
-                            headerTitle: () => (
-                                <Text size={"xlarge"} color={"onPrimary"} bold={true}>
-                                    {" "}
-                                    Profile{" "}
-                                </Text>
-                            ),
-                        }}
-                    />
+            <SignalRProvider>
+                <UserProvider>
+                    <HomeProvider>
+                        <LiveUpdateProvider>
+                            <DeviceListProvider>
+                                <Stack screenOptions={screenOptions}>
+                                    <Stack.Screen
+                                        name="index"
+                                        options={{ header: (props) => <ProfileHeader /> }}
+                                    />
 
-                    <Stack.Screen name="index" options={{ header: (props) => <ProfileHeader /> }} />
-                </Stack>
-            </UserProvider>
+                                    <Stack.Screen
+                                        name="user/profile"
+                                        options={{
+                                            headerTitle: () => (
+                                                <Text
+                                                    size={"xlarge"}
+                                                    color={"onPrimary"}
+                                                    bold={true}>
+                                                    Profile
+                                                </Text>
+                                            ),
+                                        }}
+                                    />
+                                </Stack>
+                            </DeviceListProvider>
+                        </LiveUpdateProvider>
+                    </HomeProvider>
+                </UserProvider>
+            </SignalRProvider>
         </HttpClientProvider>
     );
 }

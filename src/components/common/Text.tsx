@@ -2,9 +2,11 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import React, { FC } from "react";
 import { Text as BaseText, TextProps as BaseTextProps } from "react-native";
 
+export type TextColor = "onPrimary" | "onSecondary" | "onBackground" | "complementary" | "error";
+
 interface TextProps extends BaseTextProps {
     size: "small" | "medium" | "large" | "xlarge" | "title";
-    color: "onPrimary" | "onSecondary" | "onBackground" | "complementary" | "error";
+    color: TextColor;
     children?: React.ReactNode;
     style?: object;
     bold?: boolean;

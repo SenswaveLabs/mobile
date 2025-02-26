@@ -26,6 +26,16 @@ export const senswaveUrl = (path: string): URL => {
     return new URL(`/api/${path}`, baseUrl);
 };
 
+export const senswaveSignalRUrl = (path: string): URL => {
+    if (!path || path === "") {
+        throw new Error("Invalid path.");
+    }
+
+    const baseUrl = apiUrl();
+
+    return new URL(path, baseUrl);
+};
+
 export const isDevelopment = (): boolean => {
     return process.env.EXPO_PUBLIC_ENVIRONMENT === "Development";
 };

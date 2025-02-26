@@ -1,0 +1,128 @@
+import { View, StyleSheet } from "react-native";
+import React, { useEffect, useState } from "react";
+import { useToast } from "@/contexts/ToastProvider";
+import { useHomes } from "@/contexts/domain/HomeProvider";
+import { useHttpClient } from "@/contexts/HttpClientProvider";
+import { useLiveUpdate } from "@/contexts/domain/LiveUpdateProvider";
+import { Device, useDeviceList } from "@/contexts/custom/DeviceListProvider";
+import Icon from "@/components/common/Icon";
+import { Switch } from "@/components/common/Switch";
+
+interface SwitchDeviceTileProps {
+    deviceId: string;
+    icon: string;
+    tile: any;
+}
+
+function SwitchDeviceTile({ deviceId, icon, tile }: SwitchDeviceTileProps) {
+    const toast = useToast();
+    const homes = useHomes();
+    const devices = useDeviceList();
+    const httpClient = useHttpClient();
+    const liveUpdate = useLiveUpdate();
+    const [processing, setProcessing] = useState(false);
+    const [isOn, setIsOn] = useState(tile.value === "true");
+
+    const updateCallback = async (message: string) => {
+        console.debug("Switch device tile update.", deviceId);
+
+        try {
+            const result = await httpClient.get(`v1/devices/${deviceId}/display`);
+
+            if (result.isSuccess) {
+                const response = (await result.response!.json()) as Device;
+
+                const value = response.tile.value === "true";
+                setIsOn(value);
+
+                devices.updateDeviceOperation(response);
+            } else if (result.statusCode === 404) {
+                toast.error("Failed to update device tile. Please refresh.");
+            }
+        } catch (error) {
+            console.error("[Switch Device Tile] Failed to update device tile.", error);
+            toast.error("Failed to update device tile.");
+        }
+    };
+
+    useEffect(() => {
+        liveUpdate.addDeviceTileCallback(deviceId, updateCallback);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [homes.current]);
+
+    const switchClicked = async () => {
+        if (processing) {
+            console.debug("[Switch Device Tile] Already processing");
+            return;
+        }
+
+        try {
+            setProcessing(true);
+
+            const payload = {
+                value: isOn,
+            };
+
+            const result = await httpClient.post(`v1/devices/${deviceId}/tile/action`, payload);
+
+            if (result.isSuccess) {
+                console.debug("[Switch Device Tile] Device state updated.");
+                setIsOn(!isOn);
+            } else {
+                const content = await result.response!.text();
+                console.error(
+                    "[Switch Device Tile] Failed to update device state. Status code: ",
+                    result.statusCode + " Error body: " + content,
+                );
+                toast.error("Failed to update device state.");
+            }
+        } catch {
+            console.error("[Switch Device Tile] Failed to update device state.");
+            toast.error("Failed to update device state.");
+        } finally {
+            setProcessing(false);
+        }
+    };
+
+    return (
+        <View style={styles.actionContainer}>
+            <View style={styles.iconContainer}>
+                <Icon icon={icon} size={64} color={"onPrimary"} />
+            </View>
+            <View style={styles.switchContainer}>
+                <Switch
+                    value={{ value: isOn }}
+                    onPress={switchClicked}
+                    style={styles.switch}
+                    orientation="vertical"
+                />
+            </View>
+        </View>
+    );
+}
+
+export default SwitchDeviceTile;
+
+const styles = StyleSheet.create({
+    actionContainer: {
+        width: "100%",
+        height: "60%",
+        flexDirection: "row",
+    },
+    iconContainer: {
+        justifyContent: "center",
+        alignItems: "center",
+        width: "60%",
+        height: "100%",
+    },
+    switchContainer: {
+        justifyContent: "center",
+        alignItems: "center",
+        width: "40%",
+        height: "100%",
+    },
+    switch: {
+        width: 64,
+        height: 34,
+    },
+});

@@ -36,7 +36,7 @@ function UserProfileImage({ enableNavigation = false, size = 64 }: UserProfileIm
                 {
                     height: size,
                     width: size,
-                    backgroundColor: theme.current.colors.textOnBackground,
+                    backgroundColor: theme.current.colors.primary,
                     borderRadius: size,
                     alignItems: "center",
                     justifyContent: "center",

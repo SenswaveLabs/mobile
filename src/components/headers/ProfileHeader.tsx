@@ -25,7 +25,7 @@ export default ProfileHeader;
 const styles = StyleSheet.create({
     header: {
         margin: 0,
-        height: 80,
+        height: 84,
         paddingHorizontal: 15,
         display: "flex",
         flexDirection: "row",
