@@ -28,7 +28,7 @@ export default UserWelcome;
 
 const styles = StyleSheet.create({
     welcomeContainer: {
-        alignItems: "flex-end",
+        alignItems: "center",
         display: "flex",
         flexDirection: "row",
         width: "100%",

@@ -3,6 +3,8 @@ import { SimpleResult } from "@/utils/result";
 import { createContext, useContext, useEffect, useState } from "react";
 import { useHttpClient } from "../HttpClientProvider";
 import { useSession } from "../SessionProvider";
+import { useToast } from "../ToastProvider";
+import { useTheme } from "../ThemeProvider";
 
 export enum ThemeMode {
     Light = "light",
@@ -42,6 +44,8 @@ export const useUser = () => useContext(UserContext);
 export const UserProvider = ({ children }: any) => {
     const httpClient = useHttpClient();
     const session = useSession();
+    const toast = useToast();
+    const theme = useTheme();
 
     const [userData, setUserData] = useState<UserData>({
         language: "en",
@@ -50,35 +54,47 @@ export const UserProvider = ({ children }: any) => {
         name: "",
     });
 
-    const updateTheme = async (internalTheme: ThemeMode) => {
-        console.debug("Updating theme...");
+    const updateThemeInternal = async (internalTheme: ThemeMode) => {
+        if (internalTheme === ThemeMode.Auto) {
+            await theme.resetTheme();
+        } else if (internalTheme === ThemeMode.Light) {
+            await theme.lightTheme();
+        } else {
+            await theme.darkTheme();
+        }
+    };
 
-        const result = await httpClient.patch("v1/user/settings", {
+    const updateTheme = async (internalTheme: ThemeMode) => {
+        console.debug("[User provider] Updating theme...");
+
+        const result = await httpClient.patch("v1/users/settings", {
             theme: internalTheme,
-            language: userData.language,
         });
 
         if (result.isSuccess) {
             setUserData({ ...userData, theme: internalTheme });
-            //TODO: Update theme in ThemeProvider
+
+            updateThemeInternal(internalTheme);
+
             return SimpleResult.success();
         } else {
+            toast.error("Failed to update theme.");
             return SimpleResult.failure("Failed to update theme.");
         }
     };
 
     const updateLanguage = async (language: string) => {
-        console.debug("Updating language...");
+        console.debug("[User provider] Updating language...");
 
         const result = await httpClient.patch("v1/user/settings", {
             language: language,
-            theme: userData.theme,
         });
 
         if (result.isSuccess) {
             setUserData({ ...userData, language: language });
             return SimpleResult.success();
         } else {
+            toast.error("Failed to update language.");
             return SimpleResult.failure("Failed to update language.");
         }
     };
@@ -91,9 +107,7 @@ export const UserProvider = ({ children }: any) => {
                 console.debug("[User Provider] User data loaded.");
 
                 const data: UserResponse = await response.response?.json();
-
-                //theme.updateTheme(response.theme);
-
+                updateThemeInternal(data.theme);
                 const name = data.email.charAt(0).toUpperCase() + data.email.split("@")[0].slice(1);
 
                 setUserData({

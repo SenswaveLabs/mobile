@@ -1,15 +1,16 @@
 import HorizontalSelector from "@/components/common/HorizontalSelector";
+import ImageButton from "@/components/common/ImageButton";
 import Text from "@/components/common/Text";
-import DevicesView from "@/components/device/DeviceList";
+import DeviceList from "@/components/device/DeviceList";
 import HomeWidgets from "@/components/home/widgets/HomeWidgets";
 import RoomsView from "@/components/room/RoomsView";
-import React from "react";
+import React, { useState } from "react";
 import { View, StyleSheet } from "react-native";
 
 const sections: string[] = ["Devices", "Automations"];
 
 function Index() {
-    const [section, setSection] = React.useState(sections[0]);
+    const [section, setSection] = useState(sections[0]);
 
     return (
         <View style={styles.container}>
@@ -32,7 +33,7 @@ function Index() {
                 {section === "Devices" && (
                     <View style={{ width: "100%" }}>
                         <RoomsView />
-                        <DevicesView />
+                        <DeviceList />
                     </View>
                 )}
 
@@ -41,6 +42,21 @@ function Index() {
                         Automations
                     </Text>
                 )}
+            </View>
+
+            <View
+                style={{
+                    position: "absolute",
+                    bottom: 0,
+                    paddingHorizontal: 15,
+                    marginBottom: 15,
+                    alignItems: "center",
+                    justifyContent: "flex-end",
+                    width: "100%",
+                    flexDirection: "row",
+                    gap: 15,
+                }}>
+                <ImageButton icon="add-outline" size={40} />
             </View>
         </View>
     );

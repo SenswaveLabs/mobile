@@ -6,9 +6,10 @@ import { executeTimeout } from "@/utils/httpClient";
 import { senswaveUrl } from "@/utils/configuration";
 import { SimpleResult } from "@/utils/result";
 
-const RememberMeName = "rememberMe";
-const RefreshTokenName = "refreshToken";
-const AccessTokenName = "accessToken";
+const RememberMeName: string = "rememberMe";
+const RememberedValue: string = "remembered";
+const RefreshTokenName: string = "refreshToken";
+const AccessTokenName: string = "accessToken";
 
 type Tokens = {
     tokenType: string;
@@ -43,6 +44,7 @@ interface SessionProperties {
     toogleRememberMe: () => Promise<void>;
     refresh: () => Promise<boolean>;
     login: (username: string, password: string) => Promise<SimpleResult>;
+    logout: () => void;
 }
 
 const SessionContext = createContext<SessionProperties>({
@@ -52,6 +54,7 @@ const SessionContext = createContext<SessionProperties>({
     refresh: async () => false,
     login: async (username: string, password: string) =>
         SimpleResult.failure("Context not initialized"),
+    logout: () => {},
 });
 
 export const useSession = () => useContext(SessionContext);
@@ -64,7 +67,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
     const toogleRememberMe = async (): Promise<void> => {
         if (rememberMe) {
-            await SecureStore.setItemAsync(RememberMeName, "false");
+            await SecureStore.deleteItemAsync(RememberMeName);
             await SecureStore.deleteItemAsync(AccessTokenName);
             await SecureStore.deleteItemAsync(RefreshTokenName);
             setRememberMe(false);
@@ -72,7 +75,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
             return;
         } else {
             console.debug("[Session Provider] User data will be remembered.");
-            await SecureStore.setItemAsync(RememberMeName, "true");
+            await SecureStore.setItemAsync(RememberMeName, RememberedValue);
             setRememberMe(true);
         }
     };
@@ -104,8 +107,11 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
                     return SimpleResult.failure("Login failed unexpectedly. Plase update app.");
                 }
 
-                await SecureStore.setItemAsync(AccessTokenName, data.accessToken);
-                await SecureStore.setItemAsync(RefreshTokenName, data.refreshToken);
+                if (rememberMe) {
+                    console.debug("[Session Provider] User stored.");
+                    await SecureStore.setItemAsync(AccessTokenName, data.accessToken);
+                    await SecureStore.setItemAsync(RefreshTokenName, data.refreshToken);
+                }
 
                 setSession({
                     loading: false,
@@ -190,16 +196,21 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
         }
     };
 
+    const logout = () => {
+        SecureStore.deleteItemAsync(AccessTokenName);
+        SecureStore.deleteItemAsync(RefreshTokenName);
+        setSession(Unauthenticated);
+        router.replace("start");
+    };
+
     useEffect(() => {
         const initialize = async () => {
             try {
                 const rememberMeString = await SecureStore.getItemAsync(RememberMeName);
 
-                if (rememberMeString === "true") {
-                    setRememberMe(true);
-                }
+                console.debug(`[Session Provider] Remember me: ${rememberMeString} `);
 
-                if (!rememberMe) {
+                if (!(rememberMeString === RememberedValue)) {
                     console.debug("[Session Provider] User not remembered.");
                     setSession(Unauthenticated);
                     return;
@@ -213,14 +224,40 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
                     return;
                 }
 
-                const response = await refresh();
+                const payload = { refreshToken: refreshToken };
 
-                if (!response) {
-                    console.debug("[Session Provider] Failed to restore user.");
+                const url = senswaveUrl("v1/auth/refresh");
+                const options: RequestInit = {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify(payload),
+                };
+
+                const response = await executeTimeout(url, options);
+
+                if (response.statusCode === 200) {
+                    console.debug("[Session Provider] Token refreshed successfully");
+
+                    const data: Tokens = await response.response!.json();
+
+                    await SecureStore.setItemAsync(AccessTokenName, data.accessToken);
+                    await SecureStore.setItemAsync(RefreshTokenName, data.refreshToken);
+
+                    setSession({
+                        loading: false,
+                        authenticated: true,
+                        accessToken: data.accessToken,
+                        refreshToken: data.refreshToken,
+                    });
                     return;
                 }
 
-                router.replace({ pathname: "/" });
+                console.error(
+                    `[Session Provider] Refresh failed with status code: ${response.statusCode}`,
+                );
+                setSession({ ...session, loading: false });
             } catch (error) {
                 setSession(Unauthenticated);
                 console.error(
@@ -233,7 +270,8 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
     }, []);
 
     return (
-        <SessionContext.Provider value={{ session, rememberMe, toogleRememberMe, login, refresh }}>
+        <SessionContext.Provider
+            value={{ session, rememberMe, toogleRememberMe, login, refresh, logout }}>
             {children}
         </SessionContext.Provider>
     );

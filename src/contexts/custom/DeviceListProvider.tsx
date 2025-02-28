@@ -32,7 +32,7 @@ interface DevicesContextProps {
     filteredDevices: Device[];
     filter: string;
 
-    refresh(): Promise<void>;
+    refresh(): Promise<boolean>;
     setFilter(roomId: string): void;
     updateDeviceOperation(device: Device): void;
 }
@@ -45,6 +45,7 @@ const DeviceListContext = createContext<DevicesContextProps>({
 
     refresh: async () => {
         console.log("refresh not implemented.");
+        return false;
     },
     setFilter: (roomId: string) => {
         console.log("setFilter not implemented.");
@@ -66,36 +67,28 @@ const DeviceListProvider: FC<PropsWithChildren> = ({ children }) => {
 
     const refresh = async () => {
         setLoading(true);
-        setDevices([]);
-        setFilteredDevices([]);
 
-        const result = await httpClient.get("v1/devices/display");
+        const result = await httpClient.get("v1/devices/display?homeId=" + homes.current!.id);
 
         if (result.isSuccess) {
             const data = (await result.response!.json()) as ListResponse<Device>;
             setDevices(data.items);
-            setFilterFunc(filter);
-            console.info("[DeviceListProvider] Successfully fetched devices.");
+            setLoading(false);
+
+            console.info("[DeviceListProvider] Successfully refreshed devices.");
+            return true;
         } else {
             console.error(
                 "[DeviceListProvider] Failed to fetch devices. Status code: ",
                 result.statusCode,
             );
+            setLoading(false);
+            return false;
         }
-
-        setLoading(false);
     };
 
     const setFilterFunc = (roomId: string) => {
-        if (roomId === "all" || roomId === "") {
-            setFilter(roomId);
-            setFilteredDevices(devices);
-            return;
-        }
-
         setFilter(roomId);
-        const filtered = devices.filter((device) => device.roomId === roomId);
-        setFilteredDevices(filtered);
     };
 
     const updateDeviceOperation = async (device: Device) => {
@@ -107,8 +100,13 @@ const DeviceListProvider: FC<PropsWithChildren> = ({ children }) => {
         });
 
         setDevices(newDevices);
-        setFilterFunc(filter);
     };
+
+    useEffect(() => {
+        const filtered =
+            filter === "all" ? devices : devices.filter((device) => device.roomId === filter);
+        setFilteredDevices(filtered);
+    }, [devices, filter]);
 
     useEffect(() => {
         const getDevices = async () => {
@@ -134,6 +132,7 @@ const DeviceListProvider: FC<PropsWithChildren> = ({ children }) => {
                     "[DeviceListProvider] Failed to fetch devices. Status code: ",
                     result.statusCode,
                 );
+                setDevices([]);
             }
 
             setLoading(false);
@@ -144,7 +143,7 @@ const DeviceListProvider: FC<PropsWithChildren> = ({ children }) => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [homes.current?.id]);
 
-    console.log("[DeviceListProvider] Initialized.");
+    console.info("[DeviceListProvider] Initialized.");
 
     return (
         <DeviceListContext.Provider

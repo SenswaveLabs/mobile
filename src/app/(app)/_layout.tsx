@@ -68,6 +68,35 @@ export default function AppLayout() {
                                             ),
                                         }}
                                     />
+
+                                    <Stack.Screen
+                                        name="home/homes"
+                                        options={{
+                                            headerTitle: () => (
+                                                <Text
+                                                    size={"xlarge"}
+                                                    color={"onPrimary"}
+                                                    bold={true}>
+                                                    My Homes
+                                                </Text>
+                                            ),
+                                            presentation: "modal",
+                                        }}
+                                    />
+
+                                    <Stack.Screen
+                                        name="home/home"
+                                        options={{
+                                            headerTitle: () => (
+                                                <Text
+                                                    size={"xlarge"}
+                                                    color={"onPrimary"}
+                                                    bold={true}>
+                                                    Home
+                                                </Text>
+                                            ),
+                                        }}
+                                    />
                                 </Stack>
                             </DeviceListProvider>
                         </LiveUpdateProvider>

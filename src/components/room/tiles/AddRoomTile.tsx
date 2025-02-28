@@ -4,7 +4,6 @@ import { useRouter } from "expo-router";
 import Icon from "@/components/common/Icon";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useTheme } from "@/contexts/ThemeProvider";
-import Text from "@/components/common/Text";
 
 export default function AddRoomTile() {
     const router = useRouter();
@@ -22,29 +21,23 @@ export default function AddRoomTile() {
                     { backgroundColor: theme.current.colors.secondary },
                     shadowStyles.default,
                 ]}>
-                <Icon icon="add-outline" size={16} color="onSecondary" />
-
-                <Text style={styles.text} color="onSecondary" size={"medium"}>
-                    Add
-                </Text>
+                <Icon icon="add-outline" size={20} color="onSecondary" />
             </View>
         </Pressable>
     );
 }
 
 const styles = StyleSheet.create({
-    text: {
-        marginLeft: 8,
-    },
     room: {
         flexDirection: "row",
-        borderRadius: 10,
+        borderRadius: 12,
         alignSelf: "center",
         justifyContent: "center",
         alignItems: "center",
-        paddingVertical: 3,
+        paddingVertical: 5,
         paddingHorizontal: 12,
         marginHorizontal: 4,
-        minWidth: 70,
+        minWidth: 50,
+        minHeight: 30,
     },
 });

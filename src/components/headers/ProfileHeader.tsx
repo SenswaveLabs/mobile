@@ -1,16 +1,40 @@
 import React from "react";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, Pressable } from "react-native";
 import Text from "../common/Text";
 import UserProfileImage from "../user/UserProfileImage";
 import UserWelcome from "../user/UserWelcome";
+import Icon from "../common/Icon";
+import { useHomes } from "@/contexts/domain/HomeProvider";
+import { shadowStyles } from "@/styles/shadowStyles";
+import { useRouter } from "expo-router";
 
 const ProfileHeader = () => {
+    const router = useRouter();
+    const homes = useHomes();
+
+    const changeHomeClicked = () => {
+        console.debug("[Profile Header] Change home clicked.");
+        router.push("home/homes");
+    };
+
     return (
         <View style={styles.header}>
             <View style={styles.textContainer}>
-                <Text size={"medium"} color={"onPrimary"}>
-                    My App
-                </Text>
+                <View style={styles.homeSelectionContainer}>
+                    <Pressable
+                        style={({ pressed }) => [
+                            styles.homeSelectionElement,
+                            pressed && styles.pressed,
+                            shadowStyles.default,
+                        ]}
+                        onPress={changeHomeClicked}>
+                        <Text size={"medium"} bold={true} color={"onBackground"}>
+                            {!homes.current ? "Create Home" : homes.current?.name}
+                        </Text>
+                        <Icon icon="chevron-down-outline" size={20} color="onBackground" />
+                    </Pressable>
+                </View>
+
                 <UserWelcome />
             </View>
             <View style={styles.imageContainer}>
@@ -25,13 +49,12 @@ export default ProfileHeader;
 const styles = StyleSheet.create({
     header: {
         margin: 0,
-        height: 84,
+        height: 80,
         paddingHorizontal: 15,
         display: "flex",
         flexDirection: "row",
         justifyContent: "center",
         alignItems: "center",
-        backgroundColor: "transparent",
     },
     textContainer: {
         display: "flex",
@@ -46,5 +69,21 @@ const styles = StyleSheet.create({
         width: "25%",
         alignItems: "center",
         justifyContent: "center",
+    },
+    pressed: {
+        opacity: 0.8,
+        transform: [{ scale: 0.98 }],
+    },
+    homeSelectionContainer: {
+        display: "flex",
+        flexDirection: "row",
+        alignItems: "center",
+        height: "40%",
+    },
+    homeSelectionElement: {
+        display: "flex",
+        flexDirection: "row",
+        width: "100%",
+        alignItems: "center",
     },
 });

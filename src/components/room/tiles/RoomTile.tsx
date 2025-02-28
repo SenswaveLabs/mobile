@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
         fontSize: 16,
     },
     room: {
-        borderRadius: 10,
+        borderRadius: 12,
         alignSelf: "center",
         justifyContent: "center",
         alignItems: "center",
@@ -93,5 +93,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: 10,
         marginHorizontal: 2,
         minWidth: 60,
+        minHeight: 30,
     },
 });

@@ -1,0 +1,113 @@
+import React, { useState } from "react";
+import { View, Pressable } from "react-native";
+import Animated, { useSharedValue, useAnimatedStyle, withTiming } from "react-native-reanimated";
+import { useTheme } from "@/contexts/ThemeProvider";
+import Text from "@/components/common/Text";
+import Icon from "./Icon";
+import { shadowStyles } from "@/styles/shadowStyles";
+
+export interface Option {
+    name: string;
+    value: string;
+}
+
+interface DropdownProps {
+    value: string;
+    title: string;
+    onSelected: (_arg: string) => void;
+    options: Option[];
+    marginStyles?: {
+        marginTop?: number;
+        marginBottom?: number;
+        marginkLeft?: number;
+        marginRight?: number;
+    };
+}
+
+function Dropdown({
+    value,
+    title,
+    onSelected,
+    options,
+    marginStyles = {
+        marginTop: 0,
+        marginBottom: 0,
+        marginkLeft: 0,
+        marginRight: 0,
+    },
+}: DropdownProps) {
+    const [isOpen, setIsOpen] = useState(false);
+    const dropdownHeight = useSharedValue(40);
+    const theme = useTheme();
+
+    const toggleDropdown = () => {
+        setIsOpen(!isOpen);
+        dropdownHeight.value = withTiming(isOpen ? 40 : options.length * 40, {
+            duration: 300,
+        });
+    };
+
+    const animatedStyle = useAnimatedStyle(() => {
+        return {
+            height: dropdownHeight.value,
+        };
+    });
+
+    function optionComponent(option: Option, setOption?: (o: string) => void) {
+        const onPress = () => {
+            if (setOption) {
+                setOption(option.name);
+            }
+            toggleDropdown();
+        };
+
+        return (
+            <Pressable
+                key={option.value}
+                onPress={onPress}
+                style={[
+                    {
+                        justifyContent: "center",
+                        marginLeft: 10,
+                        height: 40,
+                    },
+                ]}>
+                <Text size={"medium"} color={"onPrimary"}>
+                    {option.name}
+                </Text>
+                {!setOption && (
+                    <View style={{ position: "absolute", right: 10 }}>
+                        <Icon icon={"checkmark-outline"} size={20} color="onPrimary" />
+                    </View>
+                )}
+            </Pressable>
+        );
+    }
+
+    return (
+        <View style={marginStyles}>
+            <Text style={{ marginBottom: 5 }} bold={true} size={"medium"} color={"onBackground"}>
+                {title}
+            </Text>
+            <Animated.View
+                style={[
+                    {
+                        borderRadius: 10,
+                        display: "flex",
+                        flexDirection: "column",
+                        overflow: "hidden",
+                        backgroundColor: theme.current.colors.primary,
+                    },
+                    animatedStyle,
+                    shadowStyles.default,
+                ]}>
+                {optionComponent(options.find((o) => o.value === value) ?? { name: "", value: "" })}
+                {options
+                    .filter((option) => option.value !== value)
+                    .map((option) => optionComponent(option, onSelected))}
+            </Animated.View>
+        </View>
+    );
+}
+
+export default Dropdown;

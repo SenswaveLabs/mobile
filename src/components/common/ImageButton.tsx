@@ -6,7 +6,6 @@ import {
     Pressable,
     ActivityIndicator,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useTheme } from "@/contexts/ThemeProvider";
 import Icon from "./Icon";
@@ -22,7 +21,7 @@ interface ImageButtonProps {
     loading?: boolean;
     size?: number;
     onPress?: (e: GestureResponderEvent) => void;
-    icon?: keyof typeof Ionicons.glyphMap;
+    icon?: string;
     additionalStyles?: any;
 }
 

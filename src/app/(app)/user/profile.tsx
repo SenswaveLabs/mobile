@@ -1,13 +1,130 @@
 import React from "react";
-import { View } from "react-native";
+import { View, StyleSheet } from "react-native";
 import Text from "@/components/common/Text";
+import SenswaveButton from "@/components/common/Button";
+import { useRouter } from "expo-router";
+import { useTheme } from "@/contexts/ThemeProvider";
+import { ThemeMode, useUser } from "@/contexts/domain/UserProvider";
+import { useSession } from "@/contexts/SessionProvider";
+import UserProfileImage from "@/components/user/UserProfileImage";
+import Dropdown from "@/components/common/Dropdown";
+
+const themeOptions = Object.keys(ThemeMode).map((k) => {
+    return { name: k, value: ThemeMode[k as keyof typeof ThemeMode] };
+});
+
+const languageOptions = [{ name: "English", value: "en" }];
 
 export default function Profile() {
+    const router = useRouter();
+    const theme = useTheme();
+    const user = useUser();
+    const session = useSession();
+
+    const onThemeChange = (name: string) => {
+        const internalTheme = themeOptions.find((t) => t.name === name)!.value;
+
+        console.debug("[Dropdown] Current theme:", user.data?.theme);
+
+        if (internalTheme === user.data?.theme) {
+            return;
+        }
+
+        if (internalTheme !== user.data?.theme) {
+            console.debug("[Dropdown] Changing theme to:", internalTheme);
+            user.updateTheme!(internalTheme);
+            return;
+        }
+
+        return;
+    };
+
+    const onLanguageChange = (name: string) => {
+        const language = languageOptions.find((t) => t.name === name)!.value;
+
+        console.debug("[Dropdown] Current language:", user.data?.language);
+        if (language === user.data?.language) {
+            return;
+        }
+
+        if (language !== user.data?.language) {
+            console.debug("[Dropdown] Changing language to:", language);
+            user.updateLanguage!(language);
+            return;
+        }
+
+        return;
+    };
+
+    const logoutClicked = () => {
+        session.logout();
+    };
+
+    const onManageDataSources = () => {
+        console.debug("Manage data sources");
+        router.push("dataSources/list");
+    };
+
     return (
-        <View>
-            <Text size={"small"} color={"onPrimary"}>
-                Profile
-            </Text>
+        <View style={{ backgroundColor: theme.current.colors.background, flex: 1 }}>
+            <View style={[styles.container, { flex: 12 }]}>
+                <View style={styles.imageContainer}>
+                    <UserProfileImage size={128} enableNavigation={false} />
+                    <Text style={{ marginTop: 6 }} size={"large"} color="onBackground">
+                        {user.data?.email}
+                    </Text>
+                </View>
+
+                <Dropdown
+                    value={user.data?.theme!}
+                    title={"Theme"}
+                    onSelected={onThemeChange}
+                    options={themeOptions}
+                    marginStyles={{ marginTop: 10 }}
+                />
+
+                <Dropdown
+                    value={user.data?.language ?? ""}
+                    title={"Language"}
+                    onSelected={onLanguageChange}
+                    options={languageOptions}
+                    marginStyles={{ marginTop: 10 }}
+                />
+
+                <View style={styles.buttonContainer}>
+                    <SenswaveButton
+                        name="Manage My Data Sources"
+                        onPress={onManageDataSources}
+                        loading={false}
+                    />
+                </View>
+
+                <View style={styles.buttonContainer}>
+                    <SenswaveButton
+                        name="Logout"
+                        type="alternative"
+                        onPress={logoutClicked}
+                        loading={false}
+                    />
+                </View>
+            </View>
         </View>
     );
 }
+
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        padding: 10,
+        paddingTop: 0,
+    },
+    imageContainer: {
+        height: "30%",
+        maxHeight: 256,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    buttonContainer: {
+        marginTop: 15,
+    },
+});

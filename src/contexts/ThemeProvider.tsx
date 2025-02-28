@@ -7,6 +7,7 @@ import React, {
     PropsWithChildren,
 } from "react";
 import { useColorScheme } from "react-native";
+import * as SecureStore from "expo-secure-store";
 
 type ThemeColors = {
     primary: string;
@@ -63,27 +64,71 @@ const Default: Theme = {
 interface ThemeProperties {
     current: Theme;
     updateTheme: (theme: Theme) => void;
+    lightTheme: () => Promise<void>;
+    darkTheme: () => Promise<void>;
+    resetTheme: () => Promise<void>;
 }
 
 const ThemeContext = createContext<ThemeProperties>({
     current: Default,
     updateTheme: () => {
-        console.debug("No theme update function provided.");
+        console.error("[Theme Provider] No theme update function provided.");
+    },
+    lightTheme: async () => {
+        console.error("[Theme Provider] No light theme function provided.");
+    },
+    darkTheme: async () => {
+        console.error("[Theme Provider] No dark theme function provided.");
+    },
+    resetTheme: async () => {
+        console.error("[Theme Provider] No reset theme function provided.");
     },
 });
+
+const ThemeName: string = "theme";
 
 export const useTheme = () => useContext(ThemeContext);
 
 export const ThemeProvider: FC<PropsWithChildren> = ({ children }) => {
     const [theme, setTheme] = useState<Theme>(Default);
-
     const colorScheme = useColorScheme();
 
-    useEffect(() => {
-        const initialize: () => void = () => {
-            // TODO: Impprove with persistence
+    const lightTheme = async () => {
+        setTheme({ type: "light", colors: LightMode });
+        await SecureStore.setItemAsync(ThemeName, "light");
+        console.debug("[Theme Provider] Light mode enabled.");
+    };
 
-            if (colorScheme === "dark") {
+    const darkTheme = async () => {
+        setTheme({ type: "dark", colors: DarkMode });
+        await SecureStore.setItemAsync(ThemeName, "dark");
+        console.debug("[Theme Provider] Dark mode enabled.");
+    };
+
+    const resetTheme = async () => {
+        await SecureStore.deleteItemAsync(ThemeName);
+        console.debug("[Theme Provider] Theme reset.");
+
+        if (colorScheme === "dark") {
+            setTheme({ type: "dark", colors: DarkMode });
+            console.debug("[Theme Provider] Dark mode enabled.");
+            return;
+        }
+
+        setTheme({ type: "light", colors: LightMode });
+        console.debug("[Theme Provider] Light mode enabled.");
+    };
+
+    const updateTheme = (newTheme: Theme) => {
+        setTheme(newTheme);
+        console.debug("[Theme Provider] Theme updated.");
+    };
+
+    useEffect(() => {
+        const initialize: () => Promise<void> = async () => {
+            const theme = await SecureStore.getItemAsync(ThemeName);
+
+            if (theme === "dark" || colorScheme === "dark") {
                 setTheme({ type: "dark", colors: DarkMode });
                 console.debug("[Theme Provider] Dark mode enabled.");
             } else {
@@ -94,13 +139,9 @@ export const ThemeProvider: FC<PropsWithChildren> = ({ children }) => {
         initialize();
     }, [colorScheme]);
 
-    const updateTheme = (newTheme: Theme) => {
-        setTheme(newTheme);
-        console.debug("[Theme Provider] Theme updated.");
-    };
-
     return (
-        <ThemeContext.Provider value={{ current: theme, updateTheme }}>
+        <ThemeContext.Provider
+            value={{ current: theme, updateTheme, lightTheme, darkTheme, resetTheme }}>
             {children}
         </ThemeContext.Provider>
     );

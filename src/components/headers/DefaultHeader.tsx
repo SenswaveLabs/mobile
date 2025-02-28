@@ -59,7 +59,7 @@ export default DefaultHeader;
 const styles = StyleSheet.create({
     header: {
         width: "100%",
-        height: 84,
+        height: 80,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",

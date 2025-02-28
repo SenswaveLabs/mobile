@@ -1,10 +1,10 @@
-import React from "react";
+import React, { useCallback } from "react";
 import DeviceTile from "./tile/DeviceTile";
-import { Dimensions, FlatList, View, StyleSheet } from "react-native";
+import { Dimensions, FlatList, View, StyleSheet, RefreshControl } from "react-native";
 import { useRouter } from "expo-router";
 import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
-import Loading from "../common/Loading";
 import SenswaveButton from "../common/Button";
+import { useToast } from "@/contexts/ToastProvider";
 
 const numColumns = 2;
 const screenWidth = Dimensions.get("window").width;
@@ -12,23 +12,10 @@ const edgePadding = 15;
 const innerSpacing = 20;
 const itemWidth = (screenWidth - edgePadding * 2 - innerSpacing * (numColumns - 1)) / numColumns;
 
-export default function DevicesView() {
+export default function DeviceList() {
     const devices = useDeviceList();
     const router = useRouter();
-
-    if (devices.loading) {
-        return (
-            <View
-                style={{
-                    height: "100%",
-                    paddingHorizontal: 15,
-                    justifyContent: "center",
-                    alignItems: "center",
-                }}>
-                <Loading />
-            </View>
-        );
-    }
+    const toast = useToast();
 
     const addClicked = () => {
         router.push({
@@ -36,16 +23,32 @@ export default function DevicesView() {
         });
     };
 
-    if (devices.devices.length === 0) {
-        return (
-            <View style={{ paddingHorizontal: 15 }}>
-                <SenswaveButton
-                    name="Create your first device"
-                    loading={false}
-                    onPress={addClicked}
-                />
-            </View>
-        );
+    const onRefresh = useCallback(() => {
+        const refresh = async () => {
+            const result = await devices.refresh();
+
+            if (!result) {
+                toast.error("Failed to load devices.");
+            }
+        };
+
+        refresh();
+
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    if (!devices.loading) {
+        if (devices.devices.length === 0) {
+            return (
+                <View style={{ paddingHorizontal: 15, paddingTop: edgePadding }}>
+                    <SenswaveButton
+                        name="Create your first device"
+                        loading={false}
+                        onPress={addClicked}
+                    />
+                </View>
+            );
+        }
     }
 
     return (
@@ -62,8 +65,9 @@ export default function DevicesView() {
             contentContainerStyle={{
                 paddingHorizontal: edgePadding,
                 paddingTop: edgePadding,
-                paddingBottom: 80,
+                paddingBottom: 120,
             }}
+            refreshControl={<RefreshControl refreshing={devices.loading} onRefresh={onRefresh} />}
             showsVerticalScrollIndicator={false}
         />
     );

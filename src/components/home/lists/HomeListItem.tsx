@@ -1,0 +1,82 @@
+import React from "react";
+import { Pressable, View, StyleSheet } from "react-native";
+import { useRouter } from "expo-router";
+import { useTheme } from "@/contexts/ThemeProvider";
+import Icon from "@/components/common/Icon";
+import { Home, useHomes } from "@/contexts/domain/HomeProvider";
+import Text from "@/components/common/Text";
+import { shadowStyles } from "@/styles/shadowStyles";
+
+interface HomeListItemProps {
+    home: Home;
+}
+
+function HomeListItem({ home }: HomeListItemProps) {
+    const theme = useTheme();
+    const router = useRouter();
+    const homes = useHomes();
+
+    const homeClicked = () => {
+        homes.setCurrent(home.id);
+        router.back();
+    };
+
+    const settingsClicked = () => {
+        router.navigate("home/home");
+    };
+
+    return (
+        <Pressable
+            onPress={homeClicked}
+            onLongPress={settingsClicked}
+            style={[
+                shadowStyles.default,
+                styles.currentHome,
+                { backgroundColor: theme.current.colors.primary },
+            ]}>
+            <View style={styles.dataContainer}>
+                <Icon icon={home.icon} size={26} color={"onPrimary"} />
+
+                <View style={styles.textInDataContainer}>
+                    <Text size={"large"} color={"onPrimary"}>
+                        {home.name}
+                    </Text>
+                </View>
+
+                {home.isOwner && (
+                    <View style={styles.keyContainer}>
+                        <Icon icon="key-outline" size={18} color="onPrimary" />
+                    </View>
+                )}
+            </View>
+        </Pressable>
+    );
+}
+
+export default HomeListItem;
+
+const styles = StyleSheet.create({
+    currentHome: {
+        borderRadius: 16,
+        flexDirection: "row",
+        padding: 10,
+    },
+    dataContainer: {
+        marginLeft: 15,
+        alignSelf: "center",
+        flexDirection: "row",
+    },
+    textInDataContainer: {
+        alignSelf: "center",
+        marginLeft: 20,
+        flex: 1,
+    },
+    text: {
+        fontSize: 18,
+    },
+    keyContainer: {
+        alignSelf: "center",
+        justifyContent: "center",
+        marginHorizontal: 10,
+    },
+});
