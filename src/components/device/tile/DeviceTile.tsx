@@ -27,7 +27,7 @@ export default function DeviceTile({
     const roomName =
         homes?.current?.rooms?.find((room) => room.id === device.roomId)?.name ?? undefined;
 
-    const onTilePress = () => {
+    const tileClicked = () => {
         if (disablePress) {
             console.log("[Device Tile] Device Tile press disabled.");
             return;
@@ -41,7 +41,7 @@ export default function DeviceTile({
 
         console.log("[Device Tile] Device Tile default press.");
         router.push({
-            pathname: "device",
+            pathname: "device/dashboards",
             params: {
                 deviceId: device.id,
             },
@@ -49,7 +49,7 @@ export default function DeviceTile({
     };
 
     return (
-        <Pressable onPress={onTilePress} style={styles.wrapper}>
+        <Pressable onPress={tileClicked} style={styles.wrapper}>
             <View
                 style={[
                     styles.contianer,

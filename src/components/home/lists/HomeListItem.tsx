@@ -43,11 +43,10 @@ function HomeListItem({ home }: HomeListItemProps) {
                     </Text>
                 </View>
 
-                {home.isOwner && (
-                    <View style={styles.keyContainer}>
-                        <Icon icon="key-outline" size={18} color="onPrimary" />
-                    </View>
-                )}
+                <View style={styles.keyContainer}>
+                    {home.isOwner && <Icon icon="key-outline" size={18} color="onPrimary" />}
+                    {!home.isOwner && <Icon icon="people-outline" size={18} color="onPrimary" />}
+                </View>
             </View>
         </Pressable>
     );

@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { View, StyleSheet, ActivityIndicator, TouchableOpacity } from "react-native";
 import Text from "@/components/common/Text";
 import { shadowStyles } from "@/styles/shadowStyles";
-import DataSourceStateDisplay from "@/components/dataSource/state/DataSourceState";
+import DataSourceState from "@/components/dataSource/state/DataSourceState";
 
 interface HomeStateWidgetProperties {
     dataSourceId: string;
@@ -32,7 +32,7 @@ function HomeStateWidget({ dataSourceId, state, loading }: HomeStateWidgetProper
     };
 
     const dataSourceClicked = () => {
-        router.push({ pathname: "dataSources/details", params: { id: dataSourceId } });
+        router.push({ pathname: "dataSource/details", params: { id: dataSourceId } });
     };
 
     const liveUpdateCallback = async (message: any) => {
@@ -75,7 +75,7 @@ function HomeStateWidget({ dataSourceId, state, loading }: HomeStateWidgetProper
                         </Text>
                     </>
                 ) : (
-                    <DataSourceStateDisplay connectionStatus={dataSourceState} />
+                    <DataSourceState connectionStatus={dataSourceState} />
                 )}
             </TouchableOpacity>
         </View>

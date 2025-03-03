@@ -4,13 +4,23 @@ import Text from "@/components/common/Text";
 import DeviceList from "@/components/device/DeviceList";
 import HomeWidgets from "@/components/home/widgets/HomeWidgets";
 import RoomsView from "@/components/room/RoomsView";
+import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { View, StyleSheet } from "react-native";
 
 const sections: string[] = ["Devices", "Automations"];
 
 function Index() {
+    const router = useRouter();
     const [section, setSection] = useState(sections[0]);
+
+    const homeClicked = () => {
+        router.navigate("home/home");
+    };
+
+    const addClicked = () => {
+        router.navigate("device/add");
+    };
 
     return (
         <View style={styles.container}>
@@ -56,7 +66,8 @@ function Index() {
                     flexDirection: "row",
                     gap: 15,
                 }}>
-                <ImageButton icon="add-outline" size={40} />
+                <ImageButton icon="home-outline" size={40} onPress={homeClicked} />
+                <ImageButton icon="add-outline" size={40} onPress={addClicked} />
             </View>
         </View>
     );

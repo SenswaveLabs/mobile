@@ -7,7 +7,7 @@ import { View, SafeAreaView } from "react-native";
 function Homes() {
     return (
         <SafeAreaView style={{ flex: 1 }}>
-            <View style={{ paddingTop: 15 }}>
+            <View>
                 <CurrentHome />
             </View>
 
@@ -16,8 +16,9 @@ function Homes() {
             <View
                 style={{
                     position: "absolute",
-                    bottom: 77,
+                    bottom: 0,
                     paddingHorizontal: 15,
+                    marginBottom: 15,
                     alignItems: "center",
                     justifyContent: "flex-end",
                     width: "100%",

@@ -62,7 +62,7 @@ export default function Profile() {
 
     const onManageDataSources = () => {
         console.debug("Manage data sources");
-        router.push("dataSources/list");
+        router.push("dataSource/list");
     };
 
     return (

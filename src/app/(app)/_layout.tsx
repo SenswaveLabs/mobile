@@ -6,11 +6,11 @@ import ProfileHeader from "@/components/headers/ProfileHeader";
 import { UserProvider } from "@/contexts/domain/UserProvider";
 import { HttpClientProvider } from "@/contexts/HttpClientProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
-import Text from "../../components/common/Text";
 import { HomeProvider } from "@/contexts/domain/HomeProvider";
 import { SignalRProvider } from "@/contexts/SignalRProvider";
 import { LiveUpdateProvider } from "@/contexts/domain/LiveUpdateProvider";
 import { DeviceListProvider } from "@/contexts/custom/DeviceListProvider";
+import DefaultHeader from "@/components/headers/DefaultHeader";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -19,9 +19,81 @@ SplashScreen.setOptions({
     fade: true,
 });
 
+function InternalLayout() {
+    const theme = useTheme();
+
+    const screenOptions = {
+        headerStyle: { backgroundColor: theme.current.colors.background },
+        contentStyle: { backgroundColor: theme.current.colors.background },
+    };
+
+    return (
+        <Stack screenOptions={screenOptions}>
+            <Stack.Screen name="index" options={{ header: (props) => <ProfileHeader /> }} />
+
+            <Stack.Screen
+                name="user/profile"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="My" titleSuffix="Profile" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="home/homes"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="My" titleSuffix="Homes" />,
+                    presentation: "modal",
+                }}
+            />
+
+            <Stack.Screen
+                name="home/home"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="Home" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="device/device"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="Device" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="device/dashboards"
+                options={{
+                    headerShown: true,
+                    header: () => <DefaultHeader titlePrefix="Device" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="dataSource/list"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="Data" titleSuffix="Sources" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="dataSource/add"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="Add Data" titleSuffix="Source" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="dataSource/details"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="Data Source" titleSuffix="Details" />,
+                }}
+            />
+        </Stack>
+    );
+}
+
 export default function AppLayout() {
     const session = useSession();
-    const theme = useTheme();
 
     if (session.session.loading) {
         console.debug("[App Layout] Loading...");
@@ -37,11 +109,6 @@ export default function AppLayout() {
 
     console.debug("[App Layout] Entering main application...");
 
-    const screenOptions = {
-        headerStyle: { backgroundColor: theme.current.colors.background },
-        contentStyle: { backgroundColor: theme.current.colors.background },
-    };
-
     return (
         <HttpClientProvider>
             <SignalRProvider>
@@ -49,55 +116,7 @@ export default function AppLayout() {
                     <HomeProvider>
                         <LiveUpdateProvider>
                             <DeviceListProvider>
-                                <Stack screenOptions={screenOptions}>
-                                    <Stack.Screen
-                                        name="index"
-                                        options={{ header: (props) => <ProfileHeader /> }}
-                                    />
-
-                                    <Stack.Screen
-                                        name="user/profile"
-                                        options={{
-                                            headerTitle: () => (
-                                                <Text
-                                                    size={"xlarge"}
-                                                    color={"onPrimary"}
-                                                    bold={true}>
-                                                    Profile
-                                                </Text>
-                                            ),
-                                        }}
-                                    />
-
-                                    <Stack.Screen
-                                        name="home/homes"
-                                        options={{
-                                            headerTitle: () => (
-                                                <Text
-                                                    size={"xlarge"}
-                                                    color={"onPrimary"}
-                                                    bold={true}>
-                                                    My Homes
-                                                </Text>
-                                            ),
-                                            presentation: "modal",
-                                        }}
-                                    />
-
-                                    <Stack.Screen
-                                        name="home/home"
-                                        options={{
-                                            headerTitle: () => (
-                                                <Text
-                                                    size={"xlarge"}
-                                                    color={"onPrimary"}
-                                                    bold={true}>
-                                                    Home
-                                                </Text>
-                                            ),
-                                        }}
-                                    />
-                                </Stack>
+                                <InternalLayout />
                             </DeviceListProvider>
                         </LiveUpdateProvider>
                     </HomeProvider>

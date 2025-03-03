@@ -3,11 +3,11 @@ import React from "react";
 import Icon, { IconColor } from "@/components/common/Icon";
 import Text, { TextColor } from "@/components/common/Text";
 
-interface BrokerClientStateDisplayProperties {
+interface BrokerClientStateProperties {
     connectionStatus?: string;
 }
 
-function DataSourceStateDisplay({ connectionStatus }: BrokerClientStateDisplayProperties) {
+function DataSourceState({ connectionStatus }: BrokerClientStateProperties) {
     let color: IconColor = "onPrimary";
     let message = "Unknown";
 
@@ -34,7 +34,7 @@ function DataSourceStateDisplay({ connectionStatus }: BrokerClientStateDisplayPr
     );
 }
 
-export default DataSourceStateDisplay;
+export default DataSourceState;
 
 const styles = StyleSheet.create({
     container: {

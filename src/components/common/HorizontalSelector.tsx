@@ -1,8 +1,8 @@
 import React, { useRef } from "react";
 import { View, TouchableOpacity, Animated, StyleSheet, LayoutAnimation } from "react-native";
-import Text from "./Text";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { shadowStyles } from "@/styles/shadowStyles";
+import Text from "./Text";
 
 interface HorizontalSelectorProps {
     options: string[];
@@ -25,10 +25,13 @@ const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
     margin = { top: 10, right: 15, bottom: 10, left: 15 },
 }) => {
     const theme = useTheme();
+
     const selectedIndex = options.indexOf(selected);
     const animation = useRef(new Animated.Value(selectedIndex)).current;
 
     const handleSelect = (index: number) => {
+        console.log("[Horizontal Selector] Option Clicked: ", options[index]);
+
         LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
         Animated.timing(animation, {
             toValue: index,
@@ -37,6 +40,62 @@ const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
         }).start();
         onSelect(options[index]);
     };
+
+    if (options.length === 0) {
+        return (
+            <View
+                style={[
+                    styles.container,
+                    {
+                        marginTop: margin.top,
+                        marginRight: margin.right,
+                        marginBottom: margin.bottom,
+                        marginLeft: margin.left,
+                    },
+                ]}>
+                <View
+                    style={[
+                        styles.selector,
+                        { height: height, backgroundColor: theme.current.colors.primary },
+                        shadowStyles.default,
+                    ]}>
+                    <TouchableOpacity style={styles.option}>
+                        <Text size={"medium"} color={"onPrimary"}>
+                            No Options provided
+                        </Text>
+                    </TouchableOpacity>
+                </View>
+            </View>
+        );
+    }
+
+    if (options.length === 1) {
+        return (
+            <View
+                style={[
+                    styles.container,
+                    {
+                        marginTop: margin.top,
+                        marginRight: margin.right,
+                        marginBottom: margin.bottom,
+                        marginLeft: margin.left,
+                    },
+                ]}>
+                <View
+                    style={[
+                        styles.selector,
+                        { height: height, backgroundColor: theme.current.colors.primary },
+                        shadowStyles.default,
+                    ]}>
+                    <TouchableOpacity style={styles.option}>
+                        <Text size={"medium"} color={"onPrimary"}>
+                            {options[0]}
+                        </Text>
+                    </TouchableOpacity>
+                </View>
+            </View>
+        );
+    }
 
     return (
         <View

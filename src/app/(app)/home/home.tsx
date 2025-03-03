@@ -1,12 +1,8 @@
 import React from "react";
-import { View, Text } from "react-native";
+import { View } from "react-native";
 
-const Home: React.FC = () => {
-    return (
-        <View>
-            <Text>Home</Text>
-        </View>
-    );
-};
+function Home() {
+    return <View></View>;
+}
 
 export default Home;
