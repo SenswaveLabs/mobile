@@ -85,7 +85,14 @@ function InternalLayout() {
             <Stack.Screen
                 name="dataSource/details"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Data Source" titleSuffix="Details" />,
+                    header: () => <DefaultHeader titlePrefix="Data" titleSuffix="Source" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="dataSource/brokers/startBrokerClient"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="Data" titleSuffix="Source" />,
                 }}
             />
         </Stack>

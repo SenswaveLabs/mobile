@@ -27,11 +27,14 @@ function BrokerClientStateGet({ id }: BrokerClientStateGetProperties) {
         setLoading(true);
 
         try {
-            const result = await httpClient.get(`v1/datasources/clients/${id}`);
+            const result = await httpClient.get(`v1/datasources/brokers/${id}/clients`);
 
             if (result.isSuccess) {
                 const response = (await result.response!.json()) as BrokerClientStateResponse;
-                setState(response);
+                setState(response as BrokerClientStateResponse);
+            } else {
+                toast.error("Failed to fetch broker client state.");
+                console.error("Failed to fetch broker client state", result.response);
             }
         } catch (error) {
             toast.error("Failed to fetch broker client state.");
@@ -56,7 +59,9 @@ function BrokerClientStateGet({ id }: BrokerClientStateGetProperties) {
         <View style={{ width: "100%", alignItems: "center" }}>
             {loading ? (
                 <>
-                    <Loading size={28} useBackgroundColor={false} />
+                    <View style={{ height: 28 }}>
+                        <Loading size={28} useBackgroundColor={false} />
+                    </View>
                     <Text size={"medium"} color={"onPrimary"}>
                         Loading...
                     </Text>

@@ -3,7 +3,7 @@ import DeviceTile from "./tile/DeviceTile";
 import { Dimensions, FlatList, View, StyleSheet, RefreshControl } from "react-native";
 import { useRouter } from "expo-router";
 import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
-import SenswaveButton from "../common/Button";
+import Button from "../common/Button";
 import { useToast } from "@/contexts/ToastProvider";
 
 const numColumns = 2;
@@ -41,11 +41,7 @@ export default function DeviceList() {
         if (devices.devices.length === 0) {
             return (
                 <View style={{ paddingHorizontal: 15, paddingTop: edgePadding }}>
-                    <SenswaveButton
-                        name="Create your first device"
-                        loading={false}
-                        onPress={addClicked}
-                    />
+                    <Button name="Create your first device" loading={false} onPress={addClicked} />
                 </View>
             );
         }

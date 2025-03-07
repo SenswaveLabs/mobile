@@ -12,7 +12,7 @@ export interface Option {
 }
 
 interface DropdownProps {
-    value: string;
+    selectedValue: string;
     title: string;
     onSelected: (_arg: string) => void;
     options: Option[];
@@ -25,7 +25,7 @@ interface DropdownProps {
 }
 
 function Dropdown({
-    value,
+    selectedValue,
     title,
     onSelected,
     options,
@@ -56,7 +56,8 @@ function Dropdown({
     function optionComponent(option: Option, setOption?: (o: string) => void) {
         const onPress = () => {
             if (setOption) {
-                setOption(option.name);
+                console.info("[Dropdown] Option selected: ", option.name);
+                setOption(option.value);
             }
             toggleDropdown();
         };
@@ -101,9 +102,14 @@ function Dropdown({
                     animatedStyle,
                     shadowStyles.default,
                 ]}>
-                {optionComponent(options.find((o) => o.value === value) ?? { name: "", value: "" })}
+                {optionComponent(
+                    options.find((o) => o.value === selectedValue) ?? {
+                        name: "Option not found",
+                        value: "",
+                    },
+                )}
                 {options
-                    .filter((option) => option.value !== value)
+                    .filter((option) => option.value !== selectedValue)
                     .map((option) => optionComponent(option, onSelected))}
             </Animated.View>
         </View>

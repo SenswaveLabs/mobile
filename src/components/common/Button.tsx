@@ -17,7 +17,7 @@ interface ButtonPropertiess {
     };
 }
 
-const SenswaveButton: FC<ButtonPropertiess> = ({
+const Button: FC<ButtonPropertiess> = ({
     name,
     loading,
     onPress,
@@ -68,7 +68,7 @@ const SenswaveButton: FC<ButtonPropertiess> = ({
     );
 };
 
-export default SenswaveButton;
+export default Button;
 
 const styles = StyleSheet.create({
     button: {

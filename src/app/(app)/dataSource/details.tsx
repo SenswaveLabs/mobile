@@ -1,10 +1,86 @@
-import React from "react";
-import { View, Text } from "react-native";
+import HorizontalSelector from "@/components/common/HorizontalSelector";
+import { DataSourceForm } from "@/components/dataSource/DataSourceForm";
+import { useHttpClient } from "@/contexts/HttpClientProvider";
+import { DataSourceDto } from "@/utils/models/dataSourceModels";
+import { useLocalSearchParams } from "expo-router";
+import React, { useEffect, useState } from "react";
+import { View } from "react-native";
+import { useToast } from "@/contexts/ToastProvider";
+import Loading from "@/components/common/Loading";
+import BrokerClient from "@/components/dataSource/brokers/BrokerClient";
+
+const sections: string[] = ["Details", "Client"];
 
 function DetailsPage() {
+    const toast = useToast();
+    const httpClient = useHttpClient();
+    const [loading, setLoading] = useState(false);
+    const [section, setSection] = useState(sections[0]);
+    const [dataSource, setDataSource] = useState<DataSourceDto | undefined>(undefined);
+    const { id } = useLocalSearchParams();
+
+    const editClicked = async (values: any) => {
+        setLoading(true);
+
+        const response = await httpClient.patch("v1/datasources/brokers/" + id, values);
+
+        if (response.isSuccess) {
+            toast.success("Data source updated");
+        } else {
+            const content = await response.response?.text();
+            console.error(content);
+            toast.error("Failed to update data source");
+        }
+
+        setLoading(false);
+    };
+
+    useEffect(() => {
+        const getDataSources = async () => {
+            setLoading(true);
+
+            const response = await httpClient.get("v1/datasources/brokers/" + id);
+
+            if (response.isSuccess) {
+                const content = (await response.response?.json()) as DataSourceDto;
+                setDataSource(content);
+            } else {
+                toast.error("Failed to get data source");
+            }
+
+            setLoading(false);
+        };
+
+        getDataSources();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    if (loading) return <Loading />;
+
     return (
-        <View>
-            <Text>Details Page</Text>
+        <View style={{ flex: 1 }}>
+            <HorizontalSelector
+                options={sections}
+                selected={section}
+                onSelect={setSection}
+                margin={{ top: 15, left: 15, right: 15, bottom: 15 }}
+            />
+
+            {section === "Details" && (
+                <DataSourceForm
+                    edit={true}
+                    onClick={editClicked}
+                    id={dataSource?.id}
+                    initServer={dataSource?.url}
+                    initName={dataSource?.name}
+                    initClientName={dataSource?.clientName}
+                    initPort={dataSource?.port}
+                    initMqttVersion={dataSource?.mqttVersion}
+                    initTls={dataSource?.tls}
+                />
+            )}
+
+            {section === "Client" && <BrokerClient />}
         </View>
     );
 }

@@ -2,7 +2,14 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import React, { FC } from "react";
 import { Text as BaseText, TextProps as BaseTextProps } from "react-native";
 
-export type TextColor = "onPrimary" | "onSecondary" | "onBackground" | "complementary" | "error";
+export type TextColor =
+    | "onPrimary"
+    | "onSecondary"
+    | "onBackground"
+    | "complementary"
+    | "error"
+    | "success"
+    | "warning";
 
 interface TextProps extends BaseTextProps {
     size: "small" | "medium" | "large" | "xlarge" | "title";
@@ -47,6 +54,10 @@ const Text: FC<TextProps> = ({
                 return theme.current.colors.complementary;
             case "error":
                 return theme.current.colors.error;
+            case "success":
+                return theme.current.colors.success;
+            case "warning":
+                return theme.current.colors.warning;
             default:
                 return theme.current.colors.textOnBackground;
         }

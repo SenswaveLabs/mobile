@@ -46,24 +46,34 @@ const Input: FC<InputProps> = ({
                 {title}
             </Text>
 
-            <TextInput
-                keyboardType={keyboardType}
-                secureTextEntry={password}
+            <View
                 style={[
-                    styles.input,
-                    shadowStyles.default,
                     {
+                        marginTop: 0,
+                        marginBottom: 5,
+                        borderRadius: 12,
                         backgroundColor: theme.current.colors.primary,
-                        color: theme.current.colors.textOnPrimary,
                     },
-                ]}
-                placeholder={placeholder}
-                placeholderTextColor={theme.current.colors.textOnBackground}
-                onChangeText={setValue}
-                value={value}
-                multiline={numberOfLines && numberOfLines !== 1 ? true : false}
-                numberOfLines={numberOfLines ?? 1}
-            />
+                    shadowStyles.default,
+                ]}>
+                <TextInput
+                    keyboardType={keyboardType}
+                    secureTextEntry={password}
+                    style={[
+                        {
+                            padding: 10,
+                            margin: 0,
+                            color: theme.current.colors.textOnPrimary,
+                        },
+                    ]}
+                    placeholder={placeholder}
+                    placeholderTextColor={theme.current.colors.textOnBackground}
+                    onChangeText={setValue}
+                    value={value.toString()}
+                    multiline={numberOfLines && numberOfLines !== 1 ? true : false}
+                    numberOfLines={numberOfLines ?? 1}
+                />
+            </View>
 
             {error && (
                 <Text style={styles.error} size={"small"} color={"error"}>
@@ -85,13 +95,6 @@ const styles = StyleSheet.create({
     text: {
         marginTop: 0,
         marginBottom: 5,
-    },
-    input: {
-        width: "100%",
-        padding: 10,
-        marginTop: 0,
-        marginBottom: 5,
-        borderRadius: 12,
     },
     error: {
         marginTop: 0,

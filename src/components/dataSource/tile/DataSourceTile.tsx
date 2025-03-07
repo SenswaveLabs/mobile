@@ -1,6 +1,5 @@
 import React, { FC } from "react";
 import { TouchableOpacity, View } from "react-native";
-import { DataSource } from "../DataSourceList";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useRouter } from "expo-router";
@@ -8,15 +7,17 @@ import Text from "@/components/common/Text";
 import DataSourceStateGet from "../state/DataSourceStateGet";
 
 export interface DataSourceTileProps {
-    dataSource: DataSource;
+    id: string;
+    name: string;
+    server: string;
 }
 
-const DataSourceTile: FC<DataSourceTileProps> = ({ dataSource }: DataSourceTileProps) => {
+const DataSourceTile: FC<DataSourceTileProps> = ({ id, server, name }: DataSourceTileProps) => {
     const theme = useTheme();
     const router = useRouter();
 
     const dataSourceClicked = () => {
-        router.push({ pathname: "dataSource/details", params: { id: dataSource.id } });
+        router.push({ pathname: "dataSource/details", params: { id: id } });
     };
 
     return (
@@ -39,15 +40,15 @@ const DataSourceTile: FC<DataSourceTileProps> = ({ dataSource }: DataSourceTileP
                     }}>
                     <View style={{ width: "70%", padding: 5 }}>
                         <Text size={"large"} bold={true} color={"onPrimary"}>
-                            {dataSource.name}
+                            {name}
                         </Text>
 
                         <Text size={"small"} color={"onPrimary"}>
-                            Server: {dataSource.server ? dataSource.server : "?"}
+                            Server: {server ? server : "?"}
                         </Text>
                     </View>
                     <View style={{ width: "30%" }}>
-                        <DataSourceStateGet id={dataSource.id} />
+                        <DataSourceStateGet id={id} />
                     </View>
                 </View>
             </TouchableOpacity>

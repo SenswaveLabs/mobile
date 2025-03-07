@@ -1,7 +1,7 @@
 import React from "react";
 import { View, StyleSheet } from "react-native";
 import Text from "@/components/common/Text";
-import SenswaveButton from "@/components/common/Button";
+import Button from "@/components/common/Button";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { ThemeMode, useUser } from "@/contexts/domain/UserProvider";
@@ -76,7 +76,7 @@ export default function Profile() {
                 </View>
 
                 <Dropdown
-                    value={user.data?.theme!}
+                    selectedValue={user.data?.theme!}
                     title={"Theme"}
                     onSelected={onThemeChange}
                     options={themeOptions}
@@ -84,7 +84,7 @@ export default function Profile() {
                 />
 
                 <Dropdown
-                    value={user.data?.language ?? ""}
+                    selectedValue={user.data?.language ?? ""}
                     title={"Language"}
                     onSelected={onLanguageChange}
                     options={languageOptions}
@@ -92,7 +92,7 @@ export default function Profile() {
                 />
 
                 <View style={styles.buttonContainer}>
-                    <SenswaveButton
+                    <Button
                         name="Manage My Data Sources"
                         onPress={onManageDataSources}
                         loading={false}
@@ -100,7 +100,7 @@ export default function Profile() {
                 </View>
 
                 <View style={styles.buttonContainer}>
-                    <SenswaveButton
+                    <Button
                         name="Logout"
                         type="alternative"
                         onPress={logoutClicked}

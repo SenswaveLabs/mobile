@@ -2,10 +2,11 @@ import Loading from "@/components/common/Loading";
 import DataSourceTile from "@/components/dataSource/tile/DataSourceTile";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 import Text from "@/components/common/Text";
 import { ListResponse } from "@/utils/httpClient";
+import { useFocusEffect } from "expo-router";
 
 export type DataSource = {
     id: string;
@@ -36,21 +37,29 @@ function DataSourceList() {
         }
     };
 
+    const getDataSources = async () => {
+        setLoading(true);
+        const result = await httpCLient.get("v1/datasources/brokers");
+
+        if (result.isSuccess) {
+            const content = (await result.response!.json()) as ListResponse<DataSource>;
+            setDataSources(content.items);
+            setLoading(false);
+        } else {
+            toast.error("Failed to load data sources.");
+            setLoading(false);
+        }
+    };
+
+    useFocusEffect(
+        useCallback(() => {
+            getDataSources();
+
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, []),
+    );
+
     useEffect(() => {
-        const getDataSources = async () => {
-            setLoading(true);
-            const result = await httpCLient.get("v1/datasources/brokers");
-
-            if (result.isSuccess) {
-                const content = (await result.response!.json()) as ListResponse<DataSource>;
-                setDataSources(content.items);
-                setLoading(false);
-            } else {
-                toast.error("Failed to load data sources.");
-                setLoading(false);
-            }
-        };
-
         getDataSources();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -65,7 +74,9 @@ function DataSourceList() {
                 data={dataSources}
                 keyExtractor={(item, index) => index.toString()}
                 style={{ paddingHorizontal: 15, flex: 1 }}
-                renderItem={({ item }) => <DataSourceTile dataSource={item} />}
+                renderItem={({ item }) => (
+                    <DataSourceTile id={item.id} name={item.name} server={item.server} />
+                )}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
                 ListEmptyComponent={
                     <Text size={"medium"} color={"onBackground"}>
@@ -73,7 +84,7 @@ function DataSourceList() {
                     </Text>
                 }
                 ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
-                contentContainerStyle={{ paddingVertical: 10, paddingBottom: 150 }}
+                contentContainerStyle={{ paddingVertical: 10, paddingBottom: 90 }}
             />
         </View>
     );
