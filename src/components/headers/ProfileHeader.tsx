@@ -14,7 +14,7 @@ const ProfileHeader = () => {
 
     const changeHomeClicked = () => {
         console.debug("[Profile Header] Change home clicked.");
-        router.push("home/homes");
+        router.push("home/list");
     };
 
     return (
@@ -50,6 +50,7 @@ const styles = StyleSheet.create({
     header: {
         margin: 0,
         height: 80,
+        paddingTop: 5,
         paddingHorizontal: 15,
         display: "flex",
         flexDirection: "row",

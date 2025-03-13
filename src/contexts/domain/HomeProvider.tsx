@@ -6,12 +6,19 @@ export interface Room {
     name: string;
 }
 
+export interface Location {
+    latitude: number;
+    longitude: number;
+}
+
 export interface Home {
     id: string;
     dataSourceId: string;
     name: string;
     icon: string;
     isOwner: boolean;
+
+    location: Location;
     rooms: Room[];
 }
 
@@ -41,7 +48,6 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
             const data = await response.response!.json();
             const home = data as Home;
             setCurrentHome(home);
-
             return true;
         } else {
             console.error("[HomesProvider] Failed to set current home.");

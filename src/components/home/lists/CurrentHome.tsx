@@ -7,22 +7,44 @@ import { useRouter } from "expo-router";
 import React, { FC } from "react";
 import { Pressable, View, StyleSheet } from "react-native";
 
-const CurrentHome: FC = () => {
+interface CurrentHomeProps {
+    disableClicks?: boolean;
+    initName?: string;
+    initIcon?: string;
+    initIsOwner?: boolean;
+}
+
+const CurrentHome: FC<CurrentHomeProps> = ({
+    disableClicks = false,
+    initName,
+    initIcon,
+    initIsOwner = undefined,
+}: CurrentHomeProps) => {
     const theme = useTheme();
     const router = useRouter();
     const homes = useHomes();
 
     const homeClicked = () => {
+        if (disableClicks) {
+            console.info("[CurrentHome] Clicks are disabled");
+            return;
+        }
+
         router.back();
     };
 
     const settingsClicked = () => {
-        router.navigate("home/home");
+        if (disableClicks) {
+            console.info("[CurrentHome] Clicks are disabled");
+            return;
+        }
+
+        router.navigate("home/details");
     };
 
     return (
-        <View style={{ width: "100%", paddingHorizontal: 15 }}>
-            <Text size="large" color="onBackground" bold={true} style={{ paddingVertical: 7 }}>
+        <View style={{ width: "100%" }}>
+            <Text size="medium" color="onBackground" bold={true} style={{ paddingVertical: 7 }}>
                 Current
             </Text>
 
@@ -35,19 +57,22 @@ const CurrentHome: FC = () => {
                     { backgroundColor: theme.current.colors.primary },
                 ]}>
                 <View style={styles.dataContainer}>
-                    <Icon icon={homes.current!.icon} size={26} color="onPrimary" />
+                    <Icon icon={initIcon ?? homes.current!.icon} size={26} color="onPrimary" />
 
                     <View style={styles.textInDataContainer}>
                         <Text size={"large"} color="onPrimary">
-                            {homes.current!.name}
+                            {initName ?? homes.current!.name}
                         </Text>
                     </View>
 
-                    {homes.current!.isOwner && (
-                        <View style={styles.keyContainer}>
+                    <View style={styles.keyContainer}>
+                        {(initIsOwner === undefined ? homes.current!.isOwner : initIsOwner) && (
                             <Icon icon="key-outline" size={18} color="onPrimary" />
-                        </View>
-                    )}
+                        )}
+                        {!(initIsOwner === undefined ? homes.current!.isOwner : initIsOwner) && (
+                            <Icon icon="people-outline" size={18} color="onPrimary" />
+                        )}
+                    </View>
                 </View>
             </Pressable>
         </View>

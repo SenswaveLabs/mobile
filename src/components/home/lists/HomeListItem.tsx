@@ -22,7 +22,8 @@ function HomeListItem({ home }: HomeListItemProps) {
     };
 
     const settingsClicked = () => {
-        router.navigate("home/home");
+        homes.setCurrent(home.id);
+        router.navigate("home/details");
     };
 
     return (

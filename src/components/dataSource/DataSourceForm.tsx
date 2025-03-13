@@ -92,7 +92,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
         setLoading(false);
     };
 
-    const isChanged = () => {
+    const isButtonVisible = () => {
         return (
             server !== (initServer ?? "") ||
             name !== (initName ?? "") ||
@@ -190,7 +190,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
 
     return (
         <View style={styles.container}>
-            <View style={{ padding: 15, paddingTop: 0 }}>
+            <View style={styles.displayContainer}>
                 <DataSourceTile id={id ?? ""} name={name} server={server} />
             </View>
 
@@ -258,7 +258,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
                     </View>
                 </View>
 
-                {isChanged() && (
+                {isButtonVisible() && (
                     <>
                         <Input
                             marginStyles={{ marginTop: 5 }}
@@ -280,7 +280,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
                 )}
             </ScrollView>
 
-            {isChanged() && (
+            {isButtonVisible() && (
                 <View style={styles.buttonContainer}>
                     <ImageButton
                         size={40}
@@ -300,6 +300,10 @@ const styles = StyleSheet.create({
         padding: 0,
         margin: 0,
         marginTop: 0,
+    },
+    displayContainer: {
+        padding: 15,
+        paddingTop: 0,
     },
     scrollContainer: {
         flex: 1,

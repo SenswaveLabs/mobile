@@ -22,37 +22,35 @@ export default function Profile() {
     const session = useSession();
 
     const onThemeChange = (name: string) => {
-        const internalTheme = themeOptions.find((t) => t.name === name)!.value;
+        console.debug("[Dropdown] Theme change requested:", name);
+
+        const internalTheme = themeOptions.find(
+            (t) => t.name.toLocaleLowerCase() === name.toLocaleLowerCase(),
+        )!;
 
         console.debug("[Dropdown] Current theme:", user.data?.theme);
 
-        if (internalTheme === user.data?.theme) {
+        if (internalTheme.value === user.data?.theme) {
             return;
         }
 
-        if (internalTheme !== user.data?.theme) {
-            console.debug("[Dropdown] Changing theme to:", internalTheme);
-            user.updateTheme!(internalTheme);
-            return;
-        }
-
+        console.debug("[Dropdown] Changing theme to:", internalTheme);
+        user.updateTheme!(internalTheme.value);
         return;
     };
 
     const onLanguageChange = (name: string) => {
-        const language = languageOptions.find((t) => t.name === name)!.value;
+        const language = languageOptions.find(
+            (t) => t.name.toLocaleLowerCase() === name.toLocaleLowerCase(),
+        )!.value;
 
         console.debug("[Dropdown] Current language:", user.data?.language);
         if (language === user.data?.language) {
             return;
         }
 
-        if (language !== user.data?.language) {
-            console.debug("[Dropdown] Changing language to:", language);
-            user.updateLanguage!(language);
-            return;
-        }
-
+        console.debug("[Dropdown] Changing language to:", language);
+        user.updateLanguage!(language);
         return;
     };
 

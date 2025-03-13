@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 import Text from "@/components/common/Text";
 import HomeListItem from "./HomeListItem";
+import { useFocusEffect } from "expo-router";
 
 function HomeList() {
     const toast = useToast();
@@ -37,21 +38,29 @@ function HomeList() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    const getHomes = async () => {
+        const result = await httpClient.get("v1/homes");
+
+        if (result.isSuccess) {
+            const data = (await result.response!.json()) as ListResponse<Home>;
+            const filtered = data.items.filter((home) => home.id !== homes.current?.id);
+            setHomesList(filtered);
+            setLoading(false);
+        } else {
+            toast.error("Failed to load homes.");
+            setLoading(false);
+        }
+    };
+
+    useFocusEffect(
+        useCallback(() => {
+            getHomes();
+
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, []),
+    );
+
     useEffect(() => {
-        const getHomes = async () => {
-            const result = await httpClient.get("v1/homes");
-
-            if (result.isSuccess) {
-                const data = (await result.response!.json()) as ListResponse<Home>;
-                const filtered = data.items.filter((home) => home.id !== homes.current?.id);
-                setHomesList(filtered);
-                setLoading(false);
-            } else {
-                toast.error("Failed to load homes.");
-                setLoading(false);
-            }
-        };
-
         getHomes();
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -64,7 +73,7 @@ function HomeList() {
     return (
         <View style={{ paddingTop: 15, flex: 1 }}>
             <Text
-                size={"large"}
+                size={"medium"}
                 bold={true}
                 color={"onBackground"}
                 style={{ paddingHorizontal: 15, paddingBottom: 5 }}>

@@ -39,7 +39,7 @@ function InternalLayout() {
             />
 
             <Stack.Screen
-                name="home/homes"
+                name="home/list"
                 options={{
                     header: () => <DefaultHeader titlePrefix="My" titleSuffix="Homes" />,
                     presentation: "modal",
@@ -47,9 +47,16 @@ function InternalLayout() {
             />
 
             <Stack.Screen
-                name="home/home"
+                name="home/details"
                 options={{
                     header: () => <DefaultHeader titlePrefix="Home" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="home/add"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Home" />,
                 }}
             />
 

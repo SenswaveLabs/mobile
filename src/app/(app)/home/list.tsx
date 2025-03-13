@@ -1,13 +1,25 @@
 import ImageButton from "@/components/common/ImageButton";
 import CurrentHome from "@/components/home/lists/CurrentHome";
 import HomeList from "@/components/home/lists/HomeList";
+import { useRouter } from "expo-router";
 import React from "react";
 import { View, SafeAreaView } from "react-native";
 
 function Homes() {
+    const router = useRouter();
+
+    const addClicked = () => {
+        router.navigate("home/add");
+    };
+
+    //TODO: Share home
+
     return (
         <SafeAreaView style={{ flex: 1 }}>
-            <View>
+            <View
+                style={{
+                    paddingHorizontal: 15,
+                }}>
                 <CurrentHome />
             </View>
 
@@ -26,7 +38,7 @@ function Homes() {
                     gap: 15,
                 }}>
                 <ImageButton icon="enter-outline" size={40} />
-                <ImageButton icon="add-outline" size={40} />
+                <ImageButton icon="add-outline" size={40} onPress={addClicked} />
             </View>
         </SafeAreaView>
     );

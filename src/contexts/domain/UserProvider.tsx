@@ -9,7 +9,7 @@ import { useTheme } from "../ThemeProvider";
 export enum ThemeMode {
     Light = "light",
     Dark = "dark",
-    Auto = "default",
+    Default = "default",
 }
 
 type UserResponse = {
@@ -34,7 +34,7 @@ interface UserProperties {
 }
 
 const UserContext = createContext<UserProperties>({
-    data: { language: "en", theme: ThemeMode.Auto, email: "", name: "" },
+    data: { language: "en", theme: ThemeMode.Default, email: "", name: "" },
     updateTheme: async () => SimpleResult.failure("Not implemented."),
     updateLanguage: async () => SimpleResult.failure("Not implemented."),
 });
@@ -55,7 +55,7 @@ export const UserProvider = ({ children }: any) => {
     });
 
     const updateThemeInternal = async (internalTheme: ThemeMode) => {
-        if (internalTheme === ThemeMode.Auto) {
+        if (internalTheme === ThemeMode.Default) {
             await theme.resetTheme();
         } else if (internalTheme === ThemeMode.Light) {
             await theme.lightTheme();
@@ -73,9 +73,7 @@ export const UserProvider = ({ children }: any) => {
 
         if (result.isSuccess) {
             setUserData({ ...userData, theme: internalTheme });
-
             updateThemeInternal(internalTheme);
-
             return SimpleResult.success();
         } else {
             toast.error("Failed to update theme.");
