@@ -1,5 +1,4 @@
 import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
-import { Room } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { router } from "expo-router";
@@ -7,21 +6,22 @@ import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Animated } from "react-native";
 
 interface RoomProperties {
-    room: Room;
-    disableRoomSwitch?: boolean;
+    id: string;
+    name: string;
+    disableClicks?: boolean;
 }
 
-export default function RoomTile({ room, disableRoomSwitch = false }: RoomProperties) {
+export default function RoomTile({ id, name, disableClicks = false }: RoomProperties) {
     const theme = useTheme();
     const devices = useDeviceList();
 
     const backgroundColorAnim = useRef(new Animated.Value(0)).current;
     const textColorAnim = useRef(new Animated.Value(0)).current;
 
-    const [isSelected, setIsSelected] = useState(devices.filter === room.id);
+    const [isSelected, setIsSelected] = useState(devices.filter === id);
 
     useEffect(() => {
-        setIsSelected(devices.filter === room.id);
+        setIsSelected(devices.filter === id);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [devices.filter]);
 
@@ -51,17 +51,22 @@ export default function RoomTile({ room, disableRoomSwitch = false }: RoomProper
     });
 
     const switchRoom = () => {
-        if (disableRoomSwitch) {
-            console.debug("[Room Tile] Room switch disabled");
+        if (disableClicks) {
+            console.debug("[Room Tile] Room clicks disabled");
             return;
         }
 
-        console.debug("[Room Tile] Switching to room:", room.id);
-        devices.setFilter(room.id);
+        console.debug("[Room Tile] Switching to room:", id);
+        devices.setFilter(id);
     };
 
     const roomDetails = () => {
-        router.push({ pathname: `/room/details`, params: { id: room.id } });
+        if (disableClicks) {
+            console.debug("[Room Tile] Room clicks disabled");
+            return;
+        }
+
+        router.push({ pathname: `home/room/details`, params: { id: id, name: name } });
     };
 
     return (
@@ -73,7 +78,7 @@ export default function RoomTile({ room, disableRoomSwitch = false }: RoomProper
                     shadowStyles.default,
                 ]}>
                 <Animated.Text style={[styles.text, { color: animatedTextColor }]}>
-                    {room.name}
+                    {name}
                 </Animated.Text>
             </Animated.View>
         </Pressable>

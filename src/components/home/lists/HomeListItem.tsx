@@ -6,6 +6,7 @@ import Icon from "@/components/common/Icon";
 import { Home, useHomes } from "@/contexts/domain/HomeProvider";
 import Text from "@/components/common/Text";
 import { shadowStyles } from "@/styles/shadowStyles";
+import { useToast } from "@/contexts/ToastProvider";
 
 interface HomeListItemProps {
     home: Home;
@@ -13,6 +14,7 @@ interface HomeListItemProps {
 
 function HomeListItem({ home }: HomeListItemProps) {
     const theme = useTheme();
+    const toast = useToast();
     const router = useRouter();
     const homes = useHomes();
 
@@ -22,8 +24,7 @@ function HomeListItem({ home }: HomeListItemProps) {
     };
 
     const settingsClicked = () => {
-        homes.setCurrent(home.id);
-        router.navigate("home/details");
+        toast.info("In order to update home, switch it first to current home.");
     };
 
     return (

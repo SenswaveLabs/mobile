@@ -61,6 +61,20 @@ function InternalLayout() {
             />
 
             <Stack.Screen
+                name="home/room/add"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Room" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="home/room/details"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="Room" />,
+                }}
+            />
+
+            <Stack.Screen
                 name="device/device"
                 options={{
                     header: () => <DefaultHeader titlePrefix="Device" />,

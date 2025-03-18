@@ -22,6 +22,8 @@ function Index() {
         router.navigate("device/add");
     };
 
+    //TODO: Create first home ? redirect to home list page ??
+
     return (
         <View style={styles.container}>
             <HorizontalSelector

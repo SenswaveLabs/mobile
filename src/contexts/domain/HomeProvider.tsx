@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, ReactNode, FC, useEffect } from "react";
 import { useHttpClient } from "../HttpClientProvider";
+import * as ExpoLocation from "expo-location";
 
 export interface Room {
     id: string;
@@ -24,14 +25,20 @@ export interface Home {
 
 interface HomesContextProps {
     current: Home | undefined;
+    refreshRoomsTrigger: boolean;
     setCurrent: (homeId: string) => Promise<boolean>;
+    triggerRefreshRooms: () => void;
 }
 
 const HomesContext = createContext<HomesContextProps>({
     current: undefined,
+    refreshRoomsTrigger: false,
     setCurrent: async () => {
         console.error("[HomesContext] Not initialized.");
         return false;
+    },
+    triggerRefreshRooms: () => {
+        console.error("[HomesContext] Not initialized.");
     },
 });
 
@@ -40,6 +47,7 @@ export const useHomes = (): HomesContextProps => useContext(HomesContext);
 export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
     const httpClient = useHttpClient();
     const [currentHome, setCurrentHome] = useState<Home | undefined>(undefined);
+    const [toogleRefreshRooms, setToogleRefreshRooms] = useState<boolean>(false);
 
     const setCurrent = async (homeId: string) => {
         const response = await httpClient.get(`v1/homes/${homeId}`);
@@ -55,22 +63,53 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
         }
     };
 
+    const triggerRefreshRooms = () => {
+        console.info("[HomesProvider] Triggering rooms refresh.");
+        setToogleRefreshRooms(!toogleRefreshRooms);
+    };
+
+    const getCurrentLocation = async (): Promise<ExpoLocation.LocationObjectCoords | null> => {
+        try {
+            const { status } = await ExpoLocation.requestForegroundPermissionsAsync();
+
+            if (status !== "granted") {
+                return null;
+            }
+
+            const timeoutPromise = new Promise<null>((resolve) =>
+                setTimeout(() => resolve(null), 6000),
+            );
+
+            const locationPromise = ExpoLocation.getCurrentPositionAsync({}).then(
+                ({ coords }) => coords,
+            );
+
+            return await Promise.race([locationPromise, timeoutPromise]);
+        } catch (err) {
+            console.error(`[HomesProvider] Failed to get current location. ${err}`);
+            return null;
+        }
+    };
+
     useEffect(() => {
         const initializeCurrentHome = async () => {
-            //TODO: Get localization if allowed
+            let path = "";
+            const currentLocation = await getCurrentLocation();
 
-            const response = await httpClient.get("v1/homes/current");
+            if (currentLocation) {
+                const { latitude, longitude } = currentLocation;
+                path = `?latitude=${latitude}&longitude=${longitude}`;
+            }
+
+            const response = await httpClient.get(`v1/homes/current${path}`);
 
             if (response.isSuccess) {
                 const data = await response.response!.json();
                 const currentHome = data as Home;
-
                 setCurrentHome(currentHome);
-
                 console.info("[HomesProvider] Current home loaded.");
             } else {
-                console.error("[HomesProvider] Failed to load current home.");
-                //TODO: Critical error handling
+                console.error("[HomesProvider] Failed to load current home. Logging out.");
             }
         };
 
@@ -79,7 +118,13 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
     }, []);
 
     return (
-        <HomesContext.Provider value={{ current: currentHome, setCurrent }}>
+        <HomesContext.Provider
+            value={{
+                current: currentHome,
+                refreshRoomsTrigger: toogleRefreshRooms,
+                setCurrent,
+                triggerRefreshRooms,
+            }}>
             {children}
         </HomesContext.Provider>
     );

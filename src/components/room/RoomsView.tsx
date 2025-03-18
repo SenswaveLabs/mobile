@@ -46,13 +46,13 @@ export default function RoomsView() {
 
         getRooms();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [homes.current]);
+    }, [homes.current, homes.refreshRoomsTrigger]);
 
     return (
         <Animated.FlatList
             data={roomList}
             renderItem={({ item }) =>
-                item.id === "add" ? <AddRoomTile /> : <RoomTile room={item} />
+                item.id === "add" ? <AddRoomTile /> : <RoomTile id={item.id} name={item.name} />
             }
             keyExtractor={(item) => item.name}
             horizontal={true}

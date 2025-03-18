@@ -10,7 +10,7 @@ export default function AddRoomTile() {
     const theme = useTheme();
 
     const addRoom = () => {
-        router.push("/rooms/add");
+        router.push("home/room/add");
     };
 
     return (
