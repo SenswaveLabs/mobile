@@ -1,0 +1,64 @@
+import React, { useState } from "react";
+import { Pressable } from "react-native";
+import { CalculatedWidget } from "../dashboards/GridDashboardView";
+import Text from "@/components/common/Text";
+import Loading from "@/components/common/Loading";
+import { useTheme } from "@/contexts/ThemeProvider";
+import { useHttpClient } from "@/contexts/HttpClientProvider";
+
+interface ButtonWidgetProps {
+    operations: () => void;
+    widget: CalculatedWidget;
+}
+
+export default function ButtonWidget({ widget, operations }: ButtonWidgetProps) {
+    const httpClient = useHttpClient();
+    const theme = useTheme();
+    const [loading, setLoading] = useState(false);
+
+    const action = async () => {
+        if (loading) {
+            console.warn("[Button Widget] Action already in progress.");
+            return;
+        }
+
+        setLoading(true);
+
+        const result = await httpClient.post(`v1/devices/widgets/${widget.id}/action`, {
+            value: "",
+        });
+
+        if (result.isSuccess) {
+            console.log("[Button Widget] Action sent successfully.");
+        } else {
+            const response = await result.response!.text();
+            console.error("[Button Widget] Failed to send action.", response);
+        }
+
+        setLoading(false);
+    };
+
+    if (loading) return <Loading size={32} />;
+
+    return (
+        <Pressable
+            style={({ pressed }) => [
+                {
+                    backgroundColor: pressed
+                        ? theme.current.colors.secondary
+                        : theme.current.colors.primary,
+                    alignContent: "center",
+                    width: "100%",
+                    height: "100%",
+                    justifyContent: "center",
+                    alignItems: "center",
+                },
+            ]}
+            onPress={action}
+            onLongPress={operations}>
+            <Text size={"medium"} color={"onPrimary"}>
+                {widget?.name}
+            </Text>
+        </Pressable>
+    );
+}

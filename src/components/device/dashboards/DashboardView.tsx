@@ -1,15 +1,15 @@
 import { View, StyleSheet } from "react-native";
-import React, { useEffect, useState } from "react";
-import { useHttpClient } from "@/contexts/HttpClientProvider";
+import React from "react";
 import Text from "@/components/common/Text";
 import Loading from "@/components/common/Loading";
 import GridDashboardView from "./GridDashboardView";
+import { useDashboards } from "@/contexts/custom/DashboardProvider";
 
 export type DashboardDto = {
     id: string;
     name: string;
     icon: string;
-    type: string;
+    type: "grid";
     configuration: any;
 };
 
@@ -17,37 +17,14 @@ export interface DashboardViewProps {
     dashboardId: string;
 }
 
-function DashboardView({ dashboardId }: DashboardViewProps) {
-    const httpClient = useHttpClient();
-    const [loading, setLoading] = useState(true);
-    const [dashboard, setDashboard] = useState<DashboardDto | null>(null);
+function DashboardView() {
+    const dashboards = useDashboards();
 
-    useEffect(() => {
-        const getDashboard = async () => {
-            const result = await httpClient.get(`v1/devices/dashboards/${dashboardId}`);
-
-            if (result.isSuccess) {
-                const content = (await result.response!.json()) as DashboardDto;
-                setDashboard(content);
-            } else {
-                console.error("Failed to fetch dashboard.");
-            }
-
-            setLoading(false);
-        };
-
-        getDashboard();
-
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    if (loading) {
+    if (dashboards.loading) {
         return <Loading />;
     }
 
-    console.log(dashboard);
-
-    if (!dashboard) {
+    if (dashboards.currentDashboardId === "" || dashboards.currentDashboard === undefined) {
         return (
             <View style={styles.container}>
                 <Text size={"medium"} color={"onPrimary"}>
@@ -57,14 +34,14 @@ function DashboardView({ dashboardId }: DashboardViewProps) {
         );
     }
 
-    if (dashboard!.type === "grid") {
-        return <GridDashboardView dashbaoard={dashboard!} />;
+    if (dashboards.currentDashboard!.type === "grid") {
+        return <GridDashboardView />;
     }
 
     return (
-        <View style={styles.container}>
+        <View style={{ ...styles.container, alignContent: "center", justifyContent: "center" }}>
             <Text size={"medium"} color={"onPrimary"}>
-                Dashboard type not supported. {dashboard!.type}
+                Dashboard type not supported. {dashboards.currentDashboard!.type}
             </Text>
         </View>
     );

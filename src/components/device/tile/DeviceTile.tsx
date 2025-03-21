@@ -41,7 +41,7 @@ export default function DeviceTile({
 
         console.log("[Device Tile] Device Tile default press.");
         router.push({
-            pathname: "device/dashboards",
+            pathname: "device/device",
             params: {
                 deviceId: device.id,
             },

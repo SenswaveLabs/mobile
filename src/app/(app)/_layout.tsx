@@ -11,6 +11,7 @@ import { SignalRProvider } from "@/contexts/SignalRProvider";
 import { LiveUpdateProvider } from "@/contexts/domain/LiveUpdateProvider";
 import { DeviceListProvider } from "@/contexts/custom/DeviceListProvider";
 import DefaultHeader from "@/components/headers/DefaultHeader";
+import { DashboardProvider } from "@/contexts/custom/DashboardProvider";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -82,10 +83,10 @@ function InternalLayout() {
             />
 
             <Stack.Screen
-                name="device/dashboards"
+                name="device/details"
                 options={{
                     headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Device" />,
+                    header: () => <DefaultHeader titlePrefix="Device" titleSuffix="Details" />,
                 }}
             />
 
@@ -93,6 +94,22 @@ function InternalLayout() {
                 name="dataSource/list"
                 options={{
                     header: () => <DefaultHeader titlePrefix="Data" titleSuffix="Sources" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="device/widget/details"
+                options={{
+                    headerShown: true,
+                    header: () => <DefaultHeader titlePrefix="Widget" titleSuffix="Details" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="device/widget/add"
+                options={{
+                    headerShown: true,
+                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Widget" />,
                 }}
             />
 
@@ -144,7 +161,9 @@ export default function AppLayout() {
                     <HomeProvider>
                         <LiveUpdateProvider>
                             <DeviceListProvider>
-                                <InternalLayout />
+                                <DashboardProvider>
+                                    <InternalLayout />
+                                </DashboardProvider>
                             </DeviceListProvider>
                         </LiveUpdateProvider>
                     </HomeProvider>

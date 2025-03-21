@@ -32,9 +32,9 @@ function SwitchDeviceTile({ deviceId, icon, tile }: SwitchDeviceTileProps) {
             if (result.isSuccess) {
                 const response = (await result.response!.json()) as Device;
 
-                const value = response.tile.value === "true";
+                const value = response.tile.value === true;
                 setIsOn(value);
-
+                console.debug("[Switch Device Tile] Device tile updated.", response);
                 devices.updateDeviceOperation(response);
             } else if (result.statusCode === 404) {
                 toast.error("Failed to update device tile. Please refresh.");
@@ -60,7 +60,7 @@ function SwitchDeviceTile({ deviceId, icon, tile }: SwitchDeviceTileProps) {
             setProcessing(true);
 
             const payload = {
-                value: isOn,
+                value: !isOn,
             };
 
             const result = await httpClient.post(`v1/devices/${deviceId}/tile/action`, payload);
