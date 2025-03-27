@@ -3,6 +3,10 @@ import { useHttpClient } from "../HttpClientProvider";
 import * as ExpoLocation from "expo-location";
 
 export interface Room {
+    //TODO: A bit invalid names
+    roomId?: string | undefined;
+    roomName?: string | undefined;
+
     id: string;
     name: string;
 }
@@ -106,8 +110,19 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
             if (response.isSuccess) {
                 const data = await response.response!.json();
                 const currentHome = data as Home;
-                setCurrentHome(currentHome);
-                console.info("[HomesProvider] Current home loaded.");
+
+                const response2 = await httpClient.get(`v1/homes/${currentHome.id}`);
+
+                if (response2.isSuccess) {
+                    const data = await response2.response!.json();
+                    const home = data as Home;
+                    setCurrentHome(home);
+                    console.info("[HomesProvider] Current home loaded.");
+                    return true;
+                } else {
+                    console.error("[HomesProvider] Failed to set current home.");
+                    return false;
+                }
             } else {
                 console.error("[HomesProvider] Failed to load current home. Logging out.");
             }

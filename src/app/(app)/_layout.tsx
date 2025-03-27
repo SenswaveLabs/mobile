@@ -83,6 +83,14 @@ function InternalLayout() {
             />
 
             <Stack.Screen
+                name="device/add"
+                options={{
+                    headerShown: true,
+                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Device" />,
+                }}
+            />
+
+            <Stack.Screen
                 name="device/details"
                 options={{
                     headerShown: true,
@@ -110,6 +118,22 @@ function InternalLayout() {
                 options={{
                     headerShown: true,
                     header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Widget" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="device/operation/details"
+                options={{
+                    headerShown: true,
+                    header: () => <DefaultHeader titlePrefix="Operation" titleSuffix="Details" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="device/operation/add"
+                options={{
+                    headerShown: true,
+                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Operation" />,
                 }}
             />
 

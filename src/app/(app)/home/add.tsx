@@ -1,4 +1,4 @@
-import HomeForm from "@/components/home/homeForm";
+import HomeForm from "@/components/home/HomeForm";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useRouter } from "expo-router";

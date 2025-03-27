@@ -21,6 +21,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         alignItems: "center",
         width: "100%",
+        minHeight: 64,
         height: "55%",
     },
 });

@@ -1,5 +1,5 @@
 import Loading from "@/components/common/Loading";
-import HomeForm from "@/components/home/homeForm";
+import HomeForm from "@/components/home/HomeForm";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";

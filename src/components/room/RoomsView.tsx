@@ -48,6 +48,8 @@ export default function RoomsView() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [homes.current, homes.refreshRoomsTrigger]);
 
+    //TODO: Homes should be used from homes context?
+
     return (
         <Animated.FlatList
             data={roomList}

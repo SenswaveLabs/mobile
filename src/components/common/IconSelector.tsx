@@ -39,7 +39,6 @@ const IconSelector: React.FC<IconProps> = ({
     onIconSelected = () => {},
 }) => {
     const theme = useTheme();
-
     const [selectedIcon, setSelectedIcon] = useState<string>(defaultIcon);
 
     const onSelected = (icon: string) => {
@@ -47,48 +46,47 @@ const IconSelector: React.FC<IconProps> = ({
         onIconSelected?.(icon);
     };
 
-    const renderIcon = ({ item }: { item: string }) => {
-        if (item === selectedIcon) {
-            return (
-                <TouchableOpacity
+    return (
+        <View style={styles.mainContainer}>
+            <Text style={{ marginBottom: 5 }} bold size="medium" color="onBackground">
+                Select icon
+            </Text>
+
+            <View style={styles.iconRow}>
+                {/* Selected icon (non-scrollable) */}
+                <View
                     style={[
                         styles.selectedIconContainer,
                         shadowStyles.default,
                         { backgroundColor: theme.current.colors.primary },
-                    ]}
-                    onPress={() => {
-                        onSelected(item);
-                    }}>
-                    <Icon icon={item} size={30} color="onPrimary" />
-                </TouchableOpacity>
-            );
-        }
+                    ]}>
+                    <Icon icon={selectedIcon} size={30} color="onPrimary" />
+                </View>
 
-        return (
-            <TouchableOpacity
-                style={[styles.iconContainer]}
-                onPress={() => {
-                    onSelected(item);
-                }}>
-                <Icon icon={item} size={30} color="onBackground" />
-            </TouchableOpacity>
-        );
-    };
-
-    return (
-        <View style={styles.mainContainer}>
-            <Text style={{ marginBottom: 5 }} bold={true} size={"medium"} color={"onBackground"}>
-                Select icon
-            </Text>
-
-            <FlatList
-                data={iconList}
-                renderItem={renderIcon}
-                keyExtractor={(item) => item}
-                horizontal={true}
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.iconListContainer}
-            />
+                {/* Scrollable list of all icons */}
+                <FlatList
+                    data={iconList}
+                    renderItem={({ item }) => (
+                        <TouchableOpacity
+                            style={[
+                                styles.iconContainer,
+                                item === selectedIcon
+                                    ? {
+                                          ...styles.selectedBorder,
+                                          borderColor: theme.current.colors.secondary,
+                                      }
+                                    : styles.spaceTakerForSelectedIcon,
+                            ]}
+                            onPress={() => onSelected(item)}>
+                            <Icon icon={item} size={30} color="onBackground" />
+                        </TouchableOpacity>
+                    )}
+                    keyExtractor={(item) => item}
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.iconListContainer}
+                />
+            </View>
         </View>
     );
 };
@@ -99,18 +97,28 @@ const styles = StyleSheet.create({
     mainContainer: {
         marginTop: 6,
     },
-    iconListContainer: {
+    iconRow: {
+        flexDirection: "row",
         alignItems: "center",
-        paddingBottom: 10,
-        paddingLeft: 1,
-        paddingRight: 10,
-        paddingTop: 0,
-    },
-    iconContainer: {
-        padding: 10,
     },
     selectedIconContainer: {
         padding: 10,
         borderRadius: 18,
+        marginRight: 10,
+    },
+    iconListContainer: {
+        alignItems: "center",
+        paddingBottom: 10,
+    },
+    iconContainer: {
+        padding: 10,
+    },
+    selectedBorder: {
+        borderWidth: 2,
+        borderRadius: 10,
+    },
+    spaceTakerForSelectedIcon: {
+        borderWidth: 2,
+        borderColor: "transparent",
     },
 });

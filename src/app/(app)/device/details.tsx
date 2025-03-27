@@ -1,8 +1,75 @@
-import React from "react";
+import Loading from "@/components/common/Loading";
+import DeviceForm from "@/components/device/DeviceForm";
+import { Device, useDeviceList } from "@/contexts/custom/DeviceListProvider";
+import { useHttpClient } from "@/contexts/HttpClientProvider";
+import { useToast } from "@/contexts/ToastProvider";
+import { useLocalSearchParams } from "expo-router";
+import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 
 function Details() {
-    return <View></View>;
+    const toast = useToast();
+    const httpClient = useHttpClient();
+    const { deviceId } = useLocalSearchParams();
+    const [loading, setLoading] = useState(false);
+    const [device, setDevice] = useState<Device | undefined>(undefined);
+    const devices = useDeviceList();
+
+    const editClicked = async (values: any) => {
+        const response = await httpClient.patch(`v1/devices/${deviceId}`, values);
+
+        console.log(values);
+
+        if (response.isSuccess) {
+            toast.success("Device edited successfully.");
+            await devices.refresh();
+        } else {
+            toast.error("Failed to edit device.");
+
+            const data = await response.response?.text();
+            console.error(data);
+        }
+    };
+    useEffect(() => {
+        const getDevice = async () => {
+            setLoading(true);
+
+            const response = await httpClient.get("v1/devices/" + deviceId);
+
+            if (response.isSuccess) {
+                const content = (await response.response?.json()) as Device;
+
+                console.log(content);
+                setDevice(content);
+            } else {
+                toast.error("Failed to get device.");
+                const content = await response.response?.text();
+                console.error("[Device Details] Error: " + content);
+            }
+
+            setLoading(false);
+        };
+
+        getDevice();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    if (loading) return <Loading />;
+
+    return (
+        <View style={{ flex: 1 }}>
+            <DeviceForm
+                deviceId={deviceId as string}
+                edit={true}
+                onSubmit={editClicked}
+                initName={device?.name}
+                initIcon={device?.icon}
+                initRoomId={device?.roomId ?? undefined}
+                initTileType={device?.tile.type}
+                initTileOperationId={device?.tile.operationId}
+            />
+        </View>
+    );
 }
 
 export default Details;

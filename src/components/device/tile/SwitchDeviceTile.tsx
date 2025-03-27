@@ -12,9 +12,10 @@ interface SwitchDeviceTileProps {
     deviceId: string;
     icon: string;
     tile: any;
+    disablePress: boolean;
 }
 
-function SwitchDeviceTile({ deviceId, icon, tile }: SwitchDeviceTileProps) {
+function SwitchDeviceTile({ deviceId, icon, tile, disablePress }: SwitchDeviceTileProps) {
     const toast = useToast();
     const homes = useHomes();
     const devices = useDeviceList();
@@ -51,6 +52,11 @@ function SwitchDeviceTile({ deviceId, icon, tile }: SwitchDeviceTileProps) {
     }, [homes.current]);
 
     const switchClicked = async () => {
+        if (disablePress) {
+            toast.info("Device tile update is disabled.");
+            return;
+        }
+
         if (processing) {
             console.debug("[Switch Device Tile] Already processing");
             return;

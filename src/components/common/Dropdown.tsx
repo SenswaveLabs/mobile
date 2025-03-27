@@ -14,7 +14,7 @@ export interface Option {
 interface DropdownProps {
     selectedValue: string;
     title: string;
-    onSelected: (_arg: string) => void;
+    onSelected: (value: string) => void;
     options: Option[];
     marginStyles?: {
         marginTop?: number;

@@ -17,7 +17,7 @@ export type DataSource = {
 };
 
 function DataSourceList() {
-    const httpCLient = useHttpClient();
+    const httpClient = useHttpClient();
     const toast = useToast();
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -25,7 +25,7 @@ function DataSourceList() {
 
     const onRefresh = async () => {
         setRefreshing(true);
-        const result = await httpCLient.get("v1/datasources/brokers");
+        const result = await httpClient.get("v1/datasources/brokers");
 
         if (result.isSuccess) {
             const content = (await result.response!.json()) as ListResponse<DataSource>;
@@ -39,7 +39,7 @@ function DataSourceList() {
 
     const getDataSources = async () => {
         setLoading(true);
-        const result = await httpCLient.get("v1/datasources/brokers");
+        const result = await httpClient.get("v1/datasources/brokers");
 
         if (result.isSuccess) {
             const content = (await result.response!.json()) as ListResponse<DataSource>;

@@ -10,8 +10,15 @@ import { useHttpClient } from "../HttpClientProvider";
 import { useHomes } from "../domain/HomeProvider";
 import { ListResponse } from "@/utils/httpClient";
 
+export interface ListOperation {
+    id: string;
+    name: string;
+    type: "BooleanValue" | "NumberValue" | "IntegerValue" | "TextValue";
+}
+
 interface DeviceTile {
     type: string;
+    operationId: string;
     value: any;
 }
 
