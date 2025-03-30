@@ -30,7 +30,7 @@ const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
     const animation = useRef(new Animated.Value(selectedIndex)).current;
 
     const handleSelect = (index: number) => {
-        console.log("[Horizontal Selector] Option Clicked: ", options[index]);
+        console.info("[Horizontal Selector] Option Clicked: ", options[index]);
 
         LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
         Animated.timing(animation, {

@@ -29,7 +29,7 @@ export default function ButtonWidget({ widget, operations }: ButtonWidgetProps) 
         });
 
         if (result.isSuccess) {
-            console.log("[Button Widget] Action sent successfully.");
+            console.info("[Button Widget] Action sent successfully.");
         } else {
             const response = await result.response!.text();
             console.error("[Button Widget] Failed to send action.", response);
@@ -47,6 +47,8 @@ export default function ButtonWidget({ widget, operations }: ButtonWidgetProps) 
                     backgroundColor: pressed
                         ? theme.current.colors.secondary
                         : theme.current.colors.primary,
+
+                    borderRadius: 8,
                     alignContent: "center",
                     width: "100%",
                     height: "100%",

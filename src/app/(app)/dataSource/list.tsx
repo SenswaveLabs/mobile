@@ -1,16 +1,23 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { View } from "react-native";
 import ImageButton from "@/components/common/ImageButton";
 import DataSourceList from "@/components/dataSource/DataSourceList";
 import { useRouter } from "expo-router";
+import { useMenu } from "@/contexts/MenuProvider";
 
 function DataSources() {
     const router = useRouter();
+    const menu = useMenu();
 
     const addClicked = () => {
-        console.log("Add clicked");
+        console.info("[Data Sources] Add clicked");
         router.navigate("dataSource/add");
     };
+
+    useEffect(() => {
+        menu.initialize([]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     return (
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>

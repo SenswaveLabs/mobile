@@ -1,18 +1,23 @@
 import ImageButton from "@/components/common/ImageButton";
 import CurrentHome from "@/components/home/lists/CurrentHome";
 import HomeList from "@/components/home/lists/HomeList";
+import { useMenu } from "@/contexts/MenuProvider";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useEffect } from "react";
 import { View, SafeAreaView } from "react-native";
 
 function Homes() {
     const router = useRouter();
+    const menu = useMenu();
 
     const addClicked = () => {
         router.navigate("home/add");
     };
 
-    //TODO: Share home
+    useEffect(() => {
+        menu.initialize([]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     return (
         <SafeAreaView style={{ flex: 1 }}>

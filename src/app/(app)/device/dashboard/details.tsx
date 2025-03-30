@@ -1,0 +1,103 @@
+import Loading from "@/components/common/Loading";
+import DashboardForm from "@/components/device/dashboards/DashboardForm";
+import { DashboardDto } from "@/components/device/dashboards/DashboardView";
+import { useDashboards } from "@/contexts/custom/DashboardProvider";
+import { useHttpClient } from "@/contexts/HttpClientProvider";
+import { useMenu } from "@/contexts/MenuProvider";
+import { useToast } from "@/contexts/ToastProvider";
+import { useFocusEffect, useRouter } from "expo-router";
+import React, { useEffect, useState } from "react";
+import { View } from "react-native";
+
+function Details() {
+    const toast = useToast();
+    const router = useRouter();
+    const httpClient = useHttpClient();
+    const dashboards = useDashboards();
+    const [loading, setLoading] = useState(false);
+    const [dashboard, setDashboard] = useState<DashboardDto | undefined>(undefined);
+    const menu = useMenu();
+
+    const editClicked = async (values: any) => {
+        const response = await httpClient.patch(
+            `v1/devices/dashboards/${dashboards.currentDashboardId}`,
+            values,
+        );
+
+        if (response.isSuccess) {
+            toast.success("Dashboard edited successfully.");
+            await dashboards.refresh();
+        } else {
+            toast.error("Failed to edit dashboard.");
+            const data = await response.response?.text();
+            console.error("[Dashboard Edit] Error: " + data);
+        }
+    };
+
+    const deleteDashboard = async () => {
+        const response = await httpClient.delete(
+            `v1/devices/dashboards/${dashboards.currentDashboardId}`,
+        );
+
+        if (response.isSuccess) {
+            toast.success("Dashboard deleted successfully.");
+            await dashboards.refresh();
+            router.back();
+        } else {
+            toast.error("Failed to delete dashboard.");
+            const data = await response.response?.text();
+            console.error("[Dashboard Delete] Error: " + data);
+        }
+    };
+
+    useEffect(() => {
+        const getDashboard = async () => {
+            setLoading(true);
+
+            const response = await httpClient.get(
+                "v1/devices/dashboards/" + dashboards.currentDashboardId,
+            );
+
+            if (response.isSuccess) {
+                const content = (await response.response?.json()) as DashboardDto;
+                setDashboard(content);
+            } else {
+                toast.error("Failed to get dashboard.");
+                const content = await response.response?.text();
+                console.error("[Dashboard Details] Error: " + content);
+            }
+
+            setLoading(false);
+        };
+
+        getDashboard();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [dashboards.currentDashboardId]);
+
+    useFocusEffect(() => {
+        menu.initialize([
+            {
+                name: "Delete",
+                onPress: deleteDashboard,
+            },
+        ]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    });
+
+    if (loading) return <Loading />;
+
+    return (
+        <View style={{ flex: 1 }}>
+            <DashboardForm
+                deviceId=""
+                onSubmit={editClicked}
+                edit={true}
+                initName={dashboard?.name}
+                initIcon={dashboard?.icon}
+                initConfiguration={dashboard?.configuration}
+            />
+        </View>
+    );
+}
+
+export default Details;

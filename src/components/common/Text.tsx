@@ -63,14 +63,17 @@ const Text: FC<TextProps> = ({
         }
     };
 
-    const overrideStyle = {
-        color: calculateTextColor(color),
-        fontSize: calculateFontSize(size),
-        fontWeight: bold ? "bold" : "normal",
-    };
-
     return (
-        <BaseText style={[style, overrideStyle]} {...props}>
+        <BaseText
+            style={[
+                style,
+                {
+                    color: calculateTextColor(color),
+                    fontSize: calculateFontSize(size),
+                    fontWeight: bold ? "bold" : "normal",
+                },
+            ]}
+            {...props}>
             {children}
         </BaseText>
     );

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { View, StyleSheet } from "react-native";
 import Text from "@/components/common/Text";
 import Button from "@/components/common/Button";
@@ -8,6 +8,7 @@ import { ThemeMode, useUser } from "@/contexts/domain/UserProvider";
 import { useSession } from "@/contexts/SessionProvider";
 import UserProfileImage from "@/components/user/UserProfileImage";
 import Dropdown from "@/components/common/Dropdown";
+import { useMenu } from "@/contexts/MenuProvider";
 
 const themeOptions = Object.keys(ThemeMode).map((k) => {
     return { name: k, value: ThemeMode[k as keyof typeof ThemeMode] };
@@ -20,6 +21,7 @@ export default function Profile() {
     const theme = useTheme();
     const user = useUser();
     const session = useSession();
+    const menu = useMenu();
 
     const onThemeChange = (name: string) => {
         console.debug("[Dropdown] Theme change requested:", name);
@@ -62,6 +64,11 @@ export default function Profile() {
         console.debug("Manage data sources");
         router.push("dataSource/list");
     };
+
+    useEffect(() => {
+        menu.initialize([]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     return (
         <View style={{ backgroundColor: theme.current.colors.background, flex: 1 }}>

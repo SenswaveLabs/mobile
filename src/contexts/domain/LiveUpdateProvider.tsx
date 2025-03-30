@@ -107,7 +107,7 @@ export const LiveUpdateProvider = ({ children }: any) => {
 
     useEffect(() => {
         if (home.current && signalR.data.connection) {
-            console.log(`[Live Update] Observing updates for new home: ${home.current.id}`);
+            console.info(`[Live Update] Observing updates for new home: ${home.current.id}`);
             signalR.data.connection.invoke("Initialize", home.current.id);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -51,14 +51,14 @@ const DeviceListContext = createContext<DevicesContextProps>({
     filter: "",
 
     refresh: async () => {
-        console.log("refresh not implemented.");
+        console.warn("refresh not implemented.");
         return false;
     },
     setFilter: (roomId: string) => {
-        console.log("setFilter not implemented.");
+        console.warn("setFilter not implemented.");
     },
     updateDeviceOperation: (device: Device) => {
-        console.log("updateDeviceOperation not implemented.");
+        console.warn("updateDeviceOperation not implemented.");
     },
 });
 

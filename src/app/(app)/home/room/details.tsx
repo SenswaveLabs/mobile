@@ -1,9 +1,10 @@
 import RoomForm from "@/components/room/RoomForm";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
+import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React from "react";
+import React, { useEffect } from "react";
 import { View } from "react-native";
 
 function Details() {
@@ -12,6 +13,7 @@ function Details() {
     const homes = useHomes();
     const httpClient = useHttpClient();
     const toast = useToast();
+    const menu = useMenu();
 
     const editClicked = async (values: any) => {
         const response = await httpClient.patch(
@@ -29,6 +31,11 @@ function Details() {
             console.error(data);
         }
     };
+
+    useEffect(() => {
+        menu.initialize([]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     return (
         <View style={{ flex: 1 }}>

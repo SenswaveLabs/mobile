@@ -4,8 +4,9 @@ import Text from "@/components/common/Text";
 import DeviceList from "@/components/device/DeviceList";
 import HomeWidgets from "@/components/home/widgets/HomeWidgets";
 import RoomsView from "@/components/room/RoomsView";
+import { useMenu } from "@/contexts/MenuProvider";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, StyleSheet } from "react-native";
 
 const sections: string[] = ["Devices", "Automations"];
@@ -13,6 +14,7 @@ const sections: string[] = ["Devices", "Automations"];
 function Index() {
     const router = useRouter();
     const [section, setSection] = useState(sections[0]);
+    const menu = useMenu();
 
     const homeClicked = () => {
         router.navigate("home/home");
@@ -21,6 +23,11 @@ function Index() {
     const addClicked = () => {
         router.navigate("device/add");
     };
+
+    useEffect(() => {
+        menu.initialize([]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     //TODO: Create first home ? redirect to home list page ??
 

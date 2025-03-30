@@ -2,6 +2,7 @@ import Loading from "@/components/common/Loading";
 import DeviceForm from "@/components/device/DeviceForm";
 import { Device, useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
+import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -14,22 +15,27 @@ function Details() {
     const [loading, setLoading] = useState(false);
     const [device, setDevice] = useState<Device | undefined>(undefined);
     const devices = useDeviceList();
+    const menu = useMenu();
 
     const editClicked = async (values: any) => {
         const response = await httpClient.patch(`v1/devices/${deviceId}`, values);
 
-        console.log(values);
-
         if (response.isSuccess) {
-            toast.success("Device edited successfully.");
+            toast.success("Dashboard edited successfully.");
             await devices.refresh();
         } else {
-            toast.error("Failed to edit device.");
+            toast.error("Failed to edit dashboard.");
 
             const data = await response.response?.text();
-            console.error(data);
+            console.error("[Dashboard Add] Error: " + data);
         }
     };
+
+    useEffect(() => {
+        menu.initialize([]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     useEffect(() => {
         const getDevice = async () => {
             setLoading(true);
@@ -38,8 +44,6 @@ function Details() {
 
             if (response.isSuccess) {
                 const content = (await response.response?.json()) as Device;
-
-                console.log(content);
                 setDevice(content);
             } else {
                 toast.error("Failed to get device.");

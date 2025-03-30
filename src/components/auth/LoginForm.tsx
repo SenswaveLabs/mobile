@@ -31,7 +31,7 @@ export const LoginForm: FC = () => {
         setLoading(true);
 
         if (!validateForm()) {
-            console.log("[Login Form] Form is not valid.");
+            console.info("[Login Form] Form is not valid.");
             setLoading(false);
             return;
         }
@@ -39,7 +39,7 @@ export const LoginForm: FC = () => {
         const result = await session.login(email, password);
 
         if (result.isSuccess) {
-            console.log("[Login Form] Login successful.");
+            console.info("[Login Form] Login successful.");
         } else {
             toasts.error(result.errorMessage!);
         }

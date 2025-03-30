@@ -2,8 +2,9 @@ import Loading from "@/components/common/Loading";
 import HomeForm from "@/components/home/HomeForm";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
+import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 
 function DetailsPage() {
@@ -11,6 +12,7 @@ function DetailsPage() {
     const httpClient = useHttpClient();
     const homes = useHomes();
     const [loading, setLoading] = useState(false);
+    const menu = useMenu();
 
     const editClicked = async (values: any) => {
         setLoading(true);
@@ -28,6 +30,11 @@ function DetailsPage() {
 
         setLoading(false);
     };
+
+    useEffect(() => {
+        menu.initialize([]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     if (loading) return <Loading />;
 

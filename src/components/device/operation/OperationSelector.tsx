@@ -12,6 +12,7 @@ import { useToast } from "@/contexts/ToastProvider";
 
 interface OperationSelectorProps {
     deviceId: string;
+    initialOperationId?: string;
     filterTypes: OperationType[];
     onSelected: (value: string) => void;
 }
@@ -23,6 +24,7 @@ const EmptyOption: Option = {
 
 function OperationSelector({
     deviceId,
+    initialOperationId,
     onSelected: handleSelected,
     filterTypes,
 }: OperationSelectorProps) {
@@ -66,6 +68,8 @@ function OperationSelector({
 
             operations.unshift(EmptyOption);
             setOptions(operations);
+            console.log(operations);
+            console.log(initialOperationId);
             setLoading(false);
         } else {
             toast.error("Failed to load operations.");
@@ -96,14 +100,20 @@ function OperationSelector({
         <View style={styles.container}>
             <View style={styles.dropdown}>
                 <Dropdown
-                    selectedValue={EmptyOption.value}
+                    selectedValue={
+                        initialOperationId && initialOperationId !== ""
+                            ? initialOperationId
+                            : EmptyOption.value
+                    }
                     title="Select Operation"
                     options={options}
                     onSelected={handleInternalSelected}
                 />
             </View>
             <View style={styles.add}>
-                <ImageButton icon="add-outline" onPress={addClicked} size={24} />
+                <View>
+                    <ImageButton icon="add-outline" onPress={addClicked} size={24} />
+                </View>
             </View>
         </View>
     );
@@ -118,10 +128,10 @@ const styles = StyleSheet.create({
         flexDirection: "row",
     },
     dropdown: {
-        width: "85%",
+        flex: 1,
         paddingRight: 10,
     },
     add: {
-        width: "15%",
+        alignItems: "flex-end",
     },
 });

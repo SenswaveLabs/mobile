@@ -33,7 +33,7 @@ const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({
         setLoading(true);
 
         if (!validateForm()) {
-            console.log("[Start Broker Client Page] Form is not valid.");
+            console.info("[Start Broker Client Page] Form is not valid.");
             setLoading(false);
             return;
         }
@@ -44,18 +44,16 @@ const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({
         };
 
         try {
-            console.log(`v1/datasources/brokers/${brokerId}/clients`);
-
             const result = await httpClient.post(
                 `v1/datasources/brokers/${brokerId}/clients`,
                 payload,
             );
             if (result.isSuccess) {
-                console.log("[Start Broker Client Page] Started broker client.");
+                console.info("[Start Broker Client Page] Started broker client.");
                 toast.success("Broker client started successfully.");
                 router.back();
             } else {
-                console.log("[Start Broker Client Page] Failed to start broker client.");
+                console.info("[Start Broker Client Page] Failed to start broker client.");
                 toast.error("Failed to start broker client.");
             }
         } catch (error) {

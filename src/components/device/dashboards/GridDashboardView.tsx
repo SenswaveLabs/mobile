@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, Dimensions } from "react-native";
 import WidgetView from "../widgets/WidgetView";
-import { useTheme } from "@/contexts/ThemeProvider";
 import { useDashboards } from "@/contexts/custom/DashboardProvider";
+import { shadowStyles } from "@/styles/shadowStyles";
 
 const InvalidWidget = (id: string): CalculatedWidget => {
     return {
@@ -42,7 +42,6 @@ type GridDashboardConfiguration = {
 };
 
 export default function GridDashboardView() {
-    const theme = useTheme();
     const dashboards = useDashboards();
 
     const [rows, setRows] = useState(0);
@@ -106,8 +105,7 @@ export default function GridDashboardView() {
                             height: gridItemHeight * widget.rowSpan + gap * (widget.rowSpan - 1),
                             left: widget.column * (gridItemWidth + gap),
                             top: widget.row * (gridItemHeight + gap),
-                            borderColor: theme.current.colors.secondary,
-                            borderWidth: 1.5,
+                            ...shadowStyles.default,
                         }}>
                         <WidgetView widget={calculatedWidget} />
                     </View>

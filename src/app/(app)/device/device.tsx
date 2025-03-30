@@ -4,29 +4,51 @@ import ImageButton from "@/components/common/ImageButton";
 import Loading from "@/components/common/Loading";
 import DashboardView from "@/components/device/dashboards/DashboardView";
 import { useDashboards } from "@/contexts/custom/DashboardProvider";
-import { useLocalSearchParams } from "expo-router";
+import { useMenu } from "@/contexts/MenuProvider";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect } from "react";
 import { View, StyleSheet } from "react-native";
 
 function Device() {
     const { deviceId } = useLocalSearchParams();
     const dashboards = useDashboards();
+    const router = useRouter();
+    const menu = useMenu();
 
     const setCurrentDashboard = (dashboard: Option) => {
-        dashboards.setCurrentDashboard(dashboard.id);
-        console.info("[Dashboards] Current Dashboard Changed: ", dashboard);
+        dashboards.setCurrentDashboardId(dashboard.id);
     };
 
     const addDashboardClicked = () => {
         console.info("[Dashboards] Add Dashboard Clicked.");
+        router.push({ pathname: "device/dashboard/add", params: { deviceId: deviceId } });
     };
 
-    const addWidgetClicked = () => {
-        console.info("[Dashboards] Add Widget Clicked.");
+    const editDashboardClicked = () => {
+        console.info("[Dashboards] Edit dashboard clicked: " + dashboards.currentDashboardId);
+        router.push({
+            pathname: "device/dashboard/details",
+            params: { dashboardId: dashboards.currentDashboardId },
+        });
     };
 
     const manageWidgetClicked = () => {
         console.info("[Dashboards] Manage Widget Clicked.");
+    };
+
+    const operationsClicked = () => {
+        console.info("[Dashboards] Operations Clicked.");
+        router.push({ pathname: "device/operation/list" });
+    };
+
+    const widgetClicked = () => {
+        console.info("[Dashboards] Widget Clicked.");
+        router.push({ pathname: "device/widget/list" });
+    };
+
+    const deviceDetailsClicked = () => {
+        console.info("[Dashboards] Device Details Clicked.");
+        router.push({ pathname: "device/details", params: { deviceId: deviceId } });
     };
 
     useEffect(() => {
@@ -35,6 +57,32 @@ function Device() {
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    useFocusEffect(() => {
+        console.info("[Dashboards] Focused.");
+        menu.initialize([
+            {
+                name: "Add Dashboard",
+                onPress: addDashboardClicked,
+            },
+            {
+                name: "Edit Current Dashboard",
+                onPress: editDashboardClicked,
+            },
+            {
+                name: "Device Operations",
+                onPress: operationsClicked,
+            },
+            {
+                name: "Device Widgets",
+                onPress: widgetClicked,
+            },
+            {
+                name: "Device Details",
+                onPress: deviceDetailsClicked,
+            },
+        ]);
+    });
 
     if (dashboards.dashboards.length === 0) {
         if (dashboards.loading) {
@@ -78,20 +126,6 @@ function Device() {
                     paddingLeft: 15,
                 }}>
                 <ImageButton icon="apps-outline" size={40} onPress={manageWidgetClicked} />
-            </View>
-
-            <View
-                style={{
-                    position: "absolute",
-                    bottom: 0,
-                    marginBottom: 15,
-                    alignItems: "center",
-                    width: "100%",
-                    justifyContent: "flex-end",
-                    flexDirection: "row",
-                    paddingRight: 15,
-                }}>
-                <ImageButton icon="add-outline" size={40} onPress={addWidgetClicked} />
             </View>
         </View>
     );

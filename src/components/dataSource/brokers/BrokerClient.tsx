@@ -36,7 +36,6 @@ function ClientsDetailsView() {
                 const result = await httpClient.get(`v1/datasources/brokers/${id}/clients`);
 
                 if (result.isSuccess) {
-                    console.log("Loaded broker client details.");
                     const content = (await result.response?.json()) as ClientDto;
                     setClient(content);
                 } else {
@@ -80,10 +79,10 @@ function ClientsDetailsView() {
 
             const result = await httpClient.delete(`v1/datasources/brokers/${id}/clients`);
             if (result.isSuccess) {
-                console.log("Stopped broker client.");
+                console.info("[Client Details] Stopped broker client.");
                 toast.success("Broker client stopped successfully.");
             } else {
-                console.log("Failed to stop broker client.");
+                console.error("[Client Details] Failed to stop broker client.");
                 toast.error("Failed to stop broker client.");
             }
         } catch (error) {
@@ -125,7 +124,7 @@ function ClientsDetailsView() {
                 {},
             );
             if (result.isSuccess) {
-                console.log("Restart broker client.");
+                console.info("[Client Details] Restart broker client.");
                 toast.success("Broker client restart successfully.");
             } else {
                 toast.error("Failed to restart broker client.");

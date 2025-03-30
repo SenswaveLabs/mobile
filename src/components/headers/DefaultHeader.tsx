@@ -1,42 +1,41 @@
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, View, StyleSheet } from "react-native";
 import Icon from "../common/Icon";
 import Text from "../common/Text";
 import { shadowStyles } from "@/styles/shadowStyles";
+import { Menu } from "react-native-paper";
+import { MenuItem, useMenu } from "@/contexts/MenuProvider";
 
 interface Props {
     titlePrefix?: string;
     titleSuffix?: string;
 }
 
-function getHeaderText(prefix: string, suffix: string) {
-    const headerTextMaxLength = 25;
-    if (prefix.length > headerTextMaxLength) {
-        return {
-            prefix: prefix.slice(0, headerTextMaxLength - 3).concat("..."),
-            suffix: "",
-        };
-    }
-    if (prefix.length + suffix.length > headerTextMaxLength - 3) {
-        return {
-            prefix: prefix.concat(" "),
-            suffix: suffix.slice(0, headerTextMaxLength - 3 - prefix.length).concat("..."),
-        };
-    }
-    return { prefix: prefix.concat(" "), suffix: suffix };
-}
-
 function DefaultHeader({ titlePrefix, titleSuffix }: Props) {
     const router = useRouter();
+    const menu = useMenu();
+    const [optionsVisible, setOptionsVisible] = useState(false);
 
     const backClicked = () => {
         console.debug("[Default Header] Back clicked");
         router.back();
     };
 
+    const optionsClicked = () => {
+        console.debug("[Default Header] Options clicked");
+        setOptionsVisible(true);
+    };
+
+    const itemPressed = (item: MenuItem) => {
+        console.debug("[Default Header] Menu item clicked: ", item.name);
+        item.onPress();
+        setOptionsVisible(false);
+    };
+
     return (
         <View style={styles.header}>
+            {/* Back Button */}
             <View style={styles.backContainer}>
                 <Pressable
                     onPress={backClicked}
@@ -48,20 +47,42 @@ function DefaultHeader({ titlePrefix, titleSuffix }: Props) {
                     <Icon icon="arrow-back-outline" size={40} color="onBackground" />
                 </Pressable>
             </View>
+
+            {/* Title */}
             <View style={styles.centralContainer}>
                 <Text size={"xlarge"} color={"onBackground"}>
-                    {getHeaderText(titlePrefix ?? "", titleSuffix ?? "").prefix}
+                    {titlePrefix + " "}
                 </Text>
-
                 <Text size={"xlarge"} color={"complementary"}>
-                    {getHeaderText(titlePrefix ?? "", titleSuffix ?? "").suffix}
+                    {titleSuffix}
                 </Text>
             </View>
-            <View style={styles.backContainer}>
-                {/* TODO: Options 
-                <Pressable onPress={backClicked} style={{ flex: 1, justifyContent: "center", backgroundColor: 'blue' }}>
-                    <Icon icon="arrow-back-outline" size={40} color="onBackground" />
-                </Pressable> */}
+
+            {/* Menu Button */}
+            <View style={styles.endContainer}>
+                {menu.enabled && (
+                    <Menu
+                        visible={optionsVisible}
+                        onDismiss={() => setOptionsVisible(false)}
+                        anchor={
+                            <Pressable onPress={optionsClicked} style={styles.iconButton}>
+                                <Icon
+                                    icon="ellipsis-vertical-outline"
+                                    size={40}
+                                    color="onBackground"
+                                />
+                            </Pressable>
+                        }
+                        anchorPosition="bottom">
+                        {menu.menuItems.map((item, index) => (
+                            <Menu.Item
+                                key={index}
+                                onPress={() => itemPressed(item)}
+                                title={item.name}
+                            />
+                        ))}
+                    </Menu>
+                )}
             </View>
         </View>
     );
@@ -85,13 +106,18 @@ const styles = StyleSheet.create({
         width: "70%",
         display: "flex",
         flexDirection: "row",
-        flex: 7,
         alignContent: "center",
         justifyContent: "center",
         overflow: "hidden",
     },
     endContainer: {
         width: "15%",
+        height: "100%",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    iconButton: {
+        padding: 10,
     },
     pressed: {
         opacity: 0.7,

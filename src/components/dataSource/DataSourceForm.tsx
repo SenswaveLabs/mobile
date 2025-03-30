@@ -71,7 +71,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
         setLoading(true);
 
         if (!validateForm()) {
-            console.log("[Data Source Form] Form is not valid.");
+            console.info("[Data Source Form] Form is not valid.");
             setLoading(false);
             return;
         }

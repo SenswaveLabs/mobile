@@ -11,7 +11,7 @@ interface InvalidWidgetProps {
 export default function InvalidWidget({ operations, widget }: InvalidWidgetProps) {
     return (
         <Pressable
-            style={{ alignItems: "center", justifyContent: "center" }}
+            style={{ alignItems: "center", justifyContent: "center", borderRadius: 8 }}
             onPress={() => operations(widget.id)}>
             <Text size={"medium"} color={"error"}>
                 Invalid Widget Type

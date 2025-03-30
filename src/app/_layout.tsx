@@ -7,6 +7,7 @@ import { RootSiblingParent } from "react-native-root-siblings";
 import { ToastProvider } from "@/contexts/ToastProvider";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { PaperProvider } from "react-native-paper";
 
 function RootLayoutInner() {
     const theme = useTheme();
@@ -28,13 +29,15 @@ function RootLayoutInner() {
 export default function RootLayout() {
     return (
         <RootSiblingParent>
-            <ToastProvider>
-                <SessionProvider>
-                    <ThemeProvider>
-                        <RootLayoutInner />
-                    </ThemeProvider>
-                </SessionProvider>
-            </ToastProvider>
+            <PaperProvider>
+                <ToastProvider>
+                    <SessionProvider>
+                        <ThemeProvider>
+                            <RootLayoutInner />
+                        </ThemeProvider>
+                    </SessionProvider>
+                </ToastProvider>
+            </PaperProvider>
         </RootSiblingParent>
     );
 }

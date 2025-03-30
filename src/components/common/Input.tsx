@@ -6,7 +6,7 @@ import { TextInput, View, StyleSheet } from "react-native";
 import { shadowStyles } from "@/styles/shadowStyles";
 
 interface InputProps {
-    value: string;
+    value: string | number;
     setValue: (value: string) => void;
     error: string;
     title: string;
@@ -20,6 +20,7 @@ interface InputProps {
     password?: boolean;
     numberOfLines?: number;
     keyboardType?: "numeric" | "default";
+    editable?: boolean;
 }
 
 const Input: FC<InputProps> = ({
@@ -37,6 +38,7 @@ const Input: FC<InputProps> = ({
     password = false,
     numberOfLines = 1,
     keyboardType = "default",
+    editable = true,
 }: InputProps) => {
     const theme = useTheme();
 
@@ -68,10 +70,11 @@ const Input: FC<InputProps> = ({
                     ]}
                     placeholder={placeholder}
                     placeholderTextColor={theme.current.colors.textOnBackground}
-                    onChangeText={setValue}
+                    onChangeText={editable ? setValue : undefined}
                     value={value.toString()}
                     multiline={numberOfLines && numberOfLines !== 1 ? true : false}
                     numberOfLines={numberOfLines ?? 1}
+                    editable={editable}
                 />
             </View>
 

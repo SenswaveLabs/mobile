@@ -36,7 +36,6 @@ export default function WidgetView({ widget }: WidgetViewProps) {
     };
 
     const openWidgetDetails = () => {
-        console.log("Open widget details");
         router.push({ pathname: "device/widget/details", params: { id: widget.id } });
     };
 

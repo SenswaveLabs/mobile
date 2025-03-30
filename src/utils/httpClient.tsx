@@ -37,7 +37,7 @@ export const executeTimeout = async (
         console.error(`[HttpClient] Failed to invoke request ${error}`);
 
         if (error instanceof Error && error.name === "AbortError") {
-            console.log(`[HttpClient] Request timed out after ${timeoutMs}ms`);
+            console.info(`[HttpClient] Request timed out after ${timeoutMs}ms`);
 
             return {
                 isSuccess: false,

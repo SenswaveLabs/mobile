@@ -54,14 +54,27 @@ const IconSelector: React.FC<IconProps> = ({
 
             <View style={styles.iconRow}>
                 {/* Selected icon (non-scrollable) */}
+                <View style={styles.selectedWrapper}>
+                    <View
+                        style={[
+                            styles.iconContainer,
+                            shadowStyles.default,
+                            {
+                                backgroundColor: theme.current.colors.primary,
+                                borderColor: theme.current.colors.secondary,
+                            },
+                        ]}>
+                        <Icon icon={selectedIcon} size={30} color="onPrimary" />
+                    </View>
+                </View>
+
+                {/* Separator */}
                 <View
                     style={[
-                        styles.selectedIconContainer,
-                        shadowStyles.default,
-                        { backgroundColor: theme.current.colors.primary },
-                    ]}>
-                    <Icon icon={selectedIcon} size={30} color="onPrimary" />
-                </View>
+                        styles.separator,
+                        { backgroundColor: theme.current.colors.textOnBackground },
+                    ]}
+                />
 
                 {/* Scrollable list of all icons */}
                 <FlatList
@@ -70,21 +83,24 @@ const IconSelector: React.FC<IconProps> = ({
                         <TouchableOpacity
                             style={[
                                 styles.iconContainer,
-                                item === selectedIcon
-                                    ? {
-                                          ...styles.selectedBorder,
-                                          borderColor: theme.current.colors.secondary,
-                                      }
-                                    : styles.spaceTakerForSelectedIcon,
+                                item === selectedIcon && {
+                                    ...shadowStyles.default,
+                                    backgroundColor: theme.current.colors.primary,
+                                },
                             ]}
                             onPress={() => onSelected(item)}>
-                            <Icon icon={item} size={30} color="onBackground" />
+                            <Icon
+                                icon={item}
+                                size={30}
+                                color={item === selectedIcon ? "onPrimary" : "onBackground"}
+                            />
                         </TouchableOpacity>
                     )}
                     keyExtractor={(item) => item}
                     horizontal
                     showsHorizontalScrollIndicator={false}
                     contentContainerStyle={styles.iconListContainer}
+                    style={styles.iconList}
                 />
             </View>
         </View>
@@ -100,25 +116,31 @@ const styles = StyleSheet.create({
     iconRow: {
         flexDirection: "row",
         alignItems: "center",
+        justifyContent: "center",
     },
-    selectedIconContainer: {
-        padding: 10,
-        borderRadius: 18,
-        marginRight: 10,
+    selectedWrapper: {
+        padding: 5,
+        justifyContent: "center",
+        alignItems: "center",
+    },
+    separator: {
+        width: 2,
+        height: 40,
+        marginHorizontal: 10,
     },
     iconListContainer: {
         alignItems: "center",
-        paddingBottom: 10,
+        justifyContent: "center",
+        padding: 8,
+    },
+    iconList: {
+        alignSelf: "center",
     },
     iconContainer: {
         padding: 10,
-    },
-    selectedBorder: {
-        borderWidth: 2,
-        borderRadius: 10,
-    },
-    spaceTakerForSelectedIcon: {
-        borderWidth: 2,
         borderColor: "transparent",
+        justifyContent: "center",
+        alignItems: "center",
+        borderRadius: 10,
     },
 });

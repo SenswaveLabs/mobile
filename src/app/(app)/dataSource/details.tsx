@@ -8,6 +8,7 @@ import { View } from "react-native";
 import { useToast } from "@/contexts/ToastProvider";
 import Loading from "@/components/common/Loading";
 import BrokerClient from "@/components/dataSource/brokers/BrokerClient";
+import { useMenu } from "@/contexts/MenuProvider";
 
 const sections: string[] = ["Details", "Client"];
 
@@ -18,6 +19,7 @@ function DetailsPage() {
     const [section, setSection] = useState(sections[0]);
     const [dataSource, setDataSource] = useState<DataSourceDto | undefined>(undefined);
     const { id } = useLocalSearchParams();
+    const menu = useMenu();
 
     const editClicked = async (values: any) => {
         setLoading(true);
@@ -34,6 +36,11 @@ function DetailsPage() {
 
         setLoading(false);
     };
+
+    useEffect(() => {
+        menu.initialize([]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     useEffect(() => {
         const getDataSources = async () => {

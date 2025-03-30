@@ -149,7 +149,8 @@ function DeviceForm({
 
             if (tileType !== initTileType) values.type = tileType;
 
-            if (tileOperationId !== initTileOperationId) values.operationId = tileOperationId;
+            if (tileOperationId !== initTileOperationId && tileType !== "Default")
+                values.operationId = tileOperationId === "None" ? null : tileOperationId;
         }
 
         console.debug("[DeviceForm] Submitting form with values: ", values);
@@ -288,6 +289,7 @@ function DeviceForm({
                         {tileType === "Switch" && (
                             <View style={{ paddingTop: 10 }}>
                                 <OperationSelector
+                                    initialOperationId={tileOperationId}
                                     deviceId={deviceId!}
                                     filterTypes={["BooleanValue"]}
                                     onSelected={operationSelected}
