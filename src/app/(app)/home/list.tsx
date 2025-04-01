@@ -1,6 +1,8 @@
 import ImageButton from "@/components/common/ImageButton";
+import InitializeHome from "@/components/home/InitializeHome";
 import CurrentHome from "@/components/home/lists/CurrentHome";
 import HomeList from "@/components/home/lists/HomeList";
+import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useRouter } from "expo-router";
 import React, { useEffect } from "react";
@@ -9,6 +11,7 @@ import { View, SafeAreaView } from "react-native";
 function Homes() {
     const router = useRouter();
     const menu = useMenu();
+    const homes = useHomes();
 
     const addClicked = () => {
         router.navigate("home/add");
@@ -18,6 +21,10 @@ function Homes() {
         menu.initialize([]);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    if (!homes.current) {
+        return <InitializeHome />;
+    }
 
     return (
         <SafeAreaView style={{ flex: 1 }}>

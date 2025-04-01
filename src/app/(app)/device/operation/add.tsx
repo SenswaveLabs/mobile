@@ -1,5 +1,5 @@
-import DeviceForm from "@/components/device/DeviceForm";
-import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
+import OperationForm from "@/components/device/operation/OperationForm";
+import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
@@ -8,23 +8,20 @@ import React, { useEffect } from "react";
 import { View } from "react-native";
 
 function Add() {
-    // TODO: Implement component
-
     const toast = useToast();
     const router = useRouter();
+    const device = useDevice();
     const httpClient = useHttpClient();
-    const devices = useDeviceList();
     const menu = useMenu();
 
     const addClicked = async (values: any) => {
-        const response = await httpClient.post("v1/devices", values);
+        const response = await httpClient.post("v1/devices/operations", values);
 
         if (response.isSuccess) {
-            toast.success("Device added successfully.");
-            await devices.refresh();
+            toast.success("Operation added successfully.");
             router.back();
         } else {
-            toast.error("Failed to add device.");
+            toast.error("Failed to add operation.");
 
             const data = await response.response?.text();
             console.error(data);
@@ -38,7 +35,7 @@ function Add() {
 
     return (
         <View style={{ flex: 1 }}>
-            <DeviceForm edit={false} onSubmit={addClicked} />
+            <OperationForm edit={false} onSubmit={addClicked} deviceId={device.deviceId} />
         </View>
     );
 }

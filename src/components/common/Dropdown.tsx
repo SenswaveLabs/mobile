@@ -22,6 +22,7 @@ interface DropdownProps {
         marginkLeft?: number;
         marginRight?: number;
     };
+    disablePress?: boolean;
 }
 
 function Dropdown({
@@ -35,12 +36,18 @@ function Dropdown({
         marginkLeft: 0,
         marginRight: 0,
     },
+    disablePress = false,
 }: DropdownProps) {
     const [isOpen, setIsOpen] = useState(false);
     const dropdownHeight = useSharedValue(40);
     const theme = useTheme();
 
     const toggleDropdown = () => {
+        if (disablePress) {
+            console.info("[Dropdown] Dropdown is disabled.");
+            return;
+        }
+
         setIsOpen(!isOpen);
         dropdownHeight.value = withTiming(isOpen ? 40 : options.length * 40, {
             duration: 300,

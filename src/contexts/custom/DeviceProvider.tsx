@@ -33,7 +33,7 @@ interface DashboardContextProps {
     refresh: () => Promise<void>;
 }
 
-const DashboardContext = createContext<DashboardContextProps>({
+const DeviceContext = createContext<DashboardContextProps>({
     loading: false,
     deviceId: "",
     dashboards: [],
@@ -44,9 +44,9 @@ const DashboardContext = createContext<DashboardContextProps>({
     refresh: async () => {},
 });
 
-export const useDashboards = () => useContext(DashboardContext);
+export const useDevice = () => useContext(DeviceContext);
 
-const DashboardProvider: FC<PropsWithChildren> = ({ children }) => {
+const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
     const httpClient = useHttpClient();
     const toast = useToast();
     const [loading, setLoading] = useState(true);
@@ -165,7 +165,7 @@ const DashboardProvider: FC<PropsWithChildren> = ({ children }) => {
     }, [currentDashboardId]);
 
     return (
-        <DashboardContext.Provider
+        <DeviceContext.Provider
             value={{
                 loading,
                 dashboards,
@@ -177,8 +177,8 @@ const DashboardProvider: FC<PropsWithChildren> = ({ children }) => {
                 refresh,
             }}>
             {children}
-        </DashboardContext.Provider>
+        </DeviceContext.Provider>
     );
 };
 
-export { DashboardProvider };
+export { DeviceProvider as DashboardProvider };

@@ -1,5 +1,5 @@
 import DashboardForm from "@/components/device/dashboards/DashboardForm";
-import { useDashboards } from "@/contexts/custom/DashboardProvider";
+import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
@@ -11,7 +11,7 @@ function Add() {
     const toast = useToast();
     const router = useRouter();
     const httpClient = useHttpClient();
-    const dashboards = useDashboards();
+    const dashboards = useDevice();
     const { deviceId } = useLocalSearchParams();
     const menu = useMenu();
 

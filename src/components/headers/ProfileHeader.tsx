@@ -13,6 +13,12 @@ const ProfileHeader = () => {
     const homes = useHomes();
 
     const changeHomeClicked = () => {
+        if (!homes.current) {
+            console.debug("[Profile Header] Create home clicked.");
+            router.push({ pathname: "home/add", params: { firstHome: "first" } });
+            return;
+        }
+
         console.debug("[Profile Header] Change home clicked.");
         router.push("home/list");
     };
@@ -21,18 +27,20 @@ const ProfileHeader = () => {
         <View style={styles.header}>
             <View style={styles.textContainer}>
                 <View style={styles.homeSelectionContainer}>
-                    <Pressable
-                        style={({ pressed }) => [
-                            styles.homeSelectionElement,
-                            pressed && styles.pressed,
-                            shadowStyles.default,
-                        ]}
-                        onPress={changeHomeClicked}>
-                        <Text size={"medium"} bold={true} color={"onBackground"}>
-                            {!homes.current ? "Create Home" : homes.current?.name}
-                        </Text>
-                        <Icon icon="chevron-down-outline" size={20} color="onBackground" />
-                    </Pressable>
+                    {!homes.loading && (
+                        <Pressable
+                            style={({ pressed }) => [
+                                styles.homeSelectionElement,
+                                pressed && styles.pressed,
+                                shadowStyles.default,
+                            ]}
+                            onPress={changeHomeClicked}>
+                            <Text size={"medium"} bold={true} color={"onBackground"}>
+                                {!homes.current ? "Create Home" : homes.current?.name}
+                            </Text>
+                            <Icon icon="chevron-down-outline" size={20} color="onBackground" />
+                        </Pressable>
+                    )}
                 </View>
 
                 <UserWelcome />

@@ -11,7 +11,7 @@ import { SignalRProvider } from "@/contexts/SignalRProvider";
 import { LiveUpdateProvider } from "@/contexts/domain/LiveUpdateProvider";
 import { DeviceListProvider } from "@/contexts/custom/DeviceListProvider";
 import DefaultHeader from "@/components/headers/DefaultHeader";
-import { DashboardProvider } from "@/contexts/custom/DashboardProvider";
+import { DashboardProvider } from "@/contexts/custom/DeviceProvider";
 import { MenuProvider } from "@/contexts/MenuProvider";
 
 SplashScreen.preventAutoHideAsync();

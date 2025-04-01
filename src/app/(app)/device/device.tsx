@@ -3,7 +3,7 @@ import EnhancedHorizontalSelector, { Option } from "@/components/common/Enhanced
 import ImageButton from "@/components/common/ImageButton";
 import Loading from "@/components/common/Loading";
 import DashboardView from "@/components/device/dashboards/DashboardView";
-import { useDashboards } from "@/contexts/custom/DashboardProvider";
+import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect } from "react";
@@ -11,7 +11,7 @@ import { View, StyleSheet } from "react-native";
 
 function Device() {
     const { deviceId } = useLocalSearchParams();
-    const dashboards = useDashboards();
+    const dashboards = useDevice();
     const router = useRouter();
     const menu = useMenu();
 
@@ -60,14 +60,11 @@ function Device() {
 
     useFocusEffect(() => {
         console.info("[Dashboards] Focused.");
-        menu.initialize([
+
+        let menuOptions = [
             {
                 name: "Add Dashboard",
                 onPress: addDashboardClicked,
-            },
-            {
-                name: "Edit Current Dashboard",
-                onPress: editDashboardClicked,
             },
             {
                 name: "Device Operations",
@@ -81,7 +78,16 @@ function Device() {
                 name: "Device Details",
                 onPress: deviceDetailsClicked,
             },
-        ]);
+        ];
+
+        if (dashboards.currentDashboardId !== "") {
+            menuOptions.push({
+                name: "Edit Dashboard",
+                onPress: editDashboardClicked,
+            });
+        }
+
+        menu.initialize(menuOptions);
     });
 
     if (dashboards.dashboards.length === 0) {

@@ -6,6 +6,7 @@ import Text from "../common/Text";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { Menu } from "react-native-paper";
 import { MenuItem, useMenu } from "@/contexts/MenuProvider";
+import { useTheme } from "@/contexts/ThemeProvider";
 
 interface Props {
     titlePrefix?: string;
@@ -15,6 +16,7 @@ interface Props {
 function DefaultHeader({ titlePrefix, titleSuffix }: Props) {
     const router = useRouter();
     const menu = useMenu();
+    const theme = useTheme();
     const [optionsVisible, setOptionsVisible] = useState(false);
 
     const backClicked = () => {
@@ -62,6 +64,13 @@ function DefaultHeader({ titlePrefix, titleSuffix }: Props) {
             <View style={styles.endContainer}>
                 {menu.enabled && (
                     <Menu
+                        contentStyle={{
+                            backgroundColor: theme.current.colors.primary,
+                            borderRadius: 10,
+                            padding: 0,
+                            margin: 0,
+                            ...shadowStyles.default,
+                        }}
                         visible={optionsVisible}
                         onDismiss={() => setOptionsVisible(false)}
                         anchor={
@@ -76,9 +85,13 @@ function DefaultHeader({ titlePrefix, titleSuffix }: Props) {
                         anchorPosition="bottom">
                         {menu.menuItems.map((item, index) => (
                             <Menu.Item
+                                style={{ backgroundColor: theme.current.colors.primary }}
                                 key={index}
                                 onPress={() => itemPressed(item)}
                                 title={item.name}
+                                titleStyle={{
+                                    color: theme.current.colors.textOnPrimary,
+                                }}
                             />
                         ))}
                     </Menu>

@@ -50,12 +50,24 @@ function HomeForm({
 
         setLoading(true);
 
-        const values = {
-            name,
-            icon,
-            longitude,
-            latitude,
-        };
+        let values: any = {};
+
+        if (edit) {
+            if (name !== initName) values.name = name;
+
+            if (icon !== initIcon) values.icon = icon;
+
+            if (longitude !== initLongitude) values.longitude = longitude;
+
+            if (latitude !== initLatitude) values.latitude = latitude;
+        } else {
+            values = {
+                name,
+                icon,
+                longitude,
+                latitude,
+            };
+        }
 
         await onSubmit(values);
 

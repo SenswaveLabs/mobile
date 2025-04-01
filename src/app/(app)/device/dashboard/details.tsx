@@ -1,7 +1,7 @@
 import Loading from "@/components/common/Loading";
 import DashboardForm from "@/components/device/dashboards/DashboardForm";
 import { DashboardDto } from "@/components/device/dashboards/DashboardView";
-import { useDashboards } from "@/contexts/custom/DashboardProvider";
+import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
@@ -13,7 +13,7 @@ function Details() {
     const toast = useToast();
     const router = useRouter();
     const httpClient = useHttpClient();
-    const dashboards = useDashboards();
+    const dashboards = useDevice();
     const [loading, setLoading] = useState(false);
     const [dashboard, setDashboard] = useState<DashboardDto | undefined>(undefined);
     const menu = useMenu();

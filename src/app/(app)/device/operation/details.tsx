@@ -1,44 +1,89 @@
-import DeviceForm from "@/components/device/DeviceForm";
-import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
+import Loading from "@/components/common/Loading";
+import OperationForm from "@/components/device/operation/OperationForm";
+import { OperationType } from "@/contexts/custom/DeviceListProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
-import { useRouter } from "expo-router";
-import React, { useEffect } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 
-function Details() {
-    // TODO: Implement component
+type OperationDto = {
+    id: string;
+    name: string;
+    topic: string;
+    type: OperationType;
+    configuration: any;
+};
 
+function Details() {
     const toast = useToast();
     const router = useRouter();
-    const httpClient = useHttpClient();
-    const devices = useDeviceList();
     const menu = useMenu();
+    const httpClient = useHttpClient();
+    const { operationId } = useLocalSearchParams();
+    const [loading, setLoading] = useState(false);
+    const [operation, setOperation] = useState<OperationDto | undefined>(undefined);
 
-    const addClicked = async (values: any) => {
-        const response = await httpClient.post("v1/devices", values);
+    const deleteClicked = async () => {
+        const response = await httpClient.delete(`v1/devices/operations/${operationId}`);
 
         if (response.isSuccess) {
-            toast.success("Device added successfully.");
-            await devices.refresh();
+            toast.success("Operation deleted successfully.");
             router.back();
         } else {
-            toast.error("Failed to add device.");
-
+            toast.error("Failed to delete operation.");
             const data = await response.response?.text();
-            console.error(data);
+            console.error("[Operation Details] Error when deleting: " + data);
         }
     };
 
     useEffect(() => {
-        menu.initialize([]);
+        const getDashboard = async () => {
+            setLoading(true);
+
+            const response = await httpClient.get("v1/devices/operations/" + operationId);
+
+            if (response.isSuccess) {
+                const content = (await response.response?.json()) as OperationDto;
+                setOperation(content);
+            } else {
+                toast.error("Failed to get operation.");
+                const content = await response.response?.text();
+                console.error("[Operation Details] Error: " + content);
+            }
+
+            setLoading(false);
+        };
+
+        getDashboard();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [operationId]);
+
+    useFocusEffect(() => {
+        menu.initialize([
+            {
+                name: "Delete",
+                onPress: deleteClicked,
+            },
+        ]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    });
+
+    if (loading) return <Loading />;
 
     return (
         <View style={{ flex: 1 }}>
-            <DeviceForm edit={false} onSubmit={addClicked} />
+            <OperationForm
+                edit={true}
+                onSubmit={async (values: any) => {
+                    console.warn("Operation can not be edited.");
+                }}
+                initName={operation?.name}
+                initTopic={operation?.topic}
+                initType={operation?.type}
+                initConfiguration={operation?.configuration}
+            />
         </View>
     );
 }

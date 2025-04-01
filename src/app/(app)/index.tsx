@@ -1,33 +1,53 @@
+import Button from "@/components/common/Button";
 import HorizontalSelector from "@/components/common/HorizontalSelector";
 import ImageButton from "@/components/common/ImageButton";
+import Loading from "@/components/common/Loading";
 import Text from "@/components/common/Text";
 import DeviceList from "@/components/device/DeviceList";
 import HomeWidgets from "@/components/home/widgets/HomeWidgets";
 import RoomsView from "@/components/room/RoomsView";
-import { useMenu } from "@/contexts/MenuProvider";
+import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { View, StyleSheet } from "react-native";
 
 const sections: string[] = ["Devices", "Automations"];
 
 function Index() {
     const router = useRouter();
+    const homes = useHomes();
     const [section, setSection] = useState(sections[0]);
-    const menu = useMenu();
 
     const homeClicked = () => {
-        router.navigate("home/home");
+        router.navigate("home/details");
     };
 
     const addClicked = () => {
         router.navigate("device/add");
     };
 
-    useEffect(() => {
-        menu.initialize([]);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    const addHomeClicked = () => {
+        router.push({ pathname: "home/add", params: { firstHome: "first" } });
+    };
+
+    if (homes.loading) return <Loading />;
+
+    if (!homes.current) {
+        return (
+            <View style={{ ...styles.container, padding: 15, alignItems: "center" }}>
+                <Text size={"medium"} color={"onBackground"}>
+                    You don't have any homes yet.
+                </Text>
+
+                <Button
+                    name="Create Home"
+                    onPress={addHomeClicked}
+                    marginStyles={{ marginBottom: 15, marginTop: 15 }}
+                    loading={false}
+                />
+            </View>
+        );
+    }
 
     //TODO: Create first home ? redirect to home list page ??
 

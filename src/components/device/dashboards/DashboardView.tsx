@@ -3,7 +3,7 @@ import React from "react";
 import Text from "@/components/common/Text";
 import Loading from "@/components/common/Loading";
 import GridDashboardView from "./GridDashboardView";
-import { useDashboards } from "@/contexts/custom/DashboardProvider";
+import { useDevice } from "@/contexts/custom/DeviceProvider";
 
 export type DashboardDto = {
     id: string;
@@ -18,7 +18,7 @@ export interface DashboardViewProps {
 }
 
 function DashboardView() {
-    const dashboards = useDashboards();
+    const dashboards = useDevice();
 
     if (dashboards.loading) {
         return <Loading />;

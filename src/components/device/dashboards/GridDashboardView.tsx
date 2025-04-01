@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, Dimensions } from "react-native";
 import WidgetView from "../widgets/WidgetView";
-import { useDashboards } from "@/contexts/custom/DashboardProvider";
+import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { shadowStyles } from "@/styles/shadowStyles";
 
 const InvalidWidget = (id: string): CalculatedWidget => {
@@ -42,7 +42,7 @@ type GridDashboardConfiguration = {
 };
 
 export default function GridDashboardView() {
-    const dashboards = useDashboards();
+    const dashboards = useDevice();
 
     const [rows, setRows] = useState(0);
     const [columns, setColumns] = useState(0);

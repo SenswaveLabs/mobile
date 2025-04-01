@@ -6,7 +6,7 @@ import InvalidWidget from "./InvalidWidget";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useRouter } from "expo-router";
-import { useDashboards } from "@/contexts/custom/DashboardProvider";
+import { useDevice } from "@/contexts/custom/DeviceProvider";
 
 interface WidgetViewProps {
     widget: CalculatedWidget;
@@ -16,7 +16,7 @@ export default function WidgetView({ widget }: WidgetViewProps) {
     const toast = useToast();
     const router = useRouter();
     const httpClient = useHttpClient();
-    const dashboards = useDashboards();
+    const dashboards = useDevice();
 
     const unlinkWidgetFromDashboardRequest = async () => {
         try {

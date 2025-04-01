@@ -2,22 +2,26 @@ import { View, Pressable } from "react-native";
 import React from "react";
 import Text from "@/components/common/Text";
 import { useRouter } from "expo-router";
-
-export type OperationType = "BooleanValue" | "NumberValue" | "IntegerValue" | "TextValue";
+import { OperationType } from "@/contexts/custom/DeviceListProvider";
+import { useTheme } from "@/contexts/ThemeProvider";
+import { shadowStyles } from "@/styles/shadowStyles";
 
 interface OperationTileProps {
     id: string;
     name: string;
     type: OperationType;
+    disablePress?: boolean;
 }
 
-function OperationTile({ id, name, type }: OperationTileProps) {
+function OperationTile({ id, name, type, disablePress = false }: OperationTileProps) {
     const router = useRouter();
+    const theme = useTheme();
+
     const icons = {
-        BooleanValue: { letter: "B", colour: "#FFEAA0" },
-        NumberValue: { letter: "N", colour: "#6590FF" },
-        IntegerValue: { letter: "I", colour: "#6590FF" },
-        TextValue: { letter: "T", colour: "#8EB995" },
+        BooleanValue: { letter: "B", colour: "#f5d258" },
+        NumberValue: { letter: "N", colour: "#5478d6" },
+        IntegerValue: { letter: "I", colour: "#2a59d4" },
+        TextValue: { letter: "T", colour: "#64bd72" },
     };
 
     const icon =
@@ -25,24 +29,31 @@ function OperationTile({ id, name, type }: OperationTileProps) {
             ? icons[type]
             : { letter: "?", colour: "#33363F40" };
 
+    const onOperationClicked = () => {
+        if (disablePress) {
+            console.info("[OperationTile] Operation Clicked but disabled.");
+            return;
+        }
+
+        console.info("[OperationTile] Operation Clicked.");
+        router.push({
+            pathname: "device/operation/details",
+            params: {
+                operationId: id,
+            },
+        });
+    };
+
     return (
         <Pressable
             style={[
                 {
                     height: 30,
-                    margin: 10,
                     flexDirection: "row",
                     alignItems: "center",
                 },
             ]}
-            onPress={() =>
-                router.push({
-                    pathname: "dashboards/widgetSettings",
-                    params: {
-                        operationId: id,
-                    },
-                })
-            }>
+            onPress={onOperationClicked}>
             <View
                 style={[
                     {
@@ -53,6 +64,7 @@ function OperationTile({ id, name, type }: OperationTileProps) {
                         borderRadius: 10,
                         justifyContent: "center",
                         alignItems: "center",
+                        ...shadowStyles.default,
                     },
                 ]}>
                 <Text
@@ -63,15 +75,15 @@ function OperationTile({ id, name, type }: OperationTileProps) {
                 </Text>
             </View>
             <View
-                style={[
-                    {
-                        height: 40,
-                        flex: 1,
-                        borderRadius: 10,
-                        justifyContent: "center",
-                        paddingLeft: 10,
-                    },
-                ]}>
+                style={{
+                    backgroundColor: theme.current.colors.primary,
+                    height: 40,
+                    flex: 1,
+                    borderRadius: 10,
+                    justifyContent: "center",
+                    paddingLeft: 10,
+                    ...shadowStyles.default,
+                }}>
                 <Text size={"medium"} color={"onPrimary"}>
                     {name}
                 </Text>
