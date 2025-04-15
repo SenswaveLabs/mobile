@@ -1,20 +1,12 @@
 import Loading from "@/components/common/Loading";
 import OperationForm from "@/components/device/operation/OperationForm";
-import { OperationType } from "@/contexts/custom/DeviceListProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
+import { OperationDto } from "@/types/DeviceTypes";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
-
-type OperationDto = {
-    id: string;
-    name: string;
-    topic: string;
-    type: OperationType;
-    configuration: any;
-};
 
 function Details() {
     const toast = useToast();
@@ -39,7 +31,7 @@ function Details() {
     };
 
     useEffect(() => {
-        const getDashboard = async () => {
+        const getOperation = async () => {
             setLoading(true);
 
             const response = await httpClient.get("v1/devices/operations/" + operationId);
@@ -56,7 +48,7 @@ function Details() {
             setLoading(false);
         };
 
-        getDashboard();
+        getOperation();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [operationId]);
 

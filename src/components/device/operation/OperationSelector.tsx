@@ -6,9 +6,8 @@ import Loading from "@/components/common/Loading";
 import Dropdown, { Option } from "@/components/common/Dropdown";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { ListResponse } from "@/utils/httpClient";
-import { ListOperation } from "@/contexts/custom/DeviceListProvider";
-import { OperationType } from "./OperationTile";
 import { useToast } from "@/contexts/ToastProvider";
+import { OperationListDto, OperationType } from "@/contexts/custom/DeviceListProvider";
 
 interface OperationSelectorProps {
     deviceId: string;
@@ -55,7 +54,7 @@ function OperationSelector({
         const result = await httpClient.get(`v1/devices/operations/display?deviceId=${deviceId}`);
 
         if (result.isSuccess) {
-            const content = (await result.response!.json()) as ListResponse<ListOperation>;
+            const content = (await result.response!.json()) as ListResponse<OperationListDto>;
 
             const operations = content.items
                 .filter((item) => filterTypes.includes(item.type))
@@ -68,8 +67,6 @@ function OperationSelector({
 
             operations.unshift(EmptyOption);
             setOptions(operations);
-            console.log(operations);
-            console.log(initialOperationId);
             setLoading(false);
         } else {
             toast.error("Failed to load operations.");

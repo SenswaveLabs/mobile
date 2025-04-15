@@ -11,19 +11,23 @@ import Animated, {
 import { ViewStyle } from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
 
+interface SwitchProps {
+    value: { value: boolean };
+    onPress: () => void;
+    style?: ViewStyle;
+    duration?: number;
+    orientation: "horizontal" | "vertical";
+    disabled?: boolean;
+}
+
 export const Switch = ({
     value,
     onPress,
     style = {} as ViewStyle,
     duration = 400,
     orientation = "horizontal",
-}: {
-    value: { value: boolean };
-    onPress: () => void;
-    style?: ViewStyle;
-    duration?: number;
-    orientation: "horizontal" | "vertical";
-}) => {
+    disabled = false,
+}: SwitchProps) => {
     const theme = useTheme();
 
     const height = useSharedValue(0);
@@ -56,8 +60,15 @@ export const Switch = ({
     const orientationStyle =
         orientation === "horizontal" ? {} : { transform: [{ rotate: "-90deg" }] };
 
+    const onSwitchPressed = () => {
+        if (disabled) return;
+
+        value.value = !value.value;
+        onPress();
+    };
+
     return (
-        <Pressable onPress={onPress} style={orientationStyle}>
+        <Pressable onPress={onSwitchPressed} style={orientationStyle}>
             <Animated.View
                 onLayout={(e) => {
                     height.value = e.nativeEvent.layout.height;

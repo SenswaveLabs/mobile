@@ -1,0 +1,43 @@
+import { OperationType } from "@/contexts/custom/DeviceListProvider";
+
+export type WidgetType = "Invalid" | "Button";
+
+export type WidgetListDto = {
+    id: string;
+    name: string;
+    type: WidgetType;
+    enabled: boolean;
+
+    // Frontend only field
+    empty?: boolean;
+};
+
+export type OperationGroupListDto = {
+    id: string;
+    name: string;
+};
+
+export type OperationGroup = {
+    widgets: WidgetListDto[];
+    operation: OperationGroupListDto;
+};
+
+export type OperationDto = {
+    id: string;
+    name: string;
+    topic: string;
+    type: OperationType;
+    configuration: any;
+};
+
+export type WidgetDto = {
+    id: string;
+    deviceId: string;
+    operationId: string;
+
+    name: string;
+    type: WidgetType;
+    enabled: boolean;
+
+    configuration: any;
+};

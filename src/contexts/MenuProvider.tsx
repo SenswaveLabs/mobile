@@ -9,12 +9,16 @@ interface MenuContextProps {
     enabled: boolean;
     menuItems: MenuItem[];
     initialize: (items: MenuItem[]) => void;
+    reset: () => void;
 }
 
 const MenuContext = createContext<MenuContextProps>({
     enabled: false,
     menuItems: [],
     initialize: (items: MenuItem[]) => {
+        console.info("[MenuContext] Provider not initialized");
+    },
+    reset: () => {
         console.info("[MenuContext] Provider not initialized");
     },
 });
@@ -25,18 +29,29 @@ export const MenuProvider = ({ children }: { children: ReactNode }) => {
     const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
     const [enabled, setEnabled] = useState<boolean>(false);
 
+    const reset = () => {
+        if (menuItems.length !== 0) {
+            console.info("[MenuProvider] Menu items reset.");
+            setMenuItems([]);
+            setEnabled(false);
+        }
+
+        console.info("[MenuProvider] Skipping menu items reset.");
+    };
+
     const initialize = useCallback((items: MenuItem[]) => {
         if (items.length === 0) {
             console.warn("[MenuProvider] No menu items provided");
-            setMenuItems([]);
-            setEnabled(false);
             return;
         }
 
-        // ✅ Only update if the items actually changed (avoiding unnecessary rerenders)
         setMenuItems((prevItems) => {
             const isSame = JSON.stringify(prevItems) === JSON.stringify(items);
-            if (isSame) return prevItems; // No update needed
+
+            if (isSame) {
+                console.info("[MenuProvider] Menu items are the same, not updating");
+                return prevItems;
+            }
 
             console.info("[MenuProvider] Menu items updated");
             return items;
@@ -45,10 +60,10 @@ export const MenuProvider = ({ children }: { children: ReactNode }) => {
         setEnabled(true);
     }, []);
 
-    console.info("[MenuProvider] Initialized");
+    console.info("[MenuProvider] Initialized.");
 
     return (
-        <MenuContext.Provider value={{ enabled, menuItems, initialize }}>
+        <MenuContext.Provider value={{ enabled, menuItems, initialize, reset }}>
             {children}
         </MenuContext.Provider>
     );

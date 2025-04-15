@@ -74,8 +74,6 @@ const EnhancedHorizontalSelector: React.FC<EnhancedHorizontalSelectorProps> = ({
         );
     }
 
-    console.log("[Horizontal Selector] Options: ", options);
-
     if (options.length === 1) {
         return (
             <View

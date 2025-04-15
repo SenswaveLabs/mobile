@@ -116,7 +116,7 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
         }
 
         const response = await httpClient.get(`v1/homes/current${path}`);
-        console.log(response.statusCode);
+
         if (response.isSuccess) {
             const data = await response.response!.json();
             const currentHome = data as Home;

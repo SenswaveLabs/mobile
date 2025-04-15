@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "jsx": "react",
+    "jsx":"react-native",
     "lib": ["ES2015", "DOM"],
     "strict": true,
     "paths": {

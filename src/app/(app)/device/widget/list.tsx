@@ -1,20 +1,43 @@
+import ImageButton from "@/components/common/ImageButton";
+import WidgetList from "@/components/device/widgets/WidgetList";
 import { useMenu } from "@/contexts/MenuProvider";
-import React, { useEffect } from "react";
-import { View, Text } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
+import React from "react";
+import { View } from "react-native";
 
-const List: React.FC = () => {
+function List() {
     const menu = useMenu();
+    const router = useRouter();
 
-    useEffect(() => {
-        menu.initialize([]);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    useFocusEffect(() => {
+        menu.reset();
+    });
+
+    const addOperationClicked = async () => {
+        console.info("[Widget List Page] Add Operation Clicked.");
+        router.push({ pathname: "device/operation/add" });
+    };
 
     return (
-        <View>
-            <Text>Widget list Page</Text>
+        <View style={{ flex: 1 }}>
+            <WidgetList />
+
+            <View
+                style={{
+                    position: "absolute",
+                    bottom: 0,
+                    paddingHorizontal: 15,
+                    marginBottom: 15,
+                    alignItems: "center",
+                    justifyContent: "flex-end",
+                    width: "100%",
+                    flexDirection: "row",
+                    gap: 15,
+                }}>
+                <ImageButton icon="add-outline" size={40} onPress={addOperationClicked} />
+            </View>
         </View>
     );
-};
+}
 
 export default List;

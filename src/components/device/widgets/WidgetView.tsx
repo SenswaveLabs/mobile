@@ -1,8 +1,8 @@
 import React from "react";
 import { Alert } from "react-native";
 import { CalculatedWidget } from "../dashboards/GridDashboardView";
-import ButtonWidget from "./ButtonWidget";
-import InvalidWidget from "./InvalidWidget";
+import ButtonWidget from "./widgets/ButtonWidget";
+import InvalidWidget from "./widgets/InvalidWidget";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useRouter } from "expo-router";

@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable } from "react-native";
 import Text from "@/components/common/Text";
-import { CalculatedWidget } from "../dashboards/GridDashboardView";
+import { CalculatedWidget } from "../../dashboards/GridDashboardView";
 
 interface InvalidWidgetProps {
     widget: CalculatedWidget;

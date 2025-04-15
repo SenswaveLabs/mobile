@@ -22,7 +22,7 @@ type DashhoardDto = {
     configuration: any;
 };
 
-interface DashboardContextProps {
+interface DeviceContextProps {
     loading: boolean;
     deviceId: string;
     dashboards: ListDashboardDto[];
@@ -33,7 +33,7 @@ interface DashboardContextProps {
     refresh: () => Promise<void>;
 }
 
-const DeviceContext = createContext<DashboardContextProps>({
+const DeviceContext = createContext<DeviceContextProps>({
     loading: false,
     deviceId: "",
     dashboards: [],
@@ -57,7 +57,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
 
     const refresh = async () => {
         if (deviceId === "") {
-            console.info("[DashboardProvider] Device Id is empty.");
+            console.info("[DeviceProvider] Device Id is empty.");
             return;
         }
         setLoading(true);
@@ -69,42 +69,42 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
 
             if (content.items.length === 0) {
                 setCurrentDashboardId("");
-                console.info("[DashboardProvider] Refreshing resulted in no dashboards.");
+                console.info("[DeviceProvider] Refreshing resulted in no dashboards.");
                 return;
             }
 
             if (content.items.find((d) => d.id === currentDashboardId) === undefined) {
                 setCurrentDashboardId(content.items[0].id);
-                console.info("[DashboardProvider] Current dashboard not found in refreshed list.");
+                console.info("[DeviceProvider] Current dashboard not found in refreshed list.");
             }
 
-            console.info("[DashboardProvider] Fetched dashboards for device.");
+            console.info("[DeviceProvider] Fetched dashboards for device.");
         } else if (result.statusCode === 404) {
             setDashboards([]);
             setCurrentDashboardId("");
-            console.info("[DashboardProvider] No dashboards found for device.");
+            console.info("[DeviceProvider] No dashboards found for device.");
         } else {
             toast.error("Failed to fetch dashboards for device.");
             setDashboards([]);
             setCurrentDashboardId("");
-            console.error("[DashboardProvider] Failed to fetch dashboards for device.");
+            console.error("[DeviceProvider] Failed to fetch dashboards for device.");
         }
         setLoading(false);
     };
 
     const setDeviceIdHandler = (id: string) => {
-        console.info("[DashboardProvider] Device Id set to: " + id);
+        console.info("[DeviceProvider] Device Id set to: " + id);
         setDeviceId(id);
     };
 
     const setCurrentDashboardIdHandler = (id: string) => {
-        console.info("[DashboardProvider] Current Dashboard Id set to: " + id);
+        console.info("[DeviceProvider] Current Dashboard Id set to: " + id);
         setCurrentDashboardId(id);
     };
 
     useEffect(() => {
         if (deviceId === "") {
-            console.info("[DashboardProvider] Device Id is empty.");
+            console.info("[DeviceProvider] Device Id is empty.");
             return;
         }
 
@@ -122,16 +122,16 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
                 } else {
                     setCurrentDashboardId("");
                 }
-                console.info("[DashboardProvider] Fetched dashboards for device.");
+                console.info("[DeviceProvider] Fetched dashboards for device.");
             } else if (result.statusCode === 404) {
                 setDashboards([]);
                 setCurrentDashboardId("");
-                console.info("[DashboardProvider] No dashboards found for device.");
+                console.info("[DeviceProvider] No dashboards found for device.");
             } else {
                 toast.error("Failed to fetch dashboards for device.");
                 setDashboards([]);
                 setCurrentDashboardId("");
-                console.error("[DashboardProvider] Failed to fetch dashboards for device.");
+                console.error("[DeviceProvider] Failed to fetch dashboards for device.");
             }
             setLoading(false);
         };
@@ -150,9 +150,9 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
             if (result.isSuccess) {
                 const content = (await result.response!.json()) as DashhoardDto;
                 setCurrentDashboard(content);
-                console.info("[DashboardProvider] Fetched dashboard details.");
+                console.info("[DeviceProvider] Fetched dashboard details.");
             } else {
-                console.error("[DashboardProvider] Failed to fetch dashboard details.");
+                console.error("[DeviceProvider] Failed to fetch dashboard details.");
             }
 
             setLoading(false);
@@ -181,4 +181,4 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
     );
 };
 
-export { DeviceProvider as DashboardProvider };
+export { DeviceProvider };

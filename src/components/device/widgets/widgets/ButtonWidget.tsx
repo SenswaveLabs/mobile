@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable } from "react-native";
-import { CalculatedWidget } from "../dashboards/GridDashboardView";
+import { CalculatedWidget } from "../../dashboards/GridDashboardView";
 import Text from "@/components/common/Text";
 import Loading from "@/components/common/Loading";
 import { useTheme } from "@/contexts/ThemeProvider";
