@@ -68,7 +68,11 @@ const ImageButton: FC<ImageButtonProps> = ({
                 {loading ? (
                     <ActivityIndicator size={size} color={iconColor} />
                 ) : (
-                    <Icon size={size} icon={icon} color="onPrimary" />
+                    <Icon
+                        size={size}
+                        icon={icon}
+                        color={type === "alternative" ? "onSecondary" : "onPrimary"}
+                    />
                 )}
             </View>
         </Pressable>

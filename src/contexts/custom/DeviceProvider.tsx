@@ -73,9 +73,23 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
                 return;
             }
 
+            let tmpDashboardId = currentDashboardId;
+
             if (content.items.find((d) => d.id === currentDashboardId) === undefined) {
-                setCurrentDashboardId(content.items[0].id);
+                tmpDashboardId = content.items[0].id;
                 console.info("[DeviceProvider] Current dashboard not found in refreshed list.");
+            }
+
+            const dashboardResult = await httpClient.get(
+                `v1/devices/dashboards/${tmpDashboardId}/display`,
+            );
+
+            if (dashboardResult.isSuccess) {
+                const content = (await dashboardResult.response!.json()) as DashhoardDto;
+                setCurrentDashboard(content);
+                console.info("[DeviceProvider] Fetched dashboard details.");
+            } else {
+                console.error("[DeviceProvider] Failed to fetch dashboard details.");
             }
 
             console.info("[DeviceProvider] Fetched dashboards for device.");

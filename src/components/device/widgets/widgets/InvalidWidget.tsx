@@ -1,20 +1,33 @@
 import React from "react";
 import { Pressable } from "react-native";
 import Text from "@/components/common/Text";
-import { CalculatedWidget } from "../../dashboards/GridDashboardView";
+import { CalculatedWidget } from "../../dashboards/DashboardView";
+import { useTheme } from "@/contexts/ThemeProvider";
 
 interface InvalidWidgetProps {
     widget: CalculatedWidget;
     operations: (id: string) => void;
+    disabled: boolean;
 }
 
-export default function InvalidWidget({ operations, widget }: InvalidWidgetProps) {
+export default function InvalidWidget({ operations, widget, disabled }: InvalidWidgetProps) {
+    const theme = useTheme();
+
     return (
         <Pressable
-            style={{ alignItems: "center", justifyContent: "center", borderRadius: 8 }}
+            style={{
+                backgroundColor: theme.current.colors.primary,
+                borderRadius: 8,
+                alignContent: "center",
+                width: "100%",
+                height: "100%",
+                justifyContent: "center",
+                alignItems: "center",
+            }}
+            disabled={disabled}
             onPress={() => operations(widget.id)}>
             <Text size={"medium"} color={"error"}>
-                Invalid Widget Type
+                Invalid Widget
             </Text>
         </Pressable>
     );

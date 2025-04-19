@@ -20,7 +20,12 @@ const EmptyWidget: WidgetListDto = {
     empty: true,
 };
 
-export default function WidgetList() {
+interface WidgetListProps {
+    overrideOnClick?: (operationId: string) => Promise<void>;
+    hideAddButtons?: boolean;
+}
+
+export default function WidgetList({ overrideOnClick, hideAddButtons = false }: WidgetListProps) {
     const httpClient = useHttpClient();
     const device = useDevice();
     const toast = useToast();
@@ -99,7 +104,13 @@ export default function WidgetList() {
         }
 
         return (
-            <WidgetListTile id={item.id} name={item.name} type={item.type} enabled={item.enabled} />
+            <WidgetListTile
+                id={item.id}
+                name={item.name}
+                type={item.type}
+                enabled={item.enabled}
+                overrideOnClick={overrideOnClick}
+            />
         );
     };
 
@@ -122,15 +133,18 @@ export default function WidgetList() {
                     <Text size="large" color="onBackground" bold={true}>
                         {(JSON.parse(section.title) as OperationGroupListDto).name}
                     </Text>
-                    <ImageButton
-                        size={24}
-                        icon="add-outline"
-                        onPress={() => {
-                            addWidgetClicked(
-                                (JSON.parse(section.title) as OperationGroupListDto).id,
-                            );
-                        }}
-                    />
+
+                    {!hideAddButtons && (
+                        <ImageButton
+                            size={24}
+                            icon="add-outline"
+                            onPress={() => {
+                                addWidgetClicked(
+                                    (JSON.parse(section.title) as OperationGroupListDto).id,
+                                );
+                            }}
+                        />
+                    )}
                 </View>
             )}
             contentContainerStyle={{

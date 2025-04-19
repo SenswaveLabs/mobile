@@ -1,6 +1,5 @@
 import Button from "@/components/common/Button";
 import EnhancedHorizontalSelector, { Option } from "@/components/common/EnhancedHorizontalSelector";
-import ImageButton from "@/components/common/ImageButton";
 import Loading from "@/components/common/Loading";
 import DashboardView from "@/components/device/dashboards/DashboardView";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
@@ -30,10 +29,6 @@ function Device() {
             pathname: "device/dashboard/details",
             params: { dashboardId: dashboards.currentDashboardId },
         });
-    };
-
-    const manageWidgetClicked = () => {
-        console.info("[Dashboards] Manage Widget Clicked.");
     };
 
     const operationsClicked = () => {
@@ -117,21 +112,8 @@ function Device() {
                 margin={{ top: 0, left: 15, right: 15, bottom: 15 }}
             />
 
-            <View style={{ flex: 1, alignItems: "center" }}>
+            <View style={{ flex: 1 }}>
                 <DashboardView />
-            </View>
-
-            <View
-                style={{
-                    position: "absolute",
-                    bottom: 0,
-                    marginBottom: 15,
-                    alignItems: "center",
-                    width: "100%",
-                    flexDirection: "row",
-                    paddingLeft: 15,
-                }}>
-                <ImageButton icon="apps-outline" size={40} onPress={manageWidgetClicked} />
             </View>
         </View>
     );

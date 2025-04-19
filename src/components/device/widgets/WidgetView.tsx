@@ -1,33 +1,68 @@
-import React from "react";
-import { Alert } from "react-native";
-import { CalculatedWidget } from "../dashboards/GridDashboardView";
+import React, { FC } from "react";
+import { Alert, View } from "react-native";
 import ButtonWidget from "./widgets/ButtonWidget";
 import InvalidWidget from "./widgets/InvalidWidget";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useRouter } from "expo-router";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
+import { CalculatedWidget, PositionedWidget } from "../dashboards/DashboardView";
+import { shadowStyles } from "@/styles/shadowStyles";
+import { useTheme } from "@/contexts/ThemeProvider";
 
 interface WidgetViewProps {
-    widget: CalculatedWidget;
+    calculatedWidget: CalculatedWidget;
+    positionedWidget: PositionedWidget;
+    itemWidth: number;
+    itemHeight: number;
+    gap: number;
+    disabled?: boolean;
 }
 
-export default function WidgetView({ widget }: WidgetViewProps) {
+const RenderInternalWidget: FC<{
+    widget: CalculatedWidget;
+    actions: () => void;
+    disabled: boolean;
+}> = ({ widget, actions, disabled }) => {
+    if (widget.type === 1) {
+        return <ButtonWidget widget={widget} operations={actions} disabled={disabled} />;
+    }
+
+    return <InvalidWidget operations={actions} widget={widget} disabled={disabled} />;
+};
+
+export default function WidgetView({
+    calculatedWidget,
+    positionedWidget,
+    itemHeight,
+    itemWidth,
+    gap,
+    disabled = false,
+}: WidgetViewProps) {
     const toast = useToast();
+    const theme = useTheme();
     const router = useRouter();
     const httpClient = useHttpClient();
-    const dashboards = useDevice();
+    const device = useDevice();
 
     const unlinkWidgetFromDashboardRequest = async () => {
         try {
             const result = await httpClient.delete(
-                `devices/dashboards/${dashboards.currentDashboardId}/widgets/${widget.id}`,
+                `v1/devices/dashboards/${device.currentDashboardId}/widgets/${calculatedWidget.id}`,
             );
 
             if (result.isSuccess) {
                 toast.success("Widget removed successfully");
+                device.refresh();
             } else {
                 toast.error("Failed to remove widget");
+                const response = await result.response!.text();
+                console.error(
+                    "[WidgetView] Failed to remove widget. Status code:" +
+                        result.statusCode +
+                        " " +
+                        response,
+                );
             }
         } catch (error) {
             console.error(error);
@@ -36,10 +71,10 @@ export default function WidgetView({ widget }: WidgetViewProps) {
     };
 
     const openWidgetDetails = () => {
-        router.push({ pathname: "device/widget/details", params: { id: widget.id } });
+        router.push({ pathname: "device/widget/details", params: { id: calculatedWidget.id } });
     };
 
-    const operations = () => {
+    const actions = () => {
         Alert.alert("Widget Actions", `Please select operation you want to make.`, [
             { text: "Cancel", style: "cancel" },
             { text: "Open Details", style: "default", onPress: openWidgetDetails },
@@ -47,9 +82,24 @@ export default function WidgetView({ widget }: WidgetViewProps) {
         ]);
     };
 
-    if (widget.type === 1) {
-        return <ButtonWidget widget={widget} operations={operations} />;
-    }
-
-    return <InvalidWidget operations={operations} widget={widget} />;
+    return (
+        <View
+            style={{
+                position: "absolute",
+                justifyContent: "center",
+                alignItems: "center",
+                borderRadius: 8,
+                backgroundColor: theme.current.colors.primary,
+                width:
+                    itemWidth * positionedWidget.columnSpan +
+                    gap * (positionedWidget.columnSpan - 1),
+                height:
+                    itemHeight * positionedWidget.rowSpan + gap * (positionedWidget.rowSpan - 1),
+                left: positionedWidget.column * (itemWidth + gap),
+                top: positionedWidget.row * (itemHeight + gap),
+                ...shadowStyles.default,
+            }}>
+            <RenderInternalWidget widget={calculatedWidget} actions={actions} disabled={disabled} />
+        </View>
+    );
 }

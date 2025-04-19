@@ -164,6 +164,14 @@ function InternalLayout() {
             />
 
             <Stack.Screen
+                name="device/dashboard/placeWidget"
+                options={{
+                    headerShown: true,
+                    header: () => <DefaultHeader titlePrefix="Select" titleSuffix="Widget" />,
+                }}
+            />
+
+            <Stack.Screen
                 name="dataSource/list"
                 options={{
                     header: () => <DefaultHeader titlePrefix="Data" titleSuffix="Sources" />,

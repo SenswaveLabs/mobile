@@ -9,8 +9,9 @@ interface WidgetListTileProps {
     id: string;
     name: string;
     type: string;
-    enabled: boolean;
+    enabled: boolean; // Property is from WidgetListDto
 
+    overrideOnClick?: (operationId: string) => Promise<void>;
     disablePress?: boolean;
 }
 
@@ -18,15 +19,21 @@ const WidgetListTile: FC<WidgetListTileProps> = ({
     id,
     name,
     type,
-    enabled,
+    overrideOnClick,
     disablePress = false,
 }) => {
     const router = useRouter();
     const theme = useTheme();
 
-    const handleTileClick = () => {
+    const handleTileClick = async () => {
         if (disablePress) {
             console.info("[WidgetListTile] Tile press is disabled.");
+            return;
+        }
+
+        if (overrideOnClick) {
+            console.info("[WidgetListTile] Tile press is overridden.");
+            await overrideOnClick(id);
             return;
         }
 
