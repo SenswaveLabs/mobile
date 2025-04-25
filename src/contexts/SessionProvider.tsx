@@ -149,6 +149,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
             setSession({ ...session, loading: true });
 
             if (!session.refreshToken) {
+                setSession(Unauthenticated);
                 return false;
             }
 

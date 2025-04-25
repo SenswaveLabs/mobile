@@ -6,15 +6,13 @@ import Input from "../common/Input";
 import Button from "../common/Button";
 import Text from "../common/Text";
 import { useRouter } from "expo-router";
-import Checkbox from "expo-checkbox";
-import { useTheme } from "@/contexts/ThemeProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { isDevelopment } from "@/utils/configuration";
+import { Switch } from "../common/Switch";
 
 export const LoginForm: FC = () => {
     const session = useSession();
     const router = useRouter();
-    const theme = useTheme();
     const toasts = useToast();
 
     const [loading, setLoading] = useState(false);
@@ -32,6 +30,7 @@ export const LoginForm: FC = () => {
 
         if (!validateForm()) {
             console.info("[Login Form] Form is not valid.");
+            toasts.error("Please fill in all required fields.");
             setLoading(false);
             return;
         }
@@ -40,6 +39,7 @@ export const LoginForm: FC = () => {
 
         if (result.isSuccess) {
             console.info("[Login Form] Login successful.");
+            toasts.success("Login successful.");
         } else {
             toasts.error(result.errorMessage!);
         }
@@ -114,12 +114,13 @@ export const LoginForm: FC = () => {
             />
 
             <View style={styles.textContainer}>
-                <Checkbox
-                    style={styles.rememberMe}
-                    value={session.rememberMe}
-                    color={theme.current.colors.secondary}
-                    onValueChange={session.toogleRememberMe}
+                <Switch
+                    value={{ value: session.rememberMe }}
+                    onPress={session.toogleRememberMe}
+                    orientation={"horizontal"}
+                    style={{ height: 26, width: 50 }}
                 />
+
                 <Text size="small" color="onBackground">
                     {" "}
                     Remember me{" "}
@@ -152,6 +153,8 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         gap: 5,
         alignItems: "center",
+        paddingTop: 5,
+        paddingBottom: 15,
     },
     forgotPassword: {
         marginTop: 10,
