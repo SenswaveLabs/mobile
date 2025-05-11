@@ -85,6 +85,7 @@ function DataSourceList() {
                 }
                 ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
                 contentContainerStyle={{ paddingVertical: 10, paddingBottom: 90 }}
+                removeClippedSubviews={false}
             />
         </View>
     );

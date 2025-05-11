@@ -93,6 +93,7 @@ function HomeList() {
                 }
                 ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
                 contentContainerStyle={{ paddingVertical: 10, paddingBottom: 150 }}
+                removeClippedSubviews={false}
             />
         </View>
     );

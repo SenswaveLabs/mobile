@@ -26,7 +26,7 @@ function Details() {
 
         if (response.isSuccess) {
             toast.success("Dashboard edited successfully.");
-            await dashboards.refresh();
+            await dashboards.refresh(true);
         } else {
             toast.error("Failed to edit dashboard.");
             const data = await response.response?.text();
@@ -41,7 +41,7 @@ function Details() {
 
         if (response.isSuccess) {
             toast.success("Dashboard deleted successfully.");
-            await dashboards.refresh();
+            await dashboards.refresh(true);
             router.back();
         } else {
             toast.error("Failed to delete dashboard.");

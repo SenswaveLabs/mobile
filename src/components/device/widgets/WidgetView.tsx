@@ -9,6 +9,7 @@ import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { CalculatedWidget, PositionedWidget } from "../dashboards/DashboardView";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useTheme } from "@/contexts/ThemeProvider";
+import DisplayNumberWidget from "./widgets/DisplayNumberWidget";
 
 interface WidgetViewProps {
     calculatedWidget: CalculatedWidget;
@@ -24,8 +25,12 @@ const RenderInternalWidget: FC<{
     actions: () => void;
     disabled: boolean;
 }> = ({ widget, actions, disabled }) => {
-    if (widget.type === 1) {
+    if (widget.type === "Button") {
         return <ButtonWidget widget={widget} operations={actions} disabled={disabled} />;
+    }
+
+    if (widget.type === "DisplayNumber") {
+        return <DisplayNumberWidget widget={widget} operations={actions} disabled={disabled} />;
     }
 
     return <InvalidWidget operations={actions} widget={widget} disabled={disabled} />;
@@ -53,7 +58,7 @@ export default function WidgetView({
 
             if (result.isSuccess) {
                 toast.success("Widget removed successfully");
-                device.refresh();
+                device.refresh(true);
             } else {
                 toast.error("Failed to remove widget");
                 const response = await result.response!.text();

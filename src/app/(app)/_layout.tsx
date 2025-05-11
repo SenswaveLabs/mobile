@@ -46,7 +46,6 @@ function InternalLayout() {
                 name="home/list"
                 options={{
                     header: () => <DefaultHeader titlePrefix="My" titleSuffix="Homes" />,
-                    presentation: "modal",
                 }}
             />
 
@@ -210,7 +209,7 @@ export default function RootLayout() {
 
     if (session.session.loading) {
         console.debug("[App Layout] Loading...");
-        return <Loading />;
+        return <Loading activityColor="textOnBackground" />;
     }
 
     SplashScreen.hide();

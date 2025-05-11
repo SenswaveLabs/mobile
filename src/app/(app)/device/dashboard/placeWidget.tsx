@@ -34,7 +34,7 @@ const PlaceWidget = () => {
 
         if (response.isSuccess) {
             toast.success("Widget placed on dashboard.");
-            device.refresh();
+            device.refresh(true);
         } else {
             toast.error("Failed to place widget on dashboard, check if properly selected area.");
             const data = await response.response?.text();

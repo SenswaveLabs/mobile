@@ -39,6 +39,7 @@ const JsonPathSelector: React.FC<JsonPathSelectorProps> = ({
                 Json Paths
             </Text>
             <FlatList
+                removeClippedSubviews={false}
                 data={jsonNames}
                 keyExtractor={(item, index) => index.toString()}
                 horizontal

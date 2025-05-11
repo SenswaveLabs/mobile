@@ -90,6 +90,7 @@ function OperationList() {
                 }
                 ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
                 contentContainerStyle={{ paddingVertical: 10, paddingBottom: 150, gap: 10 }}
+                removeClippedSubviews={false}
             />
         </View>
     );

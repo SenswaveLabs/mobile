@@ -78,6 +78,7 @@ const IconSelector: React.FC<IconProps> = ({
 
                 {/* Scrollable list of all icons */}
                 <FlatList
+                    removeClippedSubviews={false}
                     data={iconList}
                     renderItem={({ item }) => (
                         <TouchableOpacity

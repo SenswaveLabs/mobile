@@ -22,11 +22,10 @@ function SwitchDeviceTile({ deviceId, icon, tile, disablePress }: SwitchDeviceTi
     const httpClient = useHttpClient();
     const liveUpdate = useLiveUpdate();
     const [processing, setProcessing] = useState(false);
-    const [isOn, setIsOn] = useState(tile.value === "true");
+
+    const [isOn, setIsOn] = useState(tile.value === true);
 
     const updateCallback = async (message: string) => {
-        console.debug("Switch device tile update.", deviceId);
-
         try {
             const result = await httpClient.get(`v1/devices/${deviceId}/display`);
 
@@ -35,7 +34,7 @@ function SwitchDeviceTile({ deviceId, icon, tile, disablePress }: SwitchDeviceTi
 
                 const value = response.tile.value === true;
                 setIsOn(value);
-                console.debug("[Switch Device Tile] Device tile updated.", response);
+                console.debug("[Switch Device Tile] Device tile updated.");
                 devices.updateDeviceOperation(response);
             } else if (result.statusCode === 404) {
                 toast.error("Failed to update device tile. Please refresh.");

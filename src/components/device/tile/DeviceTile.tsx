@@ -33,7 +33,6 @@ export default function DeviceTile({
     const httpClient = useHttpClient();
     const devices = useDeviceList();
 
-    //TODO: Room name
     const roomName = undefined;
 
     const tileClicked = () => {

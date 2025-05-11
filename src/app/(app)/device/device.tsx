@@ -19,12 +19,12 @@ function Device() {
     };
 
     const addDashboardClicked = () => {
-        console.info("[Dashboards] Add Dashboard Clicked.");
+        console.info("[Device Page] Add Dashboard Clicked.");
         router.push({ pathname: "device/dashboard/add", params: { deviceId: deviceId } });
     };
 
     const editDashboardClicked = () => {
-        console.info("[Dashboards] Edit dashboard clicked: " + dashboards.currentDashboardId);
+        console.info("[Device] Edit dashboard clicked: " + dashboards.currentDashboardId);
         router.push({
             pathname: "device/dashboard/details",
             params: { dashboardId: dashboards.currentDashboardId },
@@ -32,17 +32,17 @@ function Device() {
     };
 
     const operationsClicked = () => {
-        console.info("[Dashboards] Operations Clicked.");
+        console.info("[Device Page] Operations Clicked.");
         router.push({ pathname: "device/operation/list" });
     };
 
     const widgetClicked = () => {
-        console.info("[Dashboards] Widget Clicked.");
+        console.info("[Device Page] Widget Clicked.");
         router.push({ pathname: "device/widget/list" });
     };
 
     const deviceDetailsClicked = () => {
-        console.info("[Dashboards] Device Details Clicked.");
+        console.info("[Device Page] Device Details Clicked.");
         router.push({ pathname: "device/details", params: { deviceId: deviceId } });
     };
 
@@ -54,7 +54,7 @@ function Device() {
     }, []);
 
     useFocusEffect(() => {
-        console.info("[Dashboards] Focused.");
+        console.info("[Device Page] Focused.");
 
         let menuOptions = [
             {

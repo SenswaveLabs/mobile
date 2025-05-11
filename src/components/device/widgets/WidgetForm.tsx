@@ -9,8 +9,12 @@ import ButtonForm from "@/components/device/widgets/forms/ButtonForm";
 import OperationTile from "../operation/OperationTile";
 import { useWidgetDetails } from "@/contexts/custom/WidgetDetailsProvider";
 import Text from "@/components/common/Text";
+import DisplayNumberForm from "./forms/DisplayNumberForm";
 
-const WidgetTypes: Option[] = [{ name: "Button", value: "Button" }];
+const WidgetTypes: Option[] = [
+    { name: "Button", value: "Button" },
+    { name: "Display Number", value: "DisplayNumber" },
+];
 
 interface WidgetFormProps {
     initName?: string;
@@ -136,6 +140,7 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
                 />
 
                 {widgetDetails.widget.type === "Button" && <ButtonForm edit={edit} />}
+                {widgetDetails.widget.type === "DisplayNumber" && <DisplayNumberForm edit={edit} />}
             </ScrollView>
 
             {buttonVisible() && (

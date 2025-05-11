@@ -4,6 +4,7 @@ import Text from "@/components/common/Text";
 import Loading from "@/components/common/Loading";
 import GridDashboardView from "./Grid/GridDashboardView";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
+import { WidgetType } from "@/types/DeviceTypes";
 
 export type DashboardDto = {
     id: string;
@@ -16,7 +17,7 @@ export type DashboardDto = {
 export type CalculatedWidget = {
     id: string;
     name: string;
-    type: number;
+    type: WidgetType;
 
     configuration: any;
 

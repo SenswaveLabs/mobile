@@ -30,7 +30,7 @@ interface DeviceContextProps {
     currentDashboardId: string;
     setDeviceId: (id: string) => void;
     setCurrentDashboardId: (id: string) => void;
-    refresh: () => Promise<void>;
+    refresh: (useLoading: boolean) => Promise<void>;
 }
 
 const DeviceContext = createContext<DeviceContextProps>({
@@ -41,7 +41,7 @@ const DeviceContext = createContext<DeviceContextProps>({
     currentDashboard: undefined,
     setDeviceId: (id: string) => {},
     setCurrentDashboardId: (id: string) => {},
-    refresh: async () => {},
+    refresh: async (useLoading: boolean = true) => {},
 });
 
 export const useDevice = () => useContext(DeviceContext);
@@ -55,12 +55,14 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
     const [currentDashboardId, setCurrentDashboardId] = useState("");
     const [currentDashboard, setCurrentDashboard] = useState<DashhoardDto | undefined>(undefined);
 
-    const refresh = async () => {
+    const refresh = async (useLoading: boolean = true) => {
         if (deviceId === "") {
             console.info("[DeviceProvider] Device Id is empty.");
             return;
         }
-        setLoading(true);
+        if (useLoading) {
+            setLoading(true);
+        }
         const result = await httpClient.get(`v1/devices/dashboards/display?deviceId=${deviceId}`);
 
         if (result.isSuccess) {
@@ -103,7 +105,10 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
             setCurrentDashboardId("");
             console.error("[DeviceProvider] Failed to fetch dashboards for device.");
         }
-        setLoading(false);
+
+        if (useLoading) {
+            setLoading(false);
+        }
     };
 
     const setDeviceIdHandler = (id: string) => {

@@ -15,7 +15,7 @@ function DataSources() {
     };
 
     useEffect(() => {
-        menu.initialize([]);
+        menu.reset();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 

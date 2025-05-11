@@ -63,6 +63,7 @@ export default function DeviceList() {
             }}
             refreshControl={<RefreshControl refreshing={devices.loading} onRefresh={onRefresh} />}
             showsVerticalScrollIndicator={false}
+            removeClippedSubviews={false}
         />
     );
 }

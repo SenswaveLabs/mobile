@@ -9,12 +9,13 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import Icon from "@/components/common/Icon";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useRouter } from "expo-router";
+import { useLiveUpdate } from "@/contexts/domain/LiveUpdateProvider";
 
 const InvalidWidget = (id: string): CalculatedWidget => {
     return {
         id: id,
         name: "Unknown",
-        type: -1,
+        type: "Invalid",
         configuration: {},
         updatedAtUtc: "",
         createdAtUtc: "",
@@ -26,7 +27,7 @@ const BottomBarPadding: number = 80;
 export default function GridDashboardView() {
     const theme = useTheme();
     const toast = useToast();
-    const dashboards = useDevice();
+    const device = useDevice();
     const router = useRouter();
 
     const [toogleMode, setToogleMode] = useState(false);
@@ -44,19 +45,35 @@ export default function GridDashboardView() {
     });
 
     useEffect(() => {
-        if (!dashboards.currentDashboard) {
+        if (!device.currentDashboard) {
             console.warn("[GridDashboardView] No current dashboard found.");
             return;
         }
 
-        const configuration = dashboards.currentDashboard!
-            .configuration as GridDashboardConfiguration;
+        const configuration = device.currentDashboard!.configuration as GridDashboardConfiguration;
 
         setRows(configuration.rows);
         setColumns(configuration.columns);
         setPositionedWidgets(configuration.positionedWidgets);
         setCalculatedWidgets(configuration.calculatedWidgets);
-    }, [dashboards.currentDashboard, dashboards.currentDashboardId]);
+    }, [device.currentDashboard, device.currentDashboardId]);
+
+    const liveUpdate = useLiveUpdate();
+
+    const refreshDevice = async (message: string) => {
+        try {
+            console.info("[Display Number Widget] Refreshing grid");
+            device.refresh(false);
+        } catch (error) {
+            console.error(`[Display Number Widget] Failed to update widget. ${error}`);
+            toast.error("Failed to refresh dashboard.");
+        }
+    };
+
+    useEffect(() => {
+        liveUpdate.addDeviceCallback(device.deviceId, refreshDevice);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [device.currentDashboard]);
 
     const paddingHorizontal = 15;
     const gap = 7;
@@ -200,7 +217,7 @@ export default function GridDashboardView() {
                 column,
                 rowSpan,
                 columnSpan: colSpan,
-                dashboardId: dashboards.currentDashboardId,
+                dashboardId: device.currentDashboardId,
             },
         });
     };

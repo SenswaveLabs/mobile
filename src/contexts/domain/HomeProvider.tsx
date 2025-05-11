@@ -4,7 +4,6 @@ import * as ExpoLocation from "expo-location";
 import { useToast } from "../ToastProvider";
 
 export interface Room {
-    //TODO: A bit invalid names
     roomId?: string | undefined;
     roomName?: string | undefined;
 
@@ -25,7 +24,6 @@ export interface Home {
     isOwner: boolean;
 
     location: Location;
-    rooms: Room[];
 }
 
 interface HomesContextProps {

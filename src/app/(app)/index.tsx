@@ -7,13 +7,34 @@ import DeviceList from "@/components/device/DeviceList";
 import HomeWidgets from "@/components/home/widgets/HomeWidgets";
 import RoomsView from "@/components/room/RoomsView";
 import { useHomes } from "@/contexts/domain/HomeProvider";
-import { useRouter } from "expo-router";
-import React, { useState } from "react";
-import { View, StyleSheet } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
+import React, { useCallback, useState } from "react";
+import { View, BackHandler, StyleSheet, Alert } from "react-native";
 
 const sections: string[] = ["Devices", "Automations"];
 
 function Index() {
+    useFocusEffect(
+        useCallback(() => {
+            const onBackPress = () => {
+                Alert.alert(
+                    "Exit App",
+                    "Are you sure you want to exit?",
+                    [
+                        { text: "Cancel", style: "cancel", onPress: () => null },
+                        { text: "Yes", onPress: () => BackHandler.exitApp() },
+                    ],
+                    { cancelable: true },
+                );
+                return true; // Prevent default back behavior
+            };
+
+            const subscription = BackHandler.addEventListener("hardwareBackPress", onBackPress);
+
+            return () => subscription.remove(); // Clean up when unfocused
+        }, []),
+    );
+
     const router = useRouter();
     const homes = useHomes();
     const [section, setSection] = useState(sections[0]);
@@ -30,7 +51,7 @@ function Index() {
         router.push({ pathname: "home/add", params: { firstHome: "first" } });
     };
 
-    if (homes.loading) return <Loading />;
+    if (homes.loading) return <Loading activityColor="textOnBackground" />;
 
     if (!homes.current) {
         return (

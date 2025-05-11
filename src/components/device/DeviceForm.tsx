@@ -189,8 +189,6 @@ function DeviceForm({
         );
     };
 
-    // TODO: Inefficient loading
-
     useEffect(() => {
         const getRooms = async () => {
             if (!homes.current?.id) {
@@ -299,8 +297,6 @@ function DeviceForm({
                     </View>
                 )}
             </ScrollView>
-
-            {edit && <View>{/* TODO: Select operation and set IT */}</View>}
 
             {isButtonVisible() && (
                 <View style={styles.buttonContainer}>
