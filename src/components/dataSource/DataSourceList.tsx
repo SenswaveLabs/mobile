@@ -16,7 +16,11 @@ export type DataSource = {
     updatedAt: string;
 };
 
-function DataSourceList() {
+interface DataSourceListInterface {
+    onListItemSelected?: (id: string) => void;
+}
+
+function DataSourceList({ onListItemSelected }: DataSourceListInterface) {
     const httpClient = useHttpClient();
     const toast = useToast();
     const [loading, setLoading] = useState(true);
@@ -54,7 +58,6 @@ function DataSourceList() {
     useFocusEffect(
         useCallback(() => {
             getDataSources();
-
             // eslint-disable-next-line react-hooks/exhaustive-deps
         }, []),
     );
@@ -75,7 +78,12 @@ function DataSourceList() {
                 keyExtractor={(item, index) => index.toString()}
                 style={{ paddingHorizontal: 15, flex: 1 }}
                 renderItem={({ item }) => (
-                    <DataSourceTile id={item.id} name={item.name} server={item.server} />
+                    <DataSourceTile
+                        id={item.id}
+                        name={item.name}
+                        server={item.server}
+                        onClicked={onListItemSelected}
+                    />
                 )}
                 refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
                 ListEmptyComponent={

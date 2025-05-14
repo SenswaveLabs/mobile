@@ -123,23 +123,25 @@ function HomeForm({
             <ScrollView
                 style={styles.scrollContainer}
                 contentContainerStyle={{ paddingBottom: 80 }}>
-                <Input
-                    error={nameError}
-                    value={name}
-                    title="Name"
-                    placeholder="Your home name"
-                    setValue={setName}
-                />
+                <View style={{ paddingHorizontal: 15 }}>
+                    <Input
+                        error={nameError}
+                        value={name}
+                        title="Name"
+                        placeholder="Your home name"
+                        setValue={setName}
+                    />
 
-                <IconSelector defaultIcon={DefaultHomeIcon} onIconSelected={setIcon} />
+                    <IconSelector defaultIcon={DefaultHomeIcon} onIconSelected={setIcon} />
 
-                <LocalizationSelector
-                    onSelectLocation={(latitude: number, longitude: number) => {
-                        setLatitude(latitude);
-                        setLongitude(longitude);
-                    }}
-                    initLocation={{ latitude: latitude, longitude: longitude }}
-                />
+                    <LocalizationSelector
+                        onSelectLocation={(latitude: number, longitude: number) => {
+                            setLatitude(latitude);
+                            setLongitude(longitude);
+                        }}
+                        initLocation={{ latitude: latitude, longitude: longitude }}
+                    />
+                </View>
 
                 <View style={{ paddingBottom: 20 }}>{children}</View>
             </ScrollView>
@@ -171,7 +173,7 @@ const styles = StyleSheet.create({
     },
     scrollContainer: {
         flex: 1,
-        paddingHorizontal: 15,
+        paddingHorizontal: 0,
         margin: 0,
     },
     buttonContainer: {

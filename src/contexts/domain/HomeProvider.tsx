@@ -31,6 +31,7 @@ interface HomesContextProps {
     current: Home | undefined;
     refreshRoomsTrigger: boolean;
     setCurrent: (homeId: string) => Promise<boolean>;
+    refreshCurrent: () => Promise<void>;
     triggerRefreshRooms: () => void;
     initializeCurrentHome: () => Promise<boolean>;
 }
@@ -49,6 +50,9 @@ const HomesContext = createContext<HomesContextProps>({
     initializeCurrentHome: async () => {
         console.error("[HomesContext] Not initialized.");
         return false;
+    },
+    refreshCurrent: async () => {
+        console.error("[HomesContext] Not initialized.");
     },
 });
 
@@ -136,12 +140,30 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
         } else if (response.statusCode === 404) {
             toast.info("Create your first home!");
             console.info("[HomesProvider] Homes not found.");
+            setCurrentHome(undefined);
             setLoading(false);
             return false;
         } else {
             console.error("[HomesProvider] Failed to load current home. Logging out.");
             setLoading(false);
             return false;
+        }
+    };
+
+    const refreshCurrent = async () => {
+        setLoading(true);
+
+        const response2 = await httpClient.get(`v1/homes/${currentHome?.id}`);
+
+        if (response2.isSuccess) {
+            const data = await response2.response!.json();
+            const home = data as Home;
+            setCurrentHome(home);
+            console.info("[HomesProvider] Current home loaded.");
+            setLoading(false);
+        } else {
+            console.error("[HomesProvider] Failed to set current home.");
+            setLoading(false);
         }
     };
 
@@ -159,6 +181,7 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
                 setCurrent,
                 triggerRefreshRooms,
                 initializeCurrentHome,
+                refreshCurrent,
             }}>
             {children}
         </HomesContext.Provider>

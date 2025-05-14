@@ -51,26 +51,32 @@ function Index() {
         router.push({ pathname: "home/add", params: { firstHome: "first" } });
     };
 
+    const joinHomeClicked = () => {
+        router.push({ pathname: "home/join" });
+    };
+
     if (homes.loading) return <Loading activityColor="textOnBackground" />;
 
     if (!homes.current) {
         return (
             <View style={{ ...styles.container, padding: 15, alignItems: "center" }}>
-                <Text size={"medium"} color={"onBackground"}>
-                    You don't have any homes yet.
-                </Text>
-
                 <Button
                     name="Create Home"
                     onPress={addHomeClicked}
-                    marginStyles={{ marginBottom: 15, marginTop: 15 }}
+                    marginStyles={{ marginTop: 20 }}
+                    loading={false}
+                />
+
+                <Button
+                    name="Join Home"
+                    type="alternative"
+                    onPress={joinHomeClicked}
+                    marginStyles={{ marginTop: 20 }}
                     loading={false}
                 />
             </View>
         );
     }
-
-    //TODO: Create first home ? redirect to home list page ??
 
     return (
         <View style={styles.container}>

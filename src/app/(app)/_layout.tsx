@@ -64,6 +64,27 @@ function InternalLayout() {
             />
 
             <Stack.Screen
+                name="home/share"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="Share" titleSuffix="Home" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="home/join"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="Join" titleSuffix="Home" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="home/dataSource/select"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="Data" titleSuffix="Sources" />,
+                }}
+            />
+
+            <Stack.Screen
                 name="home/room/add"
                 options={{
                     header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Room" />,

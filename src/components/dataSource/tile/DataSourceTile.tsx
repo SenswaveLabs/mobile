@@ -10,13 +10,24 @@ export interface DataSourceTileProps {
     id: string;
     name: string;
     server: string;
+    onClicked?: (id: string) => void;
 }
 
-const DataSourceTile: FC<DataSourceTileProps> = ({ id, server, name }: DataSourceTileProps) => {
+const DataSourceTile: FC<DataSourceTileProps> = ({
+    id,
+    server,
+    name,
+    onClicked,
+}: DataSourceTileProps) => {
     const theme = useTheme();
     const router = useRouter();
 
     const dataSourceClicked = () => {
+        if (onClicked) {
+            onClicked(id);
+            return;
+        }
+
         router.push({ pathname: "dataSource/details", params: { id: id } });
     };
 

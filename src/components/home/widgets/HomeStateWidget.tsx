@@ -26,7 +26,7 @@ function HomeStateWidget({ dataSourceId, state, loading }: HomeStateWidgetProper
 
     const addDataSourceClicked = () => {
         router.push({
-            pathname: "homes/selectHomeDataSource",
+            pathname: "home/dataSource/select",
             params: { homeId: home.current!.id },
         });
     };

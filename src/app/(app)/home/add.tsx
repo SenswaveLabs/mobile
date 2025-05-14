@@ -20,12 +20,13 @@ function Add() {
 
         if (response.isSuccess) {
             toast.success("Home added successfully.");
-            router.back();
 
             if ((firstHome as string) === "first") {
                 console.info("[AddHome] First home created, reinitializing current home.");
-                homes.initializeCurrentHome();
+                await homes.initializeCurrentHome();
             }
+
+            router.back();
         } else {
             toast.error("Failed to add home.");
 

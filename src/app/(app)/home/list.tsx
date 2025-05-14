@@ -4,8 +4,7 @@ import CurrentHome from "@/components/home/lists/CurrentHome";
 import HomeList from "@/components/home/lists/HomeList";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useMenu } from "@/contexts/MenuProvider";
-import { useRouter } from "expo-router";
-import React, { useEffect } from "react";
+import { useRouter, useFocusEffect } from "expo-router";
 import { View, SafeAreaView } from "react-native";
 
 function Homes() {
@@ -14,13 +13,17 @@ function Homes() {
     const homes = useHomes();
 
     const addClicked = () => {
-        router.navigate("home/add");
+        router.push("home/add");
     };
 
-    useEffect(() => {
+    const joinClicked = () => {
+        router.push("home/join");
+    };
+
+    useFocusEffect(() => {
         menu.reset();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    });
 
     if (!homes.current) {
         return <InitializeHome />;
@@ -49,7 +52,7 @@ function Homes() {
                     flexDirection: "row",
                     gap: 15,
                 }}>
-                <ImageButton icon="enter-outline" size={40} />
+                <ImageButton icon="enter-outline" size={40} onPress={joinClicked} />
                 <ImageButton icon="add-outline" size={40} onPress={addClicked} />
             </View>
         </SafeAreaView>

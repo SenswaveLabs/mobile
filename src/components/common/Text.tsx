@@ -17,11 +17,13 @@ interface TextProps extends BaseTextProps {
     children?: React.ReactNode;
     style?: object;
     bold?: boolean;
+    selectable?: boolean;
 }
 
 const Text: FC<TextProps> = ({
     children,
     style,
+    selectable = false,
     bold = false,
     size = "medium",
     color = "onPrimary",
@@ -73,6 +75,7 @@ const Text: FC<TextProps> = ({
                     fontWeight: bold ? "bold" : "normal",
                 },
             ]}
+            selectable={selectable}
             {...props}>
             {children}
         </BaseText>
