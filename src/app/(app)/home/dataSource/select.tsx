@@ -92,7 +92,7 @@ function SelectHomeDataSource() {
     return (
         <SafeAreaView style={{ flex: 1 }}>
             <View style={styles.container}>
-                {homes.current?.dataSourceId && (
+                {homes.current?.dataSource?.id && (
                     <View style={{ paddingHorizontal: 15 }}>
                         <Button
                             name="Remove current Data Source"

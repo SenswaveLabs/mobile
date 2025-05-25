@@ -23,7 +23,7 @@ function Details() {
 
         if (response.isSuccess) {
             toast.success("Room edit successfully.");
-            homes.triggerRefreshRooms();
+            homes.refreshRooms();
             router.back();
         } else {
             toast.error("Failed to edit room.");

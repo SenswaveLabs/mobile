@@ -1,5 +1,6 @@
 import Button from "@/components/common/Button";
 import Input from "@/components/common/Input";
+import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { isDevelopment } from "@/utils/configuration";
@@ -18,6 +19,7 @@ const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({
     const httpClient = useHttpClient();
     const toast = useToast();
     const router = useRouter();
+    const homes = useHomes();
 
     const [loading, setLoading] = useState<boolean>(false);
 
@@ -50,6 +52,7 @@ const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({
             );
             if (result.isSuccess) {
                 console.info("[Start Broker Client Page] Started broker client.");
+                await homes.refreshCurrent();
                 toast.success("Broker client started successfully.");
                 router.back();
             } else {

@@ -1,5 +1,5 @@
 import Loading from "@/components/common/Loading";
-import { Home, useHomes } from "@/contexts/domain/HomeProvider";
+import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { ListResponse } from "@/utils/httpClient";
@@ -8,6 +8,7 @@ import { FlatList, RefreshControl, View } from "react-native";
 import Text from "@/components/common/Text";
 import HomeListItem from "./HomeListItem";
 import { useFocusEffect } from "expo-router";
+import { Home } from "@/types/HomeTypes";
 
 function HomeList() {
     const toast = useToast();

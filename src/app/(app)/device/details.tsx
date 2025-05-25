@@ -21,10 +21,10 @@ function Details() {
         const response = await httpClient.patch(`v1/devices/${deviceId}`, values);
 
         if (response.isSuccess) {
-            toast.success("Dashboard edited successfully.");
+            toast.success("Device edited successfully.");
             await devices.refresh();
         } else {
-            toast.error("Failed to edit dashboard.");
+            toast.error("Failed to edit device.");
 
             const data = await response.response?.text();
             console.error("[Dashboard Add] Error: " + data);

@@ -108,6 +108,7 @@ export const LiveUpdateProvider = ({ children }: any) => {
                     }
                 } else if (updateType === "dataSourceStateUpdate") {
                     try {
+                        console.info("[Live Update] DataSourceStateUpdate");
                         const callback = homeDataSourceCallback.current;
                         if (callback) {
                             callback(data);

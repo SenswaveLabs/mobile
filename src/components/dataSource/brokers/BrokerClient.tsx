@@ -10,6 +10,7 @@ import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import DataSourceStateGet from "../state/DataSourceStateGet";
 import Icon from "@/components/common/Icon";
 import Text from "@/components/common/Text";
+import { useHomes } from "@/contexts/domain/HomeProvider";
 
 type ClientDto = {
     connectionStatus: "NotStarted" | "Working" | "Restarting" | "Stopped";
@@ -19,6 +20,7 @@ type ClientDto = {
 function ClientsDetailsView() {
     const router = useRouter();
     const toast = useToast();
+    const homes = useHomes();
     const httpClient = useHttpClient();
     const theme = useTheme();
 
@@ -81,6 +83,7 @@ function ClientsDetailsView() {
             if (result.isSuccess) {
                 console.info("[Client Details] Stopped broker client.");
                 toast.success("Broker client stopped successfully.");
+                await homes.refreshCurrent();
             } else {
                 console.error("[Client Details] Failed to stop broker client.");
                 toast.error("Failed to stop broker client.");
@@ -126,6 +129,7 @@ function ClientsDetailsView() {
             if (result.isSuccess) {
                 console.info("[Client Details] Restart broker client.");
                 toast.success("Broker client restart successfully.");
+                await homes.refreshCurrent();
             } else {
                 toast.error("Failed to restart broker client.");
             }

@@ -3,10 +3,11 @@ import { Pressable, View, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeProvider";
 import Icon from "@/components/common/Icon";
-import { Home, useHomes } from "@/contexts/domain/HomeProvider";
+import { useHomes } from "@/contexts/domain/HomeProvider";
 import Text from "@/components/common/Text";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useToast } from "@/contexts/ToastProvider";
+import { Home } from "@/types/HomeTypes";
 
 interface HomeListItemProps {
     home: Home;

@@ -90,6 +90,10 @@ export default function GridDashboardView() {
         return toogleMode && newWidgetStart !== null && newWidgetStart !== undefined;
     };
 
+    const isRefreshing = (): boolean => {
+        return !device.loading;
+    };
+
     const toogleModeClicked = () => {
         setToogleMode(!toogleMode);
         setNewWidgetStart(null);
@@ -550,20 +554,35 @@ export default function GridDashboardView() {
                     position: "absolute",
                     bottom: 0,
                     marginBottom: 15,
+                    flexDirection: "row",
+                    justifyContent: "space-between",
                     alignItems: "center",
                     width: "100%",
-                    flexDirection: "row",
                     paddingHorizontal: 15,
                 }}>
-                <ImageButton
-                    marginStyles={{ marginRight: 15 }}
-                    icon={toogleMode ? "arrow-undo-outline" : "apps-outline"}
-                    size={40}
-                    onPress={toogleModeClicked}
-                />
+                {/* Left Buttons */}
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                    <ImageButton
+                        marginStyles={{ marginRight: 15 }}
+                        icon={toogleMode ? "arrow-undo-outline" : "apps-outline"}
+                        size={40}
+                        onPress={toogleModeClicked}
+                    />
+                    {addMode() && (
+                        <ImageButton icon={"checkmark-outline"} size={40} onPress={addWidget} />
+                    )}
+                </View>
 
-                {addMode() && (
-                    <ImageButton icon={"checkmark-outline"} size={40} onPress={addWidget} />
+                {/* Right Refresh Button */}
+                {isRefreshing() && (
+                    <ImageButton
+                        marginStyles={{ marginRight: 0 }}
+                        icon={"refresh-outline"}
+                        size={40}
+                        onPress={() => {
+                            device.refresh(true);
+                        }}
+                    />
                 )}
             </View>
         </View>

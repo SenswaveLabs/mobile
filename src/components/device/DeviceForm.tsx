@@ -4,10 +4,8 @@ import ImageButton from "../common/ImageButton";
 import Input from "../common/Input";
 import IconSelector from "../common/IconSelector";
 import DeviceTile from "./tile/DeviceTile";
-import { Room, useHomes } from "@/contexts/domain/HomeProvider";
+import { useHomes } from "@/contexts/domain/HomeProvider";
 import Dropdown, { Option } from "../common/Dropdown";
-import { ListResponse } from "@/utils/httpClient";
-import { useHttpClient } from "@/contexts/HttpClientProvider";
 import OperationSelector from "./operation/OperationSelector";
 
 const numColumns = 2;
@@ -99,7 +97,6 @@ function DeviceForm({
     edit = false,
 }: DeviceFormProps) {
     const homes = useHomes();
-    const httpClient = useHttpClient();
     const [loading, setLoading] = useState(false);
     const [name, setName] = useState<string>(initName ?? "");
     const [nameError, setNameError] = useState<string>("");
@@ -190,36 +187,14 @@ function DeviceForm({
     };
 
     useEffect(() => {
-        const getRooms = async () => {
-            if (!homes.current?.id) {
-                console.debug("[Device Form] No home selected.");
-                return;
-            }
+        const rooms = homes.current?.rooms;
 
-            const result = await httpClient.get(`v1/homes/${homes.current?.id}/rooms/display`);
+        const optionRooms = [
+            ...(rooms?.map((room) => ({ value: room.id, name: room.name })) ?? []),
+            ...baseRooms,
+        ];
 
-            if (result.isSuccess) {
-                const rooms = (await result.response!.json()) as ListResponse<Room>;
-                let optionRooms = rooms.items?.map((room) => {
-                    return { value: room.id, name: room.name };
-                });
-
-                optionRooms = [...(optionRooms ?? []), ...baseRooms];
-                setRoomOptionsList(optionRooms);
-                console.debug("[Device Form] Rooms loaded.");
-            } else if (result.statusCode === 404) {
-                console.debug("[Device Form] No rooms found.");
-                setRoomOptionsList(baseRooms);
-            } else {
-                const errorBody = await result.response!.text();
-                console.error(
-                    "[Device Form] Failed to get rooms. Status code: ",
-                    result.statusCode + "Error body: " + errorBody,
-                );
-            }
-        };
-
-        getRooms();
+        setRoomOptionsList(optionRooms);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 

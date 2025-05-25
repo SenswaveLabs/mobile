@@ -64,7 +64,7 @@ function DetailsPage() {
         setLoading(true);
 
         const response = await httpClient.get(
-            "v1/datasources/brokers/" + homes.current?.dataSourceId,
+            "v1/datasources/brokers/" + homes.current?.dataSource?.id,
         );
 
         if (response.isSuccess) {
@@ -96,7 +96,7 @@ function DetailsPage() {
     }, []);
 
     useEffect(() => {
-        if (homes.current?.dataSourceId) {
+        if (homes.current?.dataSource?.id) {
             loadDataSource();
         } else {
             setDataSource(undefined);

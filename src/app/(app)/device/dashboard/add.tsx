@@ -20,7 +20,7 @@ function Add() {
 
         if (response.isSuccess) {
             toast.success("Dashboard added successfully.");
-            await dashboards.refresh();
+            await dashboards.refresh(true);
             router.back();
         } else {
             toast.error("Failed to add dashboard.");

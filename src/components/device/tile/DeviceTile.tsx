@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { StyleSheet, Pressable, View, Dimensions, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import BaseDeviceTile from "./BaseDeviceTile";
@@ -9,6 +9,7 @@ import { shadowStyles } from "@/styles/shadowStyles";
 import Text from "@/components/common/Text";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
+import { useHomes } from "@/contexts/domain/HomeProvider";
 
 const numColumns = 2;
 const screenWidth = Dimensions.get("window").width;
@@ -30,10 +31,11 @@ export default function DeviceTile({
     const router = useRouter();
     const theme = useTheme();
     const toast = useToast();
+    const homes = useHomes();
     const httpClient = useHttpClient();
     const devices = useDeviceList();
 
-    const roomName = undefined;
+    const [roomName, setRoomName] = useState<string | undefined>(undefined);
 
     const tileClicked = () => {
         if (disablePress) {
@@ -95,6 +97,23 @@ export default function DeviceTile({
             { text: "Delete", style: "destructive", onPress: deleteDevice },
         ]);
     };
+
+    useEffect(() => {
+        const getRoomName = async () => {
+            if (!homes.current) return;
+
+            const room = homes.current.rooms.find((room) => room.id === device.roomId);
+
+            if (room) {
+                setRoomName(room.name);
+            } else {
+                setRoomName(undefined);
+            }
+        };
+
+        getRoomName();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [homes.current, homes.current?.rooms, device.roomId]);
 
     return (
         <View style={{ flex: 1, width: itemWidth }}>

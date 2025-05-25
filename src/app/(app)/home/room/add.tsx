@@ -19,7 +19,7 @@ function Add() {
 
         if (response.isSuccess) {
             toast.success("Room added successfully.");
-            homes.triggerRefreshRooms();
+            homes.refreshRooms();
             router.back();
         } else {
             toast.error("Failed to add room.");
