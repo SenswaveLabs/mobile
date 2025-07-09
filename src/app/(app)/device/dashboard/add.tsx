@@ -23,10 +23,7 @@ function Add() {
             await dashboards.refresh(true);
             router.back();
         } else {
-            toast.error("Failed to add dashboard.");
-
-            const data = await response.response?.text();
-            console.error("[Dashboard Add] Error: " + data);
+            toast.httpError(response);
         }
     };
 

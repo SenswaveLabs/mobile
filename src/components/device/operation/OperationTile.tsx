@@ -18,10 +18,10 @@ function OperationTile({ id, name, type, disablePress = false }: OperationTilePr
     const theme = useTheme();
 
     const icons = {
-        BooleanValue: { letter: "B", colour: "#f5d258" },
-        NumberValue: { letter: "N", colour: "#5478d6" },
-        IntegerValue: { letter: "I", colour: "#2a59d4" },
-        TextValue: { letter: "T", colour: "#64bd72" },
+        Boolean: { letter: "B", colour: "#f5d258" },
+        Number: { letter: "N", colour: "#5478d6" },
+        Integer: { letter: "I", colour: "#2a59d4" },
+        Text: { letter: "T", colour: "#64bd72" },
     };
 
     const icon =

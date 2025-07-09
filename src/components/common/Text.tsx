@@ -18,6 +18,8 @@ interface TextProps extends BaseTextProps {
     style?: object;
     bold?: boolean;
     selectable?: boolean;
+    numberOfLines?: number;
+    ellipsizeMode?: "head" | "middle" | "tail" | "clip";
 }
 
 const Text: FC<TextProps> = ({
@@ -27,6 +29,8 @@ const Text: FC<TextProps> = ({
     bold = false,
     size = "medium",
     color = "onPrimary",
+    numberOfLines = 3,
+    ellipsizeMode = "tail",
     ...props
 }) => {
     const theme = useTheme();
@@ -75,6 +79,8 @@ const Text: FC<TextProps> = ({
                     fontWeight: bold ? "bold" : "normal",
                 },
             ]}
+            numberOfLines={numberOfLines}
+            ellipsizeMode={ellipsizeMode}
             selectable={selectable}
             {...props}>
             {children}

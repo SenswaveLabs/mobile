@@ -1,21 +1,40 @@
 import React, { createContext, useContext, FC, PropsWithChildren } from "react";
 import RootToast from "react-native-root-toast";
 import { useTheme } from "./ThemeProvider";
+import { HttpResponse } from "@/utils/httpClient";
 
 interface ToastContextType {
     success: (message: string) => void;
     info: (message: string) => void;
     error: (message: string) => void;
+    httpError: (message: HttpResponse) => void;
+}
+
+interface ErrorDetail {
+    code: string;
+    type: number;
+    description: string;
+}
+
+interface ResponseError {
+    statusCode: number;
+    title: string;
+    type: string;
+    errors: ErrorDetail[];
+    traceId: string;
 }
 
 const ToastContext = createContext<ToastContextType>({
-    success: () => {
+    success: (message: string) => {
         console.debug("[Toast Context] Not initialized.");
     },
-    error: () => {
+    error: (message: string) => {
         console.debug("[Toast Context] Not initialized.");
     },
-    info: () => {
+    info: (message: string) => {
+        console.debug("[Toast Context] Not initialized.");
+    },
+    httpError: (response: HttpResponse) => {
         console.debug("[Toast Context] Not initialized.");
     },
 });
@@ -45,6 +64,35 @@ export const ToastProvider: FC<PropsWithChildren> = ({ children }) => {
         });
     };
 
+    const httpError = async (httpResponse: HttpResponse) => {
+        try {
+            const response = (await httpResponse.response?.json()) as ResponseError;
+
+            if (response.errors && response.errors.length > 0) {
+                const errorDetails = response.errors
+                    .map(
+                        (error: ErrorDetail) =>
+                            `Code: ${error.code}, Type: ${error.type}, Description: ${error.description}`,
+                    )
+                    .join("\n");
+
+                console.error(`[Http Error] Error type: ${response.type}, 
+                    Status code: ${response.statusCode}, 
+                    Title: ${response.title},
+                    Details: ${errorDetails}`);
+
+                const firstError = response.errors[0];
+
+                error(firstError.description ? firstError.description : firstError.code);
+            } else {
+                error("An unexpected error occurred.");
+            }
+        } catch (e) {
+            console.error("[Http Error] Failed to parse error response", e);
+            error("An unexpected error occurred.");
+        }
+    };
+
     const info = (message: string) => {
         RootToast.show(message, {
             position: RootToast.positions.BOTTOM,
@@ -56,6 +104,8 @@ export const ToastProvider: FC<PropsWithChildren> = ({ children }) => {
     };
 
     return (
-        <ToastContext.Provider value={{ success, error, info }}>{children}</ToastContext.Provider>
+        <ToastContext.Provider value={{ success, info, error, httpError }}>
+            {children}
+        </ToastContext.Provider>
     );
 };

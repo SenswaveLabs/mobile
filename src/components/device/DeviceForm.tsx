@@ -264,7 +264,7 @@ function DeviceForm({
                                 <OperationSelector
                                     initialOperationId={tileOperationId}
                                     deviceId={deviceId!}
-                                    filterTypes={["BooleanValue"]}
+                                    filterTypes={["Boolean"]}
                                     onSelected={operationSelected}
                                 />
                             </View>

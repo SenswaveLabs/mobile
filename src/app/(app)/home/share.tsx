@@ -55,7 +55,7 @@ function ShareHomePage() {
         try {
             setLoading(true);
 
-            const result = await httpClient.post(`/v1/homes/sharings`, payload);
+            const result = await httpClient.post(`v1/homes/sharings`, payload);
 
             if (result.isSuccess) {
                 toast.success("Home sharing password generated.");
@@ -63,9 +63,7 @@ function ShareHomePage() {
 
                 setPassword(data.password);
             } else {
-                toast.error("Failed to share home. Please check email.");
-                const payload = await result.response?.text();
-                console.error(`[Share Home Page] Fail data: ${payload}`);
+                toast.httpError(result);
             }
         } catch (error) {
             console.error("Failed to share home", error);
@@ -111,7 +109,7 @@ function ShareHomePage() {
     return (
         <View style={{ flex: 1, padding: 15 }}>
             {password && (
-                <View style={{ paddingHorizontal: 10 }}>
+                <View style={{ paddingHorizontal: 0 }}>
                     <Text size={"medium"} color={"onBackground"}>
                         {" "}
                         Password{" "}

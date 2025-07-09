@@ -31,11 +31,11 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
 
         console.info("[ButtonForm] Validating button widget.");
 
-        if (widgetDetails.operation?.type === "BooleanValue") return true;
+        if (widgetDetails.operation?.type === "Boolean") return true;
 
         if (
-            widgetDetails.operation?.type === "NumberValue" ||
-            widgetDetails.operation?.type === "IntegerValue"
+            widgetDetails.operation?.type === "Number" ||
+            widgetDetails.operation?.type === "Integer"
         ) {
             const value = widgetDetails.widget?.configuration.value;
 
@@ -52,7 +52,7 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
             return valid;
         }
 
-        if (widgetDetails.operation?.type === "TextValue") {
+        if (widgetDetails.operation?.type === "Text") {
             toast.error("TextValue is not supported yet.");
             return false;
         }
@@ -92,7 +92,7 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
 
         let number = Number(value);
 
-        if (widgetDetails.operation?.type === "IntegerValue") {
+        if (widgetDetails.operation?.type === "Integer") {
             number = Math.round(number);
             value = number.toString();
         }
@@ -119,7 +119,7 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
     }, [widgetDetails.widget?.configuration.value]);
 
     useEffect(() => {
-        if (widgetDetails.operation?.type === "BooleanValue" && !edit) {
+        if (widgetDetails.operation?.type === "Boolean" && !edit) {
             widgetDetails.setWidget({
                 ...widgetDetails.widget!,
                 configuration: {
@@ -128,8 +128,8 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
                 },
             });
         } else if (
-            (widgetDetails.operation?.type === "NumberValue" ||
-                widgetDetails.operation?.type === "IntegerValue") &&
+            (widgetDetails.operation?.type === "Number" ||
+                widgetDetails.operation?.type === "Integer") &&
             !edit
         ) {
             widgetDetails.setWidget({
@@ -143,12 +143,12 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    if (widgetDetails.operation!.type === "TextValue") {
+    if (widgetDetails.operation!.type === "Text") {
         toast.error("TextValue is not supported yet.");
         return <></>;
     }
 
-    if (widgetDetails.operation!.type === "BooleanValue") {
+    if (widgetDetails.operation!.type === "Boolean") {
         return (
             <View
                 style={{

@@ -39,7 +39,7 @@ const JoinHomeForm: FC = () => {
 
                 router.back();
             } else {
-                toast.error("Failed to join home.");
+                toast.httpError(result);
             }
         } catch (error) {
             console.error(`Failed to join home: ${error}.`);

@@ -23,6 +23,10 @@ export const senswaveUrl = (path: string): URL => {
 
     const baseUrl = apiUrl();
 
+    if (path.startsWith("/")) {
+        path = path.substring(1);
+    }
+
     return new URL(`/api/${path}`, baseUrl);
 };
 

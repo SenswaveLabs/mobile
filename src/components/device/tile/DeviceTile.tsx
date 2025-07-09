@@ -136,13 +136,14 @@ export default function DeviceTile({
                         {device.tile.type === "Default" && <BaseDeviceTile icon={device.icon} />}
 
                         <View style={styles.textContainer}>
-                            <Text size={"medium"} color={"onPrimary"}>
+                            <Text size={"medium"} color={"onPrimary"} numberOfLines={1}>
                                 {device.name}
                             </Text>
 
                             <Text
                                 size={"small"}
                                 color={"onPrimary"}
+                                numberOfLines={1}
                                 style={!roomName ? { opacity: 0 } : {}}>
                                 {roomName || "Placeholder"}
                             </Text>

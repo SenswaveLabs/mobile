@@ -85,11 +85,11 @@ function Device() {
         menu.initialize(menuOptions);
     });
 
-    if (dashboards.dashboards.length === 0) {
-        if (dashboards.loading) {
-            return <Loading />;
-        }
+    if (dashboards.loading) {
+        return <Loading />;
+    }
 
+    if (dashboards.dashboards.length === 0) {
         return (
             <View style={{ flex: 1, paddingTop: 15, paddingHorizontal: 15 }}>
                 <Button

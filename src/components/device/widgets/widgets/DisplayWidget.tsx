@@ -3,13 +3,13 @@ import { Pressable } from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
 import Text from "@/components/common/Text";
 
-interface DisplayNumberWidgetProps {
+interface DisplayWidgetProps {
     operations: () => void;
     widget: CalculatedWidget;
     disabled: boolean;
 }
 
-const DisplayNumberWidget = ({ operations, widget, disabled }: DisplayNumberWidgetProps) => {
+const DisplayWidget = ({ operations, widget, disabled }: DisplayWidgetProps) => {
     const theme = useTheme();
 
     return (
@@ -43,4 +43,4 @@ const DisplayNumberWidget = ({ operations, widget, disabled }: DisplayNumberWidg
     );
 };
 
-export default DisplayNumberWidget;
+export default DisplayWidget;

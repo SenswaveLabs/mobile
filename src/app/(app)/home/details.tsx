@@ -22,6 +22,21 @@ function DetailsPage() {
     const menu = useMenu();
     const [dataSource, setDataSource] = useState<DataSourceDto | undefined>(undefined);
 
+    const editClicked = async (values: any) => {
+        setLoading(true);
+
+        const response = await httpClient.patch("v1/homes/" + homes.current?.id, values);
+
+        if (response.isSuccess) {
+            toast.success("Home updated.");
+            await homes.setCurrent(homes.current?.id as string);
+        } else {
+            toast.httpError(response);
+        }
+
+        setLoading(false);
+    };
+
     const deleteHome = async () => {
         const response = await httpClient.delete(`v1/homes/${homes.current!.id}`);
 
@@ -36,27 +51,50 @@ function DetailsPage() {
         }
     };
 
-    const editClicked = async (values: any) => {
-        setLoading(true);
-
-        const response = await httpClient.patch("v1/homes/" + homes.current?.id, values);
-
-        if (response.isSuccess) {
-            toast.success("Home updated.");
-            await homes.setCurrent(homes.current?.id as string);
-        } else {
-            const content = await response.response?.text();
-            console.error(content);
-            toast.error("Failed to update home.");
-        }
-
-        setLoading(false);
-    };
-
     const deleteAlert = () => {
         Alert.alert("Confirm Removal", `Are you sure you want to remove home?`, [
-            { text: "Cancel", style: "cancel" },
-            { text: "Remove", style: "destructive", onPress: deleteHome },
+            {
+                text: "Cancel",
+                style: "cancel",
+            },
+            {
+                text: "Remove",
+                style: "destructive",
+                onPress: deleteHome,
+            },
+        ]);
+    };
+
+    const leaveHome = async () => {
+        try {
+            setLoading(true);
+            const response = await httpClient.delete(
+                `v1/homes/sharings/leave/${homes.current!.id}`,
+            );
+
+            if (response.isSuccess) {
+                toast.success("Left home successfully.");
+                await homes.initializeCurrentHome();
+                router.back();
+            } else {
+                toast.httpError(response);
+            }
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const leaveHomeAlert = () => {
+        Alert.alert("Confirm Leave", `Are you sure to leave this home?`, [
+            {
+                text: "Cancel",
+                style: "cancel",
+            },
+            {
+                text: "Leave",
+                style: "destructive",
+                onPress: leaveHome,
+            },
         ]);
     };
 
@@ -90,13 +128,18 @@ function DetailsPage() {
                 },
             ]);
         } else {
-            menu.reset();
+            menu.initialize([
+                {
+                    name: "Leave Home",
+                    onPress: leaveHomeAlert,
+                },
+            ]);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     useEffect(() => {
-        if (homes.current?.dataSource?.id) {
+        if (homes.current?.isOwner && homes.current?.dataSource?.id) {
             loadDataSource();
         } else {
             setDataSource(undefined);

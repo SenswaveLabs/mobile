@@ -9,10 +9,10 @@ import JsonPathSelector from "@/components/common/JsonPathSelector";
 import { useToast } from "@/contexts/ToastProvider";
 
 const TypeOptions: Option[] = [
-    { name: "Boolean Value", value: "BooleanValue" },
-    { name: "Number Value", value: "NumberValue" },
-    { name: "Integer Value", value: "IntegerValue" },
-    { name: "Text Value", value: "TextValue" },
+    { name: "Boolean Value", value: "Boolean" },
+    { name: "Number Value", value: "Number" },
+    { name: "Integer Value", value: "Integer" },
+    { name: "Text Value", value: "Text" },
 ];
 
 const MappingOptions: Option[] = [
@@ -55,7 +55,7 @@ function OperationForm({
     const [topic, setTopic] = useState<string>(initTopic ?? "");
     const [topicError, setTopicError] = useState<string>("");
 
-    const [type, setType] = useState<OperationType>(initType ?? "BooleanValue");
+    const [type, setType] = useState<OperationType>(initType ?? "Boolean");
     const [mapping, setMapping] = useState<string>(initConfiguration?.isJson ? "json" : "text");
     const [jsonNames, setJsonNames] = useState<string[]>(initConfiguration?.jsonNames ?? []);
     const [numericTypeCheck, setNumericTypeCheck] = useState<string>("nocheck");
@@ -99,7 +99,7 @@ function OperationForm({
             values.configuration.jsonNames = jsonNames;
         }
 
-        if (type === "NumberValue" || type === "IntegerValue") {
+        if (type === "Number" || type === "Integer") {
             values.configuration.numericTypeCheck = numericTypeCheck === "check";
             if (numericTypeCheck === "check") {
                 values.configuration.minValue = minValue;
@@ -199,7 +199,7 @@ function OperationForm({
                     marginStyles={{ marginBottom: 10 }}
                 />
 
-                {(type === "NumberValue" || type === "IntegerValue") && (
+                {(type === "Number" || type === "Integer") && (
                     <Dropdown
                         title={"Numeric Value Check"}
                         options={IntegerNumericOptions}
@@ -210,35 +210,34 @@ function OperationForm({
                     />
                 )}
 
-                {numericTypeCheck === "check" &&
-                    (type === "NumberValue" || type === "IntegerValue") && (
-                        <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
-                            <View style={{ width: "50%" }}>
-                                <Input
-                                    error={minValueError}
-                                    value={minValue.toString()}
-                                    title="Min Value"
-                                    placeholder="0"
-                                    setValue={(value: string) => {
-                                        setMinValue(Number(value));
-                                    }}
-                                    editable={!edit}
-                                />
-                            </View>
-                            <View style={{ width: "50%" }}>
-                                <Input
-                                    error={""}
-                                    value={maxValue.toString()}
-                                    title="Max Value"
-                                    placeholder="100"
-                                    setValue={(value: string) => {
-                                        setMaxValue(Number(value));
-                                    }}
-                                    editable={!edit}
-                                />
-                            </View>
+                {numericTypeCheck === "check" && (type === "Number" || type === "Integer") && (
+                    <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
+                        <View style={{ width: "50%" }}>
+                            <Input
+                                error={minValueError}
+                                value={minValue.toString()}
+                                title="Min Value"
+                                placeholder="0"
+                                setValue={(value: string) => {
+                                    setMinValue(Number(value));
+                                }}
+                                editable={!edit}
+                            />
                         </View>
-                    )}
+                        <View style={{ width: "50%" }}>
+                            <Input
+                                error={""}
+                                value={maxValue.toString()}
+                                title="Max Value"
+                                placeholder="100"
+                                setValue={(value: string) => {
+                                    setMaxValue(Number(value));
+                                }}
+                                editable={!edit}
+                            />
+                        </View>
+                    </View>
+                )}
 
                 <Dropdown
                     title={"Data Mapping Type"}

@@ -62,10 +62,10 @@ export default function GridDashboardView() {
 
     const refreshDevice = async (message: string) => {
         try {
-            console.info("[Display Number Widget] Refreshing grid");
+            console.info("[Display Widget] Refreshing grid");
             device.refresh(false);
         } catch (error) {
-            console.error(`[Display Number Widget] Failed to update widget. ${error}`);
+            console.error(`[Display Widget] Failed to update widget. ${error}`);
             toast.error("Failed to refresh dashboard.");
         }
     };

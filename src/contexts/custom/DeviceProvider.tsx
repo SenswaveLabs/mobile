@@ -88,6 +88,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
 
             if (dashboardResult.isSuccess) {
                 const content = (await dashboardResult.response!.json()) as DashhoardDto;
+                setCurrentDashboardId(tmpDashboardId);
                 setCurrentDashboard(content);
                 console.info("[DeviceProvider] Fetched dashboard details.");
             } else {

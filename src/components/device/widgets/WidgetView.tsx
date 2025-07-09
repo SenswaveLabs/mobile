@@ -9,7 +9,7 @@ import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { CalculatedWidget, PositionedWidget } from "../dashboards/DashboardView";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useTheme } from "@/contexts/ThemeProvider";
-import DisplayNumberWidget from "./widgets/DisplayNumberWidget";
+import DisplayWidget from "./widgets/DisplayWidget";
 
 interface WidgetViewProps {
     calculatedWidget: CalculatedWidget;
@@ -29,8 +29,8 @@ const RenderInternalWidget: FC<{
         return <ButtonWidget widget={widget} operations={actions} disabled={disabled} />;
     }
 
-    if (widget.type === "DisplayNumber") {
-        return <DisplayNumberWidget widget={widget} operations={actions} disabled={disabled} />;
+    if (widget.type === "Display") {
+        return <DisplayWidget widget={widget} operations={actions} disabled={disabled} />;
     }
 
     return <InvalidWidget operations={actions} widget={widget} disabled={disabled} />;

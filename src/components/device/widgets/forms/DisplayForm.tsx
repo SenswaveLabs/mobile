@@ -3,11 +3,11 @@ import Input from "@/components/common/Input";
 import { useWidgetDetails } from "@/contexts/custom/WidgetDetailsProvider";
 import { View } from "react-native";
 
-interface DisplayNumberFormProps {
+interface DisplayFormProps {
     edit?: boolean;
 }
 
-const DisplayNumberForm = ({ edit }: DisplayNumberFormProps) => {
+const DisplayForm = ({ edit }: DisplayFormProps) => {
     const widgetDetails = useWidgetDetails();
 
     const configurationUnit = widgetDetails.widget?.configuration?.unit ?? "";
@@ -19,7 +19,7 @@ const DisplayNumberForm = ({ edit }: DisplayNumberFormProps) => {
         const regex = /^([a-zA-Z0-9°µΩ‰%±+\-?℃℉]{1,10})?$/;
         let valid = true;
 
-        console.info("[ButtonForm] Validating displayNumber widget.");
+        console.info("[ButtonForm] Validating Display widget.");
 
         if (unit.length === 0) {
             valid = true;
@@ -86,4 +86,4 @@ const DisplayNumberForm = ({ edit }: DisplayNumberFormProps) => {
     );
 };
 
-export default DisplayNumberForm;
+export default DisplayForm;
