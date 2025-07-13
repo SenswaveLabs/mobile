@@ -1,9 +1,12 @@
-import React, { FC } from "react";
+import React, { FC, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTheme } from "@/contexts/ThemeProvider";
 import Text from "../../common/Text";
 import { shadowStyles } from "@/styles/shadowStyles";
+import ImageButton from "@/components/common/ImageButton";
+import { useHttpClient } from "@/contexts/HttpClientProvider";
+import { useToast } from "@/contexts/ToastProvider";
 
 interface WidgetListTileProps {
     id: string;
@@ -19,11 +22,17 @@ const WidgetListTile: FC<WidgetListTileProps> = ({
     id,
     name,
     type,
+    enabled,
     overrideOnClick,
     disablePress = false,
 }) => {
     const router = useRouter();
     const theme = useTheme();
+    const toast = useToast();
+    const httpClient = useHttpClient();
+
+    const [loading, setLoading] = useState<boolean>(false);
+    const [enabledState, setEnabledState] = useState(enabled);
 
     const handleTileClick = async () => {
         if (disablePress) {
@@ -40,23 +49,75 @@ const WidgetListTile: FC<WidgetListTileProps> = ({
         router.push({ pathname: "device/widget/details", params: { widgetId: id } });
     };
 
+    const onStateClicked = async () => {
+        console.info("[WidgetListTile] State Clicked.");
+
+        setLoading(true);
+
+        try {
+            const result = await httpClient.put(`v1/devices/widgets/${id}/state`, {
+                enabled: !enabledState,
+            });
+
+            if (result.isSuccess) {
+                if (enabledState) {
+                    toast.success("Widget disabled.");
+                } else {
+                    toast.success("Widget enabled.");
+                }
+
+                setEnabledState(!enabledState);
+            } else {
+                toast.httpError(result);
+            }
+        } catch (error) {
+            console.error("[WidgetListTile] Error while clicking state:", error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
     return (
-        <Pressable onPress={handleTileClick}>
+        <Pressable onPress={handleTileClick} style={{ flexDirection: "row" }}>
             <View
                 style={{
                     padding: 10,
                     flexDirection: "column",
-                    borderRadius: 16,
+                    borderRadius: 12,
                     backgroundColor: theme.current.colors.primary,
                     ...shadowStyles.default,
                     marginVertical: 6,
+                    marginRight: 10,
+                }}>
+                <Text size="medium" color="onPrimary">
+                    {type}
+                </Text>
+            </View>
+
+            <View
+                style={{
+                    padding: 10,
+                    flexDirection: "column",
+                    borderRadius: 12,
+                    backgroundColor: theme.current.colors.primary,
+                    ...shadowStyles.default,
+                    marginVertical: 6,
+                    marginRight: 10,
+                    flex: 1,
                 }}>
                 <Text size="medium" color="onPrimary">
                     {name}
                 </Text>
-                <Text size="small" color="onPrimary">
-                    Type: {type}
-                </Text>
+            </View>
+
+            <View style={{ justifyContent: "center", alignItems: "center" }}>
+                <ImageButton
+                    size={25}
+                    additionalStyles={{}}
+                    loading={loading}
+                    icon={enabledState ? "cloud-done-outline" : "cloud-offline-outline"}
+                    onPress={onStateClicked}
+                />
             </View>
         </Pressable>
     );

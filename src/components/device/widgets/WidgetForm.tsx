@@ -5,16 +5,12 @@ import Input from "@/components/common/Input";
 import { WidgetType } from "@/types/DeviceTypes";
 import WidgetListTile from "./WidgetListTile";
 import Dropdown, { Option } from "@/components/common/Dropdown";
-import ButtonForm from "@/components/device/widgets/forms/ButtonForm";
 import OperationTile from "../operation/OperationTile";
 import { useWidgetDetails } from "@/contexts/custom/WidgetDetailsProvider";
 import Text from "@/components/common/Text";
-import DisplayForm from "./forms/DisplayForm";
-
-const WidgetTypes: Option[] = [
-    { name: "Button", value: "Button" },
-    { name: "Display", value: "Display" },
-];
+import { OperationType } from "@/contexts/custom/DeviceListProvider";
+import ButtonForm, { ButtonOperationTypes } from "@/components/device/widgets/forms/ButtonForm";
+import DisplayForm, { DisplayOperationTypes } from "@/components/device/widgets/forms/DisplayForms";
 
 interface WidgetFormProps {
     initName?: string;
@@ -28,8 +24,31 @@ interface WidgetFormProps {
 
 function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
     const widgetDetails = useWidgetDetails();
-
     const [loading, setLoading] = useState(false);
+
+    const operationType = widgetDetails.operation?.type || "Invalid";
+
+    const getWidgetTypes = () => {
+        const widgets: Option[] = [];
+
+        if (ButtonOperationTypes.includes(operationType as OperationType)) {
+            widgets.push({ name: "Button", value: "Button" });
+        }
+
+        if (DisplayOperationTypes.includes(operationType as OperationType)) {
+            widgets.push({ name: "Display", value: "Display" });
+        }
+
+        if (widgets.length === 0) {
+            console.error(
+                "[WidgetForm] No valid widget types found for operation type:",
+                operationType,
+            );
+            widgets.push({ name: "Invalid", value: "Invalid" });
+        }
+
+        return widgets;
+    };
 
     const buttonClicked = async () => {
         if (loading) {
@@ -40,7 +59,7 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
         const validation = widgetDetails.validateDto();
 
         if (!validation) {
-            console.info("[WidgetForm] Form is invalid");
+            console.info("[WidgetForm] Form is invalid", widgetDetails.widget);
             return;
         }
 
@@ -132,7 +151,7 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
 
                 <Dropdown
                     title={"Widget Type"}
-                    options={WidgetTypes}
+                    options={getWidgetTypes()}
                     selectedValue={widgetDetails.widget.type}
                     onSelected={typeSelected}
                     disablePress={edit}

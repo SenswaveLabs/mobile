@@ -66,9 +66,9 @@ function DashboardForm({
     const [nameError, setNameError] = useState<string>("");
     const [icon, setIcon] = useState(initIcon ?? DefaultHomeIcon);
 
-    const [rows, setRows] = useState(initConfiguration?.rows ?? 1);
+    const [rows, setRows] = useState(initConfiguration?.rows ?? 6);
     const [rowsError, setRowsError] = useState<string>("");
-    const [columns, setColumns] = useState(initConfiguration?.columns ?? 1);
+    const [columns, setColumns] = useState(initConfiguration?.columns ?? 4);
     const [columnsError, setColumnsError] = useState<string>("");
 
     const buttonClicked = async () => {

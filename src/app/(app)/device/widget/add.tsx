@@ -45,7 +45,7 @@ function InternalAdd() {
     );
 }
 
-function Add() {
+export default function Add() {
     const menu = useMenu();
 
     useFocusEffect(() => {
@@ -58,5 +58,3 @@ function Add() {
         </WidgetDetailsProvider>
     );
 }
-
-export default Add;

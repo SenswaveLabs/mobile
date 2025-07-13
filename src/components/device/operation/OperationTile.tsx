@@ -22,6 +22,8 @@ function OperationTile({ id, name, type, disablePress = false }: OperationTilePr
         Number: { letter: "N", colour: "#5478d6" },
         Integer: { letter: "I", colour: "#2a59d4" },
         Text: { letter: "T", colour: "#64bd72" },
+        HexColor: { letter: "HC", colour: "#71a832" },
+        Options: { letter: "O", colour: "#32a887" },
     };
 
     const icon =
@@ -67,10 +69,7 @@ function OperationTile({ id, name, type, disablePress = false }: OperationTilePr
                         ...shadowStyles.default,
                     },
                 ]}>
-                <Text
-                    style={{ fontSize: 30, alignContent: "center" }}
-                    size={"xlarge"}
-                    color={"onPrimary"}>
+                <Text size={"large"} color={"onPrimary"}>
                     {icon.letter}
                 </Text>
             </View>

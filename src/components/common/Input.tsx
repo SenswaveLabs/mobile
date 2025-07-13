@@ -9,7 +9,7 @@ interface InputProps {
     value: string | number;
     setValue: (value: string) => void;
     error: string;
-    title: string;
+    title?: string;
     placeholder: string;
     marginStyles?: {
         marginTop?: number;
@@ -27,7 +27,7 @@ const Input: FC<InputProps> = ({
     value,
     setValue,
     error,
-    title,
+    title = "",
     placeholder,
     marginStyles = {
         marginTop: 0,
@@ -44,10 +44,11 @@ const Input: FC<InputProps> = ({
 
     return (
         <View style={[styles.container, marginStyles]}>
-            <Text size="medium" bold={true} color="onBackground" style={styles.text}>
-                {title}
-            </Text>
-
+            {title !== "" && (
+                <Text size="medium" bold={true} color="onBackground" style={styles.text}>
+                    {title}
+                </Text>
+            )}
             <View
                 style={[
                     {

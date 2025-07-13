@@ -7,12 +7,17 @@ import { OperationType } from "@/contexts/custom/DeviceListProvider";
 import Dropdown, { Option } from "@/components/common/Dropdown";
 import JsonPathSelector from "@/components/common/JsonPathSelector";
 import { useToast } from "@/contexts/ToastProvider";
+import OptionOperationForm from "./forms/OptionOperationForm";
+import { OperationFormProvider, useOperationForm } from "@/contexts/custom/OperationFormProvider";
+import Expander from "@/components/common/Expander";
 
 const TypeOptions: Option[] = [
     { name: "Boolean Value", value: "Boolean" },
     { name: "Number Value", value: "Number" },
     { name: "Integer Value", value: "Integer" },
     { name: "Text Value", value: "Text" },
+    { name: "Hex Color Value", value: "HexColor" },
+    { name: "Option Value", value: "Options" },
 ];
 
 const MappingOptions: Option[] = [
@@ -46,7 +51,33 @@ function OperationForm({
     onSubmit,
     edit = false,
 }: OperationFormProps) {
+    return (
+        <OperationFormProvider>
+            <OperationFormInternal
+                deviceId={deviceId}
+                initName={initName}
+                initTopic={initTopic}
+                initType={initType}
+                initConfiguration={initConfiguration}
+                onSubmit={onSubmit}
+                edit={edit}
+            />
+        </OperationFormProvider>
+    );
+}
+
+function OperationFormInternal({
+    deviceId,
+    initName,
+    initTopic,
+    initType,
+    initConfiguration,
+
+    onSubmit,
+    edit = false,
+}: OperationFormProps) {
     const toast = useToast();
+    const operationForm = useOperationForm();
 
     const [loading, setLoading] = useState(false);
     const [name, setName] = useState<string>(initName ?? "");
@@ -74,12 +105,13 @@ function OperationForm({
 
     const buttonClicked = async () => {
         if (loading) {
-            console.info("[DeviceForm] Form is processing");
+            console.info("[OperationForm] Form is processing");
             return;
         }
 
         if (!validateForm()) {
-            console.info("[DeviceForm] Form is invalid");
+            console.info("[OperationForm] Form is invalid");
+            toast.error("Please fix the errors and fill fields in the form.");
             return;
         }
 
@@ -105,6 +137,16 @@ function OperationForm({
                 values.configuration.minValue = minValue;
                 values.configuration.maxValue = maxValue;
             }
+        }
+
+        if (type === "Options") {
+            const options = operationForm.getOptions();
+            if (options.length < 2) {
+                toast.info("Please add at least two options.");
+                setLoading(false);
+                return;
+            }
+            values.configuration.options = options;
         }
 
         console.debug("[DeviceForm] Submitting form with values: ", values);
@@ -163,6 +205,14 @@ function OperationForm({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [name, topic, minValue, maxValue]);
 
+    useEffect(() => {
+        if (initType === "Options") {
+            operationForm.setConfiguration(initConfiguration);
+        }
+
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     return (
         <View style={styles.container}>
             <View style={{ padding: 15, paddingBottom: 25 }}>
@@ -172,88 +222,96 @@ function OperationForm({
             <ScrollView
                 style={styles.scrollContainer}
                 contentContainerStyle={{ paddingBottom: 80 }}>
-                <Input
-                    error={nameError}
-                    value={name}
-                    title="Name"
-                    placeholder="Operation name"
-                    setValue={setName}
-                    editable={!edit}
-                />
+                <View style={{ paddingHorizontal: 15 }}>
+                    <Input
+                        error={nameError}
+                        value={name}
+                        title="Name"
+                        placeholder="Operation name"
+                        setValue={setName}
+                        editable={!edit}
+                    />
 
-                <Input
-                    error={topicError}
-                    value={topic}
-                    title="Topic"
-                    placeholder="example/nested/topic"
-                    setValue={setTopic}
-                    editable={!edit}
-                />
+                    <Input
+                        error={topicError}
+                        value={topic}
+                        title="Topic"
+                        placeholder="example/nested/topic"
+                        setValue={setTopic}
+                        editable={!edit}
+                    />
 
-                <Dropdown
-                    title={"Operation Type"}
-                    options={TypeOptions}
-                    selectedValue={type}
-                    onSelected={typeSelected}
-                    disablePress={edit}
-                    marginStyles={{ marginBottom: 10 }}
-                />
-
-                {(type === "Number" || type === "Integer") && (
                     <Dropdown
-                        title={"Numeric Value Check"}
-                        options={IntegerNumericOptions}
-                        selectedValue={numericTypeCheck}
-                        onSelected={setNumericTypeCheck}
+                        title={"Operation Type"}
+                        options={TypeOptions}
+                        selectedValue={type}
+                        onSelected={typeSelected}
                         disablePress={edit}
                         marginStyles={{ marginBottom: 10 }}
                     />
-                )}
 
-                {numericTypeCheck === "check" && (type === "Number" || type === "Integer") && (
-                    <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
-                        <View style={{ width: "50%" }}>
-                            <Input
-                                error={minValueError}
-                                value={minValue.toString()}
-                                title="Min Value"
-                                placeholder="0"
-                                setValue={(value: string) => {
-                                    setMinValue(Number(value));
-                                }}
-                                editable={!edit}
-                            />
-                        </View>
-                        <View style={{ width: "50%" }}>
-                            <Input
-                                error={""}
-                                value={maxValue.toString()}
-                                title="Max Value"
-                                placeholder="100"
-                                setValue={(value: string) => {
-                                    setMaxValue(Number(value));
-                                }}
-                                editable={!edit}
-                            />
-                        </View>
-                    </View>
-                )}
-
-                <Dropdown
-                    title={"Data Mapping Type"}
-                    options={MappingOptions}
-                    selectedValue={mapping}
-                    onSelected={mappingSelected}
-                    disablePress={edit}
-                    marginStyles={{ marginBottom: 10 }}
-                />
-
-                {mapping === "json" && (
-                    <JsonPathSelector
-                        editable={!edit}
-                        jsonNames={jsonNames}
-                        setJsonNames={setJsonNames}
+                    <Dropdown
+                        title={"Data Mapping Type"}
+                        options={MappingOptions}
+                        selectedValue={mapping}
+                        onSelected={mappingSelected}
+                        disablePress={edit}
+                        marginStyles={{ marginBottom: 10 }}
                     />
+
+                    {mapping === "json" && (
+                        <JsonPathSelector
+                            editable={!edit}
+                            jsonNames={jsonNames}
+                            setJsonNames={setJsonNames}
+                        />
+                    )}
+
+                    {(type === "Number" || type === "Integer") && (
+                        <Dropdown
+                            title={"Numeric Value Check"}
+                            options={IntegerNumericOptions}
+                            selectedValue={numericTypeCheck}
+                            onSelected={setNumericTypeCheck}
+                            disablePress={edit}
+                            marginStyles={{ marginBottom: 10 }}
+                        />
+                    )}
+
+                    {numericTypeCheck === "check" && (type === "Number" || type === "Integer") && (
+                        <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
+                            <View style={{ width: "50%" }}>
+                                <Input
+                                    error={minValueError}
+                                    value={minValue.toString()}
+                                    title="Min Value"
+                                    placeholder="0"
+                                    setValue={(value: string) => {
+                                        setMinValue(Number(value));
+                                    }}
+                                    editable={!edit}
+                                />
+                            </View>
+                            <View style={{ width: "50%" }}>
+                                <Input
+                                    error={""}
+                                    value={maxValue.toString()}
+                                    title="Max Value"
+                                    placeholder="100"
+                                    setValue={(value: string) => {
+                                        setMaxValue(Number(value));
+                                    }}
+                                    editable={!edit}
+                                />
+                            </View>
+                        </View>
+                    )}
+                </View>
+
+                {type === "Options" && (
+                    <Expander title={"Options Configuration"}>
+                        <OptionOperationForm edit={edit} />
+                    </Expander>
                 )}
             </ScrollView>
 
@@ -280,7 +338,7 @@ const styles = StyleSheet.create({
     },
     scrollContainer: {
         flex: 1,
-        paddingHorizontal: 15,
+        paddingHorizontal: 0,
         margin: 0,
     },
     buttonContainer: {

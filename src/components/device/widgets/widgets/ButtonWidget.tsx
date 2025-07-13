@@ -5,6 +5,7 @@ import Loading from "@/components/common/Loading";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { CalculatedWidget } from "../../dashboards/DashboardView";
+import { useToast } from "@/contexts/ToastProvider";
 
 interface ButtonWidgetProps {
     operations: () => void;
@@ -15,6 +16,7 @@ interface ButtonWidgetProps {
 export default function ButtonWidget({ widget, operations, disabled }: ButtonWidgetProps) {
     const httpClient = useHttpClient();
     const theme = useTheme();
+    const toast = useToast();
     const [loading, setLoading] = useState(false);
 
     const action = async () => {
@@ -32,8 +34,7 @@ export default function ButtonWidget({ widget, operations, disabled }: ButtonWid
         if (result.isSuccess) {
             console.info("[Button Widget] Action sent successfully.");
         } else {
-            const response = await result.response!.text();
-            console.error("[Button Widget] Failed to send action.", response);
+            toast.httpError(result);
         }
 
         setLoading(false);

@@ -11,6 +11,7 @@ import WidgetListTile from "@/components/device/widgets/WidgetListTile";
 import ImageButton from "@/components/common/ImageButton";
 import { useRouter } from "expo-router";
 import { WidgetListDto, OperationGroup, OperationGroupListDto } from "@/types/DeviceTypes";
+import OperationTile from "../operation/OperationTile";
 
 const EmptyWidget: WidgetListDto = {
     id: "",
@@ -130,9 +131,14 @@ export default function WidgetList({ overrideOnClick, hideAddButtons = false }: 
                         justifyContent: "space-between",
                         marginVertical: 6,
                     }}>
-                    <Text size="large" color="onBackground" bold={true}>
-                        {(JSON.parse(section.title) as OperationGroupListDto).name}
-                    </Text>
+                    <View style={{ flex: 1, marginRight: 10 }}>
+                        <OperationTile
+                            id={(JSON.parse(section.title) as OperationGroupListDto).id}
+                            name={(JSON.parse(section.title) as OperationGroupListDto).name}
+                            type={(JSON.parse(section.title) as OperationGroupListDto).type}
+                            disablePress={true}
+                        />
+                    </View>
 
                     {!hideAddButtons && (
                         <ImageButton

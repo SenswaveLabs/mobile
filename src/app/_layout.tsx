@@ -1,3 +1,5 @@
+import "react-native-gesture-handler";
+import "react-native-reanimated";
 import { SessionProvider } from "@/contexts/SessionProvider";
 import { ThemeProvider, useTheme } from "@/contexts/ThemeProvider";
 import { Slot } from "expo-router";
@@ -8,6 +10,7 @@ import { ToastProvider } from "@/contexts/ToastProvider";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PaperProvider } from "react-native-paper";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 function RootLayoutInner() {
     const theme = useTheme();
@@ -28,16 +31,18 @@ function RootLayoutInner() {
 
 export default function RootLayout() {
     return (
-        <RootSiblingParent>
-            <PaperProvider>
-                <ToastProvider>
-                    <SessionProvider>
-                        <ThemeProvider>
-                            <RootLayoutInner />
-                        </ThemeProvider>
-                    </SessionProvider>
-                </ToastProvider>
-            </PaperProvider>
-        </RootSiblingParent>
+        <GestureHandlerRootView style={{ flex: 1 }}>
+            <RootSiblingParent>
+                <PaperProvider>
+                    <ToastProvider>
+                        <SessionProvider>
+                            <ThemeProvider>
+                                <RootLayoutInner />
+                            </ThemeProvider>
+                        </SessionProvider>
+                    </ToastProvider>
+                </PaperProvider>
+            </RootSiblingParent>
+        </GestureHandlerRootView>
     );
 }

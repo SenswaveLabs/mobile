@@ -1,7 +1,5 @@
 import React, { FC } from "react";
 import { Alert, View } from "react-native";
-import ButtonWidget from "./widgets/ButtonWidget";
-import InvalidWidget from "./widgets/InvalidWidget";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useRouter } from "expo-router";
@@ -9,7 +7,9 @@ import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { CalculatedWidget, PositionedWidget } from "../dashboards/DashboardView";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useTheme } from "@/contexts/ThemeProvider";
-import DisplayWidget from "./widgets/DisplayWidget";
+import DisplayWidget from "./widgets/DisplayWidgets";
+import ButtonWidget from "./widgets/ButtonWidget";
+import InvalidWidget from "./widgets/InvalidWidget";
 
 interface WidgetViewProps {
     calculatedWidget: CalculatedWidget;
@@ -76,7 +76,11 @@ export default function WidgetView({
     };
 
     const openWidgetDetails = () => {
-        router.push({ pathname: "device/widget/details", params: { id: calculatedWidget.id } });
+        console.info("[WidgetView] Opening widget details.", calculatedWidget.id);
+        router.push({
+            pathname: "device/widget/details",
+            params: { widgetId: calculatedWidget.id },
+        });
     };
 
     const actions = () => {

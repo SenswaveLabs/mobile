@@ -85,9 +85,7 @@ export const WidgetDetailsProvider: React.FC<{ children: ReactNode }> = ({ child
             const content = (await response.response?.json()) as OperationDto;
             setOperation(content);
         } else {
-            toast.error("Failed to load. Please refresh.");
-            const content = await response.response?.text();
-            console.error("[Operation Details] Error: " + content);
+            toast.httpError(response);
         }
 
         setWidget({

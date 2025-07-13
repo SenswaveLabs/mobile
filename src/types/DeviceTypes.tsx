@@ -15,6 +15,7 @@ export type WidgetListDto = {
 export type OperationGroupListDto = {
     id: string;
     name: string;
+    type: OperationType;
 };
 
 export type OperationGroup = {

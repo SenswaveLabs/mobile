@@ -10,7 +10,7 @@ import { useHttpClient } from "../HttpClientProvider";
 import { useHomes } from "../domain/HomeProvider";
 import { ListResponse } from "@/utils/httpClient";
 
-export type OperationType = "Boolean" | "Number" | "Integer" | "Text";
+export type OperationType = "Boolean" | "Number" | "Integer" | "Text" | "HexColor" | "Options";
 
 export interface OperationListDto {
     id: string;

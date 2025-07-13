@@ -58,20 +58,20 @@ function Device() {
 
         let menuOptions = [
             {
-                name: "Add Dashboard",
-                onPress: addDashboardClicked,
-            },
-            {
-                name: "Device Operations",
+                name: "Operations",
                 onPress: operationsClicked,
             },
             {
-                name: "Device Widgets",
+                name: "Widgets",
                 onPress: widgetClicked,
             },
             {
-                name: "Device Details",
+                name: "Details",
                 onPress: deviceDetailsClicked,
+            },
+            {
+                name: "Add Dashboard",
+                onPress: addDashboardClicked,
             },
         ];
 

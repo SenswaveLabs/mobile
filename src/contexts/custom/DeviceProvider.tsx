@@ -60,9 +60,15 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
             console.info("[DeviceProvider] Device Id is empty.");
             return;
         }
+
+        if (loading) {
+            return;
+        }
+
         if (useLoading) {
             setLoading(true);
         }
+
         const result = await httpClient.get(`v1/devices/dashboards/display?deviceId=${deviceId}`);
 
         if (result.isSuccess) {
@@ -79,7 +85,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
 
             if (content.items.find((d) => d.id === currentDashboardId) === undefined) {
                 tmpDashboardId = content.items[0].id;
-                console.info("[DeviceProvider] Current dashboard not found in refreshed list.");
+                console.info(`[DeviceProvider] Current dashboard not found in refreshed list.`);
             }
 
             const dashboardResult = await httpClient.get(
@@ -101,10 +107,9 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
             setCurrentDashboardId("");
             console.info("[DeviceProvider] No dashboards found for device.");
         } else {
-            toast.error("Failed to fetch dashboards for device.");
+            toast.httpError(result);
             setDashboards([]);
             setCurrentDashboardId("");
-            console.error("[DeviceProvider] Failed to fetch dashboards for device.");
         }
 
         if (useLoading) {
@@ -142,16 +147,15 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
                 } else {
                     setCurrentDashboardId("");
                 }
-                console.info("[DeviceProvider] Fetched dashboards for device.");
+                console.info("[DeviceProvider] Fetched dashboards for device. In useEffect.");
             } else if (result.statusCode === 404) {
                 setDashboards([]);
                 setCurrentDashboardId("");
                 console.info("[DeviceProvider] No dashboards found for device.");
             } else {
-                toast.error("Failed to fetch dashboards for device.");
+                toast.httpError(result);
                 setDashboards([]);
                 setCurrentDashboardId("");
-                console.error("[DeviceProvider] Failed to fetch dashboards for device.");
             }
             setLoading(false);
         };

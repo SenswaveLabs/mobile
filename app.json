@@ -1,5 +1,6 @@
 {
   "expo": {
+    "jsEngine": "hermes",
     "name": "senswave",
     "owner": "deve-lite",
     "scheme": "senswave",
