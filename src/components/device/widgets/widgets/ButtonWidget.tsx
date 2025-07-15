@@ -6,6 +6,7 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { CalculatedWidget } from "../../dashboards/DashboardView";
 import { useToast } from "@/contexts/ToastProvider";
+import { shadowStyles } from "@/styles/shadowStyles";
 
 interface ButtonWidgetProps {
     operations: () => void;
@@ -40,13 +41,13 @@ export default function ButtonWidget({ widget, operations, disabled }: ButtonWid
         setLoading(false);
     };
 
-    if (loading) return <Loading size={32} useBackgroundColor={false} />;
-
     return (
         <Pressable
             style={({ pressed }) => [
                 {
-                    backgroundColor: pressed ? theme.current.colors.secondary : "transparent",
+                    backgroundColor: pressed
+                        ? theme.current.colors.secondary
+                        : theme.current.colors.primary,
 
                     borderRadius: 8,
                     alignContent: "center",
@@ -54,14 +55,19 @@ export default function ButtonWidget({ widget, operations, disabled }: ButtonWid
                     height: "100%",
                     justifyContent: "center",
                     alignItems: "center",
+                    ...shadowStyles.default,
                 },
             ]}
             disabled={disabled}
             onPress={action}
             onLongPress={operations}>
-            <Text size={"medium"} color={"onPrimary"}>
-                {widget?.name}
-            </Text>
+            {loading ? (
+                <Loading size={32} useBackgroundColor={false} />
+            ) : (
+                <Text size={"medium"} color={"onPrimary"}>
+                    {widget?.name}
+                </Text>
+            )}
         </Pressable>
     );
 }

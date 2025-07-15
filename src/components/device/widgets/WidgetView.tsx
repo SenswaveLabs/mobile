@@ -5,11 +5,10 @@ import { useToast } from "@/contexts/ToastProvider";
 import { useRouter } from "expo-router";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { CalculatedWidget, PositionedWidget } from "../dashboards/DashboardView";
-import { shadowStyles } from "@/styles/shadowStyles";
-import { useTheme } from "@/contexts/ThemeProvider";
 import DisplayWidget from "./widgets/DisplayWidgets";
 import ButtonWidget from "./widgets/ButtonWidget";
 import InvalidWidget from "./widgets/InvalidWidget";
+import SwitchWidget from "./widgets/SwitchWidget";
 
 interface WidgetViewProps {
     calculatedWidget: CalculatedWidget;
@@ -33,6 +32,10 @@ const RenderInternalWidget: FC<{
         return <DisplayWidget widget={widget} operations={actions} disabled={disabled} />;
     }
 
+    if (widget.type === "Switch") {
+        return <SwitchWidget operations={actions} widget={widget} disabled={disabled} />;
+    }
+
     return <InvalidWidget operations={actions} widget={widget} disabled={disabled} />;
 };
 
@@ -45,7 +48,6 @@ export default function WidgetView({
     disabled = false,
 }: WidgetViewProps) {
     const toast = useToast();
-    const theme = useTheme();
     const router = useRouter();
     const httpClient = useHttpClient();
     const device = useDevice();
@@ -98,7 +100,6 @@ export default function WidgetView({
                 justifyContent: "center",
                 alignItems: "center",
                 borderRadius: 8,
-                backgroundColor: theme.current.colors.primary,
                 width:
                     itemWidth * positionedWidget.columnSpan +
                     gap * (positionedWidget.columnSpan - 1),
@@ -106,7 +107,6 @@ export default function WidgetView({
                     itemHeight * positionedWidget.rowSpan + gap * (positionedWidget.rowSpan - 1),
                 left: positionedWidget.column * (itemWidth + gap),
                 top: positionedWidget.row * (itemHeight + gap),
-                ...shadowStyles.default,
             }}>
             <RenderInternalWidget widget={calculatedWidget} actions={actions} disabled={disabled} />
         </View>

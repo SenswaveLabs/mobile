@@ -50,6 +50,11 @@ const WidgetListTile: FC<WidgetListTileProps> = ({
     };
 
     const onStateClicked = async () => {
+        if (disablePress) {
+            console.info("[WidgetListTile] State click is disabled.");
+            return;
+        }
+
         console.info("[WidgetListTile] State Clicked.");
 
         setLoading(true);

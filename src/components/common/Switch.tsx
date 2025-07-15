@@ -63,7 +63,6 @@ export const Switch = ({
     const onSwitchPressed = () => {
         if (disabled) return;
 
-        value.value = !value.value;
         onPress();
     };
 

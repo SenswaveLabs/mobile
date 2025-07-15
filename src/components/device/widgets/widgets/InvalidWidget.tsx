@@ -3,6 +3,7 @@ import { Pressable } from "react-native";
 import Text from "@/components/common/Text";
 import { CalculatedWidget } from "../../dashboards/DashboardView";
 import { useTheme } from "@/contexts/ThemeProvider";
+import { shadowStyles } from "@/styles/shadowStyles";
 
 interface InvalidWidgetProps {
     widget: CalculatedWidget;
@@ -23,6 +24,7 @@ export default function InvalidWidget({ operations, widget, disabled }: InvalidW
                 height: "100%",
                 justifyContent: "center",
                 alignItems: "center",
+                ...shadowStyles.default,
             }}
             disabled={disabled}
             onPress={() => operations(widget.id)}>

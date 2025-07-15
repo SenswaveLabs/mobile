@@ -22,6 +22,8 @@ interface WidgetFormProps {
     edit?: boolean;
 }
 
+export const SwitchOperationTypes: OperationType[] = ["Boolean"];
+
 function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
     const widgetDetails = useWidgetDetails();
     const [loading, setLoading] = useState(false);
@@ -37,6 +39,10 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
 
         if (DisplayOperationTypes.includes(operationType as OperationType)) {
             widgets.push({ name: "Display", value: "Display" });
+        }
+
+        if (SwitchOperationTypes.includes(operationType as OperationType)) {
+            widgets.push({ name: "Switch", value: "Switch" });
         }
 
         if (widgets.length === 0) {
