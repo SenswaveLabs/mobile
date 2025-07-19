@@ -129,9 +129,9 @@ export default function WidgetList({ overrideOnClick, hideAddButtons = false }: 
                         flexDirection: "row",
                         alignItems: "center",
                         justifyContent: "space-between",
-                        marginVertical: 6,
+                        marginVertical: 8,
                     }}>
-                    <View style={{ flex: 1, marginRight: 10 }}>
+                    <View style={{ flex: 1, marginRight: 10, marginTop: 8 }}>
                         <OperationTile
                             id={(JSON.parse(section.title) as OperationGroupListDto).id}
                             name={(JSON.parse(section.title) as OperationGroupListDto).name}

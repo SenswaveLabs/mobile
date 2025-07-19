@@ -91,9 +91,9 @@ function OperationFormInternal({
     const [jsonNames, setJsonNames] = useState<string[]>(initConfiguration?.jsonNames ?? []);
     const [numericTypeCheck, setNumericTypeCheck] = useState<string>("nocheck");
 
-    const [minValue, setMinValue] = useState<number>(0);
+    const [minValue, setMinValue] = useState<number>(initConfiguration?.min ?? 0);
     const [minValueError, setMinValueError] = useState<string>("");
-    const [maxValue, setMaxValue] = useState<number>(100);
+    const [maxValue, setMaxValue] = useState<number>(initConfiguration?.max ?? 100);
 
     const typeSelected = (value: string) => {
         setType(value as OperationType);
@@ -132,10 +132,9 @@ function OperationFormInternal({
         }
 
         if (type === "Number" || type === "Integer") {
-            values.configuration.numericTypeCheck = numericTypeCheck === "check";
             if (numericTypeCheck === "check") {
-                values.configuration.minValue = minValue;
-                values.configuration.maxValue = maxValue;
+                values.configuration.min = minValue;
+                values.configuration.max = maxValue;
             }
         }
 
@@ -267,7 +266,7 @@ function OperationFormInternal({
                         />
                     )}
 
-                    {(type === "Number" || type === "Integer") && (
+                    {(type === "Number" || type === "Integer") && !edit && (
                         <Dropdown
                             title={"Numeric Value Check"}
                             options={IntegerNumericOptions}
@@ -278,34 +277,35 @@ function OperationFormInternal({
                         />
                     )}
 
-                    {numericTypeCheck === "check" && (type === "Number" || type === "Integer") && (
-                        <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
-                            <View style={{ width: "50%" }}>
-                                <Input
-                                    error={minValueError}
-                                    value={minValue.toString()}
-                                    title="Min Value"
-                                    placeholder="0"
-                                    setValue={(value: string) => {
-                                        setMinValue(Number(value));
-                                    }}
-                                    editable={!edit}
-                                />
+                    {(numericTypeCheck === "check" || edit) &&
+                        (type === "Number" || type === "Integer") && (
+                            <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
+                                <View style={{ width: "50%" }}>
+                                    <Input
+                                        error={minValueError}
+                                        value={minValue.toString()}
+                                        title="Min Value"
+                                        placeholder="0"
+                                        setValue={(value: string) => {
+                                            setMinValue(Number(value));
+                                        }}
+                                        editable={!edit}
+                                    />
+                                </View>
+                                <View style={{ width: "50%" }}>
+                                    <Input
+                                        error={""}
+                                        value={maxValue.toString()}
+                                        title="Max Value"
+                                        placeholder="100"
+                                        setValue={(value: string) => {
+                                            setMaxValue(Number(value));
+                                        }}
+                                        editable={!edit}
+                                    />
+                                </View>
                             </View>
-                            <View style={{ width: "50%" }}>
-                                <Input
-                                    error={""}
-                                    value={maxValue.toString()}
-                                    title="Max Value"
-                                    placeholder="100"
-                                    setValue={(value: string) => {
-                                        setMaxValue(Number(value));
-                                    }}
-                                    editable={!edit}
-                                />
-                            </View>
-                        </View>
-                    )}
+                        )}
                 </View>
 
                 {type === "Options" && (

@@ -177,6 +177,8 @@ export const WidgetDetailsProvider: React.FC<{ children: ReactNode }> = ({ child
         if (additionalValidateRef.current) {
             const additionalValid = additionalValidateRef.current();
             valid = additionalValid && valid;
+
+            console.info("[WidgetDetailsProvider] Additional validation result:", additionalValid);
         } else {
             console.warn("[WidgetDetailsProvider] No additional validation function set.");
         }

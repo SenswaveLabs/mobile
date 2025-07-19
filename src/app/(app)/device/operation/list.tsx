@@ -1,8 +1,8 @@
 import ImageButton from "@/components/common/ImageButton";
 import OperationList from "@/components/device/operation/OperationList";
 import { useMenu } from "@/contexts/MenuProvider";
-import { useRouter } from "expo-router";
-import React, { useEffect } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import React from "react";
 import { View } from "react-native";
 
 function List() {
@@ -16,10 +16,10 @@ function List() {
         });
     };
 
-    useEffect(() => {
+    useFocusEffect(() => {
         menu.reset();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    });
 
     return (
         <View style={{ flex: 1 }}>

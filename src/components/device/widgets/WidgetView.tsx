@@ -9,6 +9,7 @@ import DisplayWidget from "./widgets/DisplayWidgets";
 import ButtonWidget from "./widgets/ButtonWidget";
 import InvalidWidget from "./widgets/InvalidWidget";
 import SwitchWidget from "./widgets/SwitchWidget";
+import SliderWidget from "./widgets/SliderWidget";
 
 interface WidgetViewProps {
     calculatedWidget: CalculatedWidget;
@@ -34,6 +35,10 @@ const RenderInternalWidget: FC<{
 
     if (widget.type === "Switch") {
         return <SwitchWidget operations={actions} widget={widget} disabled={disabled} />;
+    }
+
+    if (widget.type === "Slider") {
+        return <SliderWidget widget={widget} operations={actions} disabled={disabled} />;
     }
 
     return <InvalidWidget operations={actions} widget={widget} disabled={disabled} />;
@@ -62,14 +67,7 @@ export default function WidgetView({
                 toast.success("Widget removed successfully");
                 device.refresh(true);
             } else {
-                toast.error("Failed to remove widget");
-                const response = await result.response!.text();
-                console.error(
-                    "[WidgetView] Failed to remove widget. Status code:" +
-                        result.statusCode +
-                        " " +
-                        response,
-                );
+                toast.httpError(result);
             }
         } catch (error) {
             console.error(error);

@@ -98,7 +98,12 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
                 setCurrentDashboard(content);
                 console.info("[DeviceProvider] Fetched dashboard details.");
             } else {
-                console.error("[DeviceProvider] Failed to fetch dashboard details.");
+                const text = await dashboardResult.response!.text();
+                console.error(
+                    "[DeviceProvider] Failed to fetch dashboard details.",
+                    dashboardResult,
+                    text,
+                );
             }
 
             console.info("[DeviceProvider] Fetched dashboards for device.");
@@ -176,7 +181,8 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
                 setCurrentDashboard(content);
                 console.info("[DeviceProvider] Fetched dashboard details.");
             } else {
-                console.error("[DeviceProvider] Failed to fetch dashboard details.");
+                const text = await result.response!.text();
+                console.error("[DeviceProvider] Failed to fetch dashboard details.", result, text);
             }
 
             setLoading(false);

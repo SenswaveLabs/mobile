@@ -11,6 +11,8 @@ import Text from "@/components/common/Text";
 import { OperationType } from "@/contexts/custom/DeviceListProvider";
 import ButtonForm, { ButtonOperationTypes } from "@/components/device/widgets/forms/ButtonForm";
 import DisplayForm, { DisplayOperationTypes } from "@/components/device/widgets/forms/DisplayForms";
+import { SwitchOperationTypes } from "./forms/SwitchForm";
+import SliderForm, { SliderOperationTypes } from "./forms/SliderForm";
 
 interface WidgetFormProps {
     initName?: string;
@@ -21,8 +23,6 @@ interface WidgetFormProps {
     onSubmit: (values: any) => Promise<void>;
     edit?: boolean;
 }
-
-export const SwitchOperationTypes: OperationType[] = ["Boolean"];
 
 function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
     const widgetDetails = useWidgetDetails();
@@ -43,6 +43,10 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
 
         if (SwitchOperationTypes.includes(operationType as OperationType)) {
             widgets.push({ name: "Switch", value: "Switch" });
+        }
+
+        if (SliderOperationTypes.includes(operationType as OperationType)) {
+            widgets.push({ name: "Slider", value: "Slider" });
         }
 
         if (widgets.length === 0) {
@@ -166,6 +170,7 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
 
                 {widgetDetails.widget.type === "Button" && <ButtonForm edit={edit} />}
                 {widgetDetails.widget.type === "Display" && <DisplayForm edit={edit} />}
+                {widgetDetails.widget.type === "Slider" && <SliderForm edit={edit} />}
             </ScrollView>
 
             {buttonVisible() && (
