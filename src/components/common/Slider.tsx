@@ -37,7 +37,6 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
     const startOffset = useSharedValue(0);
     const maxOffset = useSharedValue(0);
     const [containerWidth, setContainerWidth] = useState(0);
-    const [isLayoutReady, setIsLayoutReady] = useState(false);
 
     const previousValue = useSharedValue(initialValue);
     const currentValue = useSharedValue(initialValue);
@@ -48,20 +47,11 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
         })
         .onChange((event) => {
             const totalOffset = startOffset.value + event.translationX;
-
-            // Clamp offset
             const clampedOffset = Math.max(0, Math.min(totalOffset, maxOffset.value));
-
-            // Convert offset to raw value
             const rawValue = min + (clampedOffset / maxOffset.value) * (max - min);
-
-            // Snap to step
             const steppedValue = Math.round((rawValue - min) / step) * step + min;
-
-            // Clamp to valid range
             const finalValue = Math.max(min, Math.min(max, steppedValue));
 
-            // Store value and recompute pixel offset from value
             currentValue.value = finalValue;
             offset.value = ((finalValue - min) / (max - min)) * maxOffset.value;
         })
@@ -82,7 +72,6 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
         width: MIN_WIDTH + offset.value,
     }));
 
-    // Determine decimal places from step for rounding, capped at 4
     const getStepPrecision = (step: number) => {
         const stepStr = step.toString();
         if (stepStr.indexOf(".") >= 0) {
@@ -99,24 +88,23 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
     }));
 
     useEffect(() => {
+        if (containerWidth <= 0) {
+            console.warn("[Slider] Container width is not set, cannot initialize slider.");
+            return;
+        }
+
         currentValue.value = initialValue;
-
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [initialValue]);
-
-    useEffect(() => {
         const tmpMaxOffset = containerWidth - MIN_WIDTH - 2 * PADDING;
         const initialOffset = ((initialValue - min) / (max - min)) * tmpMaxOffset;
         offset.value = Math.max(0, Math.min(initialOffset, tmpMaxOffset));
         maxOffset.value = tmpMaxOffset;
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [containerWidth, initialValue]);
+    }, [initialValue, containerWidth]);
 
     const onLayout = (event: LayoutChangeEvent) => {
         const { width } = event.nativeEvent.layout;
         setContainerWidth(width);
-        runOnJS(setIsLayoutReady)(true);
     };
 
     return (
@@ -128,7 +116,7 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
                 justifyContent: "center",
                 alignItems: "center",
             }}>
-            {isLayoutReady && (
+            {containerWidth > 0 && (
                 <View
                     style={{
                         width: containerWidth,

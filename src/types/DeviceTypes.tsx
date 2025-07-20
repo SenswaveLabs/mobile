@@ -1,6 +1,14 @@
 import { OperationType } from "@/contexts/custom/DeviceListProvider";
 
-export type WidgetType = "Invalid" | "Empty" | "Button" | "Display" | "Switch" | "Radio" | "Slider";
+export type WidgetType =
+    | "Invalid"
+    | "Empty"
+    | "Button"
+    | "Display"
+    | "Switch"
+    | "Radio"
+    | "Slider"
+    | "Color";
 
 export type WidgetListDto = {
     id: string;

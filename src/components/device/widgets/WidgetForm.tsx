@@ -49,6 +49,10 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
             widgets.push({ name: "Slider", value: "Slider" });
         }
 
+        if (operationType === "HexColor") {
+            widgets.push({ name: "Color", value: "Color" });
+        }
+
         if (widgets.length === 0) {
             console.error(
                 "[WidgetForm] No valid widget types found for operation type:",

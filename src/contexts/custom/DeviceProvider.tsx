@@ -112,6 +112,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
             setCurrentDashboardId("");
             console.info("[DeviceProvider] No dashboards found for device.");
         } else {
+            console.error("[DeviceProvider] Failed to fetch dashboards.", result);
             toast.httpError(result);
             setDashboards([]);
             setCurrentDashboardId("");
@@ -158,6 +159,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
                 setCurrentDashboardId("");
                 console.info("[DeviceProvider] No dashboards found for device.");
             } else {
+                console.error("[DeviceProvider] Failed to fetch dashboards.", result);
                 toast.httpError(result);
                 setDashboards([]);
                 setCurrentDashboardId("");

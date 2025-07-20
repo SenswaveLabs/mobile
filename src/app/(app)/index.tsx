@@ -9,7 +9,7 @@ import RoomsView from "@/components/room/RoomsView";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
-import { View, BackHandler, StyleSheet, Alert } from "react-native";
+import { View, BackHandler, StyleSheet, Alert, ScrollView, RefreshControl } from "react-native";
 
 const sections: string[] = ["Devices", "Automations"];
 
@@ -55,11 +55,29 @@ function Index() {
         router.push({ pathname: "home/join" });
     };
 
-    if (homes.loading) return <Loading activityColor="textOnBackground" />;
+    const [refreshing, setRefreshing] = useState(false);
+
+    const onRefresh = async () => {
+        setRefreshing(true);
+        await homes.initializeCurrentHome(); // or `refreshCurrent()` depending on your logic
+        setRefreshing(false);
+    };
+
+    if (homes.loading) {
+        return <Loading activityColor="textOnBackground" />;
+    }
 
     if (!homes.current) {
         return (
-            <View style={{ ...styles.container, padding: 15, alignItems: "center" }}>
+            <ScrollView
+                contentContainerStyle={{ ...styles.container, padding: 15, alignItems: "center" }}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={onRefresh}
+                        colors={["#000"]} // Optional: customize spinner color
+                    />
+                }>
                 <Button
                     name="Create Home"
                     onPress={addHomeClicked}
@@ -74,7 +92,7 @@ function Index() {
                     marginStyles={{ marginTop: 20 }}
                     loading={false}
                 />
-            </View>
+            </ScrollView>
         );
     }
 

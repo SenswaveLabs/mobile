@@ -7,6 +7,7 @@ import DeviceTile from "./tile/DeviceTile";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import Dropdown, { Option } from "../common/Dropdown";
 import OperationSelector from "./operation/OperationSelector";
+import { useToast } from "@/contexts/ToastProvider";
 
 const numColumns = 2;
 const screenWidth = Dimensions.get("window").width;
@@ -97,6 +98,8 @@ function DeviceForm({
     edit = false,
 }: DeviceFormProps) {
     const homes = useHomes();
+    const toast = useToast();
+
     const [loading, setLoading] = useState(false);
     const [name, setName] = useState<string>(initName ?? "");
     const [nameError, setNameError] = useState<string>("");
@@ -105,13 +108,14 @@ function DeviceForm({
     const [roomOptionsList, setRoomOptionsList] = useState<Option[]>(baseRooms);
 
     const [tileType, setTileType] = useState<string>(initTileType ?? "Default");
-    const [tileOperationId, setTileOperationId] = useState<string>(initTileOperationId ?? "");
+    const [tileOperationId, setTileOperationId] = useState<string>(initTileOperationId ?? "None");
 
     const operationSelected = (value: string) => {
         setTileOperationId(value);
     };
 
     const tileTypeSelected = (value: string) => {
+        console.log("[DeviceForm] Tile type selected: ", value);
         setTileType(value);
     };
 
@@ -146,8 +150,10 @@ function DeviceForm({
 
             if (tileType !== initTileType) values.type = tileType;
 
-            if (tileOperationId !== initTileOperationId && tileType !== "Default")
+            if (tileOperationId !== initTileOperationId && tileType !== "Default") {
+                values.type = tileType;
                 values.operationId = tileOperationId === "None" ? null : tileOperationId;
+            }
         }
 
         console.debug("[DeviceForm] Submitting form with values: ", values);
@@ -170,6 +176,11 @@ function DeviceForm({
             setNameError("Name is too short.");
         } else {
             setNameError("");
+        }
+
+        if (tileType === "Switch" && (tileOperationId === "None" || tileOperationId === "")) {
+            valid = false;
+            toast.info("Select operation for switch tile.");
         }
 
         return valid;

@@ -9,7 +9,8 @@ export type TextColor =
     | "complementary"
     | "error"
     | "success"
-    | "warning";
+    | "warning"
+    | "contrast";
 
 interface TextProps extends BaseTextProps {
     size: "small" | "medium" | "large" | "xlarge" | "title";
@@ -20,7 +21,28 @@ interface TextProps extends BaseTextProps {
     selectable?: boolean;
     numberOfLines?: number;
     ellipsizeMode?: "head" | "middle" | "tail" | "clip";
+    contrastingColor?: string;
 }
+
+const getLuminance = (hex: string): number => {
+    const rgb = hex.replace("#", "").match(/.{1,2}/g);
+    if (!rgb || rgb.length !== 3) return 0;
+
+    const [r, g, b] = rgb.map((ch) => {
+        const c = parseInt(ch, 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    });
+
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const getContrastRatio = (hex1: string, hex2: string): number => {
+    const lum1 = getLuminance(hex1);
+    const lum2 = getLuminance(hex2);
+    const brightest = Math.max(lum1, lum2);
+    const darkest = Math.min(lum1, lum2);
+    return (brightest + 0.05) / (darkest + 0.05);
+};
 
 const Text: FC<TextProps> = ({
     children,
@@ -31,6 +53,7 @@ const Text: FC<TextProps> = ({
     color = "onPrimary",
     numberOfLines = 3,
     ellipsizeMode = "tail",
+    contrastingColor = "#000000",
     ...props
 }) => {
     const theme = useTheme();
@@ -64,6 +87,19 @@ const Text: FC<TextProps> = ({
                 return theme.current.colors.success;
             case "warning":
                 return theme.current.colors.warning;
+            case "contrast": {
+                const contrastWithPrimary = getContrastRatio(
+                    contrastingColor,
+                    theme.current.colors.primary,
+                );
+                const contrastWithSecondary = getContrastRatio(
+                    contrastingColor,
+                    theme.current.colors.secondary,
+                );
+                return contrastWithPrimary >= contrastWithSecondary
+                    ? theme.current.colors.primary
+                    : theme.current.colors.secondary;
+            }
             default:
                 return theme.current.colors.textOnBackground;
         }

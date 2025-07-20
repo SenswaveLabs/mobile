@@ -22,6 +22,7 @@ const SwitchWidget: React.FC<SwitchWidgetProps> = ({ operations, widget, disable
     const [loading, setLoading] = useState(false);
     const [isChecked, setIsChecked] = useState(widget?.configuration?.runtime?.value ?? false);
     const [containerHeight, setContainerHeight] = useState(0);
+    const [containerWidth, setContainerWidth] = useState(0);
 
     console.info("[SwitchWidget] Initial state:", isChecked);
 
@@ -61,6 +62,7 @@ const SwitchWidget: React.FC<SwitchWidgetProps> = ({ operations, widget, disable
 
     const onLayout = (event: LayoutChangeEvent) => {
         setContainerHeight(event.nativeEvent.layout.height);
+        setContainerWidth(event.nativeEvent.layout.width);
     };
 
     return (
@@ -99,7 +101,11 @@ const SwitchWidget: React.FC<SwitchWidgetProps> = ({ operations, widget, disable
                     <Icon
                         icon={"power-outline"}
                         color={"onPrimary"}
-                        size={containerHeight * 0.4 > 0 ? containerHeight * 0.4 : 24}
+                        size={
+                            Math.min(containerHeight * 0.4, containerWidth * 0.4) > 0
+                                ? Math.min(containerHeight * 0.4, containerWidth * 0.4)
+                                : 24
+                        }
                     />
                 )}
             </View>

@@ -88,6 +88,8 @@ export const ToastProvider: FC<PropsWithChildren> = ({ children }) => {
                 error("An unexpected error occurred.");
             }
         } catch (e) {
+            const text = await httpResponse.response?.text();
+            console.error(text);
             console.error(
                 `[Toast Http Error] Failed to parse error response to ${httpResponse.response?.url}`,
                 e,

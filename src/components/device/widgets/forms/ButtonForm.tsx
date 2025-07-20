@@ -14,7 +14,6 @@ import ColorPicker, {
     RedSlider,
 } from "reanimated-color-picker";
 import { colorPickerStyle } from "@/styles/colorPickerStyle";
-import { useTheme } from "@/contexts/ThemeProvider";
 import { shadowStyles } from "@/styles/shadowStyles";
 
 export const ButtonOperationTypes: OperationType[] = [
@@ -32,7 +31,6 @@ interface ButtonFormProps {
 
 const ButtonForm = ({ edit }: ButtonFormProps) => {
     const widgetDetails = useWidgetDetails();
-    const theme = useTheme();
 
     const operationType = widgetDetails.operation?.type || "Invalid";
     const configValue = widgetDetails.widget?.configuration?.value;
@@ -219,13 +217,7 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
                 </Text>
 
                 {!edit && (
-                    <View
-                        style={[
-                            colorPickerStyle.pickerContainer,
-                            {
-                                backgroundColor: theme.current.colors.primary,
-                            },
-                        ]}>
+                    <View style={[]}>
                         <ColorPicker
                             value={hexColor}
                             onCompleteJS={onColorPick}

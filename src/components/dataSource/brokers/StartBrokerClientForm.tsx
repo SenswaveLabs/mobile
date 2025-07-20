@@ -1,17 +1,21 @@
 import Button from "@/components/common/Button";
 import Input from "@/components/common/Input";
+import { Switch } from "@/components/common/Switch";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
-import { isDevelopment } from "@/utils/configuration";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { FC } from "react";
 import { View } from "react-native";
+import Text from "@/components/common/Text";
+import * as SecureStore from "expo-secure-store";
 
 interface StartBrokerClientFormProps {
     brokerId: string;
 }
+
+const credentialCacheKey = (brokerId: string) => `brokerClientCredentials-${brokerId}`;
 
 const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({
     brokerId,
@@ -23,13 +27,26 @@ const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({
 
     const [loading, setLoading] = useState<boolean>(false);
 
-    const usernameValue = isDevelopment() ? "App123" : "";
-    const [username, setUsername] = useState(usernameValue);
+    const [username, setUsername] = useState("");
     const [usernameError, setUsernameError] = useState("");
 
-    const passwordValue = isDevelopment() ? "App123!!" : "";
-    const [password, setPassword] = useState(passwordValue);
+    const [password, setPassword] = useState("");
     const [passwordError, setPasswordError] = useState("");
+
+    const [rememberCredentials, setRememberCredentials] = useState<boolean>(false);
+
+    const manageCredentials = async () => {
+        if (rememberCredentials) {
+            console.debug("[Start Broker Client Page] Saving credentials to secure storage.");
+            await SecureStore.setItemAsync(
+                credentialCacheKey(brokerId),
+                JSON.stringify({ username, password }),
+            );
+        } else {
+            console.debug("[Start Broker Client Page] Removing credentials from secure storage.");
+            await SecureStore.deleteItemAsync(credentialCacheKey(brokerId));
+        }
+    };
 
     const submitClicked = async () => {
         setLoading(true);
@@ -39,6 +56,8 @@ const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({
             setLoading(false);
             return;
         }
+
+        await manageCredentials();
 
         const payload = {
             username: username,
@@ -98,6 +117,26 @@ const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({
         return valid;
     };
 
+    const rememberCredentialsChanged = async () => {
+        setRememberCredentials(!rememberCredentials);
+    };
+
+    useEffect(() => {
+        const initialiseCredentials = async () => {
+            const cachedCredentials = await SecureStore.getItemAsync(credentialCacheKey(brokerId));
+            if (cachedCredentials) {
+                const { username, password } = JSON.parse(cachedCredentials);
+                setUsername(username);
+                setPassword(password);
+                setRememberCredentials(true);
+            } else {
+                setRememberCredentials(false);
+            }
+        };
+
+        initialiseCredentials();
+    }, [brokerId]);
+
     useEffect(() => {
         validateForm();
 
@@ -111,7 +150,7 @@ const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({
                 value={username}
                 setValue={setUsername}
                 error={usernameError}
-                placeholder={"HomeWebApp"}
+                placeholder={"HomeMobileApp"}
             />
 
             <Input
@@ -122,6 +161,20 @@ const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({
                 placeholder="Password"
                 password={true}
             />
+
+            <View style={{ flexDirection: "row", alignItems: "center", marginTop: 10, gap: 10 }}>
+                <Switch
+                    value={{ value: rememberCredentials }}
+                    onPress={rememberCredentialsChanged}
+                    orientation={"horizontal"}
+                    style={{ height: 26, width: 50 }}
+                />
+
+                <Text size="small" color="onBackground">
+                    {" "}
+                    Remember credentials on device{" "}
+                </Text>
+            </View>
 
             <Button
                 marginStyles={{ marginTop: 20 }}

@@ -18,6 +18,9 @@ function Details() {
     const menu = useMenu();
 
     const editClicked = async (values: any) => {
+        console.log(values);
+        //return;
+
         const response = await httpClient.patch(`v1/devices/${deviceId}`, values);
 
         if (response.isSuccess) {

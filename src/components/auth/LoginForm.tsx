@@ -17,12 +17,10 @@ export const LoginForm: FC = () => {
 
     const [loading, setLoading] = useState(false);
 
-    const emailValue = isDevelopment() ? "user2@gmail.com" : "";
-    const [email, setEmail] = useState(emailValue);
+    const [email, setEmail] = useState("");
     const [emailError, setEmailError] = useState("");
 
-    const passwordValue = isDevelopment() ? "User123!" : "";
-    const [password, setPassword] = useState(passwordValue);
+    const [password, setPassword] = useState("");
     const [passwordError, setPasswordError] = useState("");
 
     const loginClicked = async () => {

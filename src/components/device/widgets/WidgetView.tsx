@@ -10,6 +10,7 @@ import ButtonWidget from "./widgets/ButtonWidget";
 import InvalidWidget from "./widgets/InvalidWidget";
 import SwitchWidget from "./widgets/SwitchWidget";
 import SliderWidget from "./widgets/SliderWidget";
+import ColorWidget from "./widgets/ColorWidget";
 
 interface WidgetViewProps {
     calculatedWidget: CalculatedWidget;
@@ -39,6 +40,10 @@ const RenderInternalWidget: FC<{
 
     if (widget.type === "Slider") {
         return <SliderWidget widget={widget} operations={actions} disabled={disabled} />;
+    }
+
+    if (widget.type === "Color") {
+        return <ColorWidget widget={widget} operations={actions} disabled={disabled} />;
     }
 
     return <InvalidWidget operations={actions} widget={widget} disabled={disabled} />;
