@@ -52,7 +52,7 @@ function DetailsPage() {
                 const content = (await response.response?.json()) as DataSourceDto;
                 setDataSource(content);
             } else {
-                toast.error("Failed to get data source");
+                toast.httpError(response);
             }
 
             setLoading(false);

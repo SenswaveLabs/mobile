@@ -29,7 +29,11 @@ export default function RoomsView() {
         <Animated.FlatList
             data={roomList}
             renderItem={({ item }) =>
-                item.id === "add" ? <AddRoomTile /> : <RoomTile id={item.id} name={item.name} />
+                item.id === "add" ? (
+                    <AddRoomTile />
+                ) : (
+                    <RoomTile id={item.id} name={item.name} disableDetails={item.id === "all"} />
+                )
             }
             keyExtractor={(item) => item.name}
             horizontal={true}

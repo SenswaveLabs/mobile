@@ -9,6 +9,7 @@ import React, {
 import { useHttpClient } from "../HttpClientProvider";
 import { useHomes } from "../domain/HomeProvider";
 import { ListResponse } from "@/utils/httpClient";
+import { useToast } from "../ToastProvider";
 
 export type OperationType = "Boolean" | "Number" | "Integer" | "Text" | "HexColor" | "Options";
 
@@ -68,6 +69,7 @@ export const useDeviceList = () => useContext(DeviceListContext);
 
 const DeviceListProvider: FC<PropsWithChildren> = ({ children }) => {
     const homes = useHomes();
+    const toast = useToast();
     const httpClient = useHttpClient();
     const [filter, setFilter] = useState<string>("all");
     const [devices, setDevices] = useState<Device[]>([]);
@@ -79,20 +81,24 @@ const DeviceListProvider: FC<PropsWithChildren> = ({ children }) => {
 
         const result = await httpClient.get("v1/devices/display?homeId=" + homes.current!.id);
 
-        if (result.isSuccess) {
-            const data = (await result.response!.json()) as ListResponse<Device>;
-            setDevices(data.items);
-            setLoading(false);
+        try {
+            if (result.isSuccess) {
+                const data = (await result.response!.json()) as ListResponse<Device>;
+                setDevices(data.items);
 
-            console.info("[DeviceListProvider] Successfully refreshed devices.");
-            return true;
-        } else {
-            console.error(
-                "[DeviceListProvider] Failed to fetch devices. Status code: ",
-                result.statusCode,
-            );
+                console.info("[DeviceListProvider] Successfully refreshed devices.");
+                return true;
+            } else if (result.statusCode === 404) {
+                console.warn("[DeviceListProvider] No devices found for the current home.");
+                setDevices([]);
+                setFilteredDevices([]);
+                return true;
+            } else {
+                toast.httpError(result);
+                return false;
+            }
+        } finally {
             setLoading(false);
-            return false;
         }
     };
 
@@ -136,11 +142,12 @@ const DeviceListProvider: FC<PropsWithChildren> = ({ children }) => {
                 setFilteredDevices(data.items);
 
                 console.info("[DeviceListProvider] Successfully fetched devices.");
+            } else if (result.statusCode === 404) {
+                console.warn("[DeviceListProvider] No devices found for the current home.");
+                setDevices([]);
+                setFilteredDevices([]);
             } else {
-                console.error(
-                    "[DeviceListProvider] Failed to fetch devices. Status code: ",
-                    result.statusCode,
-                );
+                toast.httpError(result);
                 setDevices([]);
             }
 

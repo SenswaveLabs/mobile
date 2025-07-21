@@ -31,8 +31,8 @@ export default function HomeWidgets({
             showsHorizontalScrollIndicator={false}>
             <View style={{ flexDirection: "row" }}>
                 <HomeStateWidget
-                    dataSourceId={homes.current?.dataSource.id ?? ""}
-                    state={homes.current?.dataSource.state ?? ""}
+                    dataSourceId={homes.current?.dataSource?.id ?? ""}
+                    state={homes.current?.dataSource?.state ?? ""}
                     loading={homes.loading}
                 />
             </View>

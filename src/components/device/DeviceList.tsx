@@ -1,9 +1,7 @@
 import React, { useCallback } from "react";
 import DeviceTile from "./tile/DeviceTile";
 import { FlatList, View, StyleSheet, RefreshControl } from "react-native";
-import { useRouter } from "expo-router";
 import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
-import Button from "../common/Button";
 import { useToast } from "@/contexts/ToastProvider";
 
 const numColumns = 2;
@@ -12,14 +10,7 @@ const innerSpacing = 20;
 
 export default function DeviceList() {
     const devices = useDeviceList();
-    const router = useRouter();
     const toast = useToast();
-
-    const addClicked = () => {
-        router.push({
-            pathname: "device/add",
-        });
-    };
 
     const onRefresh = useCallback(() => {
         const refresh = async () => {
@@ -34,16 +25,6 @@ export default function DeviceList() {
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
-
-    if (!devices.loading) {
-        if (devices.devices.length === 0) {
-            return (
-                <View style={{ paddingHorizontal: 15, paddingTop: edgePadding }}>
-                    <Button name="Create your first device" loading={false} onPress={addClicked} />
-                </View>
-            );
-        }
-    }
 
     return (
         <FlatList

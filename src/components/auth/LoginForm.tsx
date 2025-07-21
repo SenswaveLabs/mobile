@@ -7,7 +7,6 @@ import Button from "../common/Button";
 import Text from "../common/Text";
 import { useRouter } from "expo-router";
 import { useToast } from "@/contexts/ToastProvider";
-import { isDevelopment } from "@/utils/configuration";
 import { Switch } from "../common/Switch";
 
 export const LoginForm: FC = () => {

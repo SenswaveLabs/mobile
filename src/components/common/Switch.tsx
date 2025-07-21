@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable } from "react-native";
 import Animated, {
     interpolate,
     interpolateColor,
@@ -43,7 +43,6 @@ export const Switch = ({
 
         return {
             backgroundColor: colorValue,
-            borderRadius: height.value / 2,
         };
     });
 
@@ -53,7 +52,6 @@ export const Switch = ({
 
         return {
             transform: [{ translateX: translateValue }],
-            borderRadius: height.value / 2,
         };
     });
 
@@ -73,10 +71,24 @@ export const Switch = ({
                     height.value = e.nativeEvent.layout.height;
                     width.value = e.nativeEvent.layout.width;
                 }}
-                style={[switchStyles.track, style, trackAnimatedStyle]}>
+                style={[
+                    {
+                        alignItems: "flex-start",
+                        width: 100,
+                        height: 40,
+                        padding: 5,
+                        borderRadius: 128,
+                    },
+                    style,
+                    trackAnimatedStyle,
+                ]}>
                 <Animated.View
                     style={[
-                        switchStyles.thumb,
+                        {
+                            height: "100%",
+                            aspectRatio: 1,
+                            borderRadius: 128,
+                        },
                         thumbAnimatedStyle,
                         { backgroundColor: theme.current.colors.secondary },
                     ]}></Animated.View>
@@ -84,16 +96,3 @@ export const Switch = ({
         </Pressable>
     );
 };
-
-const switchStyles = StyleSheet.create({
-    track: {
-        alignItems: "flex-start",
-        width: 100,
-        height: 40,
-        padding: 5,
-    },
-    thumb: {
-        height: "100%",
-        aspectRatio: 1,
-    },
-});

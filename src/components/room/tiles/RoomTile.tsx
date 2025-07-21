@@ -9,9 +9,15 @@ interface RoomProperties {
     id: string;
     name: string;
     disableClicks?: boolean;
+    disableDetails?: boolean;
 }
 
-export default function RoomTile({ id, name, disableClicks = false }: RoomProperties) {
+export default function RoomTile({
+    id,
+    name,
+    disableClicks = false,
+    disableDetails = false,
+}: RoomProperties) {
     const theme = useTheme();
     const devices = useDeviceList();
 
@@ -61,12 +67,12 @@ export default function RoomTile({ id, name, disableClicks = false }: RoomProper
     };
 
     const roomDetails = () => {
-        if (disableClicks) {
-            console.debug("[Room Tile] Room clicks disabled");
+        if (disableDetails) {
+            console.debug("[Room Tile] Room details disabled");
             return;
         }
 
-        router.push({ pathname: `home/room/details`, params: { id: id, name: name } });
+        router.push({ pathname: `home/room/details`, params: { id: id } });
     };
 
     return (

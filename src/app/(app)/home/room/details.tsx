@@ -1,35 +1,41 @@
+import Loading from "@/components/common/Loading";
 import RoomForm from "@/components/room/RoomForm";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
+import { Room } from "@/types/HomeTypes";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
 
 function Details() {
-    const { id, name } = useLocalSearchParams();
+    const { id } = useLocalSearchParams();
     const router = useRouter();
     const homes = useHomes();
     const httpClient = useHttpClient();
     const toast = useToast();
     const menu = useMenu();
 
+    const [loading, setLoading] = useState(false);
+    const [room, setRoom] = useState<Room | undefined>(undefined);
+
     const editClicked = async (values: any) => {
+        setLoading(true);
         const response = await httpClient.patch(
             `v1/homes/${homes.current?.id}/rooms/${id}`,
             values,
         );
 
         if (response.isSuccess) {
-            toast.success("Room edit successfully.");
+            toast.success("Room edited successfully.");
             homes.refreshRooms();
             router.back();
         } else {
-            toast.error("Failed to edit room.");
-            const data = await response.response?.text();
-            console.error(data);
+            toast.httpError(response);
         }
+
+        setLoading(false);
     };
 
     const deleteRoom = async () => {
@@ -63,9 +69,31 @@ function Details() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    useEffect(() => {
+        const loadData = async () => {
+            setLoading(true);
+            const response = await httpClient.get(`v1/homes/${homes.current?.id}/rooms/${id}`);
+
+            if (response.isSuccess) {
+                const content = (await response.response?.json()) as Room;
+                setRoom(content);
+            } else {
+                toast.httpError(response);
+            }
+
+            setLoading(false);
+        };
+
+        loadData();
+
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [id]);
+
+    if (loading) return <Loading activityColor="textOnBackground" />;
+
     return (
         <View style={{ flex: 1 }}>
-            <RoomForm initName={name as string} onSubmit={editClicked} edit={true} />
+            <RoomForm initName={room?.name} onSubmit={editClicked} edit={true} />
         </View>
     );
 }
