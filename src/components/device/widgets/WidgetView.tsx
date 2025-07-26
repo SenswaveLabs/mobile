@@ -11,6 +11,7 @@ import InvalidWidget from "./widgets/InvalidWidget";
 import SwitchWidget from "./widgets/SwitchWidget";
 import SliderWidget from "./widgets/SliderWidget";
 import ColorWidget from "./widgets/ColorWidget";
+import RadioWidget from "./widgets/RadioWidget";
 
 interface WidgetViewProps {
     calculatedWidget: CalculatedWidget;
@@ -22,10 +23,11 @@ interface WidgetViewProps {
 }
 
 const RenderInternalWidget: FC<{
+    positionedWidget: PositionedWidget;
     widget: CalculatedWidget;
     actions: () => void;
     disabled: boolean;
-}> = ({ widget, actions, disabled }) => {
+}> = ({ positionedWidget, widget, actions, disabled }) => {
     if (widget.type === "Button") {
         return <ButtonWidget widget={widget} operations={actions} disabled={disabled} />;
     }
@@ -44,6 +46,17 @@ const RenderInternalWidget: FC<{
 
     if (widget.type === "Color") {
         return <ColorWidget widget={widget} operations={actions} disabled={disabled} />;
+    }
+
+    if (widget.type === "Radio") {
+        return (
+            <RadioWidget
+                positionedWidget={positionedWidget}
+                widget={widget}
+                operations={actions}
+                disabled={disabled}
+            />
+        );
     }
 
     return <InvalidWidget operations={actions} widget={widget} disabled={disabled} />;
@@ -111,7 +124,12 @@ export default function WidgetView({
                 left: positionedWidget.column * (itemWidth + gap),
                 top: positionedWidget.row * (itemHeight + gap),
             }}>
-            <RenderInternalWidget widget={calculatedWidget} actions={actions} disabled={disabled} />
+            <RenderInternalWidget
+                widget={calculatedWidget}
+                positionedWidget={positionedWidget}
+                actions={actions}
+                disabled={disabled}
+            />
         </View>
     );
 }

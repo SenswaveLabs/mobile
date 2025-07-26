@@ -22,10 +22,7 @@ function InternalAdd() {
             toast.success("Widget added successfully.");
             router.back();
         } else {
-            toast.error("Failed to add widget.");
-
-            const data = await response.response?.text();
-            console.error(data);
+            toast.httpError(response);
         }
     };
 

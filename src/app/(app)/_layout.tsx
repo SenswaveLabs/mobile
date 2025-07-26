@@ -15,6 +15,7 @@ import { DeviceProvider } from "@/contexts/custom/DeviceProvider";
 import { MenuProvider } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import Loading from "@/components/common/Loading";
+import { ModalProvider } from "@/contexts/ModalProvider";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -251,9 +252,11 @@ export default function RootLayout() {
                         <LiveUpdateProvider>
                             <DeviceListProvider>
                                 <DeviceProvider>
-                                    <MenuProvider>
-                                        <InternalLayout />
-                                    </MenuProvider>
+                                    <ModalProvider>
+                                        <MenuProvider>
+                                            <InternalLayout />
+                                        </MenuProvider>
+                                    </ModalProvider>
                                 </DeviceProvider>
                             </DeviceListProvider>
                         </LiveUpdateProvider>

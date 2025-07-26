@@ -12,7 +12,7 @@ export type TextColor =
     | "warning"
     | "contrast";
 
-interface TextProps extends BaseTextProps {
+export interface TextProps extends BaseTextProps {
     size: "small" | "medium" | "large" | "xlarge" | "title";
     color: TextColor;
     children?: React.ReactNode;

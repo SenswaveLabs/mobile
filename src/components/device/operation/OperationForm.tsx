@@ -7,9 +7,8 @@ import { OperationType } from "@/contexts/custom/DeviceListProvider";
 import Dropdown, { Option } from "@/components/common/Dropdown";
 import JsonPathSelector from "@/components/common/JsonPathSelector";
 import { useToast } from "@/contexts/ToastProvider";
-import OptionOperationForm from "./forms/OptionOperationForm";
+import OptionOperationForm from "./forms/Options/OptionsOperationForm";
 import { OperationFormProvider, useOperationForm } from "@/contexts/custom/OperationFormProvider";
-import Expander from "@/components/common/Expander";
 
 const TypeOptions: Option[] = [
     { name: "Boolean Value", value: "Boolean" },
@@ -308,11 +307,7 @@ function OperationFormInternal({
                         )}
                 </View>
 
-                {type === "Options" && (
-                    <Expander title={"Options Configuration"}>
-                        <OptionOperationForm edit={edit} />
-                    </Expander>
-                )}
+                {type === "Options" && <OptionOperationForm edit={edit} />}
             </ScrollView>
 
             {!edit && (

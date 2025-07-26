@@ -24,8 +24,6 @@ const SwitchWidget: React.FC<SwitchWidgetProps> = ({ operations, widget, disable
     const [containerHeight, setContainerHeight] = useState(0);
     const [containerWidth, setContainerWidth] = useState(0);
 
-    console.info("[SwitchWidget] Initial state:", isChecked);
-
     const handleToggle = async () => {
         if (disabled) {
             console.info("[SwitchWidget] Toggle is disabled.");

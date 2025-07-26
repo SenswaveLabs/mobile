@@ -13,6 +13,7 @@ import ButtonForm, { ButtonOperationTypes } from "@/components/device/widgets/fo
 import DisplayForm, { DisplayOperationTypes } from "@/components/device/widgets/forms/DisplayForms";
 import { SwitchOperationTypes } from "./forms/SwitchForm";
 import SliderForm, { SliderOperationTypes } from "./forms/SliderForm";
+import RadioForm from "./forms/Radio/RadioForm";
 
 interface WidgetFormProps {
     initName?: string;
@@ -53,6 +54,10 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
             widgets.push({ name: "Color", value: "Color" });
         }
 
+        if (operationType === "Options") {
+            widgets.push({ name: "Radio", value: "Radio" });
+        }
+
         if (widgets.length === 0) {
             console.error(
                 "[WidgetForm] No valid widget types found for operation type:",
@@ -81,6 +86,8 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
 
         const values = widgetDetails.toAddDto();
 
+        console.info("[WidgetForm] Submitting form with values:", values);
+        console.log(values.configuration.options[0]);
         await onSubmit(values);
 
         setLoading(false);
@@ -152,29 +159,33 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
             </View>
 
             <ScrollView
+                showsVerticalScrollIndicator={false}
                 style={styles.scrollContainer}
                 contentContainerStyle={{ paddingBottom: 80 }}>
-                <Input
-                    error={widgetDetails.errors.nameError}
-                    value={widgetDetails.widget.name}
-                    title="Name"
-                    placeholder="Widget name"
-                    setValue={overrideName}
-                    editable={!edit}
-                />
+                <View style={{ paddingHorizontal: 15 }}>
+                    <Input
+                        error={widgetDetails.errors.nameError}
+                        value={widgetDetails.widget.name}
+                        title="Name"
+                        placeholder="Widget name"
+                        setValue={overrideName}
+                        editable={!edit}
+                    />
 
-                <Dropdown
-                    title={"Widget Type"}
-                    options={getWidgetTypes()}
-                    selectedValue={widgetDetails.widget.type}
-                    onSelected={typeSelected}
-                    disablePress={edit}
-                    marginStyles={{ marginBottom: 10 }}
-                />
+                    <Dropdown
+                        title={"Widget Type"}
+                        options={getWidgetTypes()}
+                        selectedValue={widgetDetails.widget.type}
+                        onSelected={typeSelected}
+                        disablePress={edit}
+                        marginStyles={{ marginBottom: 10 }}
+                    />
 
-                {widgetDetails.widget.type === "Button" && <ButtonForm edit={edit} />}
-                {widgetDetails.widget.type === "Display" && <DisplayForm edit={edit} />}
-                {widgetDetails.widget.type === "Slider" && <SliderForm edit={edit} />}
+                    {widgetDetails.widget.type === "Button" && <ButtonForm edit={edit} />}
+                    {widgetDetails.widget.type === "Display" && <DisplayForm edit={edit} />}
+                    {widgetDetails.widget.type === "Slider" && <SliderForm edit={edit} />}
+                    {widgetDetails.widget.type === "Radio" && <RadioForm edit={edit} />}
+                </View>
             </ScrollView>
 
             {buttonVisible() && (
@@ -204,7 +215,7 @@ const styles = StyleSheet.create({
     },
     scrollContainer: {
         flex: 1,
-        paddingHorizontal: 15,
+        paddingHorizontal: 0,
         margin: 0,
     },
     buttonContainer: {
