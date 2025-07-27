@@ -46,7 +46,7 @@ export const LoginForm: FC = () => {
 
     const forgotClicked = () => {
         console.debug("[Login Form] Forgot password clicked.");
-        router.push({ pathname: "forgot" });
+        router.push({ pathname: "forgotPassword" });
     };
 
     useEffect(() => {
@@ -106,7 +106,7 @@ export const LoginForm: FC = () => {
                 value={password}
                 setValue={setPassword}
                 title="Password"
-                placeholder="Password"
+                placeholder="MySecretPassword"
                 password={true}
             />
 

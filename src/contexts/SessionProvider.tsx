@@ -42,19 +42,31 @@ interface SessionProperties {
     session: Session;
     rememberMe: boolean;
     toogleRememberMe: () => Promise<void>;
+
     refresh: () => Promise<boolean>;
     login: (username: string, password: string) => Promise<SimpleResult>;
     logout: () => void;
+
+    register: (email: string, password: string) => Promise<SimpleResult>;
+    forgotPassword: (email: string) => Promise<SimpleResult>;
+    resetPassword: (email: string, password: string, resetCode: string) => Promise<SimpleResult>;
 }
 
 const SessionContext = createContext<SessionProperties>({
     session: Initialized,
     rememberMe: false,
     toogleRememberMe: async () => {},
+
     refresh: async () => false,
     login: async (username: string, password: string) =>
         SimpleResult.failure("Context not initialized"),
     logout: () => {},
+
+    register: async (email: string, password: string) =>
+        SimpleResult.failure("Context not initialized"),
+    forgotPassword: async (email: string) => SimpleResult.failure("Context not initialized"),
+    resetPassword: async (email: string, password: string, resetCode: string) =>
+        SimpleResult.failure("Context not initialized"),
 });
 
 export const useSession = () => useContext(SessionContext);
@@ -204,6 +216,160 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
         router.replace("start");
     };
 
+    const register = async (email: string, password: string): Promise<SimpleResult> => {
+        try {
+            setSession({ ...session, loading: true });
+
+            const url = senswaveUrl("v1/auth/register");
+
+            const body = JSON.stringify({ email, password });
+            const options: RequestInit = {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    accept: "application/json",
+                },
+                body,
+            };
+
+            const result = await executeTimeout(url, options);
+
+            if (result.isSuccess) {
+                console.debug("[Session Provider] User registered successfully.");
+                return SimpleResult.success();
+            }
+
+            console.debug(
+                `[Session Provider] Registration failed with status code ${result.statusCode}`,
+            );
+
+            if (result.statusCode === 400) {
+                try {
+                    const text = await result.response!.text();
+                    const errorJson = JSON.parse(text);
+                    if (errorJson.errors) {
+                        for (const [key, messages] of Object.entries(errorJson.errors)) {
+                            if (key === "DuplicateUserName") continue;
+
+                            if (Array.isArray(messages) && messages.length > 0) {
+                                return SimpleResult.failure(messages[0]);
+                            }
+                        }
+                    }
+                } catch (parseError) {
+                    console.warn(
+                        "[Session Provider] Failed to parse validation error response.",
+                        parseError,
+                    );
+                }
+                return SimpleResult.failure("Something went wrong.");
+            }
+
+            if (result.statusCode === 500) {
+                return SimpleResult.failure("Server not available.");
+            }
+        } catch (error) {
+            console.error(`[Session Provider] Registration error: ${error}`);
+        }
+
+        return SimpleResult.failure("Registration failed unexpectedly.");
+    };
+
+    const forgotPassword = async (email: string): Promise<SimpleResult> => {
+        try {
+            setSession({ ...session, loading: true });
+            const url = senswaveUrl("v1/auth/forgotPassword");
+            const body = JSON.stringify({ email });
+            const options: RequestInit = {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    accept: "application/json",
+                },
+                body,
+            };
+
+            const response = await executeTimeout(url, options);
+
+            if (response.statusCode === 200) {
+                console.debug("[Session Provider] Forgot password email sent successfully.");
+                return SimpleResult.success();
+            }
+
+            console.error(
+                `[Session Provider] Forgot password failed with status code: ${response.statusCode}`,
+            );
+        } catch (error) {
+            console.error(
+                `[Session Provider] Unexpected exception when sending forgot password email ${error}`,
+            );
+        } finally {
+            setSession({ ...session, loading: false });
+        }
+        return SimpleResult.failure("Forgot password failed unexpectedly.");
+    };
+
+    const resetPassword = async (
+        email: string,
+        password: string,
+        resetCode: string,
+    ): Promise<SimpleResult> => {
+        try {
+            setSession({ ...session, loading: true });
+            const url = senswaveUrl("v1/auth/resetPassword");
+            const body = JSON.stringify({ email, resetCode, newPassword: password });
+            const options: RequestInit = {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    accept: "application/json",
+                },
+                body,
+            };
+
+            const response = await executeTimeout(url, options);
+
+            if (response.statusCode === 200) {
+                console.debug("[Session Provider] Password reset successfully.");
+                return SimpleResult.success();
+            }
+
+            if (response.statusCode === 400) {
+                try {
+                    const text = await response.response!.text();
+                    const errorJson = JSON.parse(text);
+                    if (errorJson.errors) {
+                        for (const [key, messages] of Object.entries(errorJson.errors)) {
+                            if (key === "DuplicateUserName") continue;
+
+                            if (Array.isArray(messages) && messages.length > 0) {
+                                return SimpleResult.failure(messages[0]);
+                            }
+                        }
+                    }
+                } catch (parseError) {
+                    console.warn(
+                        "[Session Provider] Failed to parse validation error response.",
+                        parseError,
+                    );
+                }
+                return SimpleResult.failure("Something went wrong.");
+            }
+
+            console.error(
+                `[Session Provider] Reset password failed with status code: ${response.statusCode}`,
+            );
+        } catch (error) {
+            console.error(
+                `[Session Provider] Unexpected exception when resetting password ${error}`,
+            );
+        } finally {
+            setSession({ ...session, loading: false });
+        }
+
+        return SimpleResult.failure("Reset password failed unexpectedly.");
+    };
+
     useEffect(() => {
         const initialize = async () => {
             try {
@@ -272,7 +438,17 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
     return (
         <SessionContext.Provider
-            value={{ session, rememberMe, toogleRememberMe, login, refresh, logout }}>
+            value={{
+                session,
+                rememberMe,
+                toogleRememberMe,
+                login,
+                refresh,
+                logout,
+                register,
+                forgotPassword,
+                resetPassword,
+            }}>
             {children}
         </SessionContext.Provider>
     );

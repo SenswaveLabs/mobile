@@ -13,7 +13,6 @@ import { DeviceListProvider } from "@/contexts/custom/DeviceListProvider";
 import DefaultHeader from "@/components/headers/DefaultHeader";
 import { DeviceProvider } from "@/contexts/custom/DeviceProvider";
 import { MenuProvider } from "@/contexts/MenuProvider";
-import { useToast } from "@/contexts/ToastProvider";
 import Loading from "@/components/common/Loading";
 import { ModalProvider } from "@/contexts/ModalProvider";
 
@@ -227,7 +226,6 @@ function InternalLayout() {
 
 export default function RootLayout() {
     const session = useSession();
-    const toasts = useToast();
 
     if (session.session.loading) {
         console.debug("[App Layout] Loading...");
@@ -238,7 +236,6 @@ export default function RootLayout() {
 
     if (!session.session.authenticated) {
         console.debug("[App Layout] Redirect to start...");
-        toasts.error("Session expired. Please login again.");
         return <Redirect href="start" />;
     }
 

@@ -1,0 +1,141 @@
+import React, { FC, useEffect, useState } from "react";
+import { View } from "react-native";
+import Input from "../common/Input";
+import Button from "../common/Button";
+import { useToast } from "@/contexts/ToastProvider";
+
+interface RegisterFormProps {
+    submitClicked: (email: string, password: string) => Promise<void>;
+}
+
+const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
+    const toast = useToast();
+
+    const [email, setEmail] = useState("");
+    const [emailError, setEmailError] = useState("");
+    const [password, setPassword] = useState("");
+    const [passwordError, setPasswordError] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
+    const [confirmPasswordError, setConfirmPasswordError] = useState("");
+
+    const [loading, setLoading] = useState(false);
+
+    const validateForm = (): boolean => {
+        let isValid = true;
+
+        if (email === "") {
+            isValid = false;
+        }
+
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (email && !emailRegex.test(email)) {
+            setEmailError("Email is not valid");
+            isValid = false;
+        } else {
+            setEmailError("");
+        }
+
+        if (password === "") {
+            isValid = false;
+        } else if (password.length < 6) {
+            setPasswordError("Password must be at least 6 characters");
+            isValid = false;
+        } else if (password.length > 64) {
+            setPasswordError("Too long password");
+            isValid = false;
+        } else if (!/[a-z]/.test(password)) {
+            setPasswordError("Password must contain a lowercase letter");
+            isValid = false;
+        } else if (!/[A-Z]/.test(password)) {
+            setPasswordError("Password must contain an uppercase letter");
+            isValid = false;
+        } else if (!/[0-9]/.test(password)) {
+            setPasswordError("Password must contain a digit");
+            isValid = false;
+        } else if (!/[^A-Za-z0-9]/.test(password)) {
+            setPasswordError("Password must contain a special character");
+            isValid = false;
+        } else {
+            setPasswordError("");
+        }
+
+        if (confirmPassword === "") {
+            isValid = false;
+        } else if (confirmPassword !== password) {
+            setConfirmPasswordError("Passwords do not match");
+            isValid = false;
+        } else {
+            setConfirmPasswordError("");
+        }
+
+        if (!isValid) {
+            return false;
+        }
+
+        return true;
+    };
+
+    const onSubmit = async () => {
+        if (!validateForm()) {
+            toast.error("Some fields are not valid!");
+            return;
+        }
+
+        setLoading(true);
+
+        await submitClicked(email, password);
+
+        setLoading(false);
+    };
+
+    useEffect(() => {
+        validateForm();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [email, password, confirmPassword]);
+
+    return (
+        <View
+            style={{
+                width: "100%",
+                padding: 0,
+                margin: 0,
+                marginTop: 10,
+            }}>
+            <Input
+                error={emailError}
+                value={email}
+                setValue={setEmail}
+                title="Email"
+                placeholder="example@mail.com"
+            />
+
+            <Input
+                error={passwordError}
+                value={password}
+                setValue={setPassword}
+                title="Password"
+                placeholder="MySecretPassword"
+                password={true}
+            />
+
+            <Input
+                error={confirmPasswordError}
+                value={confirmPassword}
+                setValue={setConfirmPassword}
+                title="Confirm Password"
+                placeholder="MySecretPassword"
+                password={true}
+            />
+
+            <Button
+                marginStyles={{ marginTop: 10 }}
+                name="Register"
+                type="alternative"
+                onPress={onSubmit}
+                loading={loading}
+            />
+        </View>
+    );
+};
+
+export default RegisterForm;

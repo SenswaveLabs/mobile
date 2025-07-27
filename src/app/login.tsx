@@ -25,7 +25,7 @@ export default function Login() {
                 <ImageButton onPress={backClicked} marginStyles={{ marginLeft: 15 }} />
             </View>
             <View style={styles.content}>
-                <Text style={styles.contentTitle} size={"title"} color={"onBackground"} bold={true}>
+                <Text size={"title"} color={"onBackground"} bold={true}>
                     Welcome Back!
                 </Text>
 
@@ -67,9 +67,6 @@ const styles = StyleSheet.create({
         height: "70%",
         width: "100%",
         paddingHorizontal: 15,
-    },
-    contentTitle: {
-        marginBottom: 15,
     },
     contentContainer: {
         alignItems: "center",
