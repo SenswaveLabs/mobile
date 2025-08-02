@@ -41,7 +41,7 @@ const DarkMode: ThemeColors = {
     primary: "#1E1E1E",
     secondary: "#2A2A2A",
     background: "#121212",
-    complementary: "#FFB74D",
+    complementary: "#EBAB17",
     textOnPrimary: "#F5F5F5",
     textOnSecondary: "#E0E0E0",
     textOnBackground: "#F5F5F5",

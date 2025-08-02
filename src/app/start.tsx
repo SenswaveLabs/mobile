@@ -1,13 +1,10 @@
 import Button from "@/components/common/Button";
 import Tile from "@/components/common/Tile";
-import { useTheme } from "@/contexts/ThemeProvider";
 import { router } from "expo-router";
 import React from "react";
-import { GestureResponderEvent, Text, View, StyleSheet, Image } from "react-native";
+import { GestureResponderEvent, View, StyleSheet, Image } from "react-native";
 
 export default function Start() {
-    const theme = useTheme();
-
     const loginClicked = (e: GestureResponderEvent) => {
         console.debug("Login clicked");
 
@@ -28,25 +25,9 @@ export default function Start() {
         <View style={styles.container}>
             <View style={styles.logoContainer}>
                 <View>
-                    <Tile backgroundColor="primary">
+                    <Tile backgroundColor="primary" padding={0}>
                         <Image source={require("../assets/icon.png")} style={styles.logoImage} />
                     </Tile>
-                </View>
-                <View style={styles.logoTextContainer}>
-                    <Text
-                        style={[
-                            styles.logoTextFirst,
-                            { color: theme.current.colors.textOnBackground },
-                        ]}>
-                        Sens
-                    </Text>
-                    <Text
-                        style={[
-                            styles.logoTextSecond,
-                            { color: theme.current.colors.complementary },
-                        ]}>
-                        wave
-                    </Text>
                 </View>
             </View>
             <View style={styles.buttonContainer}>
@@ -80,9 +61,10 @@ const styles = StyleSheet.create({
         backgroundColor: "transparent",
     },
     logoImage: {
-        width: 96,
-        height: 96,
+        width: 128,
+        height: 128,
         textAlign: "center",
+        borderRadius: 16,
     },
     logoTextContainer: {
         margin: 0,

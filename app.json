@@ -1,17 +1,17 @@
 {
   "expo": {
     "jsEngine": "hermes",
-    "name": "senswave",
+    "name": "Senswave",
     "owner": "deve-lite",
     "scheme": "senswave",
     "slug": "senswave",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./src/assets/icon.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "image": "./src/assets/splash-icon.png",
+      "image": "./src/assets/splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#DFE6F8"
     },
@@ -20,7 +20,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./src/assets/adaptive-icon.png",
+        "foregroundImage": "./src/assets/adaptive.png",
         "backgroundColor": "#DFE6F8"
       },
       "package": "com.develite.senswave"
@@ -38,10 +38,10 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#DFE6F8",
-          "image": "./src/assets/splash-icon.png",
+          "image": "./src/assets/splash.png",
           "dark": {
-            "image": "./src/assets/splash-icon-dark.png",
-            "backgroundColor": "#121212"
+            "image": "./src/assets/splash-dark.png",
+            "backgroundColor": "#33363F"
           },
           "imageWidth": 200
         }
