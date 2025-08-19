@@ -1,3 +1,5 @@
+export const MobileApplicationScheme = "senswave";
+
 const apiUrl = (): URL => {
     const env = process.env.EXPO_PUBLIC_SENSWAVE__API__URL;
 

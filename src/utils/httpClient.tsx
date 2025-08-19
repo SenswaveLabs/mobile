@@ -22,9 +22,7 @@ export const executeTimeout = async (
     };
 
     try {
-        // console.debug(
-        //     `[HttpClient] Invoking request to ${url} with options ${JSON.stringify(overrideOptions)}`,
-        // );
+        console.debug(`[HttpClient] Invoking request to ${url}`);
 
         const result = await fetch(url, overrideOptions);
 

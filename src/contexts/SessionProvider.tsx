@@ -45,6 +45,7 @@ interface SessionProperties {
 
     refresh: () => Promise<boolean>;
     login: (username: string, password: string) => Promise<SimpleResult>;
+    loginGoogle: (code: string) => Promise<SimpleResult>;
     logout: () => void;
 
     register: (email: string, password: string) => Promise<SimpleResult>;
@@ -60,6 +61,8 @@ const SessionContext = createContext<SessionProperties>({
     refresh: async () => false,
     login: async (username: string, password: string) =>
         SimpleResult.failure("Context not initialized"),
+    loginGoogle: async (code: string) => SimpleResult.failure("Context not initialized"),
+
     logout: () => {},
 
     register: async (email: string, password: string) =>
@@ -92,6 +95,30 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
         }
     };
 
+    const successfulLogin = async (data: Tokens) => {
+        if (data.tokenType !== "Bearer") {
+            console.error(`[Session Provider] Unexpected token type: ${data.tokenType}`);
+            setSession(Unauthenticated);
+            return SimpleResult.failure("Login failed unexpectedly. Plase update app.");
+        }
+
+        if (rememberMe) {
+            console.debug("[Session Provider] User stored.");
+            await SecureStore.setItemAsync(AccessTokenName, data.accessToken);
+            await SecureStore.setItemAsync(RefreshTokenName, data.refreshToken);
+        }
+
+        setSession({
+            loading: false,
+            authenticated: true,
+            accessToken: data.accessToken,
+            refreshToken: data.refreshToken,
+        });
+
+        console.debug("[Session Provider] User logged in successfully.");
+        router.replace({ pathname: "/" });
+    };
+
     const login = async (email: string, password: string): Promise<SimpleResult> => {
         try {
             setSession({ ...session, loading: true });
@@ -112,29 +139,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
             if (result.isSuccess) {
                 const data: Tokens = await result.response!.json();
-
-                if (data.tokenType !== "Bearer") {
-                    console.error(`[Session Provider] Unexpected token type: ${data.tokenType}`);
-                    setSession(Unauthenticated);
-                    return SimpleResult.failure("Login failed unexpectedly. Plase update app.");
-                }
-
-                if (rememberMe) {
-                    console.debug("[Session Provider] User stored.");
-                    await SecureStore.setItemAsync(AccessTokenName, data.accessToken);
-                    await SecureStore.setItemAsync(RefreshTokenName, data.refreshToken);
-                }
-
-                setSession({
-                    loading: false,
-                    authenticated: true,
-                    accessToken: data.accessToken,
-                    refreshToken: data.refreshToken,
-                });
-
-                console.debug("[Session Provider] User logged in successfully.");
-                router.replace({ pathname: "/" });
-
+                successfulLogin(data);
                 return SimpleResult.success();
             }
 
@@ -154,6 +159,46 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
         }
 
         return SimpleResult.failure("Login failed unexpectedly.");
+    };
+
+    const loginGoogle = async (code: string): Promise<SimpleResult> => {
+        try {
+            const url = senswaveUrl("v1/auth/login/google");
+
+            const body = JSON.stringify({ code });
+            const options: RequestInit = {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    accept: "application/json",
+                },
+                body,
+            };
+
+            const result = await executeTimeout(url, options);
+
+            if (result.isSuccess) {
+                const data: Tokens = await result.response!.json();
+                successfulLogin(data);
+                return SimpleResult.success();
+            }
+
+            setSession(Unauthenticated);
+            console.debug(`[Session Provider] Login failed with status code ${result.statusCode}`);
+
+            if (result.statusCode === 400) {
+                return SimpleResult.failure("Failed to login with google.");
+            }
+
+            if (result.statusCode === 500) {
+                return SimpleResult.failure("Server not available.");
+            }
+        } catch (error) {
+            console.error(`[Session Provider] Google login error: ${error}`);
+            setSession(Unauthenticated);
+        }
+
+        return SimpleResult.failure("Google login failed.");
     };
 
     const refresh = async (): Promise<boolean> => {
@@ -443,6 +488,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
                 rememberMe,
                 toogleRememberMe,
                 login,
+                loginGoogle,
                 refresh,
                 logout,
                 register,
