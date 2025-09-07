@@ -27,18 +27,17 @@ const ConfigurationContext = createContext<ConfigurationContextType>({
     isDevelopment(): boolean {
         console.error("[Configuration Context] Not initialized.");
         return false;
-    }
+    },
 });
 
 export const useConfiguration = () => useContext(ConfigurationContext);
 
 export const ConfigurationProvider: FC<PropsWithChildren> = ({ children }) => {
-
     const [urlOverride, setUrlOverride] = useState<string>("");
 
     const isDevelopment = (): boolean => {
         return process.env.EXPO_PUBLIC_ENVIRONMENT === "Development";
-    }
+    };
 
     const overrideUrl = (url: string) => {
         const devEnv = isDevelopment();
@@ -77,7 +76,6 @@ export const ConfigurationProvider: FC<PropsWithChildren> = ({ children }) => {
     };
 
     const getApiUrl = (path: string): URL => {
-
         if (!path || path === "") {
             throw new Error("Invalid path.");
         }
@@ -91,7 +89,6 @@ export const ConfigurationProvider: FC<PropsWithChildren> = ({ children }) => {
         return new URL(`/api/${path}`, baseUrl);
     };
 
-
     const getSignalRUrl = (path: string): URL => {
         if (!path || path === "") {
             throw new Error("Invalid path.");
@@ -102,7 +99,7 @@ export const ConfigurationProvider: FC<PropsWithChildren> = ({ children }) => {
         console.log("Base URL for SignalR:", baseUrl.toString());
 
         return new URL(path, baseUrl);
-    }
+    };
 
     const value = {
         getBaseUrl: getBaseUrl,
@@ -112,9 +109,5 @@ export const ConfigurationProvider: FC<PropsWithChildren> = ({ children }) => {
         isDevelopment: isDevelopment,
     };
 
-    return (
-        <ConfigurationContext.Provider value={value}>
-            {children}
-        </ConfigurationContext.Provider>
-    );
+    return <ConfigurationContext.Provider value={value}>{children}</ConfigurationContext.Provider>;
 };

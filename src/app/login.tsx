@@ -50,7 +50,7 @@ const Login: React.FC = () => {
             </View>
         </SafeAreaView>
     );
-}
+};
 
 export default Login;
 

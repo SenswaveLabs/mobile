@@ -64,11 +64,10 @@ const Start: React.FC = () => {
                         loading={false}
                     />
                 )}
-
             </View>
         </View>
     );
-}
+};
 
 export default Start;
 
