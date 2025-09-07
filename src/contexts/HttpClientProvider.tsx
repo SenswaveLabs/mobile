@@ -1,7 +1,7 @@
 import React, { createContext, FC, PropsWithChildren, useContext } from "react";
 import { useSession } from "./SessionProvider";
 import { executeTimeout, HttpResponse } from "@/utils/httpClient";
-import { senswaveUrl } from "@/utils/configuration";
+import { useConfiguration } from "./ConfigurationProvider";
 
 interface HttpClientProviderProps {
     get: (path: string) => Promise<HttpResponse>;
@@ -50,6 +50,7 @@ export const useHttpClient = () => useContext(HttpClientContext);
 
 export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
     const session = useSession();
+    const configuration = useConfiguration();
 
     const executeRequest = async (
         path: string,
@@ -57,7 +58,7 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
         body?: any,
         timeoutMs: number = 15000,
     ): Promise<HttpResponse> => {
-        const url = senswaveUrl(path);
+        const url = configuration.getApiUrl(path);
 
         if (!session.session.authenticated) {
             throw new Error("User is not authenticated");

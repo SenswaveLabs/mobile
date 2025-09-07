@@ -12,7 +12,6 @@ import Input from "@/components/common/Input";
 import Button from "@/components/common/Button";
 import { HomeRolesToName } from "@/types/HomeTypes";
 import Dropdown, { Option } from "@/components/common/Dropdown";
-import { isDevelopment } from "@/utils/configuration";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 
 const roleOptions: Option[] = [
@@ -35,8 +34,7 @@ function ShareHomePage() {
 
     const [password, setPassword] = useState<string>("");
 
-    const emailValue = isDevelopment() ? "user2@gmail.com" : "";
-    const [email, setEmail] = useState(emailValue);
+    const [email, setEmail] = useState("");
     const [emailError, setEmailError] = useState("");
     const [role, setRole] = useState<string>("Display");
 

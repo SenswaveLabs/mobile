@@ -11,6 +11,7 @@ import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PaperProvider } from "react-native-paper";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { ConfigurationProvider } from "@/contexts/ConfigurationProvider";
 
 function RootLayoutInner() {
     const theme = useTheme();
@@ -35,11 +36,13 @@ export default function RootLayout() {
             <RootSiblingParent>
                 <PaperProvider>
                     <ToastProvider>
-                        <SessionProvider>
-                            <ThemeProvider>
-                                <RootLayoutInner />
-                            </ThemeProvider>
-                        </SessionProvider>
+                        <ConfigurationProvider>
+                            <SessionProvider>
+                                <ThemeProvider>
+                                    <RootLayoutInner />
+                                </ThemeProvider>
+                            </SessionProvider>
+                        </ConfigurationProvider>
                     </ToastProvider>
                 </PaperProvider>
             </RootSiblingParent>

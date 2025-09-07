@@ -1,10 +1,13 @@
 import Button from "@/components/common/Button";
 import Tile from "@/components/common/Tile";
+import { useConfiguration } from "@/contexts/ConfigurationProvider";
 import { router } from "expo-router";
 import React from "react";
 import { GestureResponderEvent, View, StyleSheet, Image } from "react-native";
 
-export default function Start() {
+const Start: React.FC = () => {
+    const configuration = useConfiguration();
+
     const loginClicked = (e: GestureResponderEvent) => {
         console.debug("Login clicked");
 
@@ -18,6 +21,14 @@ export default function Start() {
 
         router.push({
             pathname: "register",
+        });
+    };
+
+    const chooseServerClicked = (e: GestureResponderEvent) => {
+        console.debug("Choose Server clicked");
+
+        router.push({
+            pathname: "server",
         });
     };
 
@@ -43,10 +54,23 @@ export default function Start() {
                     onPress={registerClicked}
                     loading={false}
                 />
+
+                {configuration.isDevelopment() && (
+                    <Button
+                        name="Choose Server"
+                        marginStyles={{ marginTop: 10 }}
+                        type="alternative"
+                        onPress={chooseServerClicked}
+                        loading={false}
+                    />
+                )}
+
             </View>
         </View>
     );
 }
+
+export default Start;
 
 const styles = StyleSheet.create({
     container: {

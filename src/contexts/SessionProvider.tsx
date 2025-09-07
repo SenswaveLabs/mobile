@@ -3,8 +3,8 @@ import * as SecureStore from "expo-secure-store";
 import { useRouter } from "expo-router";
 import { createContext, useContext, useEffect } from "react";
 import { executeTimeout } from "@/utils/httpClient";
-import { senswaveUrl } from "@/utils/configuration";
 import { SimpleResult } from "@/utils/result";
+import { useConfiguration } from "./ConfigurationProvider";
 
 const RememberMeName: string = "rememberMe";
 const RememberedValue: string = "remembered";
@@ -76,6 +76,7 @@ export const useSession = () => useContext(SessionContext);
 
 export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
     const router = useRouter();
+    const configuration = useConfiguration();
 
     const [session, setSession] = useState<Session>(Initialized);
     const [rememberMe, setRememberMe] = useState(false);
@@ -123,7 +124,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
         try {
             setSession({ ...session, loading: true });
 
-            const url = senswaveUrl("v1/auth/login");
+            const url = configuration.getApiUrl("v1/auth/login");
 
             const body = JSON.stringify({ email, password });
             const options: RequestInit = {
@@ -163,7 +164,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
     const loginGoogle = async (code: string): Promise<SimpleResult> => {
         try {
-            const url = senswaveUrl("v1/auth/login/google");
+            const url = configuration.getApiUrl("v1/auth/login/google");
 
             const body = JSON.stringify({ code });
             const options: RequestInit = {
@@ -212,7 +213,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
             const payload = { refreshToken: session.refreshToken };
 
-            const url = senswaveUrl("v1/auth/refresh");
+            const url = configuration.getApiUrl("v1/auth/refresh");
             const options: RequestInit = {
                 method: "POST",
                 headers: {
@@ -265,7 +266,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
         try {
             setSession({ ...session, loading: true });
 
-            const url = senswaveUrl("v1/auth/register");
+            const url = configuration.getApiUrl("v1/auth/register");
 
             const body = JSON.stringify({ email, password });
             const options: RequestInit = {
@@ -323,7 +324,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
     const forgotPassword = async (email: string): Promise<SimpleResult> => {
         try {
             setSession({ ...session, loading: true });
-            const url = senswaveUrl("v1/auth/forgotPassword");
+            const url = configuration.getApiUrl("v1/auth/forgotPassword");
             const body = JSON.stringify({ email });
             const options: RequestInit = {
                 method: "POST",
@@ -361,7 +362,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
     ): Promise<SimpleResult> => {
         try {
             setSession({ ...session, loading: true });
-            const url = senswaveUrl("v1/auth/resetPassword");
+            const url = configuration.getApiUrl("v1/auth/resetPassword");
             const body = JSON.stringify({ email, resetCode, newPassword: password });
             const options: RequestInit = {
                 method: "POST",
@@ -438,7 +439,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
                 const payload = { refreshToken: refreshToken };
 
-                const url = senswaveUrl("v1/auth/refresh");
+                const url = configuration.getApiUrl("v1/auth/refresh");
                 const options: RequestInit = {
                     method: "POST",
                     headers: {
