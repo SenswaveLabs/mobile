@@ -10,5 +10,6 @@
     },
     "esModuleInterop": true
   },
-  "extends": "./node_modules/expo/tsconfig.base"
+  "extends": "./node_modules/expo/tsconfig.base",
+  "include": ["**/*.ts", "**/*.tsx", "env.d.ts"]
 }

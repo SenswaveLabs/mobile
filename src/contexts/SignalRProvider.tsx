@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { HubConnection, HubConnectionBuilder } from "@microsoft/signalr";
-import { senswaveSignalRUrl } from "@/utils/configuration";
 import { useSession } from "./SessionProvider";
+import { useConfiguration } from "./ConfigurationProvider";
 
 export type SignalRData = {
     connection?: HubConnection;
@@ -19,6 +19,7 @@ export const useSignalR = () => useContext(SignalRContext);
 
 export const SignalRProvider = ({ children }: any) => {
     const session = useSession();
+    const configuration = useConfiguration();
 
     const [reconnectionTrigger, setReconnectionTrigger] = useState(0);
     const [signalRData, setSignalRData] = useState<SignalRData>({});
@@ -29,7 +30,7 @@ export const SignalRProvider = ({ children }: any) => {
                 await signalRData.connection.stop();
             }
 
-            const hubPath = senswaveSignalRUrl("signalr/liveupdates/live");
+            const hubPath = configuration.getSignalRUrl("signalr/liveupdates/live");
 
             const connection = new HubConnectionBuilder()
                 .withUrl(hubPath.toString(), {
