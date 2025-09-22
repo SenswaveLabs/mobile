@@ -1,3 +1,4 @@
+import AutomationList from "@/components/automations/AutomationList";
 import Button from "@/components/common/Button";
 import HorizontalSelector from "@/components/common/HorizontalSelector";
 import ImageButton from "@/components/common/ImageButton";
@@ -121,10 +122,8 @@ function Index() {
                     </View>
                 )}
 
-                {section === "Automations" && (
-                    <Text size="large" color="onBackground" style={{ marginTop: 20 }}>
-                        Automations
-                    </Text>
+                {section === "Automations" && (                    
+                    <AutomationList/>
                 )}
             </View>
 
