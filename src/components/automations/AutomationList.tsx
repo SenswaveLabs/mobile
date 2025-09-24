@@ -2,8 +2,8 @@ import React, { useCallback } from "react";
 import { FlatList, View, StyleSheet, RefreshControl } from "react-native";
 import { useAutomationList } from "@/contexts/custom/AutomationListProvider";
 import { useToast } from "@/contexts/ToastProvider";
+import Text from "@/components/common/Text";
 import AutomationTile from "./AutomationTile";
-
 
 export default function AutomationList() {
     const automations = useAutomationList();
@@ -24,6 +24,9 @@ export default function AutomationList() {
     }, []);
 
     return (
+        //  <Text size={"title"} color={"onBackground"} bold={true}>
+        //             Lista Automatyzacji
+        // </Text>
         <AutomationTile>
             
         </AutomationTile>
