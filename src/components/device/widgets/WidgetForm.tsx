@@ -86,8 +86,7 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
 
         const values = widgetDetails.toAddDto();
 
-        console.info("[WidgetForm] Submitting form with values:", values);
-        console.log(values.configuration.options[0]);
+        console.debug("[WidgetForm] Submitting form with values:", values);
         await onSubmit(values);
 
         setLoading(false);
