@@ -5,7 +5,7 @@
     "owner": "deve-lite",
     "slug": "senswave",
     "scheme": "com.develite.senswave",
-    "version": "1.0.3",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./src/assets/icon.png",
     "userInterfaceStyle": "automatic",
