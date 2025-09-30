@@ -25,6 +25,6 @@ export type AutomationDto = {
     conditionConnector: ConditionConnector,
     isEnabled: boolean,
 
-    conditions: AutomationConditionDto[],
-    results: AutomationResultDto[]
+    conditions?: AutomationConditionDto[],
+    results?: AutomationResultDto[]
 };

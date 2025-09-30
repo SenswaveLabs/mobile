@@ -1,38 +1,66 @@
 import React from 'react';
-import { Text, StyleSheet, Dimensions, View } from 'react-native';
-
-import { GestureHandlerRootView, Pressable } from 'react-native-gesture-handler';
-import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable'; // TODO: For Left Swip to delete element
-import Reanimated, { SharedValue, useAnimatedStyle} from 'react-native-reanimated'; // TODO: For Left Swip to delete element
+import { Pressable, Text, StyleSheet, Dimensions, View, Alert } from 'react-native';
 import { useTheme } from "@/contexts/ThemeProvider";
 import Icon from "@/components/common/Icon";
 import { AutomationDto } from '@/types/AutomationsTypes';
+import { useHttpClient } from "@/contexts/HttpClientProvider";
+import { useToast } from "@/contexts/ToastProvider";
+import { useAutomationList } from '@/contexts/custom/AutomationListProvider';
 
 const screenWidth = Dimensions.get("window").width;
 const borderRadius = 12;
+const distanceFromBorder = 15;
+const automationEnabledColor = "#aceda6";
+const automationDisabledColor = "#f5b8be";
+const automationDeleteUrl = "v1/automations/";
 
 interface AutomationTileProps{
     automation: AutomationDto
 }
 
-export default function AutomationTile() {
+export default function AutomationTile({automation} : AutomationTileProps) {
     const theme = useTheme();
-    
+    const httpClient = useHttpClient();
+    const toast = useToast();
+    const automations = useAutomationList();
+
     const onPress = () => {
-        console.log("Pressable was pressed!");
+        // TODO: Change to page of specific Automation
+        console.log("[AutomationTile] Pressable was pressed!");
     };
-    const hardCodedIcon = "bulb"
-    const nameOfAutomation = "Overheating"
+
+    const deleteAutomation = async () => {
+        console.log("[AutomationTile] Delete Automation trigger");
+        const response = await httpClient.delete(`${automationDeleteUrl}${automation.id}`);
+
+        if (response.isSuccess) {
+            toast.success("Automation deleted successfully.");
+            await automations.refresh();
+        } else {
+            toast.error("Failed to delete automation.");
+
+            const data = await response.response?.text();
+            console.error(data);
+        }
+    };
+
+    const longPress = () => {
+        console.log("[AutomationTile] Long Press Triggered");
+        Alert.alert("Device Actions", `Please select operation you want to make.`, [
+                    { text: "Cancel", style: "cancel" },
+                    { text: "Delete", style: "destructive", onPress: deleteAutomation }]);
+    };
+
     return (
-    <View style={{...styles.wrapper, backgroundColor: "red"}}>
-        <Pressable onPress={onPress} style={{...styles.presable}}>
-            <View style={{...styles.iconContainer}}>
-                <Icon icon={hardCodedIcon} size={40} color={"onPrimary"}/>
+    <View style={{...styles.wrapper, backgroundColor: theme.current.colors.primary}}>
+        <Pressable onPress={onPress} onLongPress={longPress} style={styles.presable}>
+            <View style={styles.iconContainer}>
+                <Icon icon={automation.icon} size={40} color={"onPrimary"}/>
             </View>
-            <View style={{...styles.textContainer}}>
-                <Text style={styles.textStyle}>{nameOfAutomation}</Text>
+            <View style={styles.textContainer}>
+                <Text style={styles.textStyle}>{automation.name}</Text>
             </View>
-            <View style={{...styles.enabledContainer}}></View>
+            <View style={{...styles.enabledContainer, backgroundColor: automation.isEnabled ? automationEnabledColor: automationDisabledColor}}></View>
         </Pressable>       
     </View>
   );
@@ -40,7 +68,7 @@ export default function AutomationTile() {
 
 const styles = StyleSheet.create({
     wrapper: {
-        width: screenWidth - 20,
+        width: screenWidth - (2 * distanceFromBorder),
         height: 70,
         marginHorizontal: 10,
         marginTop: 10,
@@ -50,7 +78,6 @@ const styles = StyleSheet.create({
     presable: {
         flexDirection: "row",
         borderRadius: borderRadius,
-        backgroundColor: "green"
     },
     iconContainer:{
         padding: 10,
@@ -58,21 +85,18 @@ const styles = StyleSheet.create({
         width: "20%",
         alignItems: "center",
         justifyContent: "center",
-        // backgroundColor: "cyan"
     },
     textContainer: {
-        width: "70%",
+        width: "75%",
         justifyContent: "center",
-        // backgroundColor: "yellow"
     },
     textStyle: {
         fontSize: 20,
         fontWeight: 300
     },
     enabledContainer: {
-        width: "10%",
+        width: "5%",
         borderTopRightRadius: borderRadius,
         borderBottomRightRadius: borderRadius,
-        backgroundColor:"black"
     }
 })

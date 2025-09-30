@@ -41,7 +41,7 @@ const AutomationListProvider: FC<PropsWithChildren> = ({ children }) => {
     const toast = useToast();
     const httpClient = useHttpClient();
     const [automations, setAutomations] = useState<AutomationDto[]>([]);
-    const [loading, setLoading] = useState<boolean>(true);
+    const [loading, setLoading] = useState<boolean>(false);
 
     const fetchAutomations = async (): Promise<boolean> => {
         if (!homes.current?.id) {
@@ -79,6 +79,7 @@ const AutomationListProvider: FC<PropsWithChildren> = ({ children }) => {
 
     useEffect(() => {
         fetchAutomations();
+
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [homes.current?.id]);
 
