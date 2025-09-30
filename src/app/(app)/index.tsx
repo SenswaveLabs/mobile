@@ -3,7 +3,6 @@ import Button from "@/components/common/Button";
 import HorizontalSelector from "@/components/common/HorizontalSelector";
 import ImageButton from "@/components/common/ImageButton";
 import Loading from "@/components/common/Loading";
-import Text from "@/components/common/Text";
 import DeviceList from "@/components/device/DeviceList";
 import HomeWidgets from "@/components/home/widgets/HomeWidgets";
 import RoomsView from "@/components/room/RoomsView";
@@ -122,9 +121,7 @@ function Index() {
                     </View>
                 )}
 
-                {section === "Automations" && (                    
-                    <AutomationList/>
-                )}
+                {section === "Automations" && <AutomationList />}
             </View>
 
             <View

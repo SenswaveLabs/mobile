@@ -12,16 +12,14 @@ import { ListResponse } from "@/utils/httpClient";
 import { useToast } from "../ToastProvider";
 import { AutomationDto } from "@/types/AutomationsTypes";
 
-
 const AutomationListUrl: string = "v1/automations/display/?homeId=";
 
-interface AutomationListContextProps{
-    loading: boolean
-    automations: AutomationDto[],
+interface AutomationListContextProps {
+    loading: boolean;
+    automations: AutomationDto[];
 
     refresh(): Promise<boolean>;
-};
-
+}
 
 const AutomationListContext = createContext<AutomationListContextProps>({
     loading: false,
@@ -30,9 +28,8 @@ const AutomationListContext = createContext<AutomationListContextProps>({
     refresh: async () => {
         console.warn("refresh not implemented.");
         return false;
-    }
+    },
 });
-
 
 export const useAutomationList = () => useContext(AutomationListContext);
 
@@ -60,16 +57,14 @@ const AutomationListProvider: FC<PropsWithChildren> = ({ children }) => {
             return false;
         } else {
             toast.httpError(result);
-            setAutomations([])
-            return false
+            setAutomations([]);
+            return false;
         }
     };
 
     const refresh = async () => {
         setLoading(true);
 
-        const result = await httpClient.get(AutomationListUrl + homes.current!.id);
-        
         try {
             return fetchAutomations();
         } finally {
@@ -90,14 +85,11 @@ const AutomationListProvider: FC<PropsWithChildren> = ({ children }) => {
             value={{
                 automations,
                 loading,
-                refresh
+                refresh,
             }}>
             {children}
         </AutomationListContext.Provider>
     );
 };
 
-export {AutomationListProvider, AutomationListContext};
-
-
-
+export { AutomationListProvider, AutomationListContext };

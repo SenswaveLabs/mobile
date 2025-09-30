@@ -1,11 +1,11 @@
-import React from 'react';
-import { Pressable, Text, StyleSheet, Dimensions, View, Alert } from 'react-native';
+import React from "react";
+import { Pressable, Text, StyleSheet, Dimensions, View, Alert } from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
 import Icon from "@/components/common/Icon";
-import { AutomationDto } from '@/types/AutomationsTypes';
+import { AutomationDto } from "@/types/AutomationsTypes";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
-import { useAutomationList } from '@/contexts/custom/AutomationListProvider';
+import { useAutomationList } from "@/contexts/custom/AutomationListProvider";
 
 const screenWidth = Dimensions.get("window").width;
 const borderRadius = 12;
@@ -14,11 +14,11 @@ const automationEnabledColor = "#aceda6";
 const automationDisabledColor = "#f5b8be";
 const automationDeleteUrl = "v1/automations/";
 
-interface AutomationTileProps{
-    automation: AutomationDto
+interface AutomationTileProps {
+    automation: AutomationDto;
 }
 
-export default function AutomationTile({automation} : AutomationTileProps) {
+export default function AutomationTile({ automation }: AutomationTileProps) {
     const theme = useTheme();
     const httpClient = useHttpClient();
     const toast = useToast();
@@ -47,39 +47,46 @@ export default function AutomationTile({automation} : AutomationTileProps) {
     const longPress = () => {
         console.log("[AutomationTile] Long Press Triggered");
         Alert.alert("Device Actions", `Please select operation you want to make.`, [
-                    { text: "Cancel", style: "cancel" },
-                    { text: "Delete", style: "destructive", onPress: deleteAutomation }]);
+            { text: "Cancel", style: "cancel" },
+            { text: "Delete", style: "destructive", onPress: deleteAutomation },
+        ]);
     };
 
     return (
-    <View style={{...styles.wrapper, backgroundColor: theme.current.colors.primary}}>
-        <Pressable onPress={onPress} onLongPress={longPress} style={styles.presable}>
-            <View style={styles.iconContainer}>
-                <Icon icon={automation.icon} size={40} color={"onPrimary"}/>
-            </View>
-            <View style={styles.textContainer}>
-                <Text style={styles.textStyle}>{automation.name}</Text>
-            </View>
-            <View style={{...styles.enabledContainer, backgroundColor: automation.isEnabled ? automationEnabledColor: automationDisabledColor}}></View>
-        </Pressable>       
-    </View>
-  );
+        <View style={{ ...styles.wrapper, backgroundColor: theme.current.colors.primary }}>
+            <Pressable onPress={onPress} onLongPress={longPress} style={styles.presable}>
+                <View style={styles.iconContainer}>
+                    <Icon icon={automation.icon} size={40} color={"onPrimary"} />
+                </View>
+                <View style={styles.textContainer}>
+                    <Text style={styles.textStyle}>{automation.name}</Text>
+                </View>
+                <View
+                    style={{
+                        ...styles.enabledContainer,
+                        backgroundColor: automation.isEnabled
+                            ? automationEnabledColor
+                            : automationDisabledColor,
+                    }}></View>
+            </Pressable>
+        </View>
+    );
 }
 
 const styles = StyleSheet.create({
     wrapper: {
-        width: screenWidth - (2 * distanceFromBorder),
+        width: screenWidth - 2 * distanceFromBorder,
         height: 70,
         marginHorizontal: 10,
         marginTop: 10,
         flexDirection: "row",
-        borderRadius: 12
+        borderRadius: 12,
     },
     presable: {
         flexDirection: "row",
         borderRadius: borderRadius,
     },
-    iconContainer:{
+    iconContainer: {
         padding: 10,
         height: "100%",
         width: "20%",
@@ -92,11 +99,11 @@ const styles = StyleSheet.create({
     },
     textStyle: {
         fontSize: 20,
-        fontWeight: 300
+        fontWeight: 300,
     },
     enabledContainer: {
         width: "5%",
         borderTopRightRadius: borderRadius,
         borderBottomRightRadius: borderRadius,
-    }
-})
+    },
+});
