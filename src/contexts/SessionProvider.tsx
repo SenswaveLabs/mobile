@@ -43,6 +43,7 @@ interface SessionProperties {
     rememberMe: boolean;
     toogleRememberMe: () => Promise<void>;
 
+    confirmEmail: (userId: string, code: string) => Promise<SimpleResult>;
     refresh: () => Promise<boolean>;
     login: (username: string, password: string) => Promise<SimpleResult>;
     loginGoogle: (code: string) => Promise<SimpleResult>;
@@ -57,6 +58,8 @@ const SessionContext = createContext<SessionProperties>({
     session: Initialized,
     rememberMe: false,
     toogleRememberMe: async () => {},
+
+    confirmEmail: async (userId: string, code: string) => SimpleResult.failure("Context not initialized"),
 
     refresh: async () => false,
     login: async (username: string, password: string) =>
@@ -80,6 +83,35 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
     const [session, setSession] = useState<Session>(Initialized);
     const [rememberMe, setRememberMe] = useState(false);
+
+    const confirmEmail = async (userId: string, code: string): Promise<SimpleResult> => {
+        try {
+            const url = configuration.getApiUrl(`v1/auth/confirmEmail?userId=${userId}&code=${code}`);
+            const options: RequestInit = {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    accept: "application/json",
+                },
+            };
+            const result = await executeTimeout(url, options);
+
+            if (result.isSuccess) {
+                console.debug("[Session Provider] Email confirmed successfully.");
+                return SimpleResult.success();
+            }
+
+            console.debug(
+                `[Session Provider] Confirm email failed with status code ${result.statusCode}`,
+            );
+
+            return SimpleResult.failure("Failed to confirm email.");
+            
+        } catch (error) {
+            console.error(`[Session Provider] Confirm email error: ${error}`);
+            return SimpleResult.failure("Confirm email failed unexpectedly.");
+        }
+    };
 
     const toogleRememberMe = async (): Promise<void> => {
         if (rememberMe) {
@@ -495,6 +527,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
                 register,
                 forgotPassword,
                 resetPassword,
+                confirmEmail,
             }}>
             {children}
         </SessionContext.Provider>
