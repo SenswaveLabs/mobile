@@ -59,7 +59,8 @@ const SessionContext = createContext<SessionProperties>({
     rememberMe: false,
     toogleRememberMe: async () => {},
 
-    confirmEmail: async (userId: string, code: string) => SimpleResult.failure("Context not initialized"),
+    confirmEmail: async (userId: string, code: string) =>
+        SimpleResult.failure("Context not initialized"),
 
     refresh: async () => false,
     login: async (username: string, password: string) =>
@@ -86,7 +87,9 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
     const confirmEmail = async (userId: string, code: string): Promise<SimpleResult> => {
         try {
-            const url = configuration.getApiUrl(`v1/auth/confirmEmail?userId=${userId}&code=${code}`);
+            const url = configuration.getApiUrl(
+                `v1/auth/confirmEmail?userId=${userId}&code=${code}`,
+            );
             const options: RequestInit = {
                 method: "POST",
                 headers: {
@@ -106,7 +109,6 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
             );
 
             return SimpleResult.failure("Failed to confirm email.");
-            
         } catch (error) {
             console.error(`[Session Provider] Confirm email error: ${error}`);
             return SimpleResult.failure("Confirm email failed unexpectedly.");
