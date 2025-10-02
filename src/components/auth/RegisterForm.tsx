@@ -37,8 +37,8 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
 
         if (password === "") {
             isValid = false;
-        } else if (password.length < 6) {
-            setPasswordError("Password must be at least 6 characters");
+        } else if (password.length < 10) {
+            setPasswordError("Password must be at least 10 characters");
             isValid = false;
         } else if (password.length > 64) {
             setPasswordError("Too long password");

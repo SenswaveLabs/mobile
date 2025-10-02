@@ -3,7 +3,7 @@ import * as SecureStore from "expo-secure-store";
 import { useRouter } from "expo-router";
 import { createContext, useContext, useEffect } from "react";
 import { executeTimeout } from "@/utils/httpClient";
-import { SimpleResult } from "@/utils/result";
+import { Result, SimpleResult } from "@/utils/result";
 import { useConfiguration } from "./ConfigurationProvider";
 
 const RememberMeName: string = "rememberMe";
@@ -45,9 +45,10 @@ interface SessionProperties {
 
     confirmEmail: (userId: string, code: string) => Promise<SimpleResult>;
     refresh: () => Promise<boolean>;
-    login: (username: string, password: string) => Promise<SimpleResult>;
+    login: (username: string, password: string) => Promise<Result<boolean>>;
     loginGoogle: (code: string) => Promise<SimpleResult>;
     logout: () => void;
+    resendEmailConfirmationMessage: (email: string) => Promise<SimpleResult>;
 
     register: (email: string, password: string) => Promise<SimpleResult>;
     forgotPassword: (email: string) => Promise<SimpleResult>;
@@ -63,9 +64,11 @@ const SessionContext = createContext<SessionProperties>({
         SimpleResult.failure("Context not initialized"),
 
     refresh: async () => false,
-    login: async (username: string, password: string) =>
-        SimpleResult.failure("Context not initialized"),
+    login: async (username: string, password: string) => Result.failure("Context not initialized"),
     loginGoogle: async (code: string) => SimpleResult.failure("Context not initialized"),
+
+    resendEmailConfirmationMessage: async (email: string) =>
+        SimpleResult.failure("Context not initialized"),
 
     logout: () => {},
 
@@ -84,6 +87,36 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
     const [session, setSession] = useState<Session>(Initialized);
     const [rememberMe, setRememberMe] = useState(false);
+
+    const resendEmailConfirmationMessage = async (email: string): Promise<SimpleResult> => {
+        const url = configuration.getApiUrl("v1/auth/resendConfirmationEmail");
+
+        const body = JSON.stringify({ email });
+
+        const options: RequestInit = {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                accept: "application/json",
+            },
+            body,
+        };
+
+        const result = await executeTimeout(url, options);
+
+        if (result.isSuccess) {
+            console.info("[Session Provider] Confirmation email was resend.");
+            return SimpleResult.success();
+        }
+
+        if (result.statusCode === 500) {
+            console.error("[Session Provider] Server not available to handle request.");
+            return SimpleResult.failure("Server not available");
+        }
+
+        console.error("[Session Provider] Failed to resend confirmation email.");
+        return SimpleResult.failure("Failed to resend confirmation email");
+    };
 
     const confirmEmail = async (userId: string, code: string): Promise<SimpleResult> => {
         try {
@@ -154,7 +187,8 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
         router.replace({ pathname: "/" });
     };
 
-    const login = async (email: string, password: string): Promise<SimpleResult> => {
+    // Returns if we need to display rsend confirmation email button
+    const login = async (email: string, password: string): Promise<Result<boolean>> => {
         try {
             setSession({ ...session, loading: true });
 
@@ -175,25 +209,35 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
             if (result.isSuccess) {
                 const data: Tokens = await result.response!.json();
                 successfulLogin(data);
-                return SimpleResult.success();
+                return Result.success<boolean>(false);
             }
 
             setSession(Unauthenticated);
             console.debug(`[Session Provider] Login failed with status code ${result.statusCode}`);
 
             if (result.statusCode === 401) {
-                return SimpleResult.failure("Invalid email or password.");
+                const data: { detail: string } = await result.response!.json();
+
+                if (data.detail === "NotAllowed") {
+                    console.debug("[Session Provider] Email not confiremd.");
+                    return Result.failureWithData<boolean>("Please confirm your email.", true);
+                }
+
+                console.debug("[Session Provider] Invalid email or password.");
+                return Result.failureWithData<boolean>("Invalid email or password.", false);
             }
 
             if (result.statusCode === 500) {
-                return SimpleResult.failure("Server not available.");
+                console.debug("[Session Provider] Server not available.");
+                return Result.failureWithData<boolean>("Server not available.", false);
             }
         } catch (error) {
             console.error(`[Session Provider] Login error: ${error}`);
             setSession(Unauthenticated);
         }
 
-        return SimpleResult.failure("Login failed unexpectedly.");
+        console.debug("[Session Provider] Unexpected fail during login.");
+        return Result.failureWithData<boolean>("Login failed unexpectedly.", false);
     };
 
     const loginGoogle = async (code: string): Promise<SimpleResult> => {
@@ -530,6 +574,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
                 forgotPassword,
                 resetPassword,
                 confirmEmail,
+                resendEmailConfirmationMessage,
             }}>
             {children}
         </SessionContext.Provider>

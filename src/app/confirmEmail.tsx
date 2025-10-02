@@ -23,8 +23,7 @@ export default function ConfirmEmail() {
 
         if (userId && code) {
             const confirmation = async () => {
-                if (status === "Success") 
-                    return;
+                if (status === "Success") return;
 
                 const result = await session.confirmEmail(userId, code);
 

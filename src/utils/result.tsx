@@ -34,4 +34,8 @@ export class Result<T = any> {
     static failure<T>(errorMessage: string): Result<T> {
         return new Result<T>(false, null, errorMessage);
     }
+
+    static failureWithData<T>(errorMessage: string, data: T): Result<T> {
+        return new Result<T>(false, data, errorMessage);
+    }
 }

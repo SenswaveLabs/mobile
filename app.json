@@ -31,7 +31,17 @@
           "data": [
             {
               "scheme": "https",
-              "host": "*.senswave.net",
+              "host": "api-staging.senswave.net",
+              "pathPrefix": "/confirmEmail"
+            },
+            {
+              "scheme": "https",
+              "host": "api-dev.senswave.net",
+              "pathPrefix": "/confirmEmail"
+            },
+            {
+              "scheme": "https",
+              "host": "api.senswave.net",
               "pathPrefix": "/confirmEmail"
             },
             {
@@ -41,7 +51,17 @@
             },
             {
               "scheme": "https",
-              "host": "*.senswave.net",
+              "host": "api-staging.senswave.net",
+              "pathPrefix": "/resetPassword"
+            },
+            {
+              "scheme": "https",
+              "host": "api-dev.senswave.net",
+              "pathPrefix": "/resetPassword"
+            },
+            {
+              "scheme": "https",
+              "host": "api.senswave.net",
               "pathPrefix": "/resetPassword"
             },
             {
