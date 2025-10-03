@@ -18,6 +18,10 @@ export const LoginForm: FC = () => {
     const toasts = useToast();
     const theme = useTheme();
 
+    const [confirmEmailButton, setConfirmEmailButton] = useState(false);
+    const [confirmEmailButtonLoading, setConfirmEmailButtonLoading] = useState(false);
+    const [lastEmailSentAt, setLastEmailSentAt] = useState<Date | null>(null);
+
     const [loading, setLoading] = useState(false);
 
     const [email, setEmail] = useState("");
@@ -48,11 +52,10 @@ export const LoginForm: FC = () => {
 
         const result = await session.login(email, password);
 
-        if (result.isSuccess) {
-            console.info("[Login Form] Login successful.");
-            toasts.success("Login successful.");
-        } else {
-            toasts.error(result.errorMessage!);
+        if (!result.isSuccess) {
+            toasts.error(result.errorMessage || "Unexpected fail during login.");
+
+            setConfirmEmailButton(result.data ?? true);
         }
 
         setLoading(false);
@@ -93,7 +96,42 @@ export const LoginForm: FC = () => {
 
     const forgotClicked = () => {
         console.debug("[Login Form] Forgot password clicked.");
+
         router.push({ pathname: "forgotPassword" });
+    };
+
+    const resendConfirmEmailClicked = async () => {
+        console.debug("[Loading Form] Resend confirmation email.");
+
+        const now = new Date();
+
+        if (lastEmailSentAt && now.getTime() - lastEmailSentAt.getTime() < 60000) {
+            const secondsLeft = Math.ceil(
+                (60000 - (now.getTime() - lastEmailSentAt.getTime())) / 1000,
+            );
+            toasts.error(`Please wait ${secondsLeft}s before resending.`);
+            return;
+        }
+
+        setConfirmEmailButtonLoading(true);
+
+        if (!validateEmail()) {
+            console.info("[Login Form] Form is not valid.");
+            toasts.error("Please provide valid email.");
+            setConfirmEmailButtonLoading(false);
+            return;
+        }
+
+        const result = await session.resendEmailConfirmationMessage(email);
+
+        if (result.isSuccess) {
+            toasts.success("Confirm email resend, check your mail.");
+            setLastEmailSentAt(now);
+        } else {
+            toasts.error(result.errorMessage!);
+        }
+
+        setConfirmEmailButtonLoading(false);
     };
 
     useEffect(() => {
@@ -103,9 +141,33 @@ export const LoginForm: FC = () => {
     }, [email, password]);
 
     const validateForm = (): boolean => {
-        if (email === "" && password === "") {
-            setEmailError("");
+        if (password === "") {
             setPasswordError("");
+            return false;
+        }
+
+        const isEmailValid = validateEmail();
+
+        if (!isEmailValid) return false;
+
+        if (!password) {
+            setPasswordError("Password is required.");
+            return false;
+        }
+
+        if (password.length > 64) {
+            setPasswordError("Too long password.");
+            return false;
+        }
+
+        setPasswordError("");
+
+        return true;
+    };
+
+    const validateEmail = (): boolean => {
+        if (email === "") {
+            setEmailError("");
             return false;
         }
 
@@ -122,18 +184,6 @@ export const LoginForm: FC = () => {
         }
 
         setEmailError("");
-
-        if (!password) {
-            setPasswordError("Password is required.");
-            return false;
-        }
-
-        if (password.length > 64) {
-            setPasswordError("Too long password.");
-            return false;
-        }
-
-        setPasswordError("");
 
         return true;
     };
@@ -195,7 +245,21 @@ export const LoginForm: FC = () => {
                 </View>
             </View>
 
-            <Button name="Login" type="alternative" onPress={loginClicked} loading={loading} />
+            <Button
+                name="Login"
+                type="alternative"
+                onPress={loginClicked}
+                loading={loading}
+                marginStyles={{ marginBottom: 15 }}
+            />
+
+            {confirmEmailButton && (
+                <Button
+                    name="Resend Email Confirmation Message"
+                    loading={confirmEmailButtonLoading}
+                    onPress={resendConfirmEmailClicked}
+                />
+            )}
 
             <View
                 style={{

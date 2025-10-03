@@ -23,7 +23,59 @@
         "foregroundImage": "./src/assets/adaptive.png",
         "backgroundColor": "#DFE6F8"
       },
-      "package": "com.develite.senswave"
+      "package": "com.develite.senswave",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "api-staging.senswave.net",
+              "pathPrefix": "/confirmEmail"
+            },
+            {
+              "scheme": "https",
+              "host": "api-dev.senswave.net",
+              "pathPrefix": "/confirmEmail"
+            },
+            {
+              "scheme": "https",
+              "host": "api.senswave.net",
+              "pathPrefix": "/confirmEmail"
+            },
+            {
+              "scheme": "https",
+              "host": "senswave.net",
+              "pathPrefix": "/confirmEmail"
+            },
+            {
+              "scheme": "https",
+              "host": "api-staging.senswave.net",
+              "pathPrefix": "/resetPassword"
+            },
+            {
+              "scheme": "https",
+              "host": "api-dev.senswave.net",
+              "pathPrefix": "/resetPassword"
+            },
+            {
+              "scheme": "https",
+              "host": "api.senswave.net",
+              "pathPrefix": "/resetPassword"
+            },
+            {
+              "scheme": "https",
+              "host": "senswave.net",
+              "pathPrefix": "/resetPassword"
+            }
+          ],
+          "category": [
+            "BROWSABLE", 
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "favicon": "./src/assets/favicon.png"
