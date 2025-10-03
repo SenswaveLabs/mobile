@@ -239,6 +239,12 @@ function InternalLayout() {
                     header: () => <DefaultHeader titlePrefix="Data" titleSuffix="Source" />,
                 }}
             />
+            <Stack.Screen
+                name="automation/automation"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="Automation" titleSuffix="Details"/>
+                }}
+            />
         </Stack>
     );
 }

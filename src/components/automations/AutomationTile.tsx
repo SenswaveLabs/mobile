@@ -6,6 +6,7 @@ import { AutomationDto } from "@/types/AutomationsTypes";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useAutomationList } from "@/contexts/custom/AutomationListProvider";
+import { useRouter } from "expo-router";
 
 const screenWidth = Dimensions.get("window").width;
 const borderRadius = 12;
@@ -16,18 +17,15 @@ const automationDeleteUrl = "v1/automations/";
 
 interface AutomationTileProps {
     automation: AutomationDto;
+    isPressDisabled: boolean
 }
 
-export default function AutomationTile({ automation }: AutomationTileProps) {
+export default function AutomationTile({ automation, isPressDisabled }: AutomationTileProps) {
     const theme = useTheme();
     const httpClient = useHttpClient();
     const toast = useToast();
     const automations = useAutomationList();
-
-    const onPress = () => {
-        // TODO: Change to page of specific Automation
-        console.log("[AutomationTile] Pressable was pressed!");
-    };
+    const router = useRouter();
 
     const deleteAutomation = async () => {
         console.log("[AutomationTile] Delete Automation trigger");
@@ -44,7 +42,25 @@ export default function AutomationTile({ automation }: AutomationTileProps) {
         }
     };
 
+    const onPress = () => {
+        if (isPressDisabled){
+            console.log("[AutomationTile] Press is disabled");
+            return;
+        }
+        
+        console.log("[AutomationTile] Pressable was pressed!");
+        router.push({
+            pathname: "automation/automation",
+            params: { automationId: automation.id }
+        })
+    };
+
     const longPress = () => {
+        if (isPressDisabled){
+            console.log("[AutomationTile] Press is disabled");
+            return;
+        }
+
         console.log("[AutomationTile] Long Press Triggered");
         Alert.alert("Device Actions", `Please select operation you want to make.`, [
             { text: "Cancel", style: "cancel" },
