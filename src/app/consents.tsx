@@ -14,7 +14,7 @@ const ConsentsPage = () => {
     const [loading, setLoading] = useState<boolean>(false);
 
     const cancelleClicked = async () => {
-        console.info("User did not make consents");
+        console.info("[Consents Page] User did not agree to consents");
 
         router.replace("/start");
     }
@@ -36,7 +36,7 @@ const ConsentsPage = () => {
             setLoading(false);
 
             if (user.data.hasActiveConsent) {
-                console.info("User has active consent");
+                console.info("[Consents Page] User has active consent");
                 router.replace("/");
             }
         };
@@ -45,7 +45,7 @@ const ConsentsPage = () => {
 
     }, []);
 
-
+// todo: fix ui update text - test consents 
 
     return (
         <SafeAreaView style={{ flex: 1, alignItems: "center" }}>
