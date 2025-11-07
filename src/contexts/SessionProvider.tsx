@@ -184,7 +184,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
         });
 
         console.debug("[Session Provider] User logged in successfully.");
-        router.replace({ pathname: "/" });
+        router.replace({ pathname: "/consents" });
     };
 
     // Returns if we need to display rsend confirmation email button

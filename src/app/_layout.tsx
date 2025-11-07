@@ -12,6 +12,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PaperProvider } from "react-native-paper";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ConfigurationProvider } from "@/contexts/ConfigurationProvider";
+import { HttpClientProvider } from "@/contexts/HttpClientProvider";
+import { UserProvider } from "@/contexts/domain/UserProvider";
 
 function RootLayoutInner() {
     const theme = useTheme();
@@ -39,7 +41,11 @@ export default function RootLayout() {
                         <ConfigurationProvider>
                             <SessionProvider>
                                 <ThemeProvider>
-                                    <RootLayoutInner />
+                                    <HttpClientProvider>
+                                        <UserProvider>
+                                            <RootLayoutInner />
+                                        </UserProvider>
+                                    </HttpClientProvider>
                                 </ThemeProvider>
                             </SessionProvider>
                         </ConfigurationProvider>

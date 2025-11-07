@@ -243,26 +243,22 @@ export default function RootLayout() {
     console.debug("[App Layout] Entering main application...");
 
     return (
-        <HttpClientProvider>
-            <SignalRProvider>
-                <UserProvider>
-                    <HomeProvider>
-                        <LiveUpdateProvider>
-                            <DeviceListProvider>
-                                <DeviceProvider>
-                                    <AutomationListProvider>
-                                        <ModalProvider>
-                                            <MenuProvider>
-                                                <InternalLayout />
-                                            </MenuProvider>
-                                        </ModalProvider>
-                                    </AutomationListProvider>
-                                </DeviceProvider>
-                            </DeviceListProvider>
-                        </LiveUpdateProvider>
-                    </HomeProvider>
-                </UserProvider>
-            </SignalRProvider>
-        </HttpClientProvider>
+        <SignalRProvider>
+                <HomeProvider>
+                    <LiveUpdateProvider>
+                        <DeviceListProvider>
+                            <DeviceProvider>
+                                <AutomationListProvider>
+                                    <ModalProvider>
+                                        <MenuProvider>
+                                            <InternalLayout />
+                                        </MenuProvider>
+                                    </ModalProvider>
+                                </AutomationListProvider>
+                            </DeviceProvider>
+                        </DeviceListProvider>
+                    </LiveUpdateProvider>
+                </HomeProvider>
+        </SignalRProvider>
     );
 }

@@ -87,6 +87,13 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
             }
         }
 
+        // valid only when LegalMiddleware returns 403 for missing consents
+        if (response.statusCode === 403) {
+            session.logout();
+            console.warn("[HttpClient] Logged out due to 403 Forbidden.");
+            return unauthorized;
+        }
+
         const retryHeaders = {
             "Content-Type": "application/json",
             Authorization: `Bearer ${session.session.accessToken}`,

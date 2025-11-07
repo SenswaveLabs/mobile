@@ -5,6 +5,7 @@ import { useHttpClient } from "../HttpClientProvider";
 import { useSession } from "../SessionProvider";
 import { useToast } from "../ToastProvider";
 import { useTheme } from "../ThemeProvider";
+import { router } from "expo-router";
 
 export enum ThemeMode {
     Light = "light",
@@ -17,6 +18,7 @@ type UserResponse = {
     email: string;
     theme: ThemeMode;
     language: string;
+    hasActiveConsent: boolean;
 };
 
 interface UserData {
@@ -25,18 +27,23 @@ interface UserData {
     email: string;
     name: string;
     image?: string;
+    hasActiveConsent?: boolean;
 }
 
 interface UserProperties {
     data: UserData;
     updateTheme: (theme: ThemeMode) => Promise<SimpleResult>;
     updateLanguage: (language: string) => Promise<SimpleResult>;
+    makeConsents: () => Promise<SimpleResult>;
+    getUserData: () => Promise<void>;
 }
 
 const UserContext = createContext<UserProperties>({
     data: { language: "en", theme: ThemeMode.Default, email: "", name: "" },
     updateTheme: async () => SimpleResult.failure("Not implemented."),
     updateLanguage: async () => SimpleResult.failure("Not implemented."),
+    makeConsents: async () => SimpleResult.failure("Not implemented."),
+    getUserData: async () => {},
 });
 
 export const useUser = () => useContext(UserContext);
@@ -52,6 +59,7 @@ export const UserProvider = ({ children }: any) => {
         theme: ThemeMode.Light,
         email: "",
         name: "",
+        hasActiveConsent: false,
     });
 
     const updateThemeInternal = async (internalTheme: ThemeMode) => {
@@ -97,40 +105,56 @@ export const UserProvider = ({ children }: any) => {
         }
     };
 
-    useEffect(() => {
-        const getUserData = async () => {
-            const response = await httpClient.get("v1/users");
+    const makeConsents = async () => {
+        console.debug("[User provider] Making consents...");
 
-            if (response.isSuccess) {
-                console.debug("[User Provider] User data loaded.");
+        const result = await httpClient.post("v1/users/consents", {});
 
-                const data: UserResponse = await response.response?.json();
-                updateThemeInternal(data.theme);
-                const name = data.email.charAt(0).toUpperCase() + data.email.split("@")[0].slice(1);
-
-                setUserData({
-                    theme: data.theme,
-                    language: data.language,
-                    email: data.email,
-                    name: name,
-                });
-            } else {
-                console.error("[User Provider] Failed to load user data.");
-            }
-        };
-
-        if (session.session.authenticated) {
-            console.debug("[User Provider] Refreshing user context.");
-            getUserData();
+        if (result.isSuccess) {
+            console.debug("[User provider] Consents made.");
+            return SimpleResult.success();
+        } else {
+            toast.httpError(result);
+            return SimpleResult.failure("Failed to make consents.");
         }
+    };
 
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [session.session.authenticated]);
+    const getUserData = async () => {
+        const response = await httpClient.get("v1/users");
+
+        if (response.isSuccess) {
+            console.debug("[User Provider] User data loaded.");
+
+            const data: UserResponse = await response.response?.json();
+            updateThemeInternal(data.theme);
+            const name = data.email.charAt(0).toUpperCase() + data.email.split("@")[0].slice(1);
+
+            setUserData({
+                theme: data.theme,
+                language: data.language,
+                email: data.email,
+                name: name,
+                hasActiveConsent: data.hasActiveConsent,
+            });
+        } else {
+            console.error("[User Provider] Failed to load user data.");
+        }
+    };
+
+    // useEffect(() => {
+    //     if (session.session.authenticated) {
+    //         console.debug("[User Provider] Refreshing user context.");
+    //         getUserData();
+    //     }
+    //     // eslint-disable-next-line react-hooks/exhaustive-deps
+    // }, [session.session.authenticated]);
 
     const values = {
         data: userData,
         updateTheme: updateTheme,
         updateLanguage: updateLanguage,
+        makeConsents: makeConsents,
+        getUserData: getUserData,
     };
 
     console.debug("[User Provider] Intialized.");

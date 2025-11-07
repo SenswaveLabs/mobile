@@ -81,6 +81,11 @@ export const ToastProvider: FC<PropsWithChildren> = ({ children }) => {
                     Title: ${response.title},
                     Details: ${errorDetails}`);
 
+                if (response.errors.length === 0) {
+                    error("An unexpected error occurred.");
+                    return;
+                }
+                    
                 const firstError = response.errors[0];
 
                 error(firstError.description ? firstError.description : firstError.code);
