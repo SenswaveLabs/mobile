@@ -1,11 +1,9 @@
 import React from "react";
-import { SimpleResult } from "@/utils/result";
-import { createContext, useContext, useEffect, useState } from "react";
+import { Result, SimpleResult } from "@/utils/result";
+import { createContext, useContext, useState } from "react";
 import { useHttpClient } from "../HttpClientProvider";
-import { useSession } from "../SessionProvider";
 import { useToast } from "../ToastProvider";
 import { useTheme } from "../ThemeProvider";
-import { router } from "expo-router";
 
 export enum ThemeMode {
     Light = "light",
@@ -35,7 +33,7 @@ interface UserProperties {
     updateTheme: (theme: ThemeMode) => Promise<SimpleResult>;
     updateLanguage: (language: string) => Promise<SimpleResult>;
     makeConsents: () => Promise<SimpleResult>;
-    getUserData: () => Promise<void>;
+    getUserData: () => Promise<Result<UserData>>;
 }
 
 const UserContext = createContext<UserProperties>({
@@ -43,14 +41,13 @@ const UserContext = createContext<UserProperties>({
     updateTheme: async () => SimpleResult.failure("Not implemented."),
     updateLanguage: async () => SimpleResult.failure("Not implemented."),
     makeConsents: async () => SimpleResult.failure("Not implemented."),
-    getUserData: async () => {},
+    getUserData: async () => Result.failure("Not implemented."),
 });
 
 export const useUser = () => useContext(UserContext);
 
 export const UserProvider = ({ children }: any) => {
     const httpClient = useHttpClient();
-    const session = useSession();
     const toast = useToast();
     const theme = useTheme();
 
@@ -129,25 +126,24 @@ export const UserProvider = ({ children }: any) => {
             updateThemeInternal(data.theme);
             const name = data.email.charAt(0).toUpperCase() + data.email.split("@")[0].slice(1);
 
-            setUserData({
+            const userData : UserData = {
                 theme: data.theme,
                 language: data.language,
                 email: data.email,
                 name: name,
                 hasActiveConsent: data.hasActiveConsent,
-            });
+            };
+
+            setUserData(userData);
+
+            return Result.success<UserData>(userData);
+
         } else {
-            console.error("[User Provider] Failed to load user data.");
+            toast.httpError(response)
+
+            return Result.failure<UserData>("Failed to update.");
         }
     };
-
-    // useEffect(() => {
-    //     if (session.session.authenticated) {
-    //         console.debug("[User Provider] Refreshing user context.");
-    //         getUserData();
-    //     }
-    //     // eslint-disable-next-line react-hooks/exhaustive-deps
-    // }, [session.session.authenticated]);
 
     const values = {
         data: userData,

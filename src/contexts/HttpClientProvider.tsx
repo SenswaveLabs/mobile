@@ -2,6 +2,7 @@ import React, { createContext, FC, PropsWithChildren, useContext } from "react";
 import { useSession } from "./SessionProvider";
 import { executeTimeout, HttpResponse } from "@/utils/httpClient";
 import { useConfiguration } from "./ConfigurationProvider";
+import { useToast } from "./ToastProvider";
 
 interface HttpClientProviderProps {
     get: (path: string) => Promise<HttpResponse>;
@@ -51,6 +52,7 @@ export const useHttpClient = () => useContext(HttpClientContext);
 export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
     const session = useSession();
     const configuration = useConfiguration();
+    const toast = useToast();
 
     const executeRequest = async (
         path: string,
@@ -91,6 +93,7 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
         if (response.statusCode === 403) {
             session.logout();
             console.warn("[HttpClient] Logged out due to 403 Forbidden.");
+            toast.httpError(response)
             return unauthorized;
         }
 

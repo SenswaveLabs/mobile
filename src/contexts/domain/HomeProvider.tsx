@@ -92,31 +92,40 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
     };
 
     const getCurrentLocation = async (): Promise<ExpoLocation.LocationObjectCoords | null> => {
+    const overallTimeout = 2000;
+
+    const timeoutPromise = new Promise<null>((resolve) =>
+        setTimeout(() => resolve(null), overallTimeout)
+    );
+
+    const locationTask = (async () => {
         try {
-            const { status } = await ExpoLocation.requestForegroundPermissionsAsync();
+        const { status } = await ExpoLocation.requestForegroundPermissionsAsync();
 
-            if (status !== "granted") {
-                return null;
-            }
-
-            const timeoutPromise = new Promise<null>((resolve) =>
-                setTimeout(() => resolve(null), 6000),
-            );
-
-            const locationPromise = ExpoLocation.getCurrentPositionAsync({}).then(
-                ({ coords }) => coords,
-            );
-
-            return await Promise.race([locationPromise, timeoutPromise]);
-        } catch (err) {
-            console.error(`[HomesProvider] Failed to get current location. ${err}`);
+        if (status !== "granted") {
+            console.warn("[Location] Permission not granted.");
             return null;
         }
+
+        const { coords } = await ExpoLocation.getCurrentPositionAsync({
+            accuracy: ExpoLocation.Accuracy.Balanced,
+        });
+
+        return coords;
+        } catch (err) {
+        console.error(`[Location] Failed to get current location: ${err}`);
+        return null;
+        }
+    })();
+
+    return Promise.race([locationTask, timeoutPromise]);
     };
 
     const initializeCurrentHome = async () => {
         let path = "";
+        console.warn("getting lock")
         const currentLocation = await getCurrentLocation();
+        console.warn("getting lock")
         setLoading(true);
 
         if (currentLocation) {

@@ -28,10 +28,7 @@ function Add() {
 
             router.back();
         } else {
-            toast.error("Failed to add home.");
-
-            const data = await response.response?.text();
-            console.error(data);
+            toast.httpError(response);
         }
     };
 

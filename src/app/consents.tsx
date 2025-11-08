@@ -6,10 +6,15 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { SafeAreaView, View } from "react-native";
 import Text from "@/components/common/Text";
+import { Text as RNText } from "react-native";
+import { useTheme } from "@/contexts/ThemeProvider";
+import { useToast } from "@/contexts/ToastProvider";
 
 const ConsentsPage = () => {
+    const theme = useTheme();
     const user = useUser();
     const router = useRouter();
+    const toast = useToast();
 
     const [loading, setLoading] = useState<boolean>(false);
 
@@ -20,11 +25,31 @@ const ConsentsPage = () => {
     }
 
     const acceptClicked = async () => {
-        const result = await user.makeConsents();
 
-        if (result.isSuccess) {
-            await user.getUserData();
-            router.replace("/");
+        setLoading(true);
+
+        try {
+
+            const result = await user.makeConsents();
+
+            if (result.isSuccess) {
+                const updatedUser = await user.getUserData();
+
+                if (!updatedUser.isSuccess) {
+                    toast.error("Failed to confirm. Please try again.")
+                    return;
+                }
+
+                if (!updatedUser.data!.hasActiveConsent) {
+                    toast.error("Failed to update consents.")
+                    return;
+                }
+
+                router.replace("/");
+            }
+
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -32,42 +57,68 @@ const ConsentsPage = () => {
 
         const fetchData = async () => {
             setLoading(true);
-            await user.getUserData();
+            const userData = await user.getUserData();
             setLoading(false);
 
-            if (user.data.hasActiveConsent) {
-                console.info("[Consents Page] User has active consent");
+            if (userData.isSuccess && userData.data!.hasActiveConsent) {
+                console.info("[Consents Page] User has active consent.");
                 router.replace("/");
             }
+
+            console.warn("[Consents Page] User has no active consent.")
         };
 
         fetchData();
 
     }, []);
 
-// todo: fix ui update text - test consents 
+    // todo: fix ui update text - test consents 
 
     return (
-        <SafeAreaView style={{ flex: 1, alignItems: "center" }}>
+        <SafeAreaView style={{ flex: 1 }}>
 
             {
                 loading ? (<Loading />) : (
 
-                    <View style={{ flex: 1, alignItems: "center" }}>
+                    <View style={{ flex: 1 }}>
                         <View style={{ height: "15%", width: "100%", justifyContent: "center", paddingTop: 30 }}>
                             <ImageButton onPress={cancelleClicked} marginStyles={{ marginLeft: 15 }} />
                         </View>
-                        <View style={{ height: "85%", width: "100%", paddingHorizontal: 15, }}>
+                        <View style={{ height: "85%", paddingHorizontal: 15 }}>
                             <Text size={"large"} color={"onBackground"} bold={true}>
-                                We have made changes to our Privacy Policy and Terms and Conditions.
+                                Before continuing, please review and accept our Terms of Service and Privacy Policy.
                             </Text>
 
-                            <View style={{ alignItems: "center", width: "100%", }}>
+                            <View style={{ width: "100%", }}>
 
+                                <Text size={"medium"} color={"onBackground"} style={{ marginTop: 20 }}>
+                                    By tapping Accept, you confirm that you have read and agree to our{" "}
+                                    <RNText
+                                        style={{ color: theme.current.colors.complementary, textDecorationLine: "underline" }}
+                                        onPress={() => router.push("terms")}
+                                    >
+                                        Terms of Service
+                                    </RNText>{" "}
+                                    and{" "}
+                                    <RNText
+                                        style={{ color: theme.current.colors.complementary, textDecorationLine: "underline" }}
+                                        onPress={() => router.push("privacy")}
+                                    >
+                                        Privacy Policy
+                                    </RNText>.
+                                </Text>
 
-                                <View style={{ flex: 1, flexDirection: "row" }}>
-                                    <Button name={""} type="alternative" loading={false} onPress={cancelleClicked} />
-                                    <Button name={""} loading={false} onPress={acceptClicked} />
+                                <Text size={"medium"} color={"onBackground"} style={{ marginTop: 20 }}>
+                                    You can tap Cancel if you do not wish to continue.
+                                </Text>
+
+                                <View style={{ flexDirection: "row", gap: 16, marginTop: 20 }}>
+                                    <View style={{ flex: 0.5 }}>
+                                        <Button name={"Cancel"} type="alternative" loading={false} onPress={cancelleClicked} />
+                                    </View>
+                                    <View style={{ flex: 0.5 }}>
+                                        <Button name={"Accept"} loading={false} onPress={acceptClicked} />
+                                    </View>
                                 </View>
                             </View>
                         </View>

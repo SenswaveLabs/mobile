@@ -66,6 +66,9 @@ export const ToastProvider: FC<PropsWithChildren> = ({ children }) => {
 
     const httpError = async (httpResponse: HttpResponse) => {
         try {
+            if (httpResponse.response === null)
+                return;
+
             const response = (await httpResponse.response?.json()) as ResponseError;
 
             if (response.errors && response.errors.length > 0) {
