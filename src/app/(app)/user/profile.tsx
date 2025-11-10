@@ -66,8 +66,8 @@ export default function Profile() {
     };
 
     const onAppInformation = () => {
-        console.debug("[Profile] Entering app information.")
-        router.push("user/info")
+        console.debug("[Profile] Entering app information.");
+        router.push("user/info");
     };
 
     useEffect(() => {
@@ -110,11 +110,7 @@ export default function Profile() {
                 </View>
 
                 <View style={styles.buttonContainer}>
-                    <Button
-                        name="App Information"
-                        onPress={onManageDataSources}
-                        loading={false}
-                    />
+                    <Button name="App Information" onPress={onAppInformation} loading={false} />
                 </View>
 
                 <View style={styles.buttonContainer}>

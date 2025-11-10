@@ -1,14 +1,7 @@
 import { View } from "react-native";
 
-
-
 function AppInfo() {
-
-    return (
-        <View>
-            
-        </View>
-    );
-};
+    return <View></View>;
+}
 
 export default AppInfo;

@@ -90,7 +90,7 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
         }
 
         if (!consentGiven) {
-            toast.error("Please agree to the terms and conditions and to privacy policy.")
+            toast.error("Please agree to the terms and conditions and to privacy policy.");
             return;
         }
 
@@ -140,32 +140,45 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
                 password={true}
             />
 
-            <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", paddingVertical: 8 }}>
-                <View style={{paddingRight: 16}}>
+            <View
+                style={{
+                    flexDirection: "row",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    paddingVertical: 8,
+                }}>
+                <View style={{ paddingRight: 16 }}>
                     <Switch
                         value={{ value: consentGiven }}
-                        onPress={() => { setConsentGiven(!consentGiven) }}
+                        onPress={() => {
+                            setConsentGiven(!consentGiven);
+                        }}
                         orientation={"horizontal"}
                         style={{ height: 26, width: 50 }}
                     />
                 </View>
 
-                <View style={{flex: 1}}>
-                    <Text size={"medium"} color={"onBackground"} style={{ }}>
+                <View style={{ flex: 1 }}>
+                    <Text size={"medium"} color={"onBackground"} style={{}}>
                         I have read and agree to the{" "}
                         <RNText
-                            style={{ color: theme.current.colors.complementary, textDecorationLine: "underline" }}
-                            onPress={() => router.push("terms")}
-                        >
+                            style={{
+                                color: theme.current.colors.complementary,
+                                textDecorationLine: "underline",
+                            }}
+                            onPress={() => router.push("terms")}>
                             Terms of Service
                         </RNText>{" "}
                         and{" "}
                         <RNText
-                            style={{ color: theme.current.colors.complementary, textDecorationLine: "underline" }}
-                            onPress={() => router.push("privacy")}
-                        >
+                            style={{
+                                color: theme.current.colors.complementary,
+                                textDecorationLine: "underline",
+                            }}
+                            onPress={() => router.push("privacy")}>
                             Privacy Policy
-                        </RNText>.
+                        </RNText>
+                        .
                     </Text>
                 </View>
             </View>

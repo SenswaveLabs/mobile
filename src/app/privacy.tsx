@@ -6,7 +6,7 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { View, SafeAreaView } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
-import Markdown from 'react-native-markdown-display';
+import Markdown from "react-native-markdown-display";
 
 const PrivacyPolicy = () => {
     const legal = useLegal();
@@ -16,8 +16,8 @@ const PrivacyPolicy = () => {
     const router = useRouter();
 
     const backClicked = () => {
-        router.back()
-    }
+        router.back();
+    };
 
     const loadPolicy = async () => {
         setLoading(true);
@@ -26,13 +26,13 @@ const PrivacyPolicy = () => {
             const doc = await legal.getPrivacy();
 
             if (doc.isSuccess) {
-                console.info("Privacy policy set.")
-                setPolicy(doc.data!)
+                console.info("Privacy policy set.");
+                setPolicy(doc.data!);
                 return;
             }
 
-            console.error("Failed to load privacy policy")
-            toast.error("Failed to load privacy policy")
+            console.error("Failed to load privacy policy");
+            toast.error("Failed to load privacy policy");
         } finally {
             setLoading(false);
         }
@@ -40,24 +40,34 @@ const PrivacyPolicy = () => {
 
     useEffect(() => {
         loadPolicy();
-    }, [])
+
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     return (
         <SafeAreaView style={{ flex: 1 }}>
-            {loading ? (<Loading />) : (
-
-                    <View style={{ flex: 1 }}>
-                        <View style={{ height: "15%", width: "100%", justifyContent: "center", paddingTop: 30 }}>
-                            <ImageButton onPress={backClicked} marginStyles={{ marginLeft: 15 }} />
+            {loading ? (
+                <Loading />
+            ) : (
+                <View style={{ flex: 1 }}>
+                    <View
+                        style={{
+                            height: "15%",
+                            width: "100%",
+                            justifyContent: "center",
+                            paddingTop: 30,
+                        }}>
+                        <ImageButton onPress={backClicked} marginStyles={{ marginLeft: 15 }} />
+                    </View>
+                    <ScrollView style={{ height: "85%", paddingHorizontal: 15 }}>
+                        <View style={{ paddingBottom: 30 }}>
+                            <Markdown>{policy?.content ?? ""}</Markdown>
                         </View>
-                        <ScrollView style={{ height: "85%", paddingHorizontal: 15 }}>
-                            <View style={{paddingBottom: 30}}>
-                                <Markdown>{policy?.content ?? ""}</Markdown>
-                            </View>
-                        </ScrollView>
-                    </View>)}
+                    </ScrollView>
+                </View>
+            )}
         </SafeAreaView>
     );
-}
+};
 
 export default PrivacyPolicy;

@@ -18,14 +18,13 @@ interface LegalContextProps {
 
 const LegalContext = createContext<LegalContextProps>({
     getTerms: async () => Result.failure<LegalDocument>("Not implemented"),
-    getPrivacy: async () => Result.failure<LegalDocument>("Not implemented")
+    getPrivacy: async () => Result.failure<LegalDocument>("Not implemented"),
 });
 
 export const LegalProvider: FC<PropsWithChildren> = ({ children }) => {
     const configuration = useConfiguration();
 
     const getTerms = async (): Promise<Result<LegalDocument>> => {
-
         const url = configuration.getApiUrl("v1/legal/terms");
 
         const options: RequestInit = {
@@ -87,9 +86,8 @@ export const LegalProvider: FC<PropsWithChildren> = ({ children }) => {
         <LegalContext.Provider
             value={{
                 getTerms,
-                getPrivacy
-            }}
-        >
+                getPrivacy,
+            }}>
             {children}
         </LegalContext.Provider>
     );

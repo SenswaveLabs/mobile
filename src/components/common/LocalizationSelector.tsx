@@ -59,7 +59,7 @@ const LocalizationSelector: React.FC<LocalizationSelectorProps> = ({
 
         // Create a timeout promise that rejects after overallTimeout
         const timeoutPromise = new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error("Location request timed out")), overallTimeout)
+            setTimeout(() => reject(new Error("Location request timed out")), overallTimeout),
         );
 
         try {
@@ -88,7 +88,6 @@ const LocalizationSelector: React.FC<LocalizationSelectorProps> = ({
             setIsLoading(false); // Always reset loading
         }
     };
-
 
     const updateAddress = async (latitude: number, longitude: number) => {
         setLongitude(longitude);

@@ -1,6 +1,5 @@
 import React, { createContext, useState, useContext, ReactNode, FC, useEffect } from "react";
 import { useHttpClient } from "../HttpClientProvider";
-import * as ExpoLocation from "expo-location";
 import { useToast } from "../ToastProvider";
 import { Home, Room } from "@/types/HomeTypes";
 import { ListResponse } from "@/utils/httpClient";
@@ -94,9 +93,9 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
     const initializeCurrentHome = async () => {
         let path = "";
-        console.warn("getting lock")
+        console.warn("getting lock");
         const currentLocation = await getCurrentLocation();
-        console.warn("getting lock")
+        console.warn("getting lock");
         setLoading(true);
 
         if (currentLocation) {

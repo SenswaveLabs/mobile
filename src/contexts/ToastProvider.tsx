@@ -66,8 +66,7 @@ export const ToastProvider: FC<PropsWithChildren> = ({ children }) => {
 
     const httpError = async (httpResponse: HttpResponse) => {
         try {
-            if (httpResponse.response === null)
-                return;
+            if (httpResponse.response === null) return;
 
             const response = (await httpResponse.response?.json()) as ResponseError;
 
@@ -88,7 +87,7 @@ export const ToastProvider: FC<PropsWithChildren> = ({ children }) => {
                     error("An unexpected error occurred.");
                     return;
                 }
-                    
+
                 const firstError = response.errors[0];
 
                 error(firstError.description ? firstError.description : firstError.code);

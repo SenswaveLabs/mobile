@@ -4,7 +4,7 @@ export const getCurrentLocation = async (): Promise<ExpoLocation.LocationObjectC
     const overallTimeout = 2000;
 
     const timeoutPromise = new Promise<null>((resolve) =>
-        setTimeout(() => resolve(null), overallTimeout)
+        setTimeout(() => resolve(null), overallTimeout),
     );
 
     const locationTask = (async () => {

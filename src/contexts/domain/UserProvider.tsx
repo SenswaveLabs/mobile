@@ -126,7 +126,7 @@ export const UserProvider = ({ children }: any) => {
             updateThemeInternal(data.theme);
             const name = data.email.charAt(0).toUpperCase() + data.email.split("@")[0].slice(1);
 
-            const userData : UserData = {
+            const userData: UserData = {
                 theme: data.theme,
                 language: data.language,
                 email: data.email,
@@ -137,9 +137,8 @@ export const UserProvider = ({ children }: any) => {
             setUserData(userData);
 
             return Result.success<UserData>(userData);
-
         } else {
-            toast.httpError(response)
+            toast.httpError(response);
 
             return Result.failure<UserData>("Failed to update.");
         }

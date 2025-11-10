@@ -249,21 +249,21 @@ export default function RootLayout() {
 
     return (
         <SignalRProvider>
-                <HomeProvider>
-                    <LiveUpdateProvider>
-                        <DeviceListProvider>
-                            <DeviceProvider>
-                                <AutomationListProvider>
-                                    <ModalProvider>
-                                        <MenuProvider>
-                                            <InternalLayout />
-                                        </MenuProvider>
-                                    </ModalProvider>
-                                </AutomationListProvider>
-                            </DeviceProvider>
-                        </DeviceListProvider>
-                    </LiveUpdateProvider>
-                </HomeProvider>
+            <HomeProvider>
+                <LiveUpdateProvider>
+                    <DeviceListProvider>
+                        <DeviceProvider>
+                            <AutomationListProvider>
+                                <ModalProvider>
+                                    <MenuProvider>
+                                        <InternalLayout />
+                                    </MenuProvider>
+                                </ModalProvider>
+                            </AutomationListProvider>
+                        </DeviceProvider>
+                    </DeviceListProvider>
+                </LiveUpdateProvider>
+            </HomeProvider>
         </SignalRProvider>
     );
 }

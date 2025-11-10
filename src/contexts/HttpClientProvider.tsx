@@ -64,7 +64,7 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
 
         if (!session.session.authenticated) {
             session.logout();
-            console.error("[HttpClient] User is not authenticated.")
+            console.error("[HttpClient] User is not authenticated.");
             return unauthorized;
         }
 
@@ -87,7 +87,7 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
             const refreshResult = await session.refresh();
 
             if (!refreshResult) {
-                console.error("[HttpClient] Failed to refresh auth token")
+                console.error("[HttpClient] Failed to refresh auth token");
                 session.logout();
                 return unauthorized;
             }
@@ -97,7 +97,7 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
         if (response.statusCode === 403) {
             session.logout();
             console.warn("[HttpClient] Logged out due to 403 Forbidden.");
-            toast.httpError(response)
+            toast.httpError(response);
             return unauthorized;
         }
 
