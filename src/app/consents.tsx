@@ -9,12 +9,14 @@ import Text from "@/components/common/Text";
 import { Text as RNText } from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { useToast } from "@/contexts/ToastProvider";
+import { useLegal } from "@/contexts/domain/LegalProvider";
 
 const ConsentsPage = () => {
     const theme = useTheme();
     const user = useUser();
     const router = useRouter();
     const toast = useToast();
+    const legal = useLegal();
 
     const [loading, setLoading] = useState<boolean>(false);
 
@@ -71,8 +73,6 @@ const ConsentsPage = () => {
         fetchData();
 
     }, []);
-
-    // todo: fix ui update text - test consents 
 
     return (
         <SafeAreaView style={{ flex: 1 }}>

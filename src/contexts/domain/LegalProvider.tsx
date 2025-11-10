@@ -19,10 +19,10 @@ interface LegalContextProps {
 const LegalContext = createContext<LegalContextProps>({
     getTerms: async () => Result.failure<LegalDocument>("Not implemented"),
     getPrivacy: async () => Result.failure<LegalDocument>("Not implemented")
-})
+});
 
 export const LegalProvider: FC<PropsWithChildren> = ({ children }) => {
-        const configuration = useConfiguration();
+    const configuration = useConfiguration();
 
     const getTerms = async (): Promise<Result<LegalDocument>> => {
 
@@ -41,7 +41,7 @@ export const LegalProvider: FC<PropsWithChildren> = ({ children }) => {
         if (result.isSuccess) {
             console.info("[LegalProvider] Successfully fetched Terms and Conditions.");
             const data: LegalDocument = await result.response?.json();
-            return Result.success<LegalDocument>(data);;
+            return Result.success<LegalDocument>(data);
         }
 
         if (result.statusCode === 500) {
@@ -50,11 +50,10 @@ export const LegalProvider: FC<PropsWithChildren> = ({ children }) => {
         }
 
         console.error("[LegalProvider] Failed to fetch Terms and Conditions.");
-        return Result.failure<LegalDocument>("Service unavailable");;
-    }
+        return Result.failure<LegalDocument>("Service unavailable");
+    };
 
     const getPrivacy = async (): Promise<Result<LegalDocument>> => {
-
         const url = configuration.getApiUrl("v1/legal/privacy");
 
         const options: RequestInit = {
@@ -68,30 +67,32 @@ export const LegalProvider: FC<PropsWithChildren> = ({ children }) => {
         const result = await executeTimeout(url, options);
 
         if (result.isSuccess) {
-            console.info("[LegalProvider] Successfully fetched Privacy Policy");
+            console.info("[LegalProvider] Successfully fetched Privacy Policy.");
             const data: LegalDocument = await result.response?.json();
-            return Result.success<LegalDocument>(data);;
+            return Result.success<LegalDocument>(data);
         }
 
         if (result.statusCode === 500) {
-            console.error("[LegalProvider] Server unavailable while fetching Privacy policy.");
+            console.error("[LegalProvider] Server unavailable while fetching Privacy Policy.");
             return Result.failure<LegalDocument>("Service unavailable");
         }
 
         console.error("[LegalProvider] Failed to fetch Privacy Policy.");
-        return Result.failure<LegalDocument>("Service unavailable");;
-    }
+        return Result.failure<LegalDocument>("Service unavailable");
+    };
 
-    console.info("[LegalProvider] Initialized.")
+    console.info("[LegalProvider] Initialized.");
 
     return (
-        <LegalContext.Provider value={{
-            getPrivacy,
-            getTerms
-        }}>
+        <LegalContext.Provider
+            value={{
+                getTerms,
+                getPrivacy
+            }}
+        >
             {children}
         </LegalContext.Provider>
-    )
+    );
 };
 
 export const useLegal = (): LegalContextProps => useContext(LegalContext);

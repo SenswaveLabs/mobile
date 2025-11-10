@@ -44,18 +44,16 @@ const PrivacyPolicy = () => {
 
     return (
         <SafeAreaView style={{ flex: 1 }}>
-
-            {
-                loading ? (<Loading />) : (
+            {loading ? (<Loading />) : (
 
                     <View style={{ flex: 1 }}>
                         <View style={{ height: "15%", width: "100%", justifyContent: "center", paddingTop: 30 }}>
                             <ImageButton onPress={backClicked} marginStyles={{ marginLeft: 15 }} />
                         </View>
-                        <ScrollView style={{ height: "85%", paddingHorizontal: 15, paddingBottom: 30 }}>
-                           <Markdown>{policy?.content}</Markdown>
-
-
+                        <ScrollView style={{ height: "85%", paddingHorizontal: 15 }}>
+                            <View style={{paddingBottom: 30}}>
+                                <Markdown>{policy?.content ?? ""}</Markdown>
+                            </View>
                         </ScrollView>
                     </View>)}
         </SafeAreaView>

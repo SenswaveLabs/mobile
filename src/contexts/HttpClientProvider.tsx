@@ -63,7 +63,9 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
         const url = configuration.getApiUrl(path);
 
         if (!session.session.authenticated) {
-            throw new Error("User is not authenticated");
+            session.logout();
+            console.error("[HttpClient] User is not authenticated.")
+            return unauthorized;
         }
 
         const headers = {
@@ -85,6 +87,8 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
             const refreshResult = await session.refresh();
 
             if (!refreshResult) {
+                console.error("[HttpClient] Failed to refresh auth token")
+                session.logout();
                 return unauthorized;
             }
         }
