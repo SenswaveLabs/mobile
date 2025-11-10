@@ -4,6 +4,7 @@ import * as ExpoLocation from "expo-location";
 import { useToast } from "../ToastProvider";
 import { Home, Room } from "@/types/HomeTypes";
 import { ListResponse } from "@/utils/httpClient";
+import { getCurrentLocation } from "@/utils/location";
 
 interface HomesContextProps {
     loading: boolean;
@@ -89,36 +90,6 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
                 result.statusCode + "Error body: " + errorBody,
             );
         }
-    };
-
-    const getCurrentLocation = async (): Promise<ExpoLocation.LocationObjectCoords | null> => {
-    const overallTimeout = 2000;
-
-    const timeoutPromise = new Promise<null>((resolve) =>
-        setTimeout(() => resolve(null), overallTimeout)
-    );
-
-    const locationTask = (async () => {
-        try {
-        const { status } = await ExpoLocation.requestForegroundPermissionsAsync();
-
-        if (status !== "granted") {
-            console.warn("[Location] Permission not granted.");
-            return null;
-        }
-
-        const { coords } = await ExpoLocation.getCurrentPositionAsync({
-            accuracy: ExpoLocation.Accuracy.Balanced,
-        });
-
-        return coords;
-        } catch (err) {
-        console.error(`[Location] Failed to get current location: ${err}`);
-        return null;
-        }
-    })();
-
-    return Promise.race([locationTask, timeoutPromise]);
     };
 
     const initializeCurrentHome = async () => {
