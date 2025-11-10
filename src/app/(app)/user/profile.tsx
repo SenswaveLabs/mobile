@@ -61,8 +61,13 @@ export default function Profile() {
     };
 
     const onManageDataSources = () => {
-        console.debug("Manage data sources");
+        console.debug("[Profile] Manage data sources");
         router.push("dataSource/list");
+    };
+
+    const onAppInformation = () => {
+        console.debug("[Profile] Entering app information.");
+        router.push("user/info");
     };
 
     useEffect(() => {
@@ -102,6 +107,10 @@ export default function Profile() {
                         onPress={onManageDataSources}
                         loading={false}
                     />
+                </View>
+
+                <View style={styles.buttonContainer}>
+                    <Button name="App Information" onPress={onAppInformation} loading={false} />
                 </View>
 
                 <View style={styles.buttonContainer}>

@@ -3,6 +3,11 @@ import { View } from "react-native";
 import Input from "../common/Input";
 import Button from "../common/Button";
 import { useToast } from "@/contexts/ToastProvider";
+import Text from "@/components/common/Text";
+import { Text as RNText } from "react-native";
+import { useTheme } from "@/contexts/ThemeProvider";
+import { useRouter } from "expo-router";
+import { Switch } from "../common/Switch";
 
 interface RegisterFormProps {
     submitClicked: (email: string, password: string) => Promise<void>;
@@ -10,6 +15,8 @@ interface RegisterFormProps {
 
 const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
     const toast = useToast();
+    const theme = useTheme();
+    const router = useRouter();
 
     const [email, setEmail] = useState("");
     const [emailError, setEmailError] = useState("");
@@ -17,6 +24,7 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
     const [passwordError, setPasswordError] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [confirmPasswordError, setConfirmPasswordError] = useState("");
+    const [consentGiven, setConsentGiven] = useState(false);
 
     const [loading, setLoading] = useState(false);
 
@@ -81,6 +89,11 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
             return;
         }
 
+        if (!consentGiven) {
+            toast.error("Please agree to the terms and conditions and to privacy policy.");
+            return;
+        }
+
         setLoading(true);
 
         await submitClicked(email, password);
@@ -126,6 +139,49 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
                 placeholder="MySecretPassword"
                 password={true}
             />
+
+            <View
+                style={{
+                    flexDirection: "row",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    paddingVertical: 8,
+                }}>
+                <View style={{ paddingRight: 16 }}>
+                    <Switch
+                        value={{ value: consentGiven }}
+                        onPress={() => {
+                            setConsentGiven(!consentGiven);
+                        }}
+                        orientation={"horizontal"}
+                        style={{ height: 26, width: 50 }}
+                    />
+                </View>
+
+                <View style={{ flex: 1 }}>
+                    <Text size={"medium"} color={"onBackground"} style={{}}>
+                        I have read and agree to the{" "}
+                        <RNText
+                            style={{
+                                color: theme.current.colors.complementary,
+                                textDecorationLine: "underline",
+                            }}
+                            onPress={() => router.push("terms")}>
+                            Terms of Service
+                        </RNText>{" "}
+                        and{" "}
+                        <RNText
+                            style={{
+                                color: theme.current.colors.complementary,
+                                textDecorationLine: "underline",
+                            }}
+                            onPress={() => router.push("privacy")}>
+                            Privacy Policy
+                        </RNText>
+                        .
+                    </Text>
+                </View>
+            </View>
 
             <Button
                 marginStyles={{ marginTop: 10 }}

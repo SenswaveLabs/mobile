@@ -1,9 +1,9 @@
 import React, { createContext, useState, useContext, ReactNode, FC, useEffect } from "react";
 import { useHttpClient } from "../HttpClientProvider";
-import * as ExpoLocation from "expo-location";
 import { useToast } from "../ToastProvider";
 import { Home, Room } from "@/types/HomeTypes";
 import { ListResponse } from "@/utils/httpClient";
+import { getCurrentLocation } from "@/utils/location";
 
 interface HomesContextProps {
     loading: boolean;
@@ -91,32 +91,11 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
         }
     };
 
-    const getCurrentLocation = async (): Promise<ExpoLocation.LocationObjectCoords | null> => {
-        try {
-            const { status } = await ExpoLocation.requestForegroundPermissionsAsync();
-
-            if (status !== "granted") {
-                return null;
-            }
-
-            const timeoutPromise = new Promise<null>((resolve) =>
-                setTimeout(() => resolve(null), 6000),
-            );
-
-            const locationPromise = ExpoLocation.getCurrentPositionAsync({}).then(
-                ({ coords }) => coords,
-            );
-
-            return await Promise.race([locationPromise, timeoutPromise]);
-        } catch (err) {
-            console.error(`[HomesProvider] Failed to get current location. ${err}`);
-            return null;
-        }
-    };
-
     const initializeCurrentHome = async () => {
         let path = "";
+        console.warn("getting lock");
         const currentLocation = await getCurrentLocation();
+        console.warn("getting lock");
         setLoading(true);
 
         if (currentLocation) {

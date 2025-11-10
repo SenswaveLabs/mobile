@@ -52,26 +52,40 @@ const LocalizationSelector: React.FC<LocalizationSelectorProps> = ({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [expand]);
 
-    const getCurrentLocation = async () => {
+    const loadLocation = async () => {
         setIsLoading(true);
+
+        const overallTimeout = 10000;
+
+        // Create a timeout promise that rejects after overallTimeout
+        const timeoutPromise = new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error("Location request timed out")), overallTimeout),
+        );
+
         try {
-            let { status } = await Location.requestForegroundPermissionsAsync();
-            if (status !== "granted") {
-                setIsLoading(false);
-                toast.error("Permission to access location was denied");
-                return;
-            }
+            await Promise.race([
+                (async () => {
+                    const { status } = await Location.requestForegroundPermissionsAsync();
 
-            let location = await Location.getCurrentPositionAsync({});
-            const { latitude, longitude } = location.coords;
+                    if (status !== "granted") {
+                        toast.error("Permission to access location was denied");
+                        return;
+                    }
 
-            await updateAddress(latitude, longitude);
-            onSelectLocation(latitude, longitude);
+                    const location = await Location.getCurrentPositionAsync({});
+                    const { latitude, longitude } = location.coords;
+
+                    await updateAddress(latitude, longitude);
+                    onSelectLocation(latitude, longitude);
+                })(),
+                timeoutPromise,
+            ]);
         } catch (error) {
-            toast.error("Error fetching location");
+            // This will catch timeout or any other error
+            toast.error(error instanceof Error ? error.message : "Error fetching location");
             console.error("Error fetching location:", error);
         } finally {
-            setIsLoading(false);
+            setIsLoading(false); // Always reset loading
         }
     };
 
@@ -110,7 +124,7 @@ const LocalizationSelector: React.FC<LocalizationSelectorProps> = ({
                 <ImageButton
                     icon="locate-outline"
                     loading={isLoading}
-                    onPress={getCurrentLocation}
+                    onPress={loadLocation}
                     marginStyles={{ marginRight: 20 }}
                 />
 

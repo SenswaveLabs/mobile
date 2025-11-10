@@ -2,6 +2,7 @@ import React, { createContext, FC, PropsWithChildren, useContext } from "react";
 import { useSession } from "./SessionProvider";
 import { executeTimeout, HttpResponse } from "@/utils/httpClient";
 import { useConfiguration } from "./ConfigurationProvider";
+import { useToast } from "./ToastProvider";
 
 interface HttpClientProviderProps {
     get: (path: string) => Promise<HttpResponse>;
@@ -51,6 +52,7 @@ export const useHttpClient = () => useContext(HttpClientContext);
 export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
     const session = useSession();
     const configuration = useConfiguration();
+    const toast = useToast();
 
     const executeRequest = async (
         path: string,
@@ -61,7 +63,9 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
         const url = configuration.getApiUrl(path);
 
         if (!session.session.authenticated) {
-            throw new Error("User is not authenticated");
+            session.logout();
+            console.error("[HttpClient] User is not authenticated.");
+            return unauthorized;
         }
 
         const headers = {
@@ -83,8 +87,18 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
             const refreshResult = await session.refresh();
 
             if (!refreshResult) {
+                console.error("[HttpClient] Failed to refresh auth token");
+                session.logout();
                 return unauthorized;
             }
+        }
+
+        // valid only when LegalMiddleware returns 403 for missing consents
+        if (response.statusCode === 403) {
+            session.logout();
+            console.warn("[HttpClient] Logged out due to 403 Forbidden.");
+            toast.httpError(response);
+            return unauthorized;
         }
 
         const retryHeaders = {
