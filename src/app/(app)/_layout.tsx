@@ -3,8 +3,6 @@ import { Redirect, Stack } from "expo-router";
 import React from "react";
 import * as SplashScreen from "expo-splash-screen";
 import ProfileHeader from "@/components/headers/ProfileHeader";
-import { UserProvider } from "@/contexts/domain/UserProvider";
-import { HttpClientProvider } from "@/contexts/HttpClientProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { HomeProvider } from "@/contexts/domain/HomeProvider";
 import { SignalRProvider } from "@/contexts/SignalRProvider";
@@ -40,6 +38,13 @@ function InternalLayout() {
                 name="user/profile"
                 options={{
                     header: () => <DefaultHeader titlePrefix="My" titleSuffix="Profile" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="user/info"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="App" titleSuffix="Info" />,
                 }}
             />
 
