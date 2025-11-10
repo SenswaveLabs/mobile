@@ -532,16 +532,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
                     console.debug("[Session Provider] Token refreshed successfully");
 
                     const data: Tokens = await response.response!.json();
-
-                    await SecureStore.setItemAsync(AccessTokenName, data.accessToken);
-                    await SecureStore.setItemAsync(RefreshTokenName, data.refreshToken);
-
-                    setSession({
-                        loading: false,
-                        authenticated: true,
-                        accessToken: data.accessToken,
-                        refreshToken: data.refreshToken,
-                    });
+                    await successfulLogin(data);
                     return;
                 }
 

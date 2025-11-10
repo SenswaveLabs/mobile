@@ -49,7 +49,11 @@ function DataSourceList({ onListItemSelected }: DataSourceListInterface) {
             const content = (await result.response!.json()) as ListResponse<DataSource>;
             setDataSources(content.items);
             setLoading(false);
-        } else {
+        } else if (result.statusCode === 404) {
+            toast.info("Create your first data source.");
+            setLoading(false);
+        }
+        else {
             toast.error("Failed to load data sources.");
             setLoading(false);
         }
