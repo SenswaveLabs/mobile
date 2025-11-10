@@ -52,8 +52,7 @@ function DataSourceList({ onListItemSelected }: DataSourceListInterface) {
         } else if (result.statusCode === 404) {
             toast.info("Create your first data source.");
             setLoading(false);
-        }
-        else {
+        } else {
             toast.error("Failed to load data sources.");
             setLoading(false);
         }
