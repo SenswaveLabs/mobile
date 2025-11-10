@@ -14,6 +14,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ConfigurationProvider } from "@/contexts/ConfigurationProvider";
 import { HttpClientProvider } from "@/contexts/HttpClientProvider";
 import { UserProvider } from "@/contexts/domain/UserProvider";
+import { LegalProvider } from "@/contexts/domain/LegalProvider";
 
 function RootLayoutInner() {
     const theme = useTheme();
@@ -39,15 +40,17 @@ export default function RootLayout() {
                 <PaperProvider>
                     <ToastProvider>
                         <ConfigurationProvider>
-                            <SessionProvider>
-                                <ThemeProvider>
-                                    <HttpClientProvider>
-                                        <UserProvider>
-                                            <RootLayoutInner />
-                                        </UserProvider>
-                                    </HttpClientProvider>
-                                </ThemeProvider>
-                            </SessionProvider>
+                            <LegalProvider>
+                                <SessionProvider>
+                                    <ThemeProvider>
+                                        <HttpClientProvider>
+                                            <UserProvider>
+                                                <RootLayoutInner />
+                                            </UserProvider>
+                                        </HttpClientProvider>
+                                    </ThemeProvider>
+                                </SessionProvider>
+                            </LegalProvider>
                         </ConfigurationProvider>
                     </ToastProvider>
                 </PaperProvider>

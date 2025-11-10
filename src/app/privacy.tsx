@@ -1,15 +1,65 @@
-import { View, Text } from "react-native";
-
+import ImageButton from "@/components/common/ImageButton";
+import Loading from "@/components/common/Loading";
+import { useLegal, LegalDocument } from "@/contexts/domain/LegalProvider";
+import { useToast } from "@/contexts/ToastProvider";
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { View, SafeAreaView } from "react-native";
+import { ScrollView } from "react-native-gesture-handler";
+import Markdown from 'react-native-markdown-display';
 
 const PrivacyPolicy = () => {
+    const legal = useLegal();
+    const toast = useToast();
+    const [loading, setLoading] = useState(false);
+    const [policy, setPolicy] = useState<LegalDocument>();
+    const router = useRouter();
+
+    const backClicked = () => {
+        router.back()
+    }
+
+    const loadPolicy = async () => {
+        setLoading(true);
+
+        try {
+            const doc = await legal.getPrivacy();
+
+            if (doc.isSuccess) {
+                console.info("Privacy policy set.")
+                setPolicy(doc.data!)
+                return;
+            }
+
+            console.error("Failed to load privacy policy")
+            toast.error("Failed to load privacy policy")
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        loadPolicy();
+    }, [])
+
     return (
-        <View style={{ flex: 1, padding: 16 }}>
-            <Text style={{ fontSize: 24, fontWeight: "bold", marginBottom: 16 }}>Privacy Policy</Text>
-            <Text>
-                This is where the privacy policy content will go. Please replace this placeholder text with the actual privacy policy of the application.
-            </Text>
-        </View>
+        <SafeAreaView style={{ flex: 1 }}>
+
+            {
+                loading ? (<Loading />) : (
+
+                    <View style={{ flex: 1 }}>
+                        <View style={{ height: "15%", width: "100%", justifyContent: "center", paddingTop: 30 }}>
+                            <ImageButton onPress={backClicked} marginStyles={{ marginLeft: 15 }} />
+                        </View>
+                        <ScrollView style={{ height: "85%", paddingHorizontal: 15, paddingBottom: 30 }}>
+                           <Markdown>{policy?.content}</Markdown>
+
+
+                        </ScrollView>
+                    </View>)}
+        </SafeAreaView>
     );
-}   
+}
 
 export default PrivacyPolicy;
