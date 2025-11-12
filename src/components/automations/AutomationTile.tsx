@@ -11,8 +11,8 @@ import { useRouter } from "expo-router";
 const screenWidth = Dimensions.get("window").width;
 const borderRadius = 12;
 const distanceFromBorder = 15;
-const automationEnabledColor = "#aceda6";
-const automationDisabledColor = "#f5b8be";
+export const automationEnabledColor = "#aceda6";
+export const automationDisabledColor = "#f5b8be";
 const automationDeleteUrl = "v1/automations/";
 
 interface AutomationTileProps {
