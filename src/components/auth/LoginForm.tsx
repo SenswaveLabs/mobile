@@ -64,11 +64,19 @@ export const LoginForm: FC = () => {
     const loginWithGoogleClicked = async () => {
         setLoading(true);
         try {
+
             await GoogleSignin.hasPlayServices();
+            // allows to switch account
+            await GoogleSignin.signOut();
             const userInfo = await GoogleSignin.signIn();
 
+            if (userInfo["type"] == "cancelled") {
+                console.info("User cancelled sign in with google.")
+                return;
+            }
+            
             const serverAuthCode = userInfo["data"]?.["serverAuthCode"] ?? "";
-
+            
             const result = await session.loginGoogle(serverAuthCode);
 
             if (result.isSuccess) {

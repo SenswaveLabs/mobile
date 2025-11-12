@@ -163,14 +163,18 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
         }
     };
 
-    const successfulLogin = async (data: Tokens) => {
+    const successfulLogin = async (data: Tokens, forceRememberMe: boolean = false) => {
         if (data.tokenType !== "Bearer") {
             console.error(`[Session Provider] Unexpected token type: ${data.tokenType}`);
             setSession(Unauthenticated);
             return SimpleResult.failure("Login failed unexpectedly. Plase update app.");
         }
 
-        if (rememberMe) {
+        if (forceRememberMe) {
+            await SecureStore.setItemAsync(RememberMeName, RememberedValue);
+        }
+
+        if (rememberMe || forceRememberMe) {
             console.debug("[Session Provider] User stored.");
             await SecureStore.setItemAsync(AccessTokenName, data.accessToken);
             await SecureStore.setItemAsync(RefreshTokenName, data.refreshToken);
@@ -258,7 +262,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
             if (result.isSuccess) {
                 const data: Tokens = await result.response!.json();
-                successfulLogin(data);
+                successfulLogin(data, true);
                 return SimpleResult.success();
             }
 
