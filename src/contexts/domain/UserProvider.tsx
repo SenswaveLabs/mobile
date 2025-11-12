@@ -81,7 +81,7 @@ export const UserProvider = ({ children }: any) => {
             updateThemeInternal(internalTheme);
             return SimpleResult.success();
         } else {
-            toast.error("Failed to update theme.");
+            toast.httpError(result);
             return SimpleResult.failure("Failed to update theme.");
         }
     };

@@ -1,11 +1,11 @@
 import ImageButton from "@/components/common/ImageButton";
 import Loading from "@/components/common/Loading";
+import Markdown from "@/components/common/Markdown";
 import { LegalDocument, useLegal } from "@/contexts/domain/LegalProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { View, SafeAreaView, ScrollView } from "react-native";
-import Markdown from "react-native-markdown-display";
 
 const TermsAndConditions = () => {
     const legal = useLegal();
