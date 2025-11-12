@@ -59,6 +59,7 @@ const ConsentsPage = () => {
             if (userData.isSuccess && userData.data!.hasActiveConsent) {
                 console.info("[Consents Page] User has active consent.");
                 router.replace("/");
+                return;
             }
 
             console.warn("[Consents Page] User has no active consent.");

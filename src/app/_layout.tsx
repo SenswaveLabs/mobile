@@ -15,6 +15,7 @@ import { ConfigurationProvider } from "@/contexts/ConfigurationProvider";
 import { HttpClientProvider } from "@/contexts/HttpClientProvider";
 import { UserProvider } from "@/contexts/domain/UserProvider";
 import { LegalProvider } from "@/contexts/domain/LegalProvider";
+import { SignalRProvider } from "@/contexts/SignalRProvider";
 
 function RootLayoutInner() {
     const theme = useTheme();
@@ -44,9 +45,11 @@ export default function RootLayout() {
                                 <SessionProvider>
                                     <ThemeProvider>
                                         <HttpClientProvider>
-                                            <UserProvider>
-                                                <RootLayoutInner />
-                                            </UserProvider>
+                                            <SignalRProvider>
+                                                <UserProvider>
+                                                    <RootLayoutInner />
+                                                </UserProvider>
+                                            </SignalRProvider>
                                         </HttpClientProvider>
                                     </ThemeProvider>
                                 </SessionProvider>

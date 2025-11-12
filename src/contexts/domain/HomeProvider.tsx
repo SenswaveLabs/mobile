@@ -93,9 +93,7 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
     const initializeCurrentHome = async () => {
         let path = "";
-        console.warn("getting lock");
         const currentLocation = await getCurrentLocation();
-        console.warn("getting lock");
         setLoading(true);
 
         if (currentLocation) {

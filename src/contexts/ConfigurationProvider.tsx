@@ -96,8 +96,6 @@ export const ConfigurationProvider: FC<PropsWithChildren> = ({ children }) => {
 
         const baseUrl = getBaseUrl();
 
-        console.log("Base URL for SignalR:", baseUrl.toString());
-
         return new URL(path, baseUrl);
     };
 
