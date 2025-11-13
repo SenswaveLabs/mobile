@@ -60,7 +60,7 @@ const SessionContext = createContext<SessionProperties>({
     maintenance: false,
     session: Initialized,
     rememberMe: false,
-    toogleRememberMe: async () => { },
+    toogleRememberMe: async () => {},
 
     confirmEmail: async (userId: string, code: string) =>
         SimpleResult.failure("Context not initialized"),
@@ -72,7 +72,7 @@ const SessionContext = createContext<SessionProperties>({
     resendEmailConfirmationMessage: async (email: string) =>
         SimpleResult.failure("Context not initialized"),
 
-    logout: () => { },
+    logout: () => {},
 
     register: async (email: string, password: string) =>
         SimpleResult.failure("Context not initialized"),
@@ -503,7 +503,6 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
     useEffect(() => {
         const initialize = async () => {
-
             try {
                 const isCompatible = await configuration.isAppCompatibleWithApi();
 
