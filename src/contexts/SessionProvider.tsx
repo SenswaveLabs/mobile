@@ -39,6 +39,7 @@ const Initialized: Session = {
 };
 
 interface SessionProperties {
+    maintenance: boolean;
     session: Session;
     rememberMe: boolean;
     toogleRememberMe: () => Promise<void>;
@@ -56,6 +57,7 @@ interface SessionProperties {
 }
 
 const SessionContext = createContext<SessionProperties>({
+    maintenance: false,
     session: Initialized,
     rememberMe: false,
     toogleRememberMe: async () => {},
@@ -87,6 +89,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
     const [session, setSession] = useState<Session>(Initialized);
     const [rememberMe, setRememberMe] = useState(false);
+    const [maintenance, setMaintenance] = useState(false);
 
     const resendEmailConfirmationMessage = async (email: string): Promise<SimpleResult> => {
         const url = configuration.getApiUrl("v1/auth/resendConfirmationEmail");
@@ -163,14 +166,18 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
         }
     };
 
-    const successfulLogin = async (data: Tokens) => {
+    const successfulLogin = async (data: Tokens, forceRememberMe: boolean = false) => {
         if (data.tokenType !== "Bearer") {
             console.error(`[Session Provider] Unexpected token type: ${data.tokenType}`);
             setSession(Unauthenticated);
             return SimpleResult.failure("Login failed unexpectedly. Plase update app.");
         }
 
-        if (rememberMe) {
+        if (forceRememberMe) {
+            await SecureStore.setItemAsync(RememberMeName, RememberedValue);
+        }
+
+        if (rememberMe || forceRememberMe) {
             console.debug("[Session Provider] User stored.");
             await SecureStore.setItemAsync(AccessTokenName, data.accessToken);
             await SecureStore.setItemAsync(RefreshTokenName, data.refreshToken);
@@ -258,7 +265,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
             if (result.isSuccess) {
                 const data: Tokens = await result.response!.json();
-                successfulLogin(data);
+                successfulLogin(data, true);
                 return SimpleResult.success();
             }
 
@@ -497,12 +504,22 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
     useEffect(() => {
         const initialize = async () => {
             try {
+                const isCompatible = await configuration.isAppCompatibleWithApi();
+
+                if (!isCompatible) {
+                    console.info("[Session Provider] Forcing upgrade on user.");
+                    setMaintenance(true);
+                    setSession(Unauthenticated);
+                    return;
+                }
+
                 const rememberMeString = await SecureStore.getItemAsync(RememberMeName);
 
                 console.debug(`[Session Provider] Remember me: ${rememberMeString} `);
 
                 if (!(rememberMeString === RememberedValue)) {
                     console.debug("[Session Provider] User not remembered.");
+                    //router.replace("start")
                     setSession(Unauthenticated);
                     return;
                 }
@@ -511,6 +528,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
                 if (!refreshToken) {
                     console.debug("[Session Provider] No refresh token stored.");
+                    //router.replace("start")
                     setSession(Unauthenticated);
                     return;
                 }
@@ -539,6 +557,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
                 console.error(
                     `[Session Provider] Refresh failed with status code: ${response.statusCode}`,
                 );
+                //router.replace("start")
                 setSession({ ...session, loading: false });
             } catch (error) {
                 setSession(Unauthenticated);
@@ -554,6 +573,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
     return (
         <SessionContext.Provider
             value={{
+                maintenance,
                 session,
                 rememberMe,
                 toogleRememberMe,

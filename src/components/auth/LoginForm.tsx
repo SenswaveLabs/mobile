@@ -65,7 +65,14 @@ export const LoginForm: FC = () => {
         setLoading(true);
         try {
             await GoogleSignin.hasPlayServices();
+            // allows to switch account
+            await GoogleSignin.signOut();
             const userInfo = await GoogleSignin.signIn();
+
+            if (userInfo["type"] === "cancelled") {
+                console.info("User cancelled sign in with google.");
+                return;
+            }
 
             const serverAuthCode = userInfo["data"]?.["serverAuthCode"] ?? "";
 
@@ -79,11 +86,10 @@ export const LoginForm: FC = () => {
             }
         } catch (error: any) {
             if (error.code === statusCodes.SIGN_IN_CANCELLED) {
-                console.log("User cancelled the login flow");
+                console.warn("User cancelled the login flow");
             } else if (error.code === statusCodes.IN_PROGRESS) {
-                console.log("Sign-in in progress");
+                console.warn("Sign-in in progress");
             } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-                console.log("Play Services not available or outdated");
                 toasts.error("Play Services not available or outdated");
             } else {
                 console.error("Google Sign-In error", error);

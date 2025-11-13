@@ -74,7 +74,6 @@ function SelectHomeDataSource() {
             const result = await httpClient.delete(`/v1/homes/${homes.current?.id}/datasource`);
 
             if (result.isSuccess) {
-                console.log("Unlinked data source from home.");
                 await homes.refreshCurrent();
                 toast.success("Unlinked data source from home.");
             } else {

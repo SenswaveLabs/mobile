@@ -5,7 +5,6 @@ import * as SplashScreen from "expo-splash-screen";
 import ProfileHeader from "@/components/headers/ProfileHeader";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { HomeProvider } from "@/contexts/domain/HomeProvider";
-import { SignalRProvider } from "@/contexts/SignalRProvider";
 import { LiveUpdateProvider } from "@/contexts/domain/LiveUpdateProvider";
 import { DeviceListProvider } from "@/contexts/custom/DeviceListProvider";
 import DefaultHeader from "@/components/headers/DefaultHeader";
@@ -240,6 +239,11 @@ export default function RootLayout() {
 
     SplashScreen.hide();
 
+    if (session.maintenance) {
+        console.debug("[App Layout] Redirect to maintenance...");
+        return <Redirect href="maintenance" />;
+    }
+
     if (!session.session.authenticated) {
         console.debug("[App Layout] Redirect to start...");
         return <Redirect href="start" />;
@@ -248,22 +252,20 @@ export default function RootLayout() {
     console.debug("[App Layout] Entering main application...");
 
     return (
-        <SignalRProvider>
-            <HomeProvider>
-                <LiveUpdateProvider>
-                    <DeviceListProvider>
-                        <DeviceProvider>
-                            <AutomationListProvider>
-                                <ModalProvider>
-                                    <MenuProvider>
-                                        <InternalLayout />
-                                    </MenuProvider>
-                                </ModalProvider>
-                            </AutomationListProvider>
-                        </DeviceProvider>
-                    </DeviceListProvider>
-                </LiveUpdateProvider>
-            </HomeProvider>
-        </SignalRProvider>
+        <HomeProvider>
+            <LiveUpdateProvider>
+                <DeviceListProvider>
+                    <DeviceProvider>
+                        <AutomationListProvider>
+                            <ModalProvider>
+                                <MenuProvider>
+                                    <InternalLayout />
+                                </MenuProvider>
+                            </ModalProvider>
+                        </AutomationListProvider>
+                    </DeviceProvider>
+                </DeviceListProvider>
+            </LiveUpdateProvider>
+        </HomeProvider>
     );
 }

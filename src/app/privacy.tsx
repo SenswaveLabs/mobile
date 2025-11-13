@@ -1,12 +1,12 @@
 import ImageButton from "@/components/common/ImageButton";
 import Loading from "@/components/common/Loading";
+import Markdown from "@/components/common/Markdown";
 import { useLegal, LegalDocument } from "@/contexts/domain/LegalProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { View, SafeAreaView } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
-import Markdown from "react-native-markdown-display";
 
 const PrivacyPolicy = () => {
     const legal = useLegal();

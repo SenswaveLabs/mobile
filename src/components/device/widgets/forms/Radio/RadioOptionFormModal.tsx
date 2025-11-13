@@ -67,7 +67,7 @@ const RadioOptionFormModal = ({ onAddOption, currentRadioOptions }: RadioOptionF
             displayName: name,
             icon: icon,
         };
-        console.log(option);
+
         onAddOption(option);
         modal.close();
     };
@@ -93,7 +93,6 @@ const RadioOptionFormModal = ({ onAddOption, currentRadioOptions }: RadioOptionF
             <IconSelector
                 onIconSelected={(x) => {
                     setIcon(x);
-                    console.log(x);
                 }}
                 iconList={DefaultIcons}
                 defaultIcon="bulb-outline"

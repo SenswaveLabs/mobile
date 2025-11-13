@@ -70,9 +70,19 @@ export const SignalRProvider = ({ children }: any) => {
         }
     };
 
+    const uninitialize = async () => {
+        if (signalRData.connection) {
+            await signalRData.connection.stop();
+            console.info("[SignalR Provider] Connection stopped.");
+            setSignalRData({});
+        }
+    };
+
     useEffect(() => {
-        if (session.session?.accessToken) {
+        if (session.session?.accessToken && session.session?.accessToken !== "") {
             initializeSignalR();
+        } else {
+            uninitialize();
         }
 
         // eslint-disable-next-line react-hooks/exhaustive-deps

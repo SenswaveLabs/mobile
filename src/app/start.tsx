@@ -9,24 +9,18 @@ const Start: React.FC = () => {
     const configuration = useConfiguration();
 
     const loginClicked = (e: GestureResponderEvent) => {
-        console.debug("Login clicked");
-
         router.push({
             pathname: "login",
         });
     };
 
     const registerClicked = (e: GestureResponderEvent) => {
-        console.debug("Register clicked");
-
         router.push({
             pathname: "register",
         });
     };
 
     const chooseServerClicked = (e: GestureResponderEvent) => {
-        console.debug("Choose Server clicked");
-
         router.push({
             pathname: "server",
         });

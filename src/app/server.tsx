@@ -20,8 +20,6 @@ const Server: React.FC = () => {
     };
 
     const setOverrideUrl = () => {
-        console.log("Set override URL to:", url);
-
         configuration.overrideUrl(url);
 
         toast.success("Set override URL to: " + url);

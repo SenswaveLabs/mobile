@@ -115,7 +115,6 @@ function DeviceForm({
     };
 
     const tileTypeSelected = (value: string) => {
-        console.log("[DeviceForm] Tile type selected: ", value);
         setTileType(value);
     };
 

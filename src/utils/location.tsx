@@ -9,6 +9,7 @@ export const getCurrentLocation = async (): Promise<ExpoLocation.LocationObjectC
 
     const locationTask = (async () => {
         try {
+            console.info("[Location] Retriving current location.");
             const { status } = await ExpoLocation.requestForegroundPermissionsAsync();
 
             if (status !== "granted") {
