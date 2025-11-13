@@ -1,4 +1,9 @@
+import { executeTimeout } from "@/utils/httpClient";
 import { createContext, FC, PropsWithChildren, useContext, useState } from "react";
+
+interface VersionResponse {
+    version: string;
+}
 
 interface ConfigurationContextType {
     getBaseUrl: () => URL;
@@ -6,6 +11,7 @@ interface ConfigurationContextType {
     getSignalRUrl: (path: string) => URL;
     overrideUrl: (url: string) => void;
     isDevelopment: () => boolean;
+    isAppCompatibleWithApi: () => Promise<boolean>;
 }
 
 const ConfigurationContext = createContext<ConfigurationContextType>({
@@ -28,11 +34,16 @@ const ConfigurationContext = createContext<ConfigurationContextType>({
         console.error("[Configuration Context] Not initialized.");
         return false;
     },
+    isAppCompatibleWithApi(): Promise<boolean> {
+        // default to a resolved promise to match the expected return type
+        return Promise.resolve(false);
+    }
 });
 
 export const useConfiguration = () => useContext(ConfigurationContext);
 
 export const ConfigurationProvider: FC<PropsWithChildren> = ({ children }) => {
+
     const [urlOverride, setUrlOverride] = useState<string>("");
 
     const isDevelopment = (): boolean => {
@@ -99,12 +110,69 @@ export const ConfigurationProvider: FC<PropsWithChildren> = ({ children }) => {
         return new URL(path, baseUrl);
     };
 
+    const isCompatible = (apiVersion: string): boolean => {
+        const parse = (v: string) => v.split('.').map(num => parseInt(num, 10) || 0);
+
+        const [appMajor, appMinor, appPatch] = parse(process.env.EXPO_PUBLIC_MINIMAL_API_VERSION);
+        const [apiMajor, apiMinor, apiPatch] = parse(apiVersion);
+
+        console.log(process.env.EXPO_PUBLIC_MINIMAL_API_VERSION)
+        console.log(apiVersion)
+
+        if (appMajor !== apiMajor)
+            return false;
+
+        if (appMinor !== apiMinor) 
+            return false;
+
+        if (appPatch > apiPatch) 
+            return false;
+
+        return true;
+    }
+
+    const isAppCompatibleWithApi = async () => {
+        const url = getApiUrl("version")
+
+        const options: RequestInit = {
+            method: "GET",
+            headers: {
+                "Content-Type": "application/json",
+            },
+        };
+
+        try {
+            const response = await executeTimeout(url, options);
+
+            if (!response.isSuccess) {
+                console.warn("[Configuration Provider] Api might not be available.")
+                return false;
+            }
+
+            const data: VersionResponse = await response.response?.json()
+
+            const compatible = isCompatible(data.version);
+
+            if (compatible) {
+                console.info("[Configuration Provider] Api is compatible with app.")
+                return true;
+            }
+           
+            console.warn("[Configuration Provider] Api is not compatible with app.")
+            return false;
+        } catch {
+            console.error("[Configuration Provider] Failed to determine api version.")
+            return false;
+        }
+    }
+
     const value = {
         getBaseUrl: getBaseUrl,
         getApiUrl: getApiUrl,
         getSignalRUrl: getSignalRUrl,
         overrideUrl: overrideUrl,
         isDevelopment: isDevelopment,
+        isAppCompatibleWithApi: isAppCompatibleWithApi
     };
 
     return <ConfigurationContext.Provider value={value}>{children}</ConfigurationContext.Provider>;

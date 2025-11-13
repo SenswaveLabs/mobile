@@ -239,6 +239,11 @@ export default function RootLayout() {
 
     SplashScreen.hide();
 
+    if (session.maintenance) {
+        console.debug("[App Layout] Redirect to maintenance...");
+        return <Redirect href="maintenance" />;
+    }
+
     if (!session.session.authenticated) {
         console.debug("[App Layout] Redirect to start...");
         return <Redirect href="start" />;
