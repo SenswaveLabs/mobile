@@ -191,7 +191,10 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
 
     return (
         <View style={styles.container}>
+
             <View style={styles.displayContainer}>
+                <SafetyNote text="One data source belongs only to one user account. Make sure to not share your broker informations with anyone else."
+                    style={{paddingHorizontal: 0, paddingBottom: 10}} />
                 <DataSourceTile id={id ?? ""} name={name} server={server} />
             </View>
 
@@ -258,27 +261,26 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
                         />
                     </View>
                 </View>
+                
+                <SafetyNote text="Credentials are used only for verification purposes."
+                    style={{paddingHorizontal: 0, paddingVertical: 10}} />
 
-                {isButtonVisible() && (
-                    <>
-                        <Input
-                            marginStyles={{ marginTop: 5 }}
-                            error={usernameError}
-                            value={username}
-                            setValue={setUsername}
-                            title="Username"
-                            placeholder="Username"
-                        />
-                        <Input
-                            error={passwordError}
-                            value={password}
-                            setValue={setPassword}
-                            title="Password"
-                            placeholder="Password"
-                            password={true}
-                        />
-                    </>
-                )}
+                <Input
+                    error={usernameError}
+                    value={username}
+                    setValue={setUsername}
+                    title="Username"
+                    placeholder="Username"
+                />
+                <Input
+                    error={passwordError}
+                    value={password}
+                    setValue={setPassword}
+                    title="Password"
+                    placeholder="Password"
+                    password={true}
+                />
+             
             </ScrollView>
 
             {isButtonVisible() && (
@@ -294,6 +296,10 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
         </View>
     );
 };
+
+// TODO: - text visiable only in add mode
+// add info for client page
+// add info for dashboard page when editing tiles ?
 
 const styles = StyleSheet.create({
     container: {
