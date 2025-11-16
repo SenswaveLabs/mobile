@@ -261,25 +261,30 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
                         />
                     </View>
                 </View>
-                
-                <SafetyNote text="Credentials are used only for verification purposes."
-                    style={{paddingHorizontal: 0, paddingVertical: 10}} />
 
-                <Input
-                    error={usernameError}
-                    value={username}
-                    setValue={setUsername}
-                    title="Username"
-                    placeholder="Username"
-                />
-                <Input
-                    error={passwordError}
-                    value={password}
-                    setValue={setPassword}
-                    title="Password"
-                    placeholder="Password"
-                    password={true}
-                />
+                {isButtonVisible() && (
+                    <>
+                        <SafetyNote text="Credentials are used only for verification purposes."
+                            style={{paddingHorizontal: 0, paddingVertical: 10}} />
+
+                        <Input
+                            marginStyles={{ marginTop: 5 }}
+                            error={usernameError}
+                            value={username}
+                            setValue={setUsername}
+                            title="Username"
+                            placeholder="Username"
+                        />
+                        <Input
+                            error={passwordError}
+                            value={password}
+                            setValue={setPassword}
+                            title="Password"
+                            placeholder="Password"
+                            password={true}
+                        />
+                    </>
+                )}
              
             </ScrollView>
 

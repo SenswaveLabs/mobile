@@ -10,6 +10,7 @@ import { FC } from "react";
 import { View } from "react-native";
 import Text from "@/components/common/Text";
 import * as SecureStore from "expo-secure-store";
+import SafetyNote from "@/components/common/SafetyNote";
 
 interface StartBrokerClientFormProps {
     brokerId: string;
@@ -145,6 +146,11 @@ const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({
 
     return (
         <View style={{ flex: 1 }}>
+
+            <SafetyNote 
+                style={{ paddingHorizontal: 0, paddingBottom: 10}}
+                text="Service is not storing client credentials you need to provide them each time connection will be lost and not recovered." />
+
             <Input
                 title="Username"
                 value={username}
@@ -171,8 +177,7 @@ const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({
                 />
 
                 <Text size="small" color="onBackground">
-                    {" "}
-                    Remember credentials on device{" "}
+                    Remember credentials on this device
                 </Text>
             </View>
 

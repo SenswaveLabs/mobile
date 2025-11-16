@@ -118,7 +118,7 @@ function Index() {
                 {section === "Devices" && (
                     <View style={{ width: "100%" }}>
                         <RoomsView />
-                        <SafetyNote text="Device state shown is on all pages is informational only. It may not reflect the actual device condition." />
+                        <SafetyNote text="Device state shown on all pages is informational only. It may not reflect the actual device condition." />
                         <DeviceList />
                     </View>
                 )}

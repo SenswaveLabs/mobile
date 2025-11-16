@@ -2,6 +2,7 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import { FC } from "react";
 import { View, ViewProps } from "react-native";
 import Text from "./Text";
+import Icon from "./Icon";
 
 interface SafetyNoteProps extends ViewProps {
     text: string;
@@ -20,15 +21,21 @@ const SafetyNote: FC<SafetyNoteProps> = ({
     return (
         <View style={[{ width: "100%", paddingHorizontal: 12 }, style]} {...props}>
             <View style={{
-                width: "100%",
                 borderColor: theme.current.colors.info,
                 backgroundColor: theme.current.colors.info + "14",
                 paddingHorizontal: 8,
                 paddingVertical: 5,
                 borderWidth: 2,
-                borderRadius: 12
+                borderRadius: 12,
+                flexDirection: "row",
+                gap: 8,
             }}>
-                <Text size={"small"} color={"info"} numberOfLines={numberOfLines} ellipsizeMode={ellipsizeMode} >{text}</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
+                    <Icon icon="information-circle-outline" size={24} color="info" />
+                </View>
+                <View style={{ flex: 1, justifyContent: "center" }}>
+                    <Text size={"small"} color={"info"} numberOfLines={numberOfLines} ellipsizeMode={ellipsizeMode} >{text}</Text>
+                </View>
             </View>
         </View>
     )
