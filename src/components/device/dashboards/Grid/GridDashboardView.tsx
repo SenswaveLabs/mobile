@@ -10,6 +10,7 @@ import Icon from "@/components/common/Icon";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useRouter } from "expo-router";
 import { useLiveUpdate } from "@/contexts/domain/LiveUpdateProvider";
+import SafetyNote from "@/components/common/SafetyNote";
 
 const InvalidWidget = (id: string): CalculatedWidget => {
     return {
@@ -560,6 +561,7 @@ export default function GridDashboardView() {
                     width: "100%",
                     paddingHorizontal: 15,
                 }}>
+                    
                 {/* Left Buttons */}
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
                     <ImageButton
@@ -571,6 +573,11 @@ export default function GridDashboardView() {
                     {addMode() && (
                         <ImageButton icon={"checkmark-outline"} size={40} onPress={addWidget} />
                     )}
+
+                </View>
+
+                <View style={{ flex: 1, alignItems: "center",paddingHorizontal:0 }}>
+                    <SafetyNote text={"sdfasdfasdf"}/>
                 </View>
 
                 {/* Right Refresh Button */}
