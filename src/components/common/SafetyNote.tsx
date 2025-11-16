@@ -10,35 +10,48 @@ interface SafetyNoteProps extends ViewProps {
     ellipsizeMode?: "head" | "middle" | "tail" | "clip";
 }
 
-const SafetyNote: FC<SafetyNoteProps> = ({ 
-    text, 
+const SafetyNote: FC<SafetyNoteProps> = ({
+    text,
     style,
     numberOfLines = 3,
     ellipsizeMode = "tail",
-    ...props }) => {
-    const theme = useTheme()
+    ...props
+}) => {
+    const theme = useTheme();
 
     return (
         <View style={[{ width: "100%", paddingHorizontal: 12 }, style]} {...props}>
-            <View style={{
-                borderColor: theme.current.colors.info,
-                backgroundColor: theme.current.colors.info + "14",
-                paddingHorizontal: 8,
-                paddingVertical: 5,
-                borderWidth: 2,
-                borderRadius: 12,
-                flexDirection: "row",
-                gap: 8,
-            }}>
-                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
+            <View
+                style={{
+                    borderColor: theme.current.colors.info,
+                    backgroundColor: theme.current.colors.info + "14",
+                    paddingHorizontal: 8,
+                    paddingVertical: 5,
+                    borderWidth: 2,
+                    borderRadius: 12,
+                    flexDirection: "row",
+                    gap: 8,
+                }}>
+                <View
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "center",
+                    }}>
                     <Icon icon="information-circle-outline" size={24} color="info" />
                 </View>
                 <View style={{ flex: 1, justifyContent: "center" }}>
-                    <Text size={"small"} color={"info"} numberOfLines={numberOfLines} ellipsizeMode={ellipsizeMode} >{text}</Text>
+                    <Text
+                        size={"small"}
+                        color={"info"}
+                        numberOfLines={numberOfLines}
+                        ellipsizeMode={ellipsizeMode}>
+                        {text}
+                    </Text>
                 </View>
             </View>
         </View>
-    )
+    );
 };
 
 export default SafetyNote;

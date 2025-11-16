@@ -107,11 +107,12 @@ function ShareHomePage() {
 
     return (
         <View style={{ flex: 1, padding: 15 }}>
-            <SafetyNote 
-                text="When sharing access to your home, advise all users that the app displays device states on all pages for information purposes only. These values may differ from the real device state and should not be treated as confirmed or guaranteed." 
+            <SafetyNote
+                text="When sharing access to your home, advise all users that the app displays device states on all pages for information purposes only. These values may differ from the real device state and should not be treated as confirmed or guaranteed."
                 numberOfLines={10}
-                style={{paddingHorizontal: 0, paddingBottom: 15}} />
-            
+                style={{ paddingHorizontal: 0, paddingBottom: 15 }}
+            />
+
             {password && (
                 <View style={{ paddingHorizontal: 0 }}>
                     <Text size={"medium"} color={"onBackground"}>

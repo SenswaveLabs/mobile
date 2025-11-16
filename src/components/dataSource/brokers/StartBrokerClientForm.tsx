@@ -146,10 +146,10 @@ const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({
 
     return (
         <View style={{ flex: 1 }}>
-
-            <SafetyNote 
-                style={{ paddingHorizontal: 0, paddingBottom: 10}}
-                text="Service is not storing client credentials you need to provide them each time connection will be lost and not recovered." />
+            <SafetyNote
+                style={{ paddingHorizontal: 0, paddingBottom: 10 }}
+                text="Service is not storing client credentials you need to provide them each time connection will be lost and not recovered."
+            />
 
             <Input
                 title="Username"

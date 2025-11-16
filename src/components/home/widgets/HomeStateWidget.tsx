@@ -1,28 +1,17 @@
 import Icon from "@/components/common/Icon";
 import { useHomes } from "@/contexts/domain/HomeProvider";
-import { useLiveUpdate } from "@/contexts/domain/LiveUpdateProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { useRouter } from "expo-router";
 import React from "react";
-import { useEffect, useState } from "react";
 import { View, StyleSheet, ActivityIndicator, TouchableOpacity } from "react-native";
 import Text from "@/components/common/Text";
 import { shadowStyles } from "@/styles/shadowStyles";
 import DataSourceState from "@/components/dataSource/state/DataSourceState";
 
-interface HomeStateWidgetProperties {
-    dataSourceId: string;
-    state: string;
-    loading: boolean;
-}
-
-function HomeStateWidget({ dataSourceId, state, loading }: HomeStateWidgetProperties) {
+function HomeStateWidget() {
     const home = useHomes();
-    const liveUpdate = useLiveUpdate();
     const theme = useTheme();
     const router = useRouter();
-
-    const [dataSourceState, setDataSourceState] = useState<string>(state);
 
     const addDataSourceClicked = () => {
         router.push({
@@ -32,24 +21,13 @@ function HomeStateWidget({ dataSourceId, state, loading }: HomeStateWidgetProper
     };
 
     const dataSourceClicked = () => {
-        router.push({ pathname: "dataSource/details", params: { id: dataSourceId } });
+        router.push({
+            pathname: "dataSource/details",
+            params: { id: home.current?.dataSource?.id ?? "" },
+        });
     };
 
-    const liveUpdateCallback = async (message: any) => {
-        setDataSourceState(message.state);
-    };
-
-    useEffect(() => {
-        setDataSourceState(state);
-    }, [state]);
-
-    useEffect(() => {
-        liveUpdate.addHomeDataSourceCallback(liveUpdateCallback);
-
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [home.current]);
-
-    if (!dataSourceId) {
+    if (!home.current?.dataSource?.id) {
         return (
             <View style={{ ...styles.tile, backgroundColor: theme.current.colors.primary }}>
                 <TouchableOpacity onPress={addDataSourceClicked}>
@@ -67,7 +45,7 @@ function HomeStateWidget({ dataSourceId, state, loading }: HomeStateWidgetProper
     return (
         <View style={{ ...styles.tile, backgroundColor: theme.current.colors.primary }}>
             <TouchableOpacity onPress={dataSourceClicked}>
-                {loading ? (
+                {home.loading ? (
                     <>
                         <ActivityIndicator size={28} color={theme.current.colors.textOnPrimary} />
                         <Text size="medium" color="onPrimary">
@@ -75,7 +53,7 @@ function HomeStateWidget({ dataSourceId, state, loading }: HomeStateWidgetProper
                         </Text>
                     </>
                 ) : (
-                    <DataSourceState connectionStatus={dataSourceState} />
+                    <DataSourceState connectionStatus={home.current?.dataSource?.state} />
                 )}
             </TouchableOpacity>
         </View>
