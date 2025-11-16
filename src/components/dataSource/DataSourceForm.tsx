@@ -302,10 +302,6 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
     );
 };
 
-// TODO: - text visiable only in add mode
-// add info for client page
-// add info for dashboard page when editing tiles ?
-
 const styles = StyleSheet.create({
     container: {
         flex: 1,

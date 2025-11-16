@@ -565,19 +565,18 @@ export default function GridDashboardView() {
                 {/* Left Buttons */}
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
                     <ImageButton
-                        marginStyles={{ marginRight: 15 }}
                         icon={toogleMode ? "arrow-undo-outline" : "apps-outline"}
                         size={40}
                         onPress={toogleModeClicked}
                     />
                     {addMode() && (
-                        <ImageButton icon={"checkmark-outline"} size={40} onPress={addWidget} />
+                        <ImageButton marginStyles={{ marginLeft: 15 }} icon={"checkmark-outline"} size={40} onPress={addWidget} />
                     )}
 
                 </View>
 
                 <View style={{ flex: 1, alignItems: "center",paddingHorizontal:0 }}>
-                    <SafetyNote text={"sdfasdfasdf"}/>
+                    <SafetyNote text={"Visible values are only informational."}/>
                 </View>
 
                 {/* Right Refresh Button */}
