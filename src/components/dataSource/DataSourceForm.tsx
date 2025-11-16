@@ -6,6 +6,7 @@ import DataSourceTile from "./tile/DataSourceTile";
 import Dropdown, { Option } from "../common/Dropdown";
 import ImageButton from "../common/ImageButton";
 import { MqttVersion } from "@/utils/models/dataSourceModels";
+import SafetyNote from "../common/SafetyNote";
 
 const tlsOptions: Option[] = [
     { name: "Use tls", value: "true" },

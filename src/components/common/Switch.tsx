@@ -37,7 +37,7 @@ export const Switch = ({
         const color = interpolateColor(
             value.value! ? 1 : 0,
             [0, 1],
-            [theme.current.colors.error, theme.current.colors.success],
+            [theme.current.colors.success, theme.current.colors.error],
         );
         const colorValue = withTiming(color, { duration });
 

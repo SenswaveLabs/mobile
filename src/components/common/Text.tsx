@@ -10,7 +10,8 @@ export type TextColor =
     | "error"
     | "success"
     | "warning"
-    | "contrast";
+    | "contrast"
+    | "info";
 
 export interface TextProps extends BaseTextProps {
     size: "small" | "medium" | "large" | "xlarge" | "title";
@@ -83,6 +84,8 @@ const Text: FC<TextProps> = ({
                 return theme.current.colors.complementary;
             case "error":
                 return theme.current.colors.error;
+            case "info":
+                return theme.current.colors.info;
             case "success":
                 return theme.current.colors.success;
             case "warning":
