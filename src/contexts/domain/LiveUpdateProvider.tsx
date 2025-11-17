@@ -1,53 +1,28 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef } from "react";
 import { useSignalR } from "../SignalRProvider";
 import { useHomes } from "./HomeProvider";
+import { useDevice } from "../custom/DeviceProvider";
 
 interface LiveUpdateProperties {
     addDeviceTileCallback: (deviceId: string, callback: (message: string) => Promise<any>) => void;
-    addDeviceCallback: (deviceId: string, callback: (message: string) => Promise<any>) => void;
-    addWidgetCallback: (deviceId: string, callback: (message: string) => Promise<any>) => void;
     addHomeDataSourceCallback: (callback: (message: string) => Promise<any>) => void;
 }
 
 const LiveUpdateContext = createContext<LiveUpdateProperties>({
     addDeviceTileCallback: (deviceId: string, callback: (message: string) => Promise<any>) => {},
-    addDeviceCallback: (deviceId: string, callback: (message: string) => Promise<any>) => {},
-
-    addWidgetCallback: (widgetId: string, callback: (message: string) => Promise<any>) => {},
-
     addHomeDataSourceCallback: (callback: (message: string) => Promise<any>) => {},
 });
-
-type WidgetsActionUpdate = {
-    deviceId: string;
-    items: string[];
-};
 
 export const useLiveUpdate = () => useContext(LiveUpdateContext);
 
 export const LiveUpdateProvider = ({ children }: any) => {
     const signalR = useSignalR();
     const home = useHomes();
+    const device = useDevice();
 
     const addDeviceTileCallback = useCallback(
         (deviceId: string, callback: (message: string) => Promise<any>) => {
             devicesCallbacks.current.set(deviceId, callback);
-            console.debug(`[Live Update] Callback set for device: ${deviceId}`);
-        },
-        [],
-    );
-
-    const addWidgetCallback = useCallback(
-        (widgetId: string, callback: (message: string) => Promise<any>) => {
-            widgetsCallbacks.current.set(widgetId, callback);
-            console.debug(`[Live Update] Callback set for widget: ${widgetId}`);
-        },
-        [],
-    );
-
-    const addDeviceCallback = useCallback(
-        (deviceId: string, callback: (message: string) => Promise<any>) => {
-            deviceCallbacks.current.set(deviceId, callback);
             console.debug(`[Live Update] Callback set for device: ${deviceId}`);
         },
         [],
@@ -62,8 +37,28 @@ export const LiveUpdateProvider = ({ children }: any) => {
     const homeDataSourceCallback = useRef<(message: string) => Promise<any>>(() =>
         Promise.resolve(),
     );
-    const widgetsCallbacks = useRef<Map<string, (message: string) => Promise<any>>>(new Map());
-    const deviceCallbacks = useRef<Map<string, (message: string) => Promise<any>>>(new Map());
+
+    const widgetUpdate = async (deviceId: string) => {
+        try {
+            if (deviceId === device.deviceId) {
+                console.info("[Live Update] Refreshing device data...");
+                await device.refresh(false);
+            } else {
+                console.info("[Live Update] Data refresh skipped.");
+            }
+        } catch (error) {
+            console.error("[Live Update] Error executing deviceTileActionUpdate", error);
+        }
+    };
+
+    const homeDataSourceUpdate = async (dataSourceId: string, state: string) => {
+        try {
+            console.info("[Live Update] DataSource update in home.");
+            home.updateHomeDataSourceState(dataSourceId, state);
+        } catch (error) {
+            console.error("[Live Update] Error executing dataSourceStateUpdate", error);
+        }
+    };
 
     useEffect(() => {
         if (signalR.data.connection) {
@@ -86,36 +81,9 @@ export const LiveUpdateProvider = ({ children }: any) => {
                         );
                     }
                 } else if (updateType === "widgetsActionUpdate") {
-                    try {
-                        const updateData = data as WidgetsActionUpdate;
-
-                        const deviceCallback = deviceCallbacks.current.get(updateData.deviceId);
-
-                        if (deviceCallback) {
-                            deviceCallback(data);
-                        }
-
-                        // for (const widgetId of updateData.items) {
-                        //     const callback = widgetsCallbacks.current.get(widgetId);
-                        //     if (callback) {
-                        //         callback(data);
-                        //     }
-                        // }
-                    } catch (error) {
-                        console.error(
-                            `[Live Update] Error executing deviceTileActionUpdate ${error}`,
-                        );
-                    }
+                    widgetUpdate(data.deviceId);
                 } else if (updateType === "dataSourceStateUpdate") {
-                    try {
-                        console.info("[Live Update] DataSourceStateUpdate");
-                        const callback = homeDataSourceCallback.current;
-                        if (callback) {
-                            callback(data);
-                        }
-                    } catch (error) {
-                        console.error("[Live Update] Error executing dataSourceStateUpdate", error);
-                    }
+                    homeDataSourceUpdate(data.dataSourceId, data.state);
                 } else {
                     console.info(`[Live Update] Unknown update type: ${updateType}`);
                 }
@@ -142,8 +110,6 @@ export const LiveUpdateProvider = ({ children }: any) => {
 
     const value = {
         addDeviceTileCallback,
-        addDeviceCallback,
-        addWidgetCallback,
         addHomeDataSourceCallback,
     };
 

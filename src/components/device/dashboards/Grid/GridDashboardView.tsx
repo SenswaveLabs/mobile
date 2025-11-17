@@ -9,7 +9,7 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import Icon from "@/components/common/Icon";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useRouter } from "expo-router";
-import { useLiveUpdate } from "@/contexts/domain/LiveUpdateProvider";
+import SafetyNote from "@/components/common/SafetyNote";
 
 const InvalidWidget = (id: string): CalculatedWidget => {
     return {
@@ -57,23 +57,6 @@ export default function GridDashboardView() {
         setPositionedWidgets(configuration.positionedWidgets);
         setCalculatedWidgets(configuration.calculatedWidgets);
     }, [device.currentDashboard, device.currentDashboardId]);
-
-    const liveUpdate = useLiveUpdate();
-
-    const refreshDevice = async (message: string) => {
-        try {
-            console.info("[Display Widget] Refreshing grid");
-            await device.refresh(false);
-        } catch (error) {
-            console.error(`[Display Widget] Failed to update widget. ${error}`);
-            toast.error("Failed to refresh dashboard.");
-        }
-    };
-
-    useEffect(() => {
-        liveUpdate.addDeviceCallback(device.deviceId, refreshDevice);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [device.currentDashboard]);
 
     const paddingHorizontal = 15;
     const gap = 7;
@@ -563,14 +546,22 @@ export default function GridDashboardView() {
                 {/* Left Buttons */}
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
                     <ImageButton
-                        marginStyles={{ marginRight: 15 }}
                         icon={toogleMode ? "arrow-undo-outline" : "apps-outline"}
                         size={40}
                         onPress={toogleModeClicked}
                     />
                     {addMode() && (
-                        <ImageButton icon={"checkmark-outline"} size={40} onPress={addWidget} />
+                        <ImageButton
+                            marginStyles={{ marginLeft: 15 }}
+                            icon={"checkmark-outline"}
+                            size={40}
+                            onPress={addWidget}
+                        />
                     )}
+                </View>
+
+                <View style={{ flex: 1, alignItems: "center", paddingHorizontal: 0 }}>
+                    <SafetyNote text={"Visible values are only informational."} />
                 </View>
 
                 {/* Right Refresh Button */}

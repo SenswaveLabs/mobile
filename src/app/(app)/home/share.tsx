@@ -13,6 +13,7 @@ import Button from "@/components/common/Button";
 import { HomeRolesToName } from "@/types/HomeTypes";
 import Dropdown, { Option } from "@/components/common/Dropdown";
 import { useHomes } from "@/contexts/domain/HomeProvider";
+import SafetyNote from "@/components/common/SafetyNote";
 
 const roleOptions: Option[] = [
     { name: HomeRolesToName.get("Display")!, value: "Display" },
@@ -106,6 +107,12 @@ function ShareHomePage() {
 
     return (
         <View style={{ flex: 1, padding: 15 }}>
+            <SafetyNote
+                text="When sharing access to your home, advise all users that the app displays device states on all pages for information purposes only. These values may differ from the real device state and should not be treated as confirmed or guaranteed."
+                numberOfLines={10}
+                style={{ paddingHorizontal: 0, paddingBottom: 15 }}
+            />
+
             {password && (
                 <View style={{ paddingHorizontal: 0 }}>
                     <Text size={"medium"} color={"onBackground"}>

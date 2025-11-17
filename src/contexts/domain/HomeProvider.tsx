@@ -12,6 +12,7 @@ interface HomesContextProps {
     refreshCurrent: () => Promise<void>;
     refreshRooms: () => Promise<void>;
     initializeCurrentHome: () => Promise<boolean>;
+    updateHomeDataSourceState: (dataSourceId: string, state: string) => Promise<void>;
 }
 
 const HomesContext = createContext<HomesContextProps>({
@@ -29,6 +30,9 @@ const HomesContext = createContext<HomesContextProps>({
         return false;
     },
     refreshCurrent: async () => {
+        console.error("[HomesContext] Not initialized.");
+    },
+    updateHomeDataSourceState: async () => {
         console.error("[HomesContext] Not initialized.");
     },
 });
@@ -153,6 +157,23 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
         }
     };
 
+    const updateHomeDataSourceState = async (dataSourceId: string, state: string) => {
+        if (currentHome?.dataSource?.id === dataSourceId) {
+            setCurrentHome((prev) => ({
+                ...prev!,
+                dataSource: {
+                    ...prev!.dataSource!,
+                    state: state,
+                },
+            }));
+            console.info("[HomesProvider] Home data source state updated.");
+        } else {
+            console.info(
+                "[HomesProvider] Data source ID does not match current home's data source. No update performed.",
+            );
+        }
+    };
+
     useEffect(() => {
         initializeCurrentHome();
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -167,6 +188,7 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
                 refreshRooms,
                 initializeCurrentHome,
                 refreshCurrent,
+                updateHomeDataSourceState,
             }}>
             {children}
         </HomesContext.Provider>

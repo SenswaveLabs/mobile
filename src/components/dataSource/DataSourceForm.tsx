@@ -6,6 +6,7 @@ import DataSourceTile from "./tile/DataSourceTile";
 import Dropdown, { Option } from "../common/Dropdown";
 import ImageButton from "../common/ImageButton";
 import { MqttVersion } from "@/utils/models/dataSourceModels";
+import SafetyNote from "../common/SafetyNote";
 
 const tlsOptions: Option[] = [
     { name: "Use tls", value: "true" },
@@ -191,6 +192,10 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
     return (
         <View style={styles.container}>
             <View style={styles.displayContainer}>
+                <SafetyNote
+                    text="One data source belongs only to one user account. Make sure to not share your broker informations with anyone else."
+                    style={{ paddingHorizontal: 0, paddingBottom: 10 }}
+                />
                 <DataSourceTile id={id ?? ""} name={name} server={server} />
             </View>
 
@@ -260,6 +265,11 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
 
                 {isButtonVisible() && (
                     <>
+                        <SafetyNote
+                            text="Credentials are used only for verification purposes."
+                            style={{ paddingHorizontal: 0, paddingVertical: 10 }}
+                        />
+
                         <Input
                             marginStyles={{ marginTop: 5 }}
                             error={usernameError}

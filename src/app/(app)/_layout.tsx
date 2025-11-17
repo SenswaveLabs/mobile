@@ -253,19 +253,19 @@ export default function RootLayout() {
 
     return (
         <HomeProvider>
-            <LiveUpdateProvider>
-                <DeviceListProvider>
-                    <DeviceProvider>
-                        <AutomationListProvider>
+            <DeviceListProvider>
+                <DeviceProvider>
+                    <AutomationListProvider>
+                        <LiveUpdateProvider>
                             <ModalProvider>
                                 <MenuProvider>
                                     <InternalLayout />
                                 </MenuProvider>
                             </ModalProvider>
-                        </AutomationListProvider>
-                    </DeviceProvider>
-                </DeviceListProvider>
-            </LiveUpdateProvider>
+                        </LiveUpdateProvider>
+                    </AutomationListProvider>
+                </DeviceProvider>
+            </DeviceListProvider>
         </HomeProvider>
     );
 }

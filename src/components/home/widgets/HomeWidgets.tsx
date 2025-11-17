@@ -1,4 +1,3 @@
-import { useHomes } from "@/contexts/domain/HomeProvider";
 import React from "react";
 import { ScrollView, View } from "react-native";
 import HomeStateWidget from "./HomeStateWidget";
@@ -15,8 +14,6 @@ interface HomeWidgetsProperties {
 export default function HomeWidgets({
     padding = { top: 0, left: 0, right: 0, bottom: 0 },
 }: HomeWidgetsProperties) {
-    const homes = useHomes();
-
     return (
         <ScrollView
             style={{
@@ -30,11 +27,7 @@ export default function HomeWidgets({
             horizontal={true}
             showsHorizontalScrollIndicator={false}>
             <View style={{ flexDirection: "row" }}>
-                <HomeStateWidget
-                    dataSourceId={homes.current?.dataSource?.id ?? ""}
-                    state={homes.current?.dataSource?.state ?? ""}
-                    loading={homes.loading}
-                />
+                <HomeStateWidget />
             </View>
         </ScrollView>
     );
