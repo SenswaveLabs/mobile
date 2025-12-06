@@ -7,12 +7,12 @@ import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useAutomationList } from "@/contexts/custom/AutomationListProvider";
 import { useRouter } from "expo-router";
+import { shadowStyles } from "@/styles/shadowStyles";
+
 
 const screenWidth = Dimensions.get("window").width;
 const borderRadius = 12;
 const distanceFromBorder = 15;
-export const automationEnabledColor = "#aceda6";
-export const automationDisabledColor = "#f5b8be";
 const automationDeleteUrl = "v1/automations/";
 
 interface AutomationTileProps {
@@ -69,7 +69,10 @@ export default function AutomationTile({ automation, isPressDisabled }: Automati
     };
 
     return (
-        <View style={{ ...styles.wrapper, backgroundColor: theme.current.colors.primary }}>
+        <View style={[ 
+            styles.wrapper,
+            {backgroundColor: theme.current.colors.primary },
+            shadowStyles.default]}>
             <Pressable onPress={onPress} onLongPress={longPress} style={styles.presable}>
                 <View style={styles.iconContainer}>
                     <Icon icon={automation.icon} size={40} color={"onPrimary"} />
@@ -81,8 +84,8 @@ export default function AutomationTile({ automation, isPressDisabled }: Automati
                     style={{
                         ...styles.enabledContainer,
                         backgroundColor: automation.isEnabled
-                            ? automationEnabledColor
-                            : automationDisabledColor,
+                            ? theme.current.colors.success
+                            : theme.current.colors.error,
                     }}></View>
             </Pressable>
         </View>
@@ -118,7 +121,7 @@ const styles = StyleSheet.create({
         fontWeight: 300,
     },
     enabledContainer: {
-        width: "5%",
+        width: "6%",
         borderTopRightRadius: borderRadius,
         borderBottomRightRadius: borderRadius,
     },

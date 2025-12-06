@@ -15,22 +15,22 @@ import LogicalConjuction from "@/components/automations/LogicalConjuction";
 import { ConditionConnector } from "@/types/AutomationsTypes";
 import AutomationConditions from "@/components/automations/conditions/AutomationConditions";
 import AutomationResult from "@/components/automations/results/AutomationResults";
+import Input from "@/components/common/Input"
+import { shadowStyles } from "@/styles/shadowStyles";
 
 const getAutomationUrl: string = "v1/automations/";
-const DefaultAutomationIcon: string = "keypad-outline";
 
 const sections = ["Enabled", "Disabled"]
 
-const marginTopWrapper = 10;
+const marginTopWrapper = 0;
 
 function Automation(){
+    // TODO: Change it to FORM
     const { automationId } = useLocalSearchParams()
     const [automation, setAutomation] = useState<AutomationDto | undefined>(undefined);
     const [loading, setLoading] = useState<boolean>(false);
     const httpClient = useHttpClient();
     const toast = useToast();
-    const [icon, setIcon] = useState(automation?.icon);
-    const [section, setSection] = useState(sections[0]) // TODO: It should be depends on automation
     const theme = useTheme();
     const [logicalConjuction, setLogicalConjuction] = useState<ConditionConnector>(automation?.conditionConnector ?? "And");
     
@@ -60,9 +60,20 @@ function Automation(){
 
     }, []);
 
-
     if (loading)
         return (<Loading/>);
+
+    const setIcon = (icon: string) => {
+        setAutomation(prev => prev ? { ...prev, icon } : undefined);
+    };
+
+    const setSection = (section: string) => {
+        setAutomation(prev => prev ? { ...prev, isEnabled: section === sections[0] } : undefined);
+    };
+
+    const setAutomationName = (name: string) => {
+        setAutomation(prev => prev ? { ...prev, name: name } : undefined);
+    };
 
     if (automation)
         return(
@@ -70,19 +81,31 @@ function Automation(){
                 <View style={styles.automationTileWrapper}>
                     <AutomationTile automation={automation!} isPressDisabled={true}/>
                 </View>
-
-                <View style={styles.iconWrapper}>
-                    <IconSelector defaultIcon={icon} onIconSelected={setIcon} />
-                </View>
                 
-                <HorizontalSelector
-                    options={sections}
-                    selected={section}
-                    onSelect={setSection}
-                    optionAdditionalStyles={[
-                        { backgroundColor: "green" }, // TODO: Replace with constants colors
-                        { backgroundColor: "red"} // TODO: Replace with constants colors
-                    ]}/>
+                <Input
+                    error={""}
+                    value={automation.name}
+                    title="Name"
+                    placeholder="Your automation name"
+                    setValue={setAutomationName}
+                />
+
+                <View>
+                    <IconSelector defaultIcon={automation.icon} onIconSelected={setIcon} />
+                </View>
+
+                <View>
+                    <HorizontalSelector
+                        options={sections}
+                        selected={automation.isEnabled ? sections[0] : sections[1]}
+                        onSelect={setSection}
+                        optionAdditionalStyles={[
+                            { backgroundColor: theme.current.colors.success},
+                            { backgroundColor: theme.current.colors.error }
+                        ]}
+                        margin = {{ top: 10, right: 0, bottom: 10, left: 0 }}
+                        textColorWhenSelected="onPrimary"/>
+                </View>
 
                 <View style={styles.ifElseTilesWraper}>
                     <ConditionResultTile>
@@ -95,7 +118,7 @@ function Automation(){
                     <LogicalConjuction onPress={toggleLogicalConjunction} logicalConjuction={logicalConjuction}/>
                 </View>
 
-                <View style={styles.conditionsResultsWrapper}>
+                <View style={[{...styles.conditionsResultsWrapper}, shadowStyles.default]}>
                     <AutomationConditions conditions={automation?.conditions ?? []} />
                 </View>
                 
@@ -126,25 +149,21 @@ const styles = StyleSheet.create({
     wrapper: {
         flex: 1,
         marginTop: marginTopWrapper,
-        gap: "10"
+        gap: "10",
+        paddingHorizontal: 15,
     },
 
     automationTileWrapper: {
         alignItems: "center"
     },
 
-    iconWrapper: {
-        paddingHorizontal: 15
-    },
 
     ifElseTilesWraper: {
         width: '50%',
         flexDirection: "row",
-        paddingHorizontal: 15
     },
 
     conditionsResultsWrapper: {
-        paddingHorizontal: 15,
         marginTop: 5,
     }
 

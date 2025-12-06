@@ -4,7 +4,7 @@ import { View, StyleSheet, Pressable } from "react-native";
 import Icon from "@/components/common/Icon";
 import { useTheme } from "@/contexts/ThemeProvider";
 import Text from "@/components/common/Text";
-
+import { shadowStyles } from "@/styles/shadowStyles";
 
 interface LogicalConjuctionProps {
     logicalConjuction: ConditionConnector,
@@ -21,7 +21,7 @@ export default function LogicalConjuction({ logicalConjuction, onPress }: Logica
 
     // TODO: Add proper icon for logical conjunction
     return (
-    <View style={{backgroundColor: theme.current.colors.primary, ...styles.logicalConjuctionButtonWrapper}}>
+    <View style={[{backgroundColor: theme.current.colors.primary}, styles.logicalConjuctionButtonWrapper, shadowStyles.default]}>
         <Pressable onPress={onPress} style={{flexDirection: "row", alignItems: "center"}}>
             <Text size={"large"} bold={true} color={"onPrimary"}>
                 {logicalConjunctionMap[logicalConjuction]}

@@ -1,8 +1,9 @@
 import React from 'react';
 import { FlatList, View, StyleSheet } from 'react-native';
 import { AutomationResultDto } from '@/types/AutomationsTypes';
-import AutomationConditionItem from '../conditions/AutomationConditionItem';
 import AutomationResultItem from './AutomationResultItem';
+import { shadowStyles } from "@/styles/shadowStyles";
+
 
 interface AutomationResultProps {
     results: AutomationResultDto[];
@@ -10,20 +11,20 @@ interface AutomationResultProps {
 
 const AutomationResult: React.FC<AutomationResultProps> = ({ results }) => {
     return (
-        <View style={styles.flatListWrapper}>
-            <FlatList
-                data={results}
-                renderItem={({ item }) => <AutomationResultItem item={item} />}
-                keyExtractor={(item) => item.operationId}
-                scrollEnabled={false}
-            />
-        </View>
+        
+        <FlatList
+            data={results}
+            renderItem={({ item }) => <AutomationResultItem item={item} />}
+            keyExtractor={(item) => item.operationId}
+            scrollEnabled={false}
+            style={[styles.flatListWrapper, shadowStyles.default]}
+        />
+        
     );
 };
 
 const styles = StyleSheet.create({
     flatListWrapper: {
-        overflow: "hidden",
         borderRadius: 12,
     }
 });

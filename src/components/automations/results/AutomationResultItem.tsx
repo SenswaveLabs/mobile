@@ -18,6 +18,9 @@ export default function AutomationResultItem({ item }: AutomationResultItemProps
             </View>
             <View style={{width: "20%"}}></View>
             {/* TODO: Don't know what to set here */}
+            <View style={{width: "10%"}}>
+                <Text size={"medium"} color={"onPrimary"}>?</Text>
+            </View>
         </View>
     );
 };
@@ -26,7 +29,7 @@ const styles = StyleSheet.create({
     wrapper: {
         display: 'flex',
         flexDirection: 'row',
-        paddingVertical: 10,
+        paddingVertical: 8,
         paddingHorizontal: 30,
     }
 });
