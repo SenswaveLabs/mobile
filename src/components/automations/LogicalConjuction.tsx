@@ -1,0 +1,45 @@
+import { ConditionConnector } from '@/types/AutomationsTypes';
+import Button from "@/components/common/Button";
+import { View, StyleSheet, Pressable } from "react-native";
+import Icon from "@/components/common/Icon";
+import { useTheme } from "@/contexts/ThemeProvider";
+import Text from "@/components/common/Text";
+
+
+interface LogicalConjuctionProps {
+    logicalConjuction: ConditionConnector,
+    onPress: (e?: any) => void;
+}
+
+const logicalConjunctionMap: Record<ConditionConnector, string> = {
+    "And": "All",
+    "Or": "Any"
+};
+
+export default function LogicalConjuction({ logicalConjuction, onPress }: LogicalConjuctionProps) {
+    const theme = useTheme();
+
+    // TODO: Add proper icon for logical conjunction
+    return (
+    <View style={{backgroundColor: theme.current.colors.primary, ...styles.logicalConjuctionButtonWrapper}}>
+        <Pressable onPress={onPress} style={{flexDirection: "row", alignItems: "center"}}>
+            <Text size={"large"} bold={true} color={"onPrimary"}>
+                {logicalConjunctionMap[logicalConjuction]}
+            </Text>
+            <View style={{width: "20%"}}/>
+            <Icon icon="albums-outline" size={25}/>
+        </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+    logicalConjuctionButtonWrapper: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: 12,
+        marginLeft: 15,
+        width: "65%"
+    }
+});

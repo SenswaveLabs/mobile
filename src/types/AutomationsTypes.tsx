@@ -1,4 +1,4 @@
-export type ConditionType = "BooleanCondirion" | "NumberCondition" | "TextCondition";
+export type ConditionType = "BooleanCondition" | "NumberCondition" | "TextCondition";
 export type ConditionConnector = "And" | "Or";
 
 export type AutomationConditionDto = {
@@ -6,7 +6,7 @@ export type AutomationConditionDto = {
     operationName: string;
     conditionType: ConditionType;
 
-    configuration: any;
+    conditionConfiguration: any;
 };
 
 export type AutomationResultDto = {

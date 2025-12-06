@@ -1,21 +1,17 @@
-import { Pressable } from "react-native";
 import React, { PropsWithChildren } from "react";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useTheme } from "@/contexts/ThemeProvider";
+import { View, StyleSheet, ScrollView } from "react-native";
 
-interface ConditionResultTile {
-  onPress?: () => void;
-}
 
 export default function ConditionResultTile({
-  children,
-  onPress = () => {},
-}: PropsWithChildren & ConditionResultTile) {
+  children
+}: PropsWithChildren) {
+  
   const theme = useTheme();
 
   return (
-    <Pressable
-      onPress={onPress}
+    <View
       style={[
         shadowStyles.default,
         {
@@ -31,6 +27,6 @@ export default function ConditionResultTile({
       ]}
     >
       {children}
-    </Pressable>
+    </View>
   );
 }

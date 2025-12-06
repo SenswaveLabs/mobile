@@ -15,7 +15,7 @@ interface HorizontalSelectorProps {
         bottom?: number;
         left?: number;
     };
-    firstOptionStyle?: StyleProp<ViewStyle>;
+    optionAdditionalStyles?: StyleProp<ViewStyle>[];
 }
 
 const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
@@ -24,7 +24,7 @@ const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
     onSelect,
     height = 30,
     margin = { top: 10, right: 15, bottom: 10, left: 15 },
-    firstOptionStyle = {}
+    optionAdditionalStyles = []
 }) => {
     const theme = useTheme();
 
@@ -42,6 +42,8 @@ const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
         }).start();
         onSelect(options[index]);
     };
+
+    const additionalStyle = optionAdditionalStyles[selectedIndex] || {};
 
     if (options.length === 0) {
         return (
@@ -88,7 +90,7 @@ const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
                         styles.selector,
                         { height: height, backgroundColor: theme.current.colors.primary },
                         shadowStyles.default,
-                        firstOptionStyle
+                        additionalStyle
                     ]}>
                     <TouchableOpacity style={styles.option}>
                         <Text size={"medium"} color={"onPrimary"}>
@@ -130,7 +132,7 @@ const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
                                 ),
                             }),
                         },
-                        firstOptionStyle
+                        additionalStyle
                     ]}
                 />
                 {options.map((option, index) => (
