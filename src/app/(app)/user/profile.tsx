@@ -1,5 +1,5 @@
-import React, { useEffect } from "react";
-import { View, StyleSheet } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, StyleSheet, Alert } from "react-native";
 import Text from "@/components/common/Text";
 import Button from "@/components/common/Button";
 import { useRouter } from "expo-router";
@@ -9,6 +9,9 @@ import { useSession } from "@/contexts/SessionProvider";
 import UserProfileImage from "@/components/user/UserProfileImage";
 import Dropdown from "@/components/common/Dropdown";
 import { useMenu } from "@/contexts/MenuProvider";
+import Divider from "@/components/common/Divider";
+import { ScrollView } from "react-native-gesture-handler";
+import Loading from "@/components/common/Loading";
 
 const themeOptions = Object.keys(ThemeMode).map((k) => {
     return { name: k, value: ThemeMode[k as keyof typeof ThemeMode] };
@@ -22,6 +25,8 @@ export default function Profile() {
     const user = useUser();
     const session = useSession();
     const menu = useMenu();
+
+    const [loading, setLoading] = useState<boolean>(false);
 
     const onThemeChange = (name: string) => {
         console.debug("[Dropdown] Theme change requested:", name);
@@ -70,20 +75,59 @@ export default function Profile() {
         router.push("user/info");
     };
 
+    const removeAccount = async () => {
+        console.info("[User profile] Removing account on server.");
+
+        setLoading(true)
+
+        user.removeUserAccount()
+            .then(result => {
+                setLoading(false)
+            })
+            .catch(error => {
+                console.error("[User profile] Unexpected error during account removal:", error);
+                setLoading(false)
+            });
+    };
+
+    const onRemoveAccount = () => {
+        console.info("[User profile] Starting removal account process.")
+
+        Alert.alert("Confirm Removal", `Are you sure you want to remove you account? All of your data will be removed!`, [
+            {
+                text: "Cancel",
+                style: "cancel",
+            },
+            {
+                text: "Remove",
+                style: "destructive",
+                onPress: () => { removeAccount(); },
+            },
+        ]);
+    };
+
     useEffect(() => {
         menu.reset();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    if (loading){
+        return <Loading />
+    }
+    
     return (
         <View style={{ backgroundColor: theme.current.colors.background, flex: 1 }}>
-            <View style={[styles.container, { flex: 12 }]}>
+
+            <View style={{ paddingTop: 25, paddingHorizontal: 10 }}>
                 <View style={styles.imageContainer}>
                     <UserProfileImage size={128} enableNavigation={false} />
                     <Text style={{ marginTop: 6 }} size={"large"} color="onBackground">
                         {user.data?.email}
                     </Text>
                 </View>
+            </View>
+
+            <ScrollView style={{ flex: 1, paddingHorizontal: 10 }}>
 
                 <Dropdown
                     selectedValue={user.data?.theme!}
@@ -101,16 +145,14 @@ export default function Profile() {
                     marginStyles={{ marginTop: 10 }}
                 />
 
-                <View style={styles.buttonContainer}>
+                <Divider />
+
+                <View>
                     <Button
                         name="Manage My Data Sources"
                         onPress={onManageDataSources}
                         loading={false}
                     />
-                </View>
-
-                <View style={styles.buttonContainer}>
-                    <Button name="App Information" onPress={onAppInformation} loading={false} />
                 </View>
 
                 <View style={styles.buttonContainer}>
@@ -121,24 +163,42 @@ export default function Profile() {
                         loading={false}
                     />
                 </View>
-            </View>
+
+                <View style={styles.buttonContainer}>
+                    <Button
+                        name="Remove Account"
+                        type="alternative"
+                        onPress={onRemoveAccount}
+                        loading={false}
+                    />
+                </View>
+
+                <Divider />
+
+                <View>
+                    <Button name="Information" onPress={onAppInformation} loading={false} />
+                </View>
+
+                <View style={styles.buttonContainer}>
+                    <Button name="Terms And Conditions" onPress={() => { router.push("user/terms") }} loading={false} />
+                </View>
+
+                <View style={[styles.buttonContainer, { marginBottom: 15 }]}>
+                    <Button name="Privacy Policy" onPress={() => { router.push("user/privacy")}} loading={false} />
+                </View>
+
+            </ScrollView>
         </View>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        padding: 10,
-        paddingTop: 0,
-    },
     imageContainer: {
-        height: "30%",
         maxHeight: 256,
         alignItems: "center",
         justifyContent: "center",
     },
     buttonContainer: {
-        marginTop: 15,
+        marginTop: 12,
     },
 });
