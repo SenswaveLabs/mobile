@@ -176,15 +176,7 @@ export default function Profile() {
                 <Divider />
 
                 <View>
-                    <Button name="Information" onPress={onAppInformation} loading={false} />
-                </View>
-
-                <View style={styles.buttonContainer}>
-                    <Button name="Terms And Conditions" onPress={() => { router.push("user/terms") }} loading={false} />
-                </View>
-
-                <View style={[styles.buttonContainer, { marginBottom: 15 }]}>
-                    <Button name="Privacy Policy" onPress={() => { router.push("user/privacy")}} loading={false} />
+                    <Button name="App Information" onPress={onAppInformation} loading={false} />
                 </View>
 
             </ScrollView>
