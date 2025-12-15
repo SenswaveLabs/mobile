@@ -23,9 +23,8 @@ function HomeStateWidget() {
     };
 
     const dataSourceClicked = () => {
-
         if (!home.current?.isOwner) {
-            toast.error("You are not allowed to access home data source.")
+            toast.error("You are not allowed to access home data source.");
             return;
         }
 

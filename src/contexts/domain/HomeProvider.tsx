@@ -166,7 +166,12 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
                     state: state,
                 },
             }));
-            console.info("[HomesProvider] Home data source state updated. DataSource:" + dataSourceId + " New state: " + state);
+            console.info(
+                "[HomesProvider] Home data source state updated. DataSource:" +
+                    dataSourceId +
+                    " New state: " +
+                    state,
+            );
         } else {
             console.info(
                 "[HomesProvider] Data source ID does not match current home's data source. No update performed. Current: " +

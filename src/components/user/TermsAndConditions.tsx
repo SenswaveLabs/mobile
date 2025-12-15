@@ -42,8 +42,7 @@ const TermsAndConditions = () => {
         <View style={{ flex: 1 }}>
             <ScrollView
                 style={{ flex: 1, paddingHorizontal: 15 }}
-                contentContainerStyle={{ paddingBottom: 30 }}
-            >
+                contentContainerStyle={{ paddingBottom: 30 }}>
                 <Markdown>{policy?.content ?? ""}</Markdown>
             </ScrollView>
         </View>

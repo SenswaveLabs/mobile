@@ -78,32 +78,38 @@ export default function Profile() {
     const removeAccount = async () => {
         console.info("[User profile] Removing account on server.");
 
-        setLoading(true)
+        setLoading(true);
 
         user.removeUserAccount()
-            .then(result => {
-                setLoading(false)
+            .then((result) => {
+                setLoading(false);
             })
-            .catch(error => {
+            .catch((error) => {
                 console.error("[User profile] Unexpected error during account removal:", error);
-                setLoading(false)
+                setLoading(false);
             });
     };
 
     const onRemoveAccount = () => {
-        console.info("[User profile] Starting removal account process.")
+        console.info("[User profile] Starting removal account process.");
 
-        Alert.alert("Confirm Removal", `Are you sure you want to remove you account? All of your data will be removed!`, [
-            {
-                text: "Cancel",
-                style: "cancel",
-            },
-            {
-                text: "Remove",
-                style: "destructive",
-                onPress: () => { removeAccount(); },
-            },
-        ]);
+        Alert.alert(
+            "Confirm Removal",
+            `Are you sure you want to remove you account? All of your data will be removed!`,
+            [
+                {
+                    text: "Cancel",
+                    style: "cancel",
+                },
+                {
+                    text: "Remove",
+                    style: "destructive",
+                    onPress: () => {
+                        removeAccount();
+                    },
+                },
+            ],
+        );
     };
 
     useEffect(() => {
@@ -111,13 +117,12 @@ export default function Profile() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    if (loading){
-        return <Loading />
+    if (loading) {
+        return <Loading />;
     }
-    
+
     return (
         <View style={{ backgroundColor: theme.current.colors.background, flex: 1 }}>
-
             <View style={{ paddingTop: 25, paddingHorizontal: 10 }}>
                 <View style={styles.imageContainer}>
                     <UserProfileImage size={128} enableNavigation={false} />
@@ -128,7 +133,6 @@ export default function Profile() {
             </View>
 
             <ScrollView style={{ flex: 1, paddingHorizontal: 10 }}>
-
                 <Dropdown
                     selectedValue={user.data?.theme!}
                     title={"Theme"}
@@ -178,7 +182,6 @@ export default function Profile() {
                 <View>
                     <Button name="App Information" onPress={onAppInformation} loading={false} />
                 </View>
-
             </ScrollView>
         </View>
     );

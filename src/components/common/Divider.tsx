@@ -2,7 +2,8 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import { View, ViewProps } from "react-native";
 
 interface DividerProps extends ViewProps {
-    color?: | "primary"
+    color?:
+        | "primary"
         | "secondary"
         | "background"
         | "complementary"
@@ -15,7 +16,7 @@ interface DividerProps extends ViewProps {
         | "info";
 }
 
-const Divider = ({color = "textOnBackground", style}: DividerProps) => {
+const Divider = ({ color = "textOnBackground", style }: DividerProps) => {
     const theme = useTheme();
 
     const selectedColor = (() => {
@@ -47,16 +48,17 @@ const Divider = ({color = "textOnBackground", style}: DividerProps) => {
 
     return (
         <View style={[{ paddingVertical: 15 }, style]}>
-            <View style={{
-                height: 1,
-                borderRadius: 2,
-                width: "100%",
-                opacity: 0.5,
-                backgroundColor: selectedColor
-            }} />
+            <View
+                style={{
+                    height: 1,
+                    borderRadius: 2,
+                    width: "100%",
+                    opacity: 0.5,
+                    backgroundColor: selectedColor,
+                }}
+            />
         </View>
-    )
-
+    );
 };
 
 export default Divider;

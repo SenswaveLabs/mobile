@@ -44,7 +44,7 @@ const UserContext = createContext<UserProperties>({
     updateLanguage: async () => SimpleResult.failure("Not implemented."),
     makeConsents: async () => SimpleResult.failure("Not implemented."),
     getUserData: async () => Result.failure("Not implemented."),
-    removeUserAccount: async () => SimpleResult.failure("NotImplemented")
+    removeUserAccount: async () => SimpleResult.failure("NotImplemented"),
 });
 
 export const useUser = () => useContext(UserContext);
@@ -149,23 +149,20 @@ export const UserProvider = ({ children }: any) => {
     };
 
     const removeUserAccount = async () => {
-         try {
-            const response = await httpClient.delete("v1/users/account")
+        try {
+            const response = await httpClient.delete("v1/users/account");
 
             if (response.statusCode === 204) {
                 console.debug("[Session Provider] Account removed successfully.");
                 session.logout();
                 return SimpleResult.success();
             }
-            
+
             toast.httpError(response);
             return SimpleResult.failure("Failed to remove account.");
-
         } catch (error) {
-            console.error(
-                `[Session Provider] Unexpected exception when removing account ${error}`,
-            );
-            
+            console.error(`[Session Provider] Unexpected exception when removing account ${error}`);
+
             return SimpleResult.failure("Unexpected exrror when removing account.");
         }
     };
@@ -176,7 +173,7 @@ export const UserProvider = ({ children }: any) => {
         updateLanguage: updateLanguage,
         makeConsents: makeConsents,
         getUserData: getUserData,
-        removeUserAccount: removeUserAccount
+        removeUserAccount: removeUserAccount,
     };
 
     console.debug("[User Provider] Intialized.");
