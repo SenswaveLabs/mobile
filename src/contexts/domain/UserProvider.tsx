@@ -4,6 +4,7 @@ import { createContext, useContext, useState } from "react";
 import { useHttpClient } from "../HttpClientProvider";
 import { useToast } from "../ToastProvider";
 import { useTheme } from "../ThemeProvider";
+import { useSession } from "../SessionProvider";
 
 export enum ThemeMode {
     Light = "light",
@@ -34,6 +35,7 @@ interface UserProperties {
     updateLanguage: (language: string) => Promise<SimpleResult>;
     makeConsents: () => Promise<SimpleResult>;
     getUserData: () => Promise<Result<UserData>>;
+    removeUserAccount: () => Promise<SimpleResult>;
 }
 
 const UserContext = createContext<UserProperties>({
@@ -42,6 +44,7 @@ const UserContext = createContext<UserProperties>({
     updateLanguage: async () => SimpleResult.failure("Not implemented."),
     makeConsents: async () => SimpleResult.failure("Not implemented."),
     getUserData: async () => Result.failure("Not implemented."),
+    removeUserAccount: async () => SimpleResult.failure("NotImplemented"),
 });
 
 export const useUser = () => useContext(UserContext);
@@ -50,6 +53,7 @@ export const UserProvider = ({ children }: any) => {
     const httpClient = useHttpClient();
     const toast = useToast();
     const theme = useTheme();
+    const session = useSession();
 
     const [userData, setUserData] = useState<UserData>({
         language: "en",
@@ -144,12 +148,32 @@ export const UserProvider = ({ children }: any) => {
         }
     };
 
+    const removeUserAccount = async () => {
+        try {
+            const response = await httpClient.delete("v1/users/account");
+
+            if (response.statusCode === 204) {
+                console.debug("[Session Provider] Account removed successfully.");
+                session.logout();
+                return SimpleResult.success();
+            }
+
+            toast.httpError(response);
+            return SimpleResult.failure("Failed to remove account.");
+        } catch (error) {
+            console.error(`[Session Provider] Unexpected exception when removing account ${error}`);
+
+            return SimpleResult.failure("Unexpected exrror when removing account.");
+        }
+    };
+
     const values = {
         data: userData,
         updateTheme: updateTheme,
         updateLanguage: updateLanguage,
         makeConsents: makeConsents,
         getUserData: getUserData,
+        removeUserAccount: removeUserAccount,
     };
 
     console.debug("[User Provider] Intialized.");

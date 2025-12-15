@@ -41,6 +41,20 @@ function InternalLayout() {
             />
 
             <Stack.Screen
+                name="user/privacy"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="Privacy" titleSuffix="Policy" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="user/terms"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="Terms" titleSuffix="" />,
+                }}
+            />
+
+            <Stack.Screen
                 name="user/info"
                 options={{
                     header: () => <DefaultHeader titlePrefix="App" titleSuffix="Info" />,

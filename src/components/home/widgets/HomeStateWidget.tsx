@@ -7,10 +7,12 @@ import { View, StyleSheet, ActivityIndicator, TouchableOpacity } from "react-nat
 import Text from "@/components/common/Text";
 import { shadowStyles } from "@/styles/shadowStyles";
 import DataSourceState from "@/components/dataSource/state/DataSourceState";
+import { useToast } from "@/contexts/ToastProvider";
 
 function HomeStateWidget() {
     const home = useHomes();
     const theme = useTheme();
+    const toast = useToast();
     const router = useRouter();
 
     const addDataSourceClicked = () => {
@@ -21,6 +23,11 @@ function HomeStateWidget() {
     };
 
     const dataSourceClicked = () => {
+        if (!home.current?.isOwner) {
+            toast.error("You are not allowed to access home data source.");
+            return;
+        }
+
         router.push({
             pathname: "dataSource/details",
             params: { id: home.current?.dataSource?.id ?? "" },
