@@ -16,11 +16,21 @@ const distanceFromBorder = 15;
 const automationDeleteUrl = "v1/automations/";
 
 interface AutomationTileProps {
-    automation: AutomationDto;
+    automationId: string;
+    automationIcon: string;
+    automationName: string;
+    automationIsEnabled: boolean;
+
     isPressDisabled: boolean
 }
 
-export default function AutomationTile({ automation, isPressDisabled }: AutomationTileProps) {
+export default function AutomationTile({ 
+    automationId,
+    automationIcon,
+    automationName,
+    automationIsEnabled,
+    isPressDisabled }: AutomationTileProps) {
+
     const theme = useTheme();
     const httpClient = useHttpClient();
     const toast = useToast();
@@ -29,7 +39,7 @@ export default function AutomationTile({ automation, isPressDisabled }: Automati
 
     const deleteAutomation = async () => {
         console.log("[AutomationTile] Delete Automation trigger");
-        const response = await httpClient.delete(`${automationDeleteUrl}${automation.id}`);
+        const response = await httpClient.delete(`${automationDeleteUrl}${automationId}`);
 
         if (response.isSuccess) {
             toast.success("Automation deleted successfully.");
@@ -50,8 +60,8 @@ export default function AutomationTile({ automation, isPressDisabled }: Automati
         
         console.log("[AutomationTile] Pressable was pressed!");
         router.push({
-            pathname: "automation/automation",
-            params: { automationId: automation.id }
+            pathname: "automation/details",
+            params: { automationId: automationId }
         })
     };
 
@@ -75,15 +85,15 @@ export default function AutomationTile({ automation, isPressDisabled }: Automati
             shadowStyles.default]}>
             <Pressable onPress={onPress} onLongPress={longPress} style={styles.presable}>
                 <View style={styles.iconContainer}>
-                    <Icon icon={automation.icon} size={40} color={"onPrimary"} />
+                    <Icon icon={automationIcon} size={40} color={"onPrimary"} />
                 </View>
                 <View style={styles.textContainer}>
-                    <Text style={styles.textStyle}>{automation.name}</Text>
+                    <Text style={styles.textStyle}>{automationName}</Text>
                 </View>
                 <View
                     style={{
                         ...styles.enabledContainer,
-                        backgroundColor: automation.isEnabled
+                        backgroundColor: automationIsEnabled
                             ? theme.current.colors.success
                             : theme.current.colors.error,
                     }}></View>

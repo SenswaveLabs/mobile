@@ -30,7 +30,12 @@ export default function AutomationList() {
             data={automations.automations}
             renderItem={({ item }) => (
                 <View style={styles.itemWrapper}>
-                    <AutomationTile automation={item} isPressDisabled={false} />
+                    <AutomationTile  
+                        automationId={item.id}
+                        automationName={item.name}
+                        automationIcon={item.icon}
+                        automationIsEnabled={item.isEnabled}
+                        isPressDisabled={false} />
                 </View>
             )}
             keyExtractor={(item) => item.id}

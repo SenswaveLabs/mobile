@@ -18,6 +18,9 @@ const AutomationResult: React.FC<AutomationResultProps> = ({ results }) => {
             keyExtractor={(item) => item.operationId}
             scrollEnabled={false}
             style={[styles.flatListWrapper, shadowStyles.default]}
+            ListFooterComponent={
+                <AutomationResultItem item={undefined} />
+            }
         />
         
     );

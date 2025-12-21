@@ -240,9 +240,17 @@ function InternalLayout() {
                 }}
             />
             <Stack.Screen
-                name="automation/automation"
+                name="automation/details"
                 options={{
                     header: () => <DefaultHeader titlePrefix="Automation" titleSuffix="Details"/>
+                }}
+            />
+
+            <Stack.Screen
+                name="automation/results/add"
+                options={{
+                    headerShown: true,
+                    header: () => <DefaultHeader titlePrefix="Automation" titleSuffix="Result"/>,
                 }}
             />
         </Stack>
