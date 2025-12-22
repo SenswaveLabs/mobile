@@ -242,7 +242,7 @@ function InternalLayout() {
             <Stack.Screen
                 name="automation/details"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Automation" titleSuffix="Details"/>
+                    header: () => <DefaultHeader titlePrefix="Automation" titleSuffix="Details" />,
                 }}
             />
 
@@ -250,7 +250,7 @@ function InternalLayout() {
                 name="automation/results/add"
                 options={{
                     headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Automation" titleSuffix="Result"/>,
+                    header: () => <DefaultHeader titlePrefix="Automation" titleSuffix="Result" />,
                 }}
             />
 
@@ -258,7 +258,7 @@ function InternalLayout() {
                 name="automation/add"
                 options={{
                     headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Automation"/>,
+                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Automation" />,
                 }}
             />
         </Stack>

@@ -1,28 +1,23 @@
 import Loading from "@/components/common/Loading";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
-import { AutomationDto } from "@/types/AutomationsTypes";
-import { useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import Text from "@/components/common/Text";
+import { useState } from "react";
 import AutomationForm from "@/components/automations/AutomationForm";
 import { useAutomationList } from "@/contexts/custom/AutomationListProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 
-
 const automationUrl: string = "v1/automations/";
 
-function Add(){
+function Add() {
     const httpClient = useHttpClient();
     const toast = useToast();
     const automations = useAutomationList();
     const [loading, setLoading] = useState<boolean>(false);
     const homes = useHomes();
 
-
     const addClicked = async (values: any) => {
         setLoading(true);
-        
+
         values.homeId = homes.current?.id; // TODO: Should be handled somehow when current home is undefined ?
 
         console.log("[Automation Add] Submitting values: ", values);
@@ -41,16 +36,9 @@ function Add(){
         setLoading(false);
     };
 
-    if (loading)
-        return (<Loading/>);
+    if (loading) return <Loading />;
 
-  
-    return(
-        <AutomationForm
-            onSubmit={addClicked}
-            edit={false}
-        />
-    );
+    return <AutomationForm onSubmit={addClicked} edit={false} />;
 }
 
 export default Add;

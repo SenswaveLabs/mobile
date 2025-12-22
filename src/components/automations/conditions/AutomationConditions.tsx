@@ -1,16 +1,15 @@
-import React from 'react';
-import { FlatList, View, StyleSheet } from 'react-native';
-import { AutomationConditionDto } from '@/types/AutomationsTypes';
-import AutomationConditionItem from '@/components/automations/conditions/AutomationConditionItem'
+import React from "react";
+import { FlatList, StyleSheet } from "react-native";
+import { AutomationConditionDto } from "@/types/AutomationsTypes";
+import AutomationConditionItem from "@/components/automations/conditions/AutomationConditionItem";
 import { shadowStyles } from "@/styles/shadowStyles";
-
 
 interface AutomationConditionsProps {
     conditions: AutomationConditionDto[];
 }
 
 const AutomationConditions: React.FC<AutomationConditionsProps> = ({ conditions }) => {
-    return (  
+    return (
         <FlatList
             data={conditions}
             renderItem={({ item }) => <AutomationConditionItem item={item} />}
@@ -24,7 +23,7 @@ const AutomationConditions: React.FC<AutomationConditionsProps> = ({ conditions 
 const styles = StyleSheet.create({
     flatListWrapper: {
         borderRadius: 12,
-    }
+    },
 });
 
 export default AutomationConditions;

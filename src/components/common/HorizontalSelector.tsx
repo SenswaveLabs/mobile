@@ -1,5 +1,13 @@
 import React, { useRef } from "react";
-import { View, TouchableOpacity, Animated, StyleSheet, LayoutAnimation, StyleProp, ViewStyle } from "react-native";
+import {
+    View,
+    TouchableOpacity,
+    Animated,
+    StyleSheet,
+    LayoutAnimation,
+    StyleProp,
+    ViewStyle,
+} from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { shadowStyles } from "@/styles/shadowStyles";
 import Text from "./Text";
@@ -29,7 +37,7 @@ const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
     margin = { top: 10, right: 15, bottom: 10, left: 15 },
     optionAdditionalStyles = [],
     textColorWhenNotSelected = "onPrimary",
-    textColorWhenSelected = "onSecondary"
+    textColorWhenSelected = "onSecondary",
 }) => {
     const theme = useTheme();
 
@@ -95,7 +103,7 @@ const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
                         styles.selector,
                         { height: height, backgroundColor: theme.current.colors.primary },
                         shadowStyles.default,
-                        additionalStyle
+                        additionalStyle,
                     ]}>
                     <TouchableOpacity style={styles.option}>
                         <Text size={"medium"} color={textColorWhenNotSelected}>
@@ -137,7 +145,7 @@ const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
                                 ),
                             }),
                         },
-                        additionalStyle
+                        additionalStyle,
                     ]}
                 />
                 {options.map((option, index) => (

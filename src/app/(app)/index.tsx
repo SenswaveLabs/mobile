@@ -47,12 +47,9 @@ function Index() {
     };
 
     const addClicked = () => {
-        if (section === "Devices")
-            router.navigate("device/add");
-        else if (section === "Automations")
-            router.navigate("automation/add");
-        else
-            console.error("[Index] Unknown section selected: " + section);
+        if (section === "Devices") router.navigate("device/add");
+        else if (section === "Automations") router.navigate("automation/add");
+        else console.error("[Index] Unknown section selected: " + section);
     };
 
     const addHomeClicked = () => {

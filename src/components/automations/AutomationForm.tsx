@@ -1,5 +1,9 @@
-import { ConditionConnector, AutomationConditionDto, AutomationResultDto  } from "@/types/AutomationsTypes";
-import { View, StyleSheet, ScrollView } from "react-native";
+import {
+    ConditionConnector,
+    AutomationConditionDto,
+    AutomationResultDto,
+} from "@/types/AutomationsTypes";
+import { View, StyleSheet } from "react-native";
 import Text from "@/components/common/Text";
 import IconSelector from "@/components//common/IconSelector";
 import HorizontalSelector from "@/components/common/HorizontalSelector";
@@ -8,20 +12,19 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import LogicalConjuction from "@/components/automations/LogicalConjuction";
 import AutomationConditions from "@/components/automations/conditions/AutomationConditions";
 import AutomationResult from "@/components/automations/results/AutomationResults";
-import Input from "@/components/common/Input"
+import Input from "@/components/common/Input";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useState } from "react";
 import AutomationTile from "@/components/automations/AutomationTile";
 import ImageButton from "@/components/common/ImageButton";
 
-
-const sections = ["Enabled", "Disabled"]
+const sections = ["Enabled", "Disabled"];
 
 interface AutomationFormProps {
     automationId?: string;
     initName?: string;
     initIcon?: string;
-    
+
     initIsEnabled?: boolean;
     initConditionConnector?: ConditionConnector;
 
@@ -34,8 +37,8 @@ interface AutomationFormProps {
 
 export default function AutomationForm({
     automationId,
-    initName = '',
-    initIcon = 'flash-outline',
+    initName = "",
+    initIcon = "flash-outline",
     initIsEnabled = undefined,
     initConditionConnector = undefined,
     initConditions = [],
@@ -43,17 +46,27 @@ export default function AutomationForm({
     onSubmit,
     edit = false,
 }: AutomationFormProps) {
-    const [automationName, setAutomationName] = useState<string>(initName? initName : '');
-    const [nameError, setNameError] = useState<string>('');
-    const [automationIcon, setAutomationIcon] = useState<string>(initIcon? initIcon : 'flash-outline');
-    const [automationIsEnabled, setAutomationIsEnabled] = useState<boolean | undefined>(initIsEnabled);
-    const [logicalConjuction, setLogicalConjuction] = useState<ConditionConnector>(initConditionConnector? initConditionConnector : 'And');
-    const [automationConditions, setAutomationConditions] = useState<AutomationConditionDto[]>(initConditions);
-    const [automationResults, setAutomationResults] = useState<AutomationResultDto[]>(initResults);
+    const [automationName, setAutomationName] = useState<string>(initName ? initName : "");
+    const [nameError, setNameError] = useState<string>("");
+    const [automationIcon, setAutomationIcon] = useState<string>(
+        initIcon ? initIcon : "flash-outline",
+    );
+    const [automationIsEnabled, setAutomationIsEnabled] = useState<boolean | undefined>(
+        initIsEnabled,
+    );
+    const [logicalConjuction, setLogicalConjuction] = useState<ConditionConnector>(
+        initConditionConnector ? initConditionConnector : "And",
+    );
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const [automationConditions, setAutomationConditions] =
+        useState<AutomationConditionDto[]>(initConditions); // TODO: Will be done in next Task
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const [automationResults, setAutomationResults] = useState<AutomationResultDto[]>(initResults); // TODO: Will be done in next Task
     const theme = useTheme();
     const [loading, setLoading] = useState(false);
-    
-    
+
     const toggleLogicalConjunction = () => {
         setLogicalConjuction(logicalConjuction === "And" ? "Or" : "And");
     };
@@ -68,11 +81,10 @@ export default function AutomationForm({
         }
 
         return isValid;
-    }
+    };
 
     const buttonVisible = (): boolean => {
-        if (!edit)
-            return true;
+        if (!edit) return true;
 
         if (automationName !== initName) return true;
         if (automationIcon !== initIcon) return true;
@@ -80,7 +92,7 @@ export default function AutomationForm({
         if (logicalConjuction !== initConditionConnector) return true;
 
         return false;
-    }
+    };
 
     const buttonClicked = async () => {
         setNameError("");
@@ -94,12 +106,11 @@ export default function AutomationForm({
             console.info("[AutomationForm] Form is invalid");
             return;
         }
-        
+
         setLoading(true);
 
-        
         let values: any = {};
-        if (automationName !== initName){ 
+        if (automationName !== initName) {
             values.name = automationName;
         }
         if (automationIcon !== initIcon) {
@@ -111,23 +122,24 @@ export default function AutomationForm({
         if (logicalConjuction !== initConditionConnector) {
             values.conditionConnector = logicalConjuction;
         }
-        
+
         await onSubmit(values);
-        
+
         setLoading(false);
-    }
+    };
 
     return (
         <View style={styles.wrapper}>
             <View style={styles.automationTileWrapper}>
-                <AutomationTile 
+                <AutomationTile
                     automationId={automationId ? automationId : ""}
                     automationName={automationName}
                     automationIcon={automationIcon}
                     automationIsEnabled={automationIsEnabled}
-                    isPressDisabled={true}/>
+                    isPressDisabled={true}
+                />
             </View>
-            
+
             <Input
                 error={nameError}
                 value={automationName}
@@ -143,14 +155,15 @@ export default function AutomationForm({
             <View>
                 <HorizontalSelector
                     options={sections}
-                    selected={automationIsEnabled? sections[0] : sections[1]}
+                    selected={automationIsEnabled ? sections[0] : sections[1]}
                     onSelect={(value) => setAutomationIsEnabled(value === sections[0])}
                     optionAdditionalStyles={[
-                        { backgroundColor: theme.current.colors.success},
-                        { backgroundColor: theme.current.colors.error }
+                        { backgroundColor: theme.current.colors.success },
+                        { backgroundColor: theme.current.colors.error },
                     ]}
-                    margin = {{ top: 10, right: 0, bottom: 10, left: 0 }}
-                    textColorWhenSelected="onPrimary"/>
+                    margin={{ top: 10, right: 0, bottom: 10, left: 0 }}
+                    textColorWhenSelected="onPrimary"
+                />
             </View>
 
             <View style={styles.ifElseTilesWraper}>
@@ -160,15 +173,16 @@ export default function AutomationForm({
                     </Text>
                 </ConditionResultTile>
 
-                
-                <LogicalConjuction onPress={toggleLogicalConjunction} logicalConjuction={logicalConjuction}/>
+                <LogicalConjuction
+                    onPress={toggleLogicalConjunction}
+                    logicalConjuction={logicalConjuction}
+                />
             </View>
 
-            <View style={[{...styles.conditionsResultsWrapper}, shadowStyles.default]}>
-                <AutomationConditions conditions={automationConditions?? []} />
+            <View style={[{ ...styles.conditionsResultsWrapper }, shadowStyles.default]}>
+                <AutomationConditions conditions={automationConditions ?? []} />
             </View>
-            
-        
+
             <View style={styles.ifElseTilesWraper}>
                 <ConditionResultTile>
                     <Text size={"large"} color={"onPrimary"} bold={true}>
@@ -176,7 +190,7 @@ export default function AutomationForm({
                     </Text>
                 </ConditionResultTile>
             </View>
-            
+
             <View style={styles.conditionsResultsWrapper}>
                 <AutomationResult results={automationResults ?? []} />
             </View>
@@ -191,7 +205,7 @@ export default function AutomationForm({
                 </View>
             )}
         </View>
-    )
+    );
 }
 
 const styles = StyleSheet.create({
@@ -202,12 +216,11 @@ const styles = StyleSheet.create({
     },
 
     automationTileWrapper: {
-        alignItems: "center"
+        alignItems: "center",
     },
 
-
     ifElseTilesWraper: {
-        width: '50%',
+        width: "50%",
         flexDirection: "row",
     },
 
@@ -222,6 +235,5 @@ const styles = StyleSheet.create({
         justifyContent: "flex-end",
         alignItems: "center",
         marginBottom: 15,
-    }
-
+    },
 });

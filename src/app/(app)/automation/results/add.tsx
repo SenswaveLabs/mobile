@@ -1,5 +1,5 @@
-import { View, StyleSheet, ScrollView } from "react-native";
-import Input from "@/components/common/Input"
+import { View, StyleSheet } from "react-native";
+import Input from "@/components/common/Input";
 import { useState } from "react";
 import OperationTile from "@/components/device/operation/OperationTile";
 import Text from "@/components/common/Text";
@@ -9,9 +9,10 @@ interface AddAutomationResultProps {
 }
 
 export default function AddAutomationResult({ automationId }: AddAutomationResultProps) {
-    const [automationResultName, setAutomationResultName] = useState<string>('');
-    const [resultOperationId, setResultOperationId] = useState<string>('');
-    const [valueToSend, setValueToSend] = useState<string>('');
+    const [automationResultName, setAutomationResultName] = useState<string>("");
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const [resultOperationId, setResultOperationId] = useState<string>(""); // TODO: Will be done in next Task
+    const [valueToSend, setValueToSend] = useState<string>("");
 
     return (
         <View style={styles.wrapper}>
@@ -24,25 +25,16 @@ export default function AddAutomationResult({ automationId }: AddAutomationResul
             />
 
             <View>
-                    <Text
-                        style={{ paddingBottom: 10 }}
-                        size="medium"
-                        color="onBackground"
-                        bold={true}>
-                        Operation
-                    </Text>
-                    {resultOperationId ? (
-                        <OperationTile
-                            id=""
-                            name="OperationName"
-                            type="Boolean"
-                            disablePress={true}
-                        />
-                    ) : (
+                <Text style={{ paddingBottom: 10 }} size="medium" color="onBackground" bold={true}>
+                    Operation
+                </Text>
+                {resultOperationId ? (
+                    <OperationTile id="" name="OperationName" type="Boolean" disablePress={true} />
+                ) : (
                     <Text size="medium" color="error">
                         TODO
                     </Text>
-                    )}
+                )}
             </View>
 
             <Input
@@ -61,5 +53,5 @@ const styles = StyleSheet.create({
         flex: 1,
         gap: "10",
         paddingHorizontal: 15,
-    }
+    },
 });

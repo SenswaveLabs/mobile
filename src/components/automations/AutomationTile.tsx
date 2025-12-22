@@ -2,13 +2,11 @@ import React from "react";
 import { Pressable, Text, StyleSheet, Dimensions, View, Alert } from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
 import Icon from "@/components/common/Icon";
-import { AutomationDto } from "@/types/AutomationsTypes";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useAutomationList } from "@/contexts/custom/AutomationListProvider";
 import { useRouter } from "expo-router";
 import { shadowStyles } from "@/styles/shadowStyles";
-
 
 const screenWidth = Dimensions.get("window").width;
 const borderRadius = 12;
@@ -21,16 +19,16 @@ interface AutomationTileProps {
     automationName: string;
     automationIsEnabled?: boolean;
 
-    isPressDisabled: boolean
+    isPressDisabled: boolean;
 }
 
-export default function AutomationTile({ 
+export default function AutomationTile({
     automationId,
     automationIcon,
     automationName,
     automationIsEnabled,
-    isPressDisabled }: AutomationTileProps) {
-
+    isPressDisabled,
+}: AutomationTileProps) {
     const theme = useTheme();
     const httpClient = useHttpClient();
     const toast = useToast();
@@ -53,20 +51,20 @@ export default function AutomationTile({
     };
 
     const onPress = () => {
-        if (isPressDisabled){
+        if (isPressDisabled) {
             console.log("[AutomationTile] Press is disabled");
             return;
         }
-        
+
         console.log("[AutomationTile] Pressable was pressed!");
         router.push({
             pathname: "automation/details",
-            params: { automationId: automationId }
-        })
+            params: { automationId: automationId },
+        });
     };
 
     const longPress = () => {
-        if (isPressDisabled){
+        if (isPressDisabled) {
             console.log("[AutomationTile] Press is disabled");
             return;
         }
@@ -79,10 +77,12 @@ export default function AutomationTile({
     };
 
     return (
-        <View style={[ 
-            styles.wrapper,
-            {backgroundColor: theme.current.colors.primary },
-            shadowStyles.default]}>
+        <View
+            style={[
+                styles.wrapper,
+                { backgroundColor: theme.current.colors.primary },
+                shadowStyles.default,
+            ]}>
             <Pressable onPress={onPress} onLongPress={longPress} style={styles.presable}>
                 <View style={styles.iconContainer}>
                     <Icon icon={automationIcon} size={40} color={"onPrimary"} />

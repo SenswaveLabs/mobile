@@ -4,27 +4,25 @@ import { useToast } from "@/contexts/ToastProvider";
 import { AutomationDto } from "@/types/AutomationsTypes";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import Text from "@/components/common/Text";
 import AutomationForm from "@/components/automations/AutomationForm";
 import { useAutomationList } from "@/contexts/custom/AutomationListProvider";
 
 const automationUrl: string = "v1/automations/";
 
-function Details(){
-    const { automationId } = useLocalSearchParams()
+function Details() {
+    const { automationId } = useLocalSearchParams();
     const [automation, setAutomation] = useState<AutomationDto | undefined>(undefined);
     const [loading, setLoading] = useState<boolean>(false);
     const httpClient = useHttpClient();
     const toast = useToast();
     const automations = useAutomationList();
-    
-    useEffect(() => {
 
+    useEffect(() => {
         const getAutomation = async () => {
             setLoading(true);
             const response = await httpClient.get(`${automationUrl}${automationId}`);
 
-            if (response.isSuccess){
+            if (response.isSuccess) {
                 const content = (await response.response?.json()) as AutomationDto;
                 console.log("Fetched Automation: ", content);
                 setAutomation(content);
@@ -34,10 +32,10 @@ function Details(){
                 console.error("[Device Details] Error: " + content);
             }
             setLoading(false);
-        }
-        
-        getAutomation();
+        };
 
+        getAutomation();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const editClicked = async (values: any) => {
@@ -62,11 +60,9 @@ function Details(){
         }
     };
 
-    if (loading)
-        return (<Loading/>);
+    if (loading) return <Loading />;
 
-    
-    return(
+    return (
         <AutomationForm
             automationId={automation?.id}
             initName={automation?.name}
@@ -79,8 +75,6 @@ function Details(){
             edit={true}
         />
     );
-    
-    
 }
 
 export default Details;
