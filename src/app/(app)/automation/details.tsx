@@ -6,8 +6,9 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import Text from "@/components/common/Text";
 import AutomationForm from "@/components/automations/AutomationForm";
+import { useAutomationList } from "@/contexts/custom/AutomationListProvider";
 
-const getAutomationUrl: string = "v1/automations/";
+const automationUrl: string = "v1/automations/";
 
 function Details(){
     const { automationId } = useLocalSearchParams()
@@ -15,12 +16,13 @@ function Details(){
     const [loading, setLoading] = useState<boolean>(false);
     const httpClient = useHttpClient();
     const toast = useToast();
+    const automations = useAutomationList();
     
     useEffect(() => {
 
         const getAutomation = async () => {
             setLoading(true);
-            const response = await httpClient.get(`${getAutomationUrl}${automationId}`);
+            const response = await httpClient.get(`${automationUrl}${automationId}`);
 
             if (response.isSuccess){
                 const content = (await response.response?.json()) as AutomationDto;
@@ -38,27 +40,47 @@ function Details(){
 
     }, []);
 
+    const editClicked = async (values: any) => {
+        console.log("[Automation Details] Submitting values: ", values);
+
+        if ("isEnabled" in values) {
+            const changeStateMsg = { isEnabled: values.isEnabled };
+            await httpClient.put(`${automationUrl}${automationId}/state`, changeStateMsg);
+            delete values.isEnabled;
+        }
+
+        const response = await httpClient.patch(`${automationUrl}${automationId}`, values);
+
+        if (response.isSuccess) {
+            toast.success("Automation edited successfully.");
+            await automations.refresh();
+        } else {
+            toast.error("Failed to edit automation.");
+
+            const data = await response.response?.text();
+            console.error("[Automation Details] Error: " + data);
+        }
+    };
+
     if (loading)
         return (<Loading/>);
 
-    if (automation)
-        return(
-            <AutomationForm
-                automationId={automation.id}
-                initName={automation.name}
-                initIcon={automation.icon}
-                initIsEnabled={automation.isEnabled}
-                initConditionConnector={automation.conditionConnector}
-                initConditions={automation.conditions}
-                initResults={automation.results}
-                onSubmit={async () => {}}
-                edit={true}
-            />
-        );
     
-    return (<Text size={"large"} color={"onBackground"}>
-            Error. Somethink wrong! 
-            </Text>); // TODO: Refactor this. It should not be displayed in that way
+    return(
+        <AutomationForm
+            automationId={automation?.id}
+            initName={automation?.name}
+            initIcon={automation?.icon}
+            initIsEnabled={automation?.isEnabled}
+            initConditionConnector={automation?.conditionConnector}
+            initConditions={automation?.conditions}
+            initResults={automation?.results}
+            onSubmit={editClicked}
+            edit={true}
+        />
+    );
+    
+    
 }
 
 export default Details;

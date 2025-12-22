@@ -19,7 +19,7 @@ interface AutomationTileProps {
     automationId: string;
     automationIcon: string;
     automationName: string;
-    automationIsEnabled: boolean;
+    automationIsEnabled?: boolean;
 
     isPressDisabled: boolean
 }

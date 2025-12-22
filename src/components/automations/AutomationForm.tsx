@@ -15,7 +15,6 @@ import AutomationTile from "@/components/automations/AutomationTile";
 import ImageButton from "@/components/common/ImageButton";
 
 
-const marginTopWrapper = 0;
 const sections = ["Enabled", "Disabled"]
 
 interface AutomationFormProps {
@@ -37,16 +36,17 @@ export default function AutomationForm({
     automationId,
     initName = '',
     initIcon = 'flash-outline',
-    initIsEnabled = true,
-    initConditionConnector = 'And',
+    initIsEnabled = undefined,
+    initConditionConnector = undefined,
     initConditions = [],
     initResults = [],
     onSubmit,
     edit = false,
 }: AutomationFormProps) {
     const [automationName, setAutomationName] = useState<string>(initName? initName : '');
+    const [nameError, setNameError] = useState<string>('');
     const [automationIcon, setAutomationIcon] = useState<string>(initIcon? initIcon : 'flash-outline');
-    const [automationIsEnabled, setAutomationIsEnabled] = useState<boolean>(initIsEnabled);
+    const [automationIsEnabled, setAutomationIsEnabled] = useState<boolean | undefined>(initIsEnabled);
     const [logicalConjuction, setLogicalConjuction] = useState<ConditionConnector>(initConditionConnector? initConditionConnector : 'And');
     const [automationConditions, setAutomationConditions] = useState<AutomationConditionDto[]>(initConditions);
     const [automationResults, setAutomationResults] = useState<AutomationResultDto[]>(initResults);
@@ -57,6 +57,65 @@ export default function AutomationForm({
     const toggleLogicalConjunction = () => {
         setLogicalConjuction(logicalConjuction === "And" ? "Or" : "And");
     };
+
+    const validateForm = (): boolean => {
+        let isValid = true;
+
+        if (automationName.trim().length < 3 || automationName.trim().length > 64) {
+            isValid = false;
+            setNameError("Automation name must be between 3 and 64 characters long");
+            console.info("[AutomationForm] Automation name is required");
+        }
+
+        return isValid;
+    }
+
+    const buttonVisible = (): boolean => {
+        if (!edit)
+            return true;
+
+        if (automationName !== initName) return true;
+        if (automationIcon !== initIcon) return true;
+        if (automationIsEnabled !== initIsEnabled) return true;
+        if (logicalConjuction !== initConditionConnector) return true;
+
+        return false;
+    }
+
+    const buttonClicked = async () => {
+        setNameError("");
+
+        if (loading) {
+            console.info("[AutomationForm] Form is processing");
+            return;
+        }
+
+        if (!validateForm()) {
+            console.info("[AutomationForm] Form is invalid");
+            return;
+        }
+        
+        setLoading(true);
+
+        
+        let values: any = {};
+        if (automationName !== initName){ 
+            values.name = automationName;
+        }
+        if (automationIcon !== initIcon) {
+            values.icon = automationIcon;
+        }
+        if (automationIsEnabled !== initIsEnabled) {
+            values.isEnabled = automationIsEnabled;
+        }
+        if (logicalConjuction !== initConditionConnector) {
+            values.conditionConnector = logicalConjuction;
+        }
+        
+        await onSubmit(values);
+        
+        setLoading(false);
+    }
 
     return (
         <View style={styles.wrapper}>
@@ -70,7 +129,7 @@ export default function AutomationForm({
             </View>
             
             <Input
-                error={""}
+                error={nameError}
                 value={automationName}
                 title="Name"
                 placeholder="Your automation name"
@@ -121,6 +180,16 @@ export default function AutomationForm({
             <View style={styles.conditionsResultsWrapper}>
                 <AutomationResult results={automationResults ?? []} />
             </View>
+            {buttonVisible() && (
+                <View style={styles.buttonContainer}>
+                    <ImageButton
+                        size={40}
+                        icon={edit ? "checkmark-outline" : "add-outline"}
+                        loading={loading}
+                        onPress={buttonClicked}
+                    />
+                </View>
+            )}
         </View>
     )
 }
@@ -128,7 +197,6 @@ export default function AutomationForm({
 const styles = StyleSheet.create({
     wrapper: {
         flex: 1,
-        marginTop: marginTopWrapper,
         gap: "10",
         paddingHorizontal: 15,
     },

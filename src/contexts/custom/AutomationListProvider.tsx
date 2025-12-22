@@ -49,7 +49,7 @@ const AutomationListProvider: FC<PropsWithChildren> = ({ children }) => {
         if (result.isSuccess) {
             const data = (await result.response!.json()) as ListResponse<AutomationDto>;
             setAutomations(data.items);
-            console.info("[AutomationListProvider] Successfully fetched devices.");
+            console.info("[AutomationListProvider] Successfully fetched automations.");
             return true;
         } else if (result.statusCode === 404) {
             console.warn("[AutomationListProvider] No devices found for the current home.");
