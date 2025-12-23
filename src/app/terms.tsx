@@ -1,13 +1,14 @@
 import ImageButton from "@/components/common/ImageButton";
 import Loading from "@/components/common/Loading";
-import Markdown from "@/components/common/Markdown";
+import TermsAndConditions from "@/components/user/TermsAndConditions";
 import { LegalDocument, useLegal } from "@/contexts/domain/LegalProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { View, SafeAreaView, ScrollView } from "react-native";
+import { View, SafeAreaView } from "react-native";
+import Text from "@/components/common/Text";
 
-const TermsAndConditions = () => {
+const Terms = () => {
     const legal = useLegal();
     const toast = useToast();
     const [loading, setLoading] = useState(false);
@@ -51,22 +52,21 @@ const TermsAndConditions = () => {
                 <View style={{ flex: 1 }}>
                     <View
                         style={{
-                            height: "15%",
                             width: "100%",
-                            justifyContent: "center",
                             paddingTop: 30,
+                            paddingBottom: 25,
+                            flexDirection: "row",
                         }}>
                         <ImageButton onPress={backClicked} marginStyles={{ marginLeft: 15 }} />
+                        <Text size={"large"} style={{ marginTop: 10, marginLeft: 15 }} color={"complementary"}>
+                            Terms and Conditions
+                        </Text>
                     </View>
-                    <ScrollView style={{ height: "85%", paddingHorizontal: 15, paddingBottom: 30 }}>
-                        <View style={{ paddingBottom: 30 }}>
-                            <Markdown>{policy?.content ?? ""}</Markdown>
-                        </View>
-                    </ScrollView>
+                    <TermsAndConditions />
                 </View>
             )}
         </SafeAreaView>
     );
 };
 
-export default TermsAndConditions;
+export default Terms;

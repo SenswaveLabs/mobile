@@ -4,6 +4,8 @@ import { LegalDocument, useLegal } from "@/contexts/domain/LegalProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useEffect, useState } from "react";
 import { View, ScrollView } from "react-native";
+import Divider from "../common/Divider";
+import Text from "../common/Text";
 
 const TermsAndConditions = () => {
     const legal = useLegal();
@@ -43,6 +45,10 @@ const TermsAndConditions = () => {
             <ScrollView
                 style={{ flex: 1, paddingHorizontal: 15 }}
                 contentContainerStyle={{ paddingBottom: 30 }}>
+                <Text size={"medium"} color={"complementary"}>Version: {policy?.version}</Text>
+                <Divider />
+                <Markdown>{policy?.summary ?? ""}</Markdown>
+                <Divider />
                 <Markdown>{policy?.content ?? ""}</Markdown>
             </ScrollView>
         </View>

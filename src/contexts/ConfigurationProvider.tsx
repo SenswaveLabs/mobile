@@ -115,9 +115,6 @@ export const ConfigurationProvider: FC<PropsWithChildren> = ({ children }) => {
         const [appMajor, appMinor, appPatch] = parse(process.env.EXPO_PUBLIC_MINIMAL_API_VERSION);
         const [apiMajor, apiMinor, apiPatch] = parse(apiVersion);
 
-        console.log(process.env.EXPO_PUBLIC_MINIMAL_API_VERSION);
-        console.log(apiVersion);
-
         if (appMajor !== apiMajor) return false;
 
         if (appMinor !== apiMinor) return false;
