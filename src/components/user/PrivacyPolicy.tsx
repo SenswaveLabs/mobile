@@ -11,13 +11,14 @@ const PrivacyPolicy = () => {
     const legal = useLegal();
     const toast = useToast();
 
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [policy, setPolicy] = useState<LegalDocument>();
 
     const loadPolicy = async () => {
         setLoading(true);
 
         try {
+            console.info("Loading privacy policy...");
             const doc = await legal.getPrivacy();
 
             if (doc.isSuccess) {
@@ -45,7 +46,9 @@ const PrivacyPolicy = () => {
             <ScrollView
                 style={{ flex: 1, paddingHorizontal: 15 }}
                 contentContainerStyle={{ paddingBottom: 30 }}>
-                <Text size={"medium"} color={"complementary"}>Version: {policy?.version}</Text>
+                <Text size={"medium"} color={"complementary"}>
+                    Version: {policy?.version}
+                </Text>
                 <Divider />
                 <Markdown>{policy?.summary ?? ""}</Markdown>
                 <Divider />
