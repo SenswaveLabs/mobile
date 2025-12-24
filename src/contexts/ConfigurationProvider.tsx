@@ -135,7 +135,7 @@ export const ConfigurationProvider: FC<PropsWithChildren> = ({ children }) => {
         };
 
         try {
-            const response = await executeTimeout(url, options);
+            const response = await executeTimeout(url, options, 5000);
 
             if (!response.isSuccess) {
                 console.error("[Configuration Provider] Api might not be available.");
