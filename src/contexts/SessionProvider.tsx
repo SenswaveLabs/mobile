@@ -54,6 +54,8 @@ interface SessionProperties {
     register: (email: string, password: string) => Promise<SimpleResult>;
     forgotPassword: (email: string) => Promise<SimpleResult>;
     resetPassword: (email: string, password: string, resetCode: string) => Promise<SimpleResult>;
+
+    initialize: () => Promise<void>;
 }
 
 const SessionContext = createContext<SessionProperties>({
@@ -79,6 +81,8 @@ const SessionContext = createContext<SessionProperties>({
     forgotPassword: async (email: string) => SimpleResult.failure("Context not initialized"),
     resetPassword: async (email: string, password: string, resetCode: string) =>
         SimpleResult.failure("Context not initialized"),
+
+    initialize: async () => {},
 });
 
 export const useSession = () => useContext(SessionContext);
@@ -501,71 +505,72 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
         return SimpleResult.failure("Reset password failed unexpectedly.");
     };
 
-    useEffect(() => {
-        const initialize = async () => {
-            try {
-                const isCompatible = await configuration.isAppCompatibleWithApi();
+    const initialize = async () => {
+        try {
+            const isCompatible = await configuration.isAppCompatibleWithApi();
 
-                if (!isCompatible) {
-                    console.info("[Session Provider] Forcing upgrade on user.");
-                    setMaintenance(true);
-                    setSession(Unauthenticated);
-                    return;
-                }
-
-                const rememberMeString = await SecureStore.getItemAsync(RememberMeName);
-
-                console.debug(`[Session Provider] Remember me: ${rememberMeString} `);
-
-                if (!(rememberMeString === RememberedValue)) {
-                    console.debug("[Session Provider] User not remembered.");
-                    //router.replace("start")
-                    setSession(Unauthenticated);
-                    return;
-                }
-
-                const refreshToken = await SecureStore.getItemAsync(RefreshTokenName);
-
-                if (!refreshToken) {
-                    console.debug("[Session Provider] No refresh token stored.");
-                    //router.replace("start")
-                    setSession(Unauthenticated);
-                    return;
-                }
-
-                const payload = { refreshToken: refreshToken };
-
-                const url = configuration.getApiUrl("v1/auth/refresh");
-                const options: RequestInit = {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify(payload),
-                };
-
-                const response = await executeTimeout(url, options);
-
-                if (response.statusCode === 200) {
-                    console.debug("[Session Provider] Token refreshed successfully");
-
-                    const data: Tokens = await response.response!.json();
-                    await successfulLogin(data);
-                    return;
-                }
-
-                console.error(
-                    `[Session Provider] Refresh failed with status code: ${response.statusCode}`,
-                );
-                //router.replace("start")
-                setSession({ ...session, loading: false });
-            } catch (error) {
+            if (!isCompatible) {
+                console.info("[Session Provider] Forcing upgrade on user.");
+                setMaintenance(true);
                 setSession(Unauthenticated);
-                console.error(
-                    `[Session Provider] Unexpected exception when refreshing token ${error}`,
-                );
+                return;
             }
-        };
+
+            setMaintenance(false);
+
+            const rememberMeString = await SecureStore.getItemAsync(RememberMeName);
+
+            console.debug(`[Session Provider] Remember me: ${rememberMeString} `);
+
+            if (!(rememberMeString === RememberedValue)) {
+                console.debug("[Session Provider] User not remembered.");
+                //router.replace("start")
+                setSession(Unauthenticated);
+                return;
+            }
+
+            const refreshToken = await SecureStore.getItemAsync(RefreshTokenName);
+
+            if (!refreshToken) {
+                console.debug("[Session Provider] No refresh token stored.");
+                //router.replace("start")
+                setSession(Unauthenticated);
+                return;
+            }
+
+            const payload = { refreshToken: refreshToken };
+
+            const url = configuration.getApiUrl("v1/auth/refresh");
+            const options: RequestInit = {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(payload),
+            };
+
+            const response = await executeTimeout(url, options);
+
+            if (response.statusCode === 200) {
+                console.debug("[Session Provider] Token refreshed successfully");
+
+                const data: Tokens = await response.response!.json();
+                await successfulLogin(data);
+                return;
+            }
+
+            console.error(
+                `[Session Provider] Refresh failed with status code: ${response.statusCode}`,
+            );
+
+            setSession({ ...session, loading: false });
+        } catch (error) {
+            setSession(Unauthenticated);
+            console.error(`[Session Provider] Unexpected exception when refreshing token ${error}`);
+        }
+    };
+
+    useEffect(() => {
         initialize();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -586,6 +591,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
                 resetPassword,
                 confirmEmail,
                 resendEmailConfirmationMessage,
+                initialize,
             }}>
             {children}
         </SessionContext.Provider>
