@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, Text, StyleSheet, Dimensions, View, Alert } from "react-native";
+import { Pressable, StyleSheet, View, Alert } from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
 import Icon from "@/components/common/Icon";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
@@ -7,10 +7,9 @@ import { useToast } from "@/contexts/ToastProvider";
 import { useAutomationList } from "@/contexts/custom/AutomationListProvider";
 import { useRouter } from "expo-router";
 import { shadowStyles } from "@/styles/shadowStyles";
+import Text from "@/components/common/Text";
 
-const screenWidth = Dimensions.get("window").width;
 const borderRadius = 12;
-const distanceFromBorder = 15;
 const automationDeleteUrl = "v1/automations/";
 
 interface AutomationTileProps {
@@ -70,9 +69,9 @@ export default function AutomationTile({
         }
 
         console.log("[AutomationTile] Long Press Triggered");
-        Alert.alert("Device Actions", `Please select operation you want to make.`, [
+        Alert.alert("Automation Action", `Please select operation you want to make.`, [
             { text: "Cancel", style: "cancel" },
-            { text: "Delete", style: "destructive", onPress: deleteAutomation },
+            { text: "Delete Automation", style: "destructive", onPress: deleteAutomation },
         ]);
     };
 
@@ -88,7 +87,9 @@ export default function AutomationTile({
                     <Icon icon={automationIcon} size={40} color={"onPrimary"} />
                 </View>
                 <View style={styles.textContainer}>
-                    <Text style={styles.textStyle}>{automationName}</Text>
+                    <Text style={styles.textStyle} color={"onPrimary"} size={"large"}>
+                        {automationName}
+                    </Text>
                 </View>
                 <View
                     style={{
@@ -104,7 +105,8 @@ export default function AutomationTile({
 
 const styles = StyleSheet.create({
     wrapper: {
-        width: screenWidth - 2 * distanceFromBorder,
+        display: "flex",
+        flexGrow: 1,
         height: 70,
         marginHorizontal: 10,
         marginTop: 10,

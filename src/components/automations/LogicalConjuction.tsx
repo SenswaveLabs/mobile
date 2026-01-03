@@ -27,11 +27,11 @@ export default function LogicalConjuction({ logicalConjuction, onPress }: Logica
                 shadowStyles.default,
             ]}>
             <Pressable onPress={onPress} style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text size={"large"} bold={true} color={"onPrimary"}>
+                <Text size={"medium"} bold={true} color={"onPrimary"}>
                     {logicalConjunctionMap[logicalConjuction]}
                 </Text>
                 <View style={{ width: "20%" }} />
-                <Icon icon="albums-outline" size={25} />
+                <Icon icon="albums-outline" size={20} />
             </Pressable>
         </View>
     );

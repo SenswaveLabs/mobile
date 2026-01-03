@@ -17,6 +17,7 @@ import { shadowStyles } from "@/styles/shadowStyles";
 import { useState } from "react";
 import AutomationTile from "@/components/automations/AutomationTile";
 import ImageButton from "@/components/common/ImageButton";
+import { ScrollView } from "react-native-gesture-handler";
 
 const sections = ["Enabled", "Disabled"];
 
@@ -139,61 +140,65 @@ export default function AutomationForm({
                     isPressDisabled={true}
                 />
             </View>
-
-            <Input
-                error={nameError}
-                value={automationName}
-                title="Name"
-                placeholder="Your automation name"
-                setValue={setAutomationName}
-            />
-
-            <View>
-                <IconSelector defaultIcon={automationIcon} onIconSelected={setAutomationIcon} />
-            </View>
-
-            <View>
-                <HorizontalSelector
-                    options={sections}
-                    selected={automationIsEnabled ? sections[0] : sections[1]}
-                    onSelect={(value) => setAutomationIsEnabled(value === sections[0])}
-                    optionAdditionalStyles={[
-                        { backgroundColor: theme.current.colors.success },
-                        { backgroundColor: theme.current.colors.error },
-                    ]}
-                    margin={{ top: 10, right: 0, bottom: 10, left: 0 }}
-                    textColorWhenSelected="onPrimary"
+            <ScrollView
+                style={styles.scrollContainer}
+                contentContainerStyle={{ paddingBottom: 90 }}
+                showsVerticalScrollIndicator={false}>
+                <Input
+                    error={nameError}
+                    value={automationName}
+                    title="Name"
+                    placeholder="Your automation name"
+                    setValue={setAutomationName}
                 />
-            </View>
 
-            <View style={styles.ifElseTilesWraper}>
-                <ConditionResultTile>
-                    <Text size={"large"} color={"onPrimary"} bold={true}>
-                        If
-                    </Text>
-                </ConditionResultTile>
+                <View>
+                    <IconSelector defaultIcon={automationIcon} onIconSelected={setAutomationIcon} />
+                </View>
 
-                <LogicalConjuction
-                    onPress={toggleLogicalConjunction}
-                    logicalConjuction={logicalConjuction}
-                />
-            </View>
+                <View>
+                    <HorizontalSelector
+                        options={sections}
+                        selected={automationIsEnabled ? sections[0] : sections[1]}
+                        onSelect={(value) => setAutomationIsEnabled(value === sections[0])}
+                        optionAdditionalStyles={[
+                            { backgroundColor: theme.current.colors.success },
+                            { backgroundColor: theme.current.colors.error },
+                        ]}
+                        margin={{ top: 10, right: 0, bottom: 10, left: 0 }}
+                        textColorWhenSelected="onPrimary"
+                    />
+                </View>
 
-            <View style={[{ ...styles.conditionsResultsWrapper }, shadowStyles.default]}>
-                <AutomationConditions conditions={automationConditions ?? []} />
-            </View>
+                <View style={styles.ifElseTilesWraper}>
+                    <ConditionResultTile>
+                        <Text size={"medium"} color={"onPrimary"} bold={true}>
+                            If
+                        </Text>
+                    </ConditionResultTile>
 
-            <View style={styles.ifElseTilesWraper}>
-                <ConditionResultTile>
-                    <Text size={"large"} color={"onPrimary"} bold={true}>
-                        Then
-                    </Text>
-                </ConditionResultTile>
-            </View>
+                    <LogicalConjuction
+                        onPress={toggleLogicalConjunction}
+                        logicalConjuction={logicalConjuction}
+                    />
+                </View>
 
-            <View style={styles.conditionsResultsWrapper}>
-                <AutomationResult results={automationResults ?? []} />
-            </View>
+                <View style={[{ ...styles.conditionsResultsWrapper }, shadowStyles.default]}>
+                    <AutomationConditions conditions={automationConditions ?? []} />
+                </View>
+
+                <View style={styles.ifElseTilesWraper}>
+                    <ConditionResultTile>
+                        <Text size={"medium"} color={"onPrimary"} bold={true}>
+                            Then
+                        </Text>
+                    </ConditionResultTile>
+                </View>
+
+                <View style={styles.conditionsResultsWrapper}>
+                    <AutomationResult results={automationResults ?? []} />
+                </View>
+            </ScrollView>
             {buttonVisible() && (
                 <View style={styles.buttonContainer}>
                     <ImageButton
@@ -215,12 +220,19 @@ const styles = StyleSheet.create({
         paddingHorizontal: 15,
     },
 
+    scrollContainer: {
+        flex: 1,
+        paddingBottom: 20,
+    },
+
     automationTileWrapper: {
         alignItems: "center",
     },
 
     ifElseTilesWraper: {
-        width: "50%",
+        width: "35%",
+        marginTop: 10,
+        marginBottom: 10,
         flexDirection: "row",
     },
 

@@ -13,7 +13,7 @@ const AutomationConditions: React.FC<AutomationConditionsProps> = ({ conditions 
         <FlatList
             data={conditions}
             renderItem={({ item }) => <AutomationConditionItem item={item} />}
-            keyExtractor={(item) => item.operationId} // TODO: Sync with backend - should return also condition Id
+            keyExtractor={(item, index) => `${item.operationId}-${index}`}
             scrollEnabled={false}
             style={[styles.flatListWrapper, shadowStyles.default]}
         />

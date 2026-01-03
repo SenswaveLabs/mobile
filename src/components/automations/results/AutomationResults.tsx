@@ -13,7 +13,7 @@ const AutomationResult: React.FC<AutomationResultProps> = ({ results }) => {
         <FlatList
             data={results}
             renderItem={({ item }) => <AutomationResultItem item={item} />}
-            keyExtractor={(item) => item.operationId}
+            keyExtractor={(item) => `${item.operationId}-${String(item.valueToSend)}`}
             scrollEnabled={false}
             style={[styles.flatListWrapper, shadowStyles.default]}
             ListFooterComponent={<AutomationResultItem item={undefined} />}
