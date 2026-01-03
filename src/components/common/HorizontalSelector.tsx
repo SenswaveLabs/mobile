@@ -1,8 +1,17 @@
 import React, { useRef } from "react";
-import { View, TouchableOpacity, Animated, StyleSheet, LayoutAnimation } from "react-native";
+import {
+    View,
+    TouchableOpacity,
+    Animated,
+    StyleSheet,
+    LayoutAnimation,
+    StyleProp,
+    ViewStyle,
+} from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { shadowStyles } from "@/styles/shadowStyles";
 import Text from "./Text";
+import { TextColor } from "./Text";
 
 interface HorizontalSelectorProps {
     options: string[];
@@ -15,6 +24,9 @@ interface HorizontalSelectorProps {
         bottom?: number;
         left?: number;
     };
+    optionAdditionalStyles?: StyleProp<ViewStyle>[];
+    textColorWhenNotSelected?: TextColor;
+    textColorWhenSelected?: TextColor;
 }
 
 const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
@@ -23,6 +35,9 @@ const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
     onSelect,
     height = 30,
     margin = { top: 10, right: 15, bottom: 10, left: 15 },
+    optionAdditionalStyles = [],
+    textColorWhenNotSelected = "onPrimary",
+    textColorWhenSelected = "onSecondary",
 }) => {
     const theme = useTheme();
 
@@ -40,6 +55,8 @@ const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
         }).start();
         onSelect(options[index]);
     };
+
+    const additionalStyle = optionAdditionalStyles[selectedIndex] || {};
 
     if (options.length === 0) {
         return (
@@ -60,7 +77,7 @@ const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
                         shadowStyles.default,
                     ]}>
                     <TouchableOpacity style={styles.option}>
-                        <Text size={"medium"} color={"onPrimary"}>
+                        <Text size={"medium"} color={textColorWhenNotSelected}>
                             No Options provided
                         </Text>
                     </TouchableOpacity>
@@ -86,9 +103,10 @@ const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
                         styles.selector,
                         { height: height, backgroundColor: theme.current.colors.primary },
                         shadowStyles.default,
+                        additionalStyle,
                     ]}>
                     <TouchableOpacity style={styles.option}>
-                        <Text size={"medium"} color={"onPrimary"}>
+                        <Text size={"medium"} color={textColorWhenNotSelected}>
                             {options[0]}
                         </Text>
                     </TouchableOpacity>
@@ -127,6 +145,7 @@ const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
                                 ),
                             }),
                         },
+                        additionalStyle,
                     ]}
                 />
                 {options.map((option, index) => (
@@ -135,12 +154,12 @@ const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
                         style={styles.option}
                         onPress={() => handleSelect(index)}>
                         {selected === option ? (
-                            <Text size={"medium"} color={"onSecondary"}>
+                            <Text size={"medium"} color={textColorWhenSelected}>
                                 {" "}
                                 {option}{" "}
                             </Text>
                         ) : (
-                            <Text size={"medium"} color={"onPrimary"}>
+                            <Text size={"medium"} color={textColorWhenNotSelected}>
                                 {" "}
                                 {option}{" "}
                             </Text>

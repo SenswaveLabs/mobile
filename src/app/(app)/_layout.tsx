@@ -239,6 +239,28 @@ function InternalLayout() {
                     header: () => <DefaultHeader titlePrefix="Data" titleSuffix="Source" />,
                 }}
             />
+            <Stack.Screen
+                name="automation/details"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="Automation" titleSuffix="Details" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="automation/results/add"
+                options={{
+                    headerShown: true,
+                    header: () => <DefaultHeader titlePrefix="Automation" titleSuffix="Result" />,
+                }}
+            />
+
+            <Stack.Screen
+                name="automation/add"
+                options={{
+                    headerShown: true,
+                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Automation" />,
+                }}
+            />
         </Stack>
     );
 }

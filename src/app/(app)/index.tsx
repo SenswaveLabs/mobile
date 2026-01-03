@@ -47,7 +47,9 @@ function Index() {
     };
 
     const addClicked = () => {
-        router.navigate("device/add");
+        if (section === "Devices") router.navigate("device/add");
+        else if (section === "Automations") router.navigate("automation/add");
+        else console.error("[Index] Unknown section selected: " + section);
     };
 
     const addHomeClicked = () => {
@@ -101,12 +103,12 @@ function Index() {
 
     return (
         <View style={styles.container}>
-            {/* <HorizontalSelector
+            <HorizontalSelector
                 options={sections}
                 selected={section}
                 onSelect={setSection}
                 margin={{ top: 15, left: 15, right: 15, bottom: 15 }}
-            /> */}
+            />
 
             <View>
                 <HomeWidgets padding={{ top: 0, bottom: 15, left: 15, right: 15 }} />
