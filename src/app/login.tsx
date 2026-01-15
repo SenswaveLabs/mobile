@@ -3,7 +3,8 @@ import ImageButton from "@/components/common/ImageButton";
 import Text from "@/components/common/Text";
 import { useRouter } from "expo-router";
 import React from "react";
-import { View, StyleSheet, SafeAreaView, TouchableOpacity } from "react-native";
+import { View, StyleSheet, TouchableOpacity } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const Login: React.FC = () => {
     const router = useRouter();

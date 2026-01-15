@@ -1,6 +1,7 @@
 import ImageButton from "@/components/common/ImageButton";
 import { useRouter } from "expo-router";
-import { View, SafeAreaView } from "react-native";
+import { View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import Text from "@/components/common/Text";
 import PrivacyPolicy from "@/components/user/PrivacyPolicy";
 

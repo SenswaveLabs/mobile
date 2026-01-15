@@ -5,7 +5,8 @@ import HomeList from "@/components/home/lists/HomeList";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useRouter, useFocusEffect } from "expo-router";
-import { View, SafeAreaView } from "react-native";
+import { View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 function Homes() {
     const router = useRouter();
