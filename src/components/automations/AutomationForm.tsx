@@ -110,7 +110,7 @@ export default function AutomationForm({
 
         setLoading(true);
 
-        let values: any = {};
+        const values: any = {};
         if (automationName !== initName) {
             values.name = automationName;
         }

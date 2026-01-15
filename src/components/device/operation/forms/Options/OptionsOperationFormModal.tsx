@@ -125,7 +125,7 @@ const OptionsOperationFormModal = () => {
                             <Switch
                                 value={{ value: Boolean(inputValue) }}
                                 onPress={() => {
-                                    setInputValue(!Boolean(inputValue));
+                                    setInputValue(!inputValue);
                                 }}
                                 orientation={"horizontal"}
                             />

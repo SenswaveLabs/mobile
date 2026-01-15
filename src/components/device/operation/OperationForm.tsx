@@ -116,7 +116,7 @@ function OperationFormInternal({
 
         setLoading(true);
 
-        let values: any = {
+        const values: any = {
             deviceId: deviceId,
             name: name,
             topic: topic,

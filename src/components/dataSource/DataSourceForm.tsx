@@ -77,7 +77,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
             return;
         }
 
-        let values = {
+        const values = {
             name: name,
             url: server,
             clientName: clientName,
