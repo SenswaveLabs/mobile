@@ -267,6 +267,14 @@ export const LoginForm: FC = () => {
                 />
             )}
 
+            {confirmEmailButton && (
+                <View style={{ alignItems: "center", marginTop: 5 }}>
+                    <Text size={"small"} color={"error"}>
+                        If you haven’t received the message, check your spam or junk folder.
+                    </Text>
+                </View>
+            )}
+
             <View
                 style={{
                     flexDirection: "row",

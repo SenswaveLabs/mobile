@@ -1,8 +1,9 @@
 import ImageButton from "@/components/common/ImageButton";
 import TermsAndConditions from "@/components/user/TermsAndConditions";
 import { useRouter } from "expo-router";
-import { View, SafeAreaView } from "react-native";
+import { View } from "react-native";
 import Text from "@/components/common/Text";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const Terms = () => {
     const router = useRouter();

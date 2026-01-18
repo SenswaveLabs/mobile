@@ -1,6 +1,6 @@
 import AutomationList from "@/components/automations/AutomationList";
 import Button from "@/components/common/Button";
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 import HorizontalSelector from "@/components/common/HorizontalSelector";
 import ImageButton from "@/components/common/ImageButton";
 import Loading from "@/components/common/Loading";
@@ -39,7 +39,7 @@ function Index() {
 
     const router = useRouter();
     const homes = useHomes();
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const [section, setSection] = useState(sections[0]);
 
     const homeClicked = () => {
@@ -103,12 +103,12 @@ function Index() {
 
     return (
         <View style={styles.container}>
-            <HorizontalSelector
+            {/* <HorizontalSelector
                 options={sections}
                 selected={section}
                 onSelect={setSection}
                 margin={{ top: 15, left: 15, right: 15, bottom: 15 }}
-            />
+            /> */}
 
             <View>
                 <HomeWidgets padding={{ top: 0, bottom: 15, left: 15, right: 15 }} />

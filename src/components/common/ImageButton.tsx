@@ -41,7 +41,7 @@ const ImageButton: FC<ImageButtonProps> = ({
 }) => {
     const theme = useTheme();
 
-    let backgroundColor =
+    const backgroundColor =
         type === "alternative" ? theme.current.colors.secondary : theme.current.colors.primary;
 
     const buttonStyles = {

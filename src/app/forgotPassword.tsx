@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import React from "react";
-import { View, StyleSheet, SafeAreaView } from "react-native";
+import { View, StyleSheet } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import ImageButton from "@/components/common/ImageButton";
 import Text from "@/components/common/Text";
 import { useSession } from "@/contexts/SessionProvider";

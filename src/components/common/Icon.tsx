@@ -358,10 +358,14 @@ const Icon: FC<IconProps> = ({ icon, size, color = "textOnPrimary", style }) => 
                 return theme.current.colors.info;
             case "onSecondary":
                 return theme.current.colors.textOnSecondary;
+
             default:
                 return theme.current.colors.textOnBackground;
         }
     };
+
+    // TODO: When adding other icon sets, handle them here
+    // but names returned and set should start with this set name like 'fontawersome-add-outline'
 
     return (
         <Ionicons

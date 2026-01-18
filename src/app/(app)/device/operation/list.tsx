@@ -18,7 +18,6 @@ function List() {
 
     useFocusEffect(() => {
         menu.reset();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     });
 
     return (

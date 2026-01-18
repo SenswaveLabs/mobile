@@ -47,7 +47,7 @@ function Device() {
     };
 
     useEffect(() => {
-        let id = deviceId as string;
+        const id = deviceId as string;
         dashboards.setDeviceId(id);
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -56,7 +56,7 @@ function Device() {
     useFocusEffect(() => {
         console.info("[Device Page] Focused.");
 
-        let menuOptions = [
+        const menuOptions = [
             {
                 name: "Operations",
                 onPress: operationsClicked,

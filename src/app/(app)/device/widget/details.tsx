@@ -60,7 +60,6 @@ function Details() {
                 onPress: deleteWidget,
             },
         ]);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     });
 
     return (
