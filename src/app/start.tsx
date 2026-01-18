@@ -37,7 +37,7 @@ const Start: React.FC = () => {
             </View>
             <View style={styles.buttonContainer}>
                 <Button
-                    name="Login"
+                    name="Login or join with Google"
                     marginStyles={{ marginBottom: 10 }}
                     onPress={loginClicked}
                     loading={false}
