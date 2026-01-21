@@ -7,6 +7,7 @@ import Dropdown, { Option } from "../common/Dropdown";
 import ImageButton from "../common/ImageButton";
 import { MqttVersion } from "@/utils/models/dataSourceModels";
 import SafetyNote from "../common/SafetyNote";
+import Divider from "../common/Divider";
 
 const tlsOptions: Option[] = [
     { name: "Use tls", value: "true" },
@@ -194,16 +195,17 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
             <View style={styles.displayContainer}>
                 <SafetyNote
                     text="One data source belongs only to one user account. Make sure to not share your broker informations with anyone else."
-                    style={{ paddingHorizontal: 0, paddingBottom: 10 }}
+                    style={{ paddingHorizontal: 0, paddingBottom: 15, paddingTop: 5 }}
                 />
-                <DataSourceTile id={id ?? ""} name={name} server={server} />
+                <DataSourceTile id={id ?? ""} name={name} server={server} onClickDisabled={true} style={{margin: 0}}/>
             </View>
+
+            <Divider style={{ paddingHorizontal: 15 }} />
 
             <ScrollView
                 style={styles.scrollContainer}
                 contentContainerStyle={{ paddingBottom: 80 }}>
                 <Input
-                    marginStyles={{ marginTop: 15 }}
                     error={nameError}
                     value={name}
                     setValue={setName}
@@ -312,8 +314,7 @@ const styles = StyleSheet.create({
         marginTop: 0,
     },
     displayContainer: {
-        padding: 15,
-        paddingTop: 0,
+        paddingHorizontal: 15,
     },
     scrollContainer: {
         flex: 1,

@@ -1,5 +1,5 @@
 import React, { FC } from "react";
-import { TouchableOpacity, View } from "react-native";
+import { StyleProp, TouchableOpacity, View, ViewStyle } from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useRouter } from "expo-router";
@@ -11,6 +11,8 @@ export interface DataSourceTileProps {
     name: string;
     server: string;
     onClicked?: (id: string) => void;
+    onClickDisabled?: boolean;
+    style?: StyleProp<ViewStyle>;
 }
 
 const DataSourceTile: FC<DataSourceTileProps> = ({
@@ -18,11 +20,18 @@ const DataSourceTile: FC<DataSourceTileProps> = ({
     server,
     name,
     onClicked,
+    onClickDisabled = false,
+    style = null
 }: DataSourceTileProps) => {
     const theme = useTheme();
     const router = useRouter();
 
     const dataSourceClicked = () => {
+        if (onClickDisabled) {
+            console.log("[DataSourceTile] Click disabled.");
+            return;
+        }
+
         if (onClicked) {
             onClicked(id);
             return;
@@ -40,6 +49,7 @@ const DataSourceTile: FC<DataSourceTileProps> = ({
                 paddingHorizontal: 10,
                 paddingVertical: 6,
                 ...shadowStyles.default,
+                ...(style as ViewStyle || {})
             }}>
             <TouchableOpacity onPress={dataSourceClicked}>
                 <View
