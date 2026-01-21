@@ -70,7 +70,7 @@ const Input: FC<InputProps> = ({
                         },
                     ]}
                     placeholder={placeholder}
-                    placeholderTextColor={theme.current.colors.textOnBackground}
+                    placeholderTextColor={theme.current.colors.textOnPrimary + "99" }
                     onChangeText={editable ? setValue : undefined}
                     value={value.toString()}
                     multiline={numberOfLines && numberOfLines !== 1 ? true : false}
