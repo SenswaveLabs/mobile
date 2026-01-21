@@ -52,8 +52,8 @@ function Details() {
 
     const deleteClicked = () => {
         Alert.alert("Confirm Removal", `Are you sure you want to remove dashboard?`, [
-            { text: "Cancel", style: "cancel", },
-            { text: "Remove", style: "destructive", onPress: deleteDashboard, },
+            { text: "Cancel", style: "cancel" },
+            { text: "Remove", style: "destructive", onPress: deleteDashboard },
         ]);
     };
 

@@ -32,23 +32,22 @@ function Details() {
         }
     };
 
-    const deleteDevice= async () => {
+    const deleteDevice = async () => {
         setLoading(true);
-        
+
         try {
             const response = await httpClient.delete(`v1/devices/${deviceId}`);
             if (response.isSuccess) {
                 toast.success("Device removed successfully.");
                 await devices.refresh();
                 router.back();
-            }
-            else {
+            } else {
                 toast.httpError(response);
             }
         } finally {
             setLoading(false);
         }
-    }
+    };
 
     const deleteClicked = () => {
         Alert.alert("Confirm Removal", `Are you sure you want to remove this device?`, [
@@ -64,7 +63,6 @@ function Details() {
                 onPress: deleteClicked,
             },
         ]);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     });
 
     useEffect(() => {

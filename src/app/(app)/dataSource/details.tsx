@@ -42,7 +42,6 @@ function DetailsPage() {
         setLoading(true);
 
         try {
-
             const response = await httpClient.delete("v1/datasources/brokers/" + id);
 
             if (response.isSuccess) {
@@ -54,7 +53,7 @@ function DetailsPage() {
         } finally {
             setLoading(false);
         }
-    }
+    };
 
     const deleteClicked = () => {
         Alert.alert("Confirm Removal", `Are you sure you want to remove this data source?`, [
@@ -63,7 +62,6 @@ function DetailsPage() {
         ]);
     };
 
-
     useFocusEffect(() => {
         menu.initialize([
             {
@@ -71,7 +69,6 @@ function DetailsPage() {
                 onPress: deleteClicked,
             },
         ]);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     });
 
     useEffect(() => {

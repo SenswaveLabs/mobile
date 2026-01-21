@@ -17,7 +17,7 @@ function Details() {
     const [loading, setLoading] = useState(false);
     const [operation, setOperation] = useState<OperationDto | undefined>(undefined);
 
-    const deleteOperation= async () => {
+    const deleteOperation = async () => {
         const response = await httpClient.delete(`v1/devices/operations/${operationId}`);
 
         if (response.isSuccess) {
@@ -32,8 +32,8 @@ function Details() {
 
     const deleteClicked = () => {
         Alert.alert("Confirm Removal", `Are you sure you want to remove operation?`, [
-            { text: "Cancel", style: "cancel", },
-            { text: "Remove", style: "destructive", onPress: deleteOperation, },
+            { text: "Cancel", style: "cancel" },
+            { text: "Remove", style: "destructive", onPress: deleteOperation },
         ]);
     };
 

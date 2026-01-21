@@ -52,11 +52,11 @@ function Details() {
             console.error("Failed to delete widget.");
         }
     };
-    
+
     const deleteClicked = () => {
         Alert.alert("Confirm Removal", `Are you sure you want to remove widget?`, [
-            { text: "Cancel", style: "cancel", },
-            { text: "Remove", style: "destructive", onPress: deleteWidget, },
+            { text: "Cancel", style: "cancel" },
+            { text: "Remove", style: "destructive", onPress: deleteWidget },
         ]);
     };
 

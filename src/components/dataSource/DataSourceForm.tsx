@@ -95,7 +95,6 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
     };
 
     const isButtonVisible = () => {
-
         if (!edit) {
             return true;
         }
@@ -202,7 +201,13 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
                     text="One data source belongs only to one user account. Make sure to not share your broker informations with anyone else."
                     style={{ paddingHorizontal: 0, paddingBottom: 15, paddingTop: 5 }}
                 />
-                <DataSourceTile id={id ?? ""} name={name} server={server} onClickDisabled={true} style={{margin: 0}}/>
+                <DataSourceTile
+                    id={id ?? ""}
+                    name={name}
+                    server={server}
+                    onClickDisabled={true}
+                    style={{ margin: 0 }}
+                />
             </View>
 
             <Divider style={{ paddingHorizontal: 15 }} />

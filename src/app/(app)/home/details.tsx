@@ -51,8 +51,8 @@ function DetailsPage() {
 
     const deleteClicked = () => {
         Alert.alert("Confirm Removal", `Are you sure you want to remove home?`, [
-            { text: "Cancel", style: "cancel", },
-            { text: "Remove", style: "destructive", onPress: deleteHome, },
+            { text: "Cancel", style: "cancel" },
+            { text: "Remove", style: "destructive", onPress: deleteHome },
         ]);
     };
 

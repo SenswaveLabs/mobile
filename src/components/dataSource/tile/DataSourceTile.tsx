@@ -21,7 +21,7 @@ const DataSourceTile: FC<DataSourceTileProps> = ({
     name,
     onClicked,
     onClickDisabled = false,
-    style = null
+    style = null,
 }: DataSourceTileProps) => {
     const theme = useTheme();
     const router = useRouter();
@@ -49,7 +49,7 @@ const DataSourceTile: FC<DataSourceTileProps> = ({
                 paddingHorizontal: 10,
                 paddingVertical: 6,
                 ...shadowStyles.default,
-                ...(style as ViewStyle || {})
+                ...((style as ViewStyle) || {}),
             }}>
             <TouchableOpacity onPress={dataSourceClicked}>
                 <View
