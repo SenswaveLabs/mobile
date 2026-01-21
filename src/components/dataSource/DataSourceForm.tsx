@@ -95,6 +95,11 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
     };
 
     const isButtonVisible = () => {
+
+        if (!edit) {
+            return true;
+        }
+
         return (
             server !== (initServer ?? "") ||
             name !== (initName ?? "") ||

@@ -4,12 +4,13 @@ import { Device, useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
-import { useLocalSearchParams } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
 
 function Details() {
     const toast = useToast();
+    const router = useRouter();
     const httpClient = useHttpClient();
     const { deviceId } = useLocalSearchParams();
     const [loading, setLoading] = useState(false);
@@ -31,10 +32,40 @@ function Details() {
         }
     };
 
-    useEffect(() => {
-        menu.reset();
+    const deleteDevice= async () => {
+        setLoading(true);
+        
+        try {
+            const response = await httpClient.delete(`v1/devices/${deviceId}`);
+            if (response.isSuccess) {
+                toast.success("Device removed successfully.");
+                await devices.refresh();
+                router.back();
+            }
+            else {
+                toast.httpError(response);
+            }
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    const deleteClicked = () => {
+        Alert.alert("Confirm Removal", `Are you sure you want to remove this device?`, [
+            { text: "Cancel", style: "cancel" },
+            { text: "Remove", style: "destructive", onPress: deleteDevice },
+        ]);
+    };
+
+    useFocusEffect(() => {
+        menu.initialize([
+            {
+                name: "Delete",
+                onPress: deleteClicked,
+            },
+        ]);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    });
 
     useEffect(() => {
         const getDevice = async () => {

@@ -3,12 +3,10 @@ import { StyleSheet, Pressable, View, Dimensions, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import BaseDeviceTile from "./BaseDeviceTile";
 import SwitchDeviceTile from "./SwitchDeviceTile";
-import { Device, useDeviceList } from "@/contexts/custom/DeviceListProvider";
+import { Device } from "@/contexts/custom/DeviceListProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { shadowStyles } from "@/styles/shadowStyles";
 import Text from "@/components/common/Text";
-import { useHttpClient } from "@/contexts/HttpClientProvider";
-import { useToast } from "@/contexts/ToastProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 
 const numColumns = 2;
@@ -30,10 +28,7 @@ export default function DeviceTile({
 }: DeviceTileProps) {
     const router = useRouter();
     const theme = useTheme();
-    const toast = useToast();
     const homes = useHomes();
-    const httpClient = useHttpClient();
-    const devices = useDeviceList();
 
     const [roomName, setRoomName] = useState<string | undefined>(undefined);
 
@@ -58,21 +53,7 @@ export default function DeviceTile({
         });
     };
 
-    const deleteDevice = async () => {
-        const response = await httpClient.delete(`v1/devices/${device.id}`);
-
-        if (response.isSuccess) {
-            toast.success("Device deleted successfully.");
-            await devices.refresh();
-        } else {
-            toast.error("Failed to delete device.");
-
-            const data = await response.response?.text();
-            console.error(data);
-        }
-    };
-
-    const openWidgetDetails = () => {
+    const tileLongClicked = () => {
         console.info("[Device Tile] Opening device details.");
 
         router.push({
@@ -81,21 +62,6 @@ export default function DeviceTile({
                 deviceId: device.id,
             },
         });
-    };
-
-    const tileLongClicked = () => {
-        if (disablePress) {
-            console.info("[Device Tile] Device Tile press disabled.");
-            return;
-        }
-
-        console.info("[Device Tile] Device Tile default press.");
-
-        Alert.alert("Device Actions", `Please select operation you want to make.`, [
-            { text: "Cancel", style: "cancel" },
-            { text: "Open Details", style: "default", onPress: openWidgetDetails },
-            { text: "Delete", style: "destructive", onPress: deleteDevice },
-        ]);
     };
 
     useEffect(() => {

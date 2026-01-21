@@ -41,27 +41,18 @@ function DetailsPage() {
         const response = await httpClient.delete(`v1/homes/${homes.current!.id}`);
 
         if (response.isSuccess) {
-            toast.success("Home deleted successfully.");
+            toast.success("Home removed successfully.");
             await homes.initializeCurrentHome();
             router.replace("/");
         } else {
-            toast.error("Failed to delete home.");
-            const data = await response.response?.text();
-            console.error("[Home Details] Error: " + data);
+            toast.httpError(response);
         }
     };
 
-    const deleteAlert = () => {
+    const deleteClicked = () => {
         Alert.alert("Confirm Removal", `Are you sure you want to remove home?`, [
-            {
-                text: "Cancel",
-                style: "cancel",
-            },
-            {
-                text: "Remove",
-                style: "destructive",
-                onPress: deleteHome,
-            },
+            { text: "Cancel", style: "cancel", },
+            { text: "Remove", style: "destructive", onPress: deleteHome, },
         ]);
     };
 
@@ -124,7 +115,7 @@ function DetailsPage() {
             menu.initialize([
                 {
                     name: "Delete",
-                    onPress: deleteAlert,
+                    onPress: deleteClicked,
                 },
             ]);
         } else {

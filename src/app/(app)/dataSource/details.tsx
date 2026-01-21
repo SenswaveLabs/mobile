@@ -2,9 +2,9 @@ import HorizontalSelector from "@/components/common/HorizontalSelector";
 import { DataSourceForm } from "@/components/dataSource/DataSourceForm";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { DataSourceDto } from "@/utils/models/dataSourceModels";
-import { useLocalSearchParams } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
 import { useToast } from "@/contexts/ToastProvider";
 import Loading from "@/components/common/Loading";
 import BrokerClient from "@/components/dataSource/brokers/BrokerClient";
@@ -15,6 +15,7 @@ const sections: string[] = ["Details", "Client"];
 function DetailsPage() {
     const toast = useToast();
     const httpClient = useHttpClient();
+    const router = useRouter();
     const [loading, setLoading] = useState(false);
     const [section, setSection] = useState(sections[0]);
     const [dataSource, setDataSource] = useState<DataSourceDto | undefined>(undefined);
@@ -37,10 +38,41 @@ function DetailsPage() {
         setLoading(false);
     };
 
-    useEffect(() => {
-        menu.reset();
+    const deleteDataSource = async () => {
+        setLoading(true);
+
+        try {
+
+            const response = await httpClient.delete("v1/datasources/brokers/" + id);
+
+            if (response.isSuccess) {
+                toast.success("Data source removed successfully.");
+                router.back();
+            } else {
+                toast.httpError(response);
+            }
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    const deleteClicked = () => {
+        Alert.alert("Confirm Removal", `Are you sure you want to remove this data source?`, [
+            { text: "Cancel", style: "cancel" },
+            { text: "Remove", style: "destructive", onPress: deleteDataSource },
+        ]);
+    };
+
+
+    useFocusEffect(() => {
+        menu.initialize([
+            {
+                name: "Delete",
+                onPress: deleteClicked,
+            },
+        ]);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    });
 
     useEffect(() => {
         const getDataSources = async () => {
