@@ -34,7 +34,7 @@ const LightMode: ThemeColors = {
     error: "#DE7171",
     success: "#C1E1C1",
     warning: "#FFB74D",
-    info: "#64B5F6",
+    info: "#1E88E5",
 };
 
 const DarkMode: ThemeColors = {
@@ -48,7 +48,7 @@ const DarkMode: ThemeColors = {
     error: "#FF5252",
     success: "#81C784",
     warning: "#FFB74D",
-    info: "#64B5F6",
+    info: "#1E88E5",
 };
 
 type Theme = {

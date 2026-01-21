@@ -110,7 +110,7 @@ export const ToastProvider: FC<PropsWithChildren> = ({ children }) => {
             position: RootToast.positions.BOTTOM,
             duration: 4000,
             backgroundColor: theme.current.colors.info,
-            textColor: theme.current.colors.secondary,
+            textColor: theme.current.colors.primary,
             shadow: true,
         });
     };
