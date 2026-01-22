@@ -202,6 +202,7 @@ export const LoginForm: FC = () => {
                 setValue={setEmail}
                 title="Email"
                 placeholder="eaxmple@gmail.com"
+                trim={true}
             />
 
             <Input

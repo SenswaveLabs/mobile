@@ -21,6 +21,7 @@ interface InputProps {
     numberOfLines?: number;
     keyboardType?: "numeric" | "default";
     editable?: boolean;
+    trim?: boolean;
 }
 
 const Input: FC<InputProps> = ({
@@ -39,8 +40,17 @@ const Input: FC<InputProps> = ({
     numberOfLines = 1,
     keyboardType = "default",
     editable = true,
+    trim = false,
 }: InputProps) => {
     const theme = useTheme();
+
+    const onChangeText = (text: string) => {
+        if (trim) {
+            setValue(text.trim());
+        } else {
+            setValue(text);
+        }
+    };
 
     return (
         <View style={[styles.container, marginStyles]}>
@@ -71,7 +81,7 @@ const Input: FC<InputProps> = ({
                     ]}
                     placeholder={placeholder}
                     placeholderTextColor={theme.current.colors.textOnPrimary + "99"}
-                    onChangeText={editable ? setValue : undefined}
+                    onChangeText={onChangeText}
                     value={value.toString()}
                     multiline={numberOfLines && numberOfLines !== 1 ? true : false}
                     numberOfLines={numberOfLines ?? 1}

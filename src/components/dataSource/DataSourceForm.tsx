@@ -229,6 +229,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
                     setValue={setServer}
                     title="Server"
                     placeholder="example.com"
+                    trim={true}
                 />
 
                 <Input

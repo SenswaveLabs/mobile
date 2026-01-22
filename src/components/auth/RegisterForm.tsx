@@ -120,6 +120,7 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
                 setValue={setEmail}
                 title="Email"
                 placeholder="example@mail.com"
+                trim={true}
             />
 
             <Input
