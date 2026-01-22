@@ -8,16 +8,12 @@ function UserWelcome() {
 
     let username = user.data.name;
 
-    if (username.length > 12) {
-        username = username.substring(0, 10) + "...";
-    }
-
     return (
         <View style={styles.welcomeContainer}>
             <Text size={"title"} color={"onBackground"} style={{ marginRight: 5 }}>
                 Hello
             </Text>
-            <Text size={"title"} color={"complementary"} bold={true}>
+            <Text size={"title"} color={"complementary"} bold={true} numberOfLines={1} style={{flexShrink: 1}}>
                 {username}!
             </Text>
         </View>
@@ -31,7 +27,8 @@ const styles = StyleSheet.create({
         alignItems: "center",
         display: "flex",
         flexDirection: "row",
-        width: "100%",
+        flexWrap: "nowrap",
+        flexGrow: 1,
         height: "60%",
     },
 });
