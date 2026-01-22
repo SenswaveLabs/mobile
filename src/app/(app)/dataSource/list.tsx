@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { View } from "react-native";
 import ImageButton from "@/components/common/ImageButton";
 import DataSourceList from "@/components/dataSource/DataSourceList";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useMenu } from "@/contexts/MenuProvider";
 
 function DataSources() {
@@ -14,10 +14,9 @@ function DataSources() {
         router.navigate("dataSource/add");
     };
 
-    useEffect(() => {
+    useFocusEffect(() => {
         menu.reset();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    });
 
     return (
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>

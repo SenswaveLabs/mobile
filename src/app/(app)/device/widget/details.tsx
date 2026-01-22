@@ -6,7 +6,7 @@ import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect } from "react";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
 
 function InternalDetails() {
     const toast = useToast();
@@ -51,6 +51,13 @@ function Details() {
             toast.error("Failed to delete widget.");
             console.error("Failed to delete widget.");
         }
+    };
+
+    const deleteClicked = () => {
+        Alert.alert("Confirm Removal", `Are you sure you want to remove widget?`, [
+            { text: "Cancel", style: "cancel" },
+            { text: "Remove", style: "destructive", onPress: deleteWidget },
+        ]);
     };
 
     useFocusEffect(() => {

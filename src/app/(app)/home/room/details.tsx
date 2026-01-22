@@ -42,7 +42,7 @@ function Details() {
         const response = await httpClient.delete(`v1/homes/${homes.current?.id}/rooms/${id}`);
 
         if (response.isSuccess) {
-            toast.success("Room deleted successfully.");
+            toast.success("Room removed successfully.");
             homes.refreshRooms();
             router.back();
         } else {

@@ -7,7 +7,7 @@ import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
 
 function Details() {
     const toast = useToast();
@@ -50,6 +50,13 @@ function Details() {
         }
     };
 
+    const deleteClicked = () => {
+        Alert.alert("Confirm Removal", `Are you sure you want to remove dashboard?`, [
+            { text: "Cancel", style: "cancel" },
+            { text: "Remove", style: "destructive", onPress: deleteDashboard },
+        ]);
+    };
+
     useEffect(() => {
         const getDashboard = async () => {
             setLoading(true);
@@ -78,7 +85,7 @@ function Details() {
         menu.initialize([
             {
                 name: "Delete",
-                onPress: deleteDashboard,
+                onPress: deleteClicked,
             },
         ]);
     });

@@ -6,7 +6,7 @@ import { useToast } from "@/contexts/ToastProvider";
 import { OperationDto } from "@/types/DeviceTypes";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
 
 function Details() {
     const toast = useToast();
@@ -17,7 +17,7 @@ function Details() {
     const [loading, setLoading] = useState(false);
     const [operation, setOperation] = useState<OperationDto | undefined>(undefined);
 
-    const deleteClicked = async () => {
+    const deleteOperation = async () => {
         const response = await httpClient.delete(`v1/devices/operations/${operationId}`);
 
         if (response.isSuccess) {
@@ -28,6 +28,13 @@ function Details() {
             const data = await response.response?.text();
             console.error("[Operation Details] Error when deleting: " + data);
         }
+    };
+
+    const deleteClicked = () => {
+        Alert.alert("Confirm Removal", `Are you sure you want to remove operation?`, [
+            { text: "Cancel", style: "cancel" },
+            { text: "Remove", style: "destructive", onPress: deleteOperation },
+        ]);
     };
 
     useEffect(() => {
