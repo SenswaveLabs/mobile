@@ -8,6 +8,7 @@ import { useHomes } from "@/contexts/domain/HomeProvider";
 import Dropdown, { Option } from "../common/Dropdown";
 import OperationSelector from "./operation/OperationSelector";
 import { useToast } from "@/contexts/ToastProvider";
+import Divider from "../common/Divider";
 
 const numColumns = 2;
 const screenWidth = Dimensions.get("window").width;
@@ -239,6 +240,8 @@ function DeviceForm({
                     disablePress={true}
                 />
             </View>
+            
+            <Divider style={{ paddingHorizontal: 15 }} />
 
             <ScrollView
                 style={styles.scrollContainer}

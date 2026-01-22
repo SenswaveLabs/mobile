@@ -14,6 +14,7 @@ import DisplayForm, { DisplayOperationTypes } from "@/components/device/widgets/
 import { SwitchOperationTypes } from "./forms/SwitchForm";
 import SliderForm, { SliderOperationTypes } from "./forms/SliderForm";
 import RadioForm from "./forms/Radio/RadioForm";
+import Divider from "@/components/common/Divider";
 
 interface WidgetFormProps {
     initName?: string;
@@ -156,6 +157,8 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
                     disablePress={true}
                 />
             </View>
+            
+            <Divider style={{ paddingHorizontal: 15 }} />
 
             <ScrollView
                 showsVerticalScrollIndicator={false}
@@ -209,8 +212,8 @@ const styles = StyleSheet.create({
         marginTop: 0,
     },
     displayContainer: {
-        padding: 15,
-        paddingTop: 0,
+        paddingHorizontal: 15,
+        paddingTop: 5,
     },
     scrollContainer: {
         flex: 1,

@@ -9,6 +9,7 @@ import JsonPathSelector from "@/components/common/JsonPathSelector";
 import { useToast } from "@/contexts/ToastProvider";
 import OptionOperationForm from "./forms/Options/OptionsOperationForm";
 import { OperationFormProvider, useOperationForm } from "@/contexts/custom/OperationFormProvider";
+import Divider from "@/components/common/Divider";
 
 const TypeOptions: Option[] = [
     { name: "Boolean Value", value: "Boolean" },
@@ -213,9 +214,11 @@ function OperationFormInternal({
 
     return (
         <View style={styles.container}>
-            <View style={{ padding: 15, paddingBottom: 25 }}>
+            <View style={{ paddingHorizontal: 15, paddingTop: 5, paddingBottom: 5 }}>
                 <OperationTile id={""} name={name} type={type} disablePress={true} />
             </View>
+
+            <Divider style={{ paddingHorizontal: 15 }} />
 
             <ScrollView
                 style={styles.scrollContainer}

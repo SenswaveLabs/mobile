@@ -18,6 +18,7 @@ import { useState } from "react";
 import AutomationTile from "@/components/automations/AutomationTile";
 import ImageButton from "@/components/common/ImageButton";
 import { ScrollView } from "react-native-gesture-handler";
+import Divider from "../common/Divider";
 
 const sections = ["Enabled", "Disabled"];
 
@@ -140,6 +141,9 @@ export default function AutomationForm({
                     isPressDisabled={true}
                 />
             </View>
+
+            <Divider />
+
             <ScrollView
                 style={styles.scrollContainer}
                 contentContainerStyle={{ paddingBottom: 90 }}
