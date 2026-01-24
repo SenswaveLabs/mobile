@@ -1,3 +1,4 @@
+import Divider from "@/components/common/Divider";
 import IconSelector from "@/components/common/IconSelector";
 import ImageButton from "@/components/common/ImageButton";
 import Input from "@/components/common/Input";
@@ -159,6 +160,8 @@ function DashboardForm({
                 <RoomTile name={name} id={""} disableClicks={true} />
             </View>
 
+            <Divider style={{ paddingHorizontal: 15 }} />
+
             <ScrollView
                 style={styles.scrollContainer}
                 contentContainerStyle={{ paddingBottom: 80 }}>
@@ -225,8 +228,8 @@ const styles = StyleSheet.create({
         marginTop: 0,
     },
     displayContainer: {
-        padding: 15,
-        paddingTop: 0,
+        paddingHorizontal: 15,
+        paddingTop: 5,
     },
     scrollContainer: {
         flex: 1,

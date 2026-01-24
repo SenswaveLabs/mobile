@@ -5,6 +5,7 @@ import ImageButton from "../common/ImageButton";
 import Input from "../common/Input";
 import IconSelector from "../common/IconSelector";
 import LocalizationSelector from "../common/LocalizationSelector";
+import Divider from "../common/Divider";
 
 const DefaultHomeIcon: string = "home-outline";
 
@@ -120,6 +121,8 @@ function HomeForm({
                 />
             </View>
 
+            <Divider style={{ paddingHorizontal: 15 }} />
+
             <ScrollView
                 style={styles.scrollContainer}
                 contentContainerStyle={{ paddingBottom: 80 }}>
@@ -168,8 +171,8 @@ const styles = StyleSheet.create({
         marginTop: 0,
     },
     displayContainer: {
-        padding: 15,
-        paddingTop: 0,
+        paddingHorizontal: 15,
+        paddingTop: 5,
     },
     scrollContainer: {
         flex: 1,

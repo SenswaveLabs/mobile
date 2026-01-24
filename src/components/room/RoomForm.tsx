@@ -3,6 +3,7 @@ import { View, StyleSheet, ScrollView } from "react-native";
 import ImageButton from "../common/ImageButton";
 import Input from "../common/Input";
 import RoomTile from "./tiles/RoomTile";
+import Divider from "../common/Divider";
 
 interface RoomFormProps {
     initName?: string;
@@ -73,6 +74,8 @@ function RoomForm({ initName, onSubmit, edit = false }: RoomFormProps) {
                 <RoomTile id={""} name={name ?? ""} disableClicks={true} />
             </View>
 
+            <Divider style={{ paddingHorizontal: 15 }} />
+
             <ScrollView
                 style={styles.scrollContainer}
                 contentContainerStyle={{ paddingBottom: 80 }}>
@@ -107,8 +110,8 @@ const styles = StyleSheet.create({
         marginTop: 0,
     },
     displayContainer: {
-        padding: 15,
-        paddingTop: 0,
+        paddingHorizontal: 15,
+        paddingTop: 5,
     },
     scrollContainer: {
         flex: 1,

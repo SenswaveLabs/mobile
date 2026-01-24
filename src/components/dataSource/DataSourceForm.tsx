@@ -199,7 +199,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
             <View style={styles.displayContainer}>
                 <SafetyNote
                     text="One data source belongs only to one user account. Make sure to not share your broker informations with anyone else."
-                    style={{ paddingHorizontal: 0, paddingBottom: 15, paddingTop: 5 }}
+                    style={{ paddingHorizontal: 0, paddingBottom: 15 }}
                 />
                 <DataSourceTile
                     id={id ?? ""}
@@ -229,6 +229,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
                     setValue={setServer}
                     title="Server"
                     placeholder="example.com"
+                    trim={true}
                 />
 
                 <Input
@@ -325,6 +326,7 @@ const styles = StyleSheet.create({
     },
     displayContainer: {
         paddingHorizontal: 15,
+        paddingTop: 5,
     },
     scrollContainer: {
         flex: 1,

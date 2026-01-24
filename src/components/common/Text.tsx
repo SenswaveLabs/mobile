@@ -1,6 +1,6 @@
 import { useTheme } from "@/contexts/ThemeProvider";
 import React, { FC } from "react";
-import { Text as BaseText, TextProps as BaseTextProps } from "react-native";
+import { Text as BaseText, TextProps as BaseTextProps, StyleProp, TextStyle } from "react-native";
 
 export type TextColor =
     | "onPrimary"
@@ -17,7 +17,7 @@ export interface TextProps extends BaseTextProps {
     size: "small" | "medium" | "large" | "xlarge" | "title";
     color: TextColor;
     children?: React.ReactNode;
-    style?: object;
+    style?: StyleProp<TextStyle>;
     bold?: boolean;
     selectable?: boolean;
     numberOfLines?: number;
