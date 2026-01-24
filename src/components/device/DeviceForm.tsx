@@ -240,7 +240,7 @@ function DeviceForm({
                     disablePress={true}
                 />
             </View>
-            
+
             <Divider style={{ paddingHorizontal: 15 }} />
 
             <ScrollView

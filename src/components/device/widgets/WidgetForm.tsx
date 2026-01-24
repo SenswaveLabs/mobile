@@ -157,7 +157,7 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
                     disablePress={true}
                 />
             </View>
-            
+
             <Divider style={{ paddingHorizontal: 15 }} />
 
             <ScrollView
