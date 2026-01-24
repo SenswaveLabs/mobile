@@ -13,6 +13,7 @@ import { MenuProvider } from "@/contexts/MenuProvider";
 import Loading from "@/components/common/Loading";
 import { ModalProvider } from "@/contexts/ModalProvider";
 import { AutomationListProvider } from "@/contexts/custom/AutomationListProvider";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -294,9 +295,11 @@ export default function RootLayout() {
                     <AutomationListProvider>
                         <LiveUpdateProvider>
                             <ModalProvider>
-                                <MenuProvider>
-                                    <InternalLayout />
-                                </MenuProvider>
+                                <KeyboardProvider>
+                                    <MenuProvider>
+                                        <InternalLayout />
+                                    </MenuProvider>
+                                </KeyboardProvider>
                             </ModalProvider>
                         </LiveUpdateProvider>
                     </AutomationListProvider>
