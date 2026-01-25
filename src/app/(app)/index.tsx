@@ -9,6 +9,7 @@ import DeviceList from "@/components/device/DeviceList";
 import HomeWidgets from "@/components/home/widgets/HomeWidgets";
 import RoomsView from "@/components/room/RoomsView";
 import { useHomes } from "@/contexts/domain/HomeProvider";
+import { useToast } from "@/contexts/ToastProvider";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { View, BackHandler, StyleSheet, Alert, ScrollView, RefreshControl } from "react-native";
@@ -16,6 +17,8 @@ import { View, BackHandler, StyleSheet, Alert, ScrollView, RefreshControl } from
 const sections: string[] = ["Devices", "Automations"];
 
 function Index() {
+    const toast = useToast();
+
     useFocusEffect(
         useCallback(() => {
             const onBackPress = () => {
@@ -47,9 +50,17 @@ function Index() {
     };
 
     const addClicked = () => {
-        if (section === "Devices") router.navigate("device/add");
-        else if (section === "Automations") router.navigate("automation/add");
-        else console.error("[Index] Unknown section selected: " + section);
+        if (homes.current?.dataSource === undefined || homes.current.dataSource === null) {
+            toast.info("First assign data source to home to add devices or automations.");
+            return;
+        }
+
+        if (section === "Devices")
+             router.navigate("device/add");
+        else if (section === "Automations") 
+            router.navigate("automation/add");
+        else 
+            console.error("[Index] Unknown section selected: " + section);
     };
 
     const addHomeClicked = () => {
