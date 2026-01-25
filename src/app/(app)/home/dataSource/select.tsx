@@ -63,45 +63,9 @@ function SelectHomeDataSource() {
         }
     };
 
-    const unlinkDataSource = async () => {
-        if (loading) {
-            return;
-        }
-
-        try {
-            setLoading(true);
-
-            const result = await httpClient.delete(`/v1/homes/${homes.current?.id}/datasource`);
-
-            if (result.isSuccess) {
-                await homes.refreshCurrent();
-                toast.success("Unlinked data source from home.");
-            } else {
-                const errorText = await result.response?.text();
-                console.error(`Failed to unlink data source from home. ${errorText}`);
-                toast.error("Failed to unlink data source from home.");
-            }
-        } catch (error) {
-            console.error(error);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     return (
-        <SafeAreaView style={{ flex: 1 }}>
+        <View style={{ flex: 1 }}>
             <View style={styles.container}>
-                {homes.current?.dataSource?.id && (
-                    <View style={{ paddingHorizontal: 15 }}>
-                        <Button
-                            name="Remove current Data Source"
-                            type="alternative"
-                            onPress={unlinkDataSource}
-                            loading={false}
-                        />
-                    </View>
-                )}
-
                 <DataSourceList onListItemSelected={onDataSourceSelected} />
             </View>
 
@@ -119,7 +83,7 @@ function SelectHomeDataSource() {
                 }}>
                 <ImageButton icon="add-outline" size={40} onPress={onAddDataSource} />
             </View>
-        </SafeAreaView>
+        </View>
     );
 }
 

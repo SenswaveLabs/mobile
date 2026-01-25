@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { Pressable, View, StyleSheet } from "react-native";
+import { Pressable, View, StyleSheet, Keyboard } from "react-native";
 import Icon from "../common/Icon";
 import Text from "../common/Text";
 import { shadowStyles } from "@/styles/shadowStyles";
@@ -21,6 +21,7 @@ function DefaultHeader({ titlePrefix, titleSuffix }: Props) {
 
     const backClicked = () => {
         console.debug("[Default Header] Back clicked");
+        Keyboard.dismiss();
         router.back();
     };
 

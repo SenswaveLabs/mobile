@@ -4,7 +4,8 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { HomeRolesToName } from "@/types/HomeTypes";
-import { View, Text, StyleSheet, Alert } from "react-native";
+import { View, StyleSheet, Alert } from "react-native";
+import Text from "../common/Text";
 
 interface HomeSharingListItemProps {
     id: string;
@@ -48,10 +49,10 @@ function HomeSharingListItem({ id, email, type, onRemove }: HomeSharingListItemP
                     { backgroundColor: theme.current.colors.primary },
                     shadowStyles.default,
                 ]}>
-                <Text style={[styles.emailText, { color: theme.current.colors.textOnPrimary }]}>
+                <Text size={"medium"} color={"onPrimary"} bold>
                     {email}
                 </Text>
-                <Text style={[styles.typeText, { color: theme.current.colors.textOnPrimary }]}>
+                <Text size={"small"} color={"onPrimary"}>
                     {HomeRolesToName.get(type) ?? "Role not found"}
                 </Text>
             </View>
@@ -59,7 +60,7 @@ function HomeSharingListItem({ id, email, type, onRemove }: HomeSharingListItemP
                 <ImageButton
                     onPress={removalAlert}
                     icon={"person-remove-outline"}
-                    size={36}
+                    size={24}
                     additionalStyles={styles.buttonStyles}
                 />
             </View>
@@ -74,6 +75,7 @@ const styles = StyleSheet.create({
         height: "100%",
         alignContent: "center",
         justifyContent: "center",
+        paddingHorizontal: 10
     },
     icon: {
         borderRadius: 8,
@@ -85,13 +87,14 @@ const styles = StyleSheet.create({
     container: {
         width: "100%",
         flexDirection: "row",
-        height: 60,
+        display: "flex",
+        flex: 1
     },
     itemContainer: {
         alignItems: "flex-start",
         borderRadius: 8,
         padding: 8,
-        paddingHorizontal: 20,
+        paddingHorizontal: 12,
         flex: 1,
     },
     textAndIconContainer: {
