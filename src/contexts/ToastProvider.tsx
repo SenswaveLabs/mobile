@@ -26,16 +26,16 @@ interface ResponseError {
 }
 
 const ToastContext = createContext<ToastContextType>({
-    success: (message: string) => {
+    success: () => {
         console.debug("[Toast Context] Not initialized.");
     },
-    error: (message: string) => {
+    error: () => {
         console.debug("[Toast Context] Not initialized.");
     },
-    info: (message: string) => {
+    info: () => {
         console.debug("[Toast Context] Not initialized.");
     },
-    httpError: (response: HttpResponse) => {
+    httpError: () => {
         console.debug("[Toast Context] Not initialized.");
     },
 });

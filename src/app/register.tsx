@@ -5,7 +5,7 @@ import { useToast } from "@/contexts/ToastProvider";
 import { useRouter } from "expo-router";
 import React from "react";
 import { View, StyleSheet } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+
 import Text from "@/components/common/Text";
 
 const Register: React.FC = () => {
@@ -36,7 +36,7 @@ const Register: React.FC = () => {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <View style={styles.container}>
             <View style={styles.header}>
                 <ImageButton onPress={handleBack} />
             </View>
@@ -49,7 +49,7 @@ const Register: React.FC = () => {
                     <RegisterForm submitClicked={handleRegister} />
                 </View>
             </View>
-        </SafeAreaView>
+        </View>
     );
 };
 

@@ -14,20 +14,21 @@ interface ConfigurationContextType {
     isAppCompatibleWithApi: () => Promise<boolean>;
 }
 
+// disable @typescript-eslint/no-unused-vars in section below
 const ConfigurationContext = createContext<ConfigurationContextType>({
     getBaseUrl(): URL {
         console.error("[Configuration Context] Not initialized.");
         return new URL("");
     },
-    getApiUrl(path: string): URL {
+    getApiUrl(): URL {
         console.error("[Configuration Context] Not initialized.");
         return new URL("");
     },
-    getSignalRUrl(path: string): URL {
+    getSignalRUrl(): URL {
         console.error("[Configuration Context] Not initialized.");
         return new URL("");
     },
-    overrideUrl(url: string): void {
+    overrideUrl(): void {
         console.error("[Configuration Context] Not initialized.");
     },
     isDevelopment(): boolean {

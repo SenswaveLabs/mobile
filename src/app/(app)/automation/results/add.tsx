@@ -8,6 +8,7 @@ interface AddAutomationResultProps {
     automationId: string;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export default function AddAutomationResult({ automationId }: AddAutomationResultProps) {
     const [automationResultName, setAutomationResultName] = useState<string>("");
     // eslint-disable-next-line @typescript-eslint/no-unused-vars

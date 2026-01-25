@@ -1,4 +1,3 @@
-import { SafeAreaView } from "react-native-safe-area-context";
 import Text from "@/components/common/Text";
 import { View, Image, ScrollView, RefreshControl } from "react-native";
 import Tile from "@/components/common/Tile";
@@ -31,7 +30,7 @@ function ForceUpgradePage() {
     };
 
     return (
-        <SafeAreaView style={{ flex: 1 }}>
+        <View style={{ flex: 1 }}>
             <ScrollView
                 contentContainerStyle={{
                     flex: 1,
@@ -66,7 +65,7 @@ function ForceUpgradePage() {
                     Please check for updates in store or try pull to refresh.
                 </Text>
             </ScrollView>
-        </SafeAreaView>
+        </View>
     );
 }
 

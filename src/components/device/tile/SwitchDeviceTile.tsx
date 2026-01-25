@@ -25,6 +25,7 @@ function SwitchDeviceTile({ deviceId, icon, tile, disablePress }: SwitchDeviceTi
 
     const [isOn, setIsOn] = useState(tile.value === true);
 
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const updateCallback = async (message: string) => {
         try {
             const result = await httpClient.get(`v1/devices/${deviceId}/display`);

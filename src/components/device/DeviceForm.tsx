@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, ScrollView, Dimensions } from "react-native";
+import { View, StyleSheet, Dimensions } from "react-native";
 import ImageButton from "../common/ImageButton";
 import Input from "../common/Input";
 import IconSelector from "../common/IconSelector";

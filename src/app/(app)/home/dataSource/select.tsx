@@ -1,13 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { View, StyleSheet } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useToast } from "@/contexts/ToastProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import Loading from "@/components/common/Loading";
 import ImageButton from "@/components/common/ImageButton";
-import Button from "@/components/common/Button";
 import { useMenu } from "@/contexts/MenuProvider";
 import DataSourceList from "@/components/dataSource/DataSourceList";
 

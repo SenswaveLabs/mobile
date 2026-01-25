@@ -8,7 +8,7 @@ import { View } from "react-native";
 import { RootSiblingParent } from "react-native-root-siblings";
 import { ToastProvider } from "@/contexts/ToastProvider";
 import { StatusBar } from "expo-status-bar";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { PaperProvider } from "react-native-paper";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ConfigurationProvider } from "@/contexts/ConfigurationProvider";
@@ -28,6 +28,7 @@ function RootLayoutInner() {
                 flex: 1,
                 backgroundColor: theme.current.colors.background,
                 paddingTop: insets.top,
+                paddingBottom: insets.bottom,
             }}>
             <Slot />
             <StatusBar backgroundColor={theme.current.colors.background} />
@@ -39,27 +40,29 @@ export default function RootLayout() {
     return (
         <GestureHandlerRootView style={{ flex: 1 }}>
             <RootSiblingParent>
-                <PaperProvider>
-                    <KeyboardProvider>
-                        <ToastProvider>
-                            <ConfigurationProvider>
-                                <LegalProvider>
-                                    <SessionProvider>
-                                        <ThemeProvider>
-                                            <HttpClientProvider>
-                                                <SignalRProvider>
-                                                    <UserProvider>
-                                                        <RootLayoutInner />
-                                                    </UserProvider>
-                                                </SignalRProvider>
-                                            </HttpClientProvider>
-                                        </ThemeProvider>
-                                    </SessionProvider>
-                                </LegalProvider>
-                            </ConfigurationProvider>
-                        </ToastProvider>
-                    </KeyboardProvider>
-                </PaperProvider>
+                <SafeAreaProvider>
+                    <PaperProvider>
+                        <KeyboardProvider>
+                            <ToastProvider>
+                                <ConfigurationProvider>
+                                    <LegalProvider>
+                                        <SessionProvider>
+                                            <ThemeProvider>
+                                                <HttpClientProvider>
+                                                    <SignalRProvider>
+                                                        <UserProvider>
+                                                            <RootLayoutInner />
+                                                        </UserProvider>
+                                                    </SignalRProvider>
+                                                </HttpClientProvider>
+                                            </ThemeProvider>
+                                        </SessionProvider>
+                                    </LegalProvider>
+                                </ConfigurationProvider>
+                            </ToastProvider>
+                        </KeyboardProvider>
+                    </PaperProvider>
+                </SafeAreaProvider>
             </RootSiblingParent>
         </GestureHandlerRootView>
     );

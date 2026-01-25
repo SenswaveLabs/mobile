@@ -64,23 +64,19 @@ const SessionContext = createContext<SessionProperties>({
     rememberMe: false,
     toogleRememberMe: async () => {},
 
-    confirmEmail: async (userId: string, code: string) =>
-        SimpleResult.failure("Context not initialized"),
+    confirmEmail: async () => SimpleResult.failure("Context not initialized"),
 
     refresh: async () => false,
-    login: async (username: string, password: string) => Result.failure("Context not initialized"),
-    loginGoogle: async (code: string) => SimpleResult.failure("Context not initialized"),
+    login: async () => Result.failure("Context not initialized"),
+    loginGoogle: async () => SimpleResult.failure("Context not initialized"),
 
-    resendEmailConfirmationMessage: async (email: string) =>
-        SimpleResult.failure("Context not initialized"),
+    resendEmailConfirmationMessage: async () => SimpleResult.failure("Context not initialized"),
 
     logout: () => {},
 
-    register: async (email: string, password: string) =>
-        SimpleResult.failure("Context not initialized"),
-    forgotPassword: async (email: string) => SimpleResult.failure("Context not initialized"),
-    resetPassword: async (email: string, password: string, resetCode: string) =>
-        SimpleResult.failure("Context not initialized"),
+    register: async () => SimpleResult.failure("Context not initialized"),
+    forgotPassword: async () => SimpleResult.failure("Context not initialized"),
+    resetPassword: async () => SimpleResult.failure("Context not initialized"),
 
     initialize: async () => {},
 });

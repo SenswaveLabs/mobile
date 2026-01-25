@@ -3,7 +3,6 @@ import TermsAndConditions from "@/components/user/TermsAndConditions";
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 import Text from "@/components/common/Text";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 const Terms = () => {
     const router = useRouter();
@@ -13,26 +12,24 @@ const Terms = () => {
     };
 
     return (
-        <SafeAreaView style={{ flex: 1 }}>
-            <View style={{ flex: 1 }}>
-                <View
-                    style={{
-                        width: "100%",
-                        paddingTop: 30,
-                        paddingBottom: 25,
-                        flexDirection: "row",
-                    }}>
-                    <ImageButton onPress={backClicked} marginStyles={{ marginLeft: 15 }} />
-                    <Text
-                        size={"large"}
-                        style={{ marginTop: 10, marginLeft: 15 }}
-                        color={"complementary"}>
-                        Terms and Conditions
-                    </Text>
-                </View>
-                <TermsAndConditions />
+        <View style={{ flex: 1 }}>
+            <View
+                style={{
+                    width: "100%",
+                    paddingTop: 30,
+                    paddingBottom: 25,
+                    flexDirection: "row",
+                }}>
+                <ImageButton onPress={backClicked} marginStyles={{ marginLeft: 15 }} />
+                <Text
+                    size={"large"}
+                    style={{ marginTop: 10, marginLeft: 15 }}
+                    color={"complementary"}>
+                    Terms and Conditions
+                </Text>
             </View>
-        </SafeAreaView>
+            <TermsAndConditions />
+        </View>
     );
 };
 

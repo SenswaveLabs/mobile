@@ -5,7 +5,6 @@ import { useUser } from "@/contexts/domain/UserProvider";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import Text from "@/components/common/Text";
 import { Text as RNText } from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
@@ -72,7 +71,7 @@ const ConsentsPage = () => {
     }, []);
 
     return (
-        <SafeAreaView style={{ flex: 1 }}>
+        <View style={{ flex: 1 }}>
             {loading ? (
                 <Loading />
             ) : (
@@ -140,7 +139,7 @@ const ConsentsPage = () => {
                     </View>
                 </View>
             )}
-        </SafeAreaView>
+        </View>
     );
 };
 

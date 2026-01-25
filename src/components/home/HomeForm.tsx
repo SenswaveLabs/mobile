@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, ScrollView } from "react-native";
+import { View, StyleSheet } from "react-native";
 import CurrentHome from "./lists/CurrentHome";
 import ImageButton from "../common/ImageButton";
 import Input from "../common/Input";

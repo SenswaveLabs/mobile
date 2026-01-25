@@ -1,5 +1,4 @@
 import React, { FC, useEffect, useState } from "react";
-import { View } from "react-native";
 import { useToast } from "@/contexts/ToastProvider";
 import Input from "../common/Input";
 import Button from "../common/Button";

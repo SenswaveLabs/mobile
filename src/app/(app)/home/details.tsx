@@ -183,9 +183,9 @@ function DetailsPage() {
                                 {dataSource?.id ? (
                                     <View>
                                         <DataSourceTile
-                                            id={dataSource?.id!}
-                                            name={dataSource?.name!}
-                                            server={dataSource?.url!}
+                                            id={dataSource.id!}
+                                            name={dataSource.name!}
+                                            server={dataSource.url!}
                                         />
 
                                         <View style={{ paddingTop: 15 }}>

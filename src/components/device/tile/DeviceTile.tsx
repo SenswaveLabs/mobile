@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Pressable, View, Dimensions, Alert } from "react-native";
+import { StyleSheet, Pressable, View, Dimensions } from "react-native";
 import { useRouter } from "expo-router";
 import BaseDeviceTile from "./BaseDeviceTile";
 import SwitchDeviceTile from "./SwitchDeviceTile";

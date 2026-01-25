@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, ScrollView } from "react-native";
+import { View, StyleSheet } from "react-native";
 import OperationTile from "./OperationTile";
 import Input from "@/components/common/Input";
 import ImageButton from "@/components/common/ImageButton";

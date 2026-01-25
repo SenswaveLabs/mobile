@@ -3,7 +3,7 @@ import { useSession } from "@/contexts/SessionProvider";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
 import { View, StyleSheet } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+
 import Text from "@/components/common/Text";
 import ResetPasswordForm from "@/components/auth/ResetPasswordForm";
 import { useToast } from "@/contexts/ToastProvider";
@@ -31,7 +31,7 @@ const ResetPassword: React.FC = () => {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <View style={styles.container}>
             <View style={styles.header}>
                 <ImageButton onPress={handleBack} />
             </View>
@@ -44,7 +44,7 @@ const ResetPassword: React.FC = () => {
                     <ResetPasswordForm submitClicked={handleResetPassword} />
                 </View>
             </View>
-        </SafeAreaView>
+        </View>
     );
 };
 

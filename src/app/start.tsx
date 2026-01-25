@@ -3,24 +3,24 @@ import Tile from "@/components/common/Tile";
 import { useConfiguration } from "@/contexts/ConfigurationProvider";
 import { router } from "expo-router";
 import React from "react";
-import { GestureResponderEvent, View, StyleSheet, Image } from "react-native";
+import { View, StyleSheet, Image } from "react-native";
 
 const Start: React.FC = () => {
     const configuration = useConfiguration();
 
-    const loginClicked = (e: GestureResponderEvent) => {
+    const loginClicked = () => {
         router.push({
             pathname: "login",
         });
     };
 
-    const registerClicked = (e: GestureResponderEvent) => {
+    const registerClicked = () => {
         router.push({
             pathname: "register",
         });
     };
 
-    const chooseServerClicked = (e: GestureResponderEvent) => {
+    const chooseServerClicked = () => {
         router.push({
             pathname: "server",
         });
@@ -31,7 +31,7 @@ const Start: React.FC = () => {
             <View style={styles.logoContainer}>
                 <View>
                     <Tile backgroundColor="primary" padding={0}>
-                        <Image source={require("../assets/icon.png")} style={styles.logoImage} />
+                        <Image source={require("@/assets/icon.png")} style={styles.logoImage} />
                     </Tile>
                 </View>
             </View>

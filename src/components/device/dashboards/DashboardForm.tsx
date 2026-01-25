@@ -5,7 +5,7 @@ import Input from "@/components/common/Input";
 import RoomTile from "@/components/room/tiles/RoomTile";
 import { keyboardOffset } from "@/styles/defaultStyles";
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, ScrollView } from "react-native";
+import { View, StyleSheet } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 const DefaultHomeIcon: string = "grid-outline";
