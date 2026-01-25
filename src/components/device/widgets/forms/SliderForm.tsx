@@ -1,4 +1,5 @@
 import Input from "@/components/common/Input";
+import UserNote from "@/components/common/UserNote";
 import { OperationType } from "@/contexts/custom/DeviceListProvider";
 import { useWidgetDetails } from "@/contexts/custom/WidgetDetailsProvider";
 import { useFocusEffect } from "expo-router";
@@ -92,7 +93,10 @@ const SliderForm = ({ edit }: SliderFormProps) => {
 
     return (
         <View
-            style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            style={{ flexDirection: "column", alignItems: "center", justifyContent: "space-between" }}>
+
+            <UserNote text={"Verify if selected operation has values range. Otherwise, slider will fail to validate."} style={{ paddingHorizontal: 0, paddingTop: 5, paddingBottom: 10 }} />
+
             <Input
                 title="Slider Step"
                 value={step}

@@ -338,7 +338,6 @@ const styles = StyleSheet.create({
         marginTop: 0,
     },
     scrollContainer: {
-        flex: 1,
         paddingHorizontal: 0,
         margin: 0,
     },

@@ -4,13 +4,13 @@ import { View, ViewProps } from "react-native";
 import Text from "./Text";
 import Icon from "./Icon";
 
-interface SafetyNoteProps extends ViewProps {
+interface UserNoteProps extends ViewProps {
     text: string;
     numberOfLines?: number;
     ellipsizeMode?: "head" | "middle" | "tail" | "clip";
 }
 
-const SafetyNote: FC<SafetyNoteProps> = ({
+const UserNote: FC<UserNoteProps> = ({
     text,
     style,
     numberOfLines = 3,
@@ -54,4 +54,4 @@ const SafetyNote: FC<SafetyNoteProps> = ({
     );
 };
 
-export default SafetyNote;
+export default UserNote;

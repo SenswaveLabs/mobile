@@ -1,10 +1,8 @@
 import AutomationList from "@/components/automations/AutomationList";
 import Button from "@/components/common/Button";
-
-import HorizontalSelector from "@/components/common/HorizontalSelector";
 import ImageButton from "@/components/common/ImageButton";
 import Loading from "@/components/common/Loading";
-import SafetyNote from "@/components/common/SafetyNote";
+import UserNote from "@/components/common/UserNote";
 import DeviceList from "@/components/device/DeviceList";
 import HomeWidgets from "@/components/home/widgets/HomeWidgets";
 import RoomsView from "@/components/room/RoomsView";
@@ -133,7 +131,7 @@ function Index() {
                 {section === "Devices" && (
                     <View style={{ width: "100%" }}>
                         <RoomsView />
-                        <SafetyNote text="Device state shown on all pages is informational only. It may not reflect the actual device condition." />
+                        <UserNote text="Device state shown on all pages is informational only. It may not reflect the actual device condition." />
                         <DeviceList />
                     </View>
                 )}

@@ -6,7 +6,7 @@ import DataSourceTile from "./tile/DataSourceTile";
 import Dropdown, { Option } from "../common/Dropdown";
 import ImageButton from "../common/ImageButton";
 import { MqttVersion } from "@/utils/models/dataSourceModels";
-import SafetyNote from "../common/SafetyNote";
+import UserNote from "@/components/common/UserNote";
 import Divider from "../common/Divider";
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { keyboardOffset } from "@/styles/defaultStyles";
@@ -211,7 +211,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
     return (
         <View style={styles.container}>
             <View style={styles.displayContainer}>
-                <SafetyNote
+                <UserNote
                     text="One data source belongs only to one user account. Make sure to not share your broker informations with anyone else."
                     style={{ paddingHorizontal: 0, paddingBottom: 15 }}
                 />
@@ -294,7 +294,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
 
                 {isAuthVisible() && (
                     <>
-                        <SafetyNote
+                        <UserNote
                             text="Credentials are used only for verification purposes."
                             style={{ paddingHorizontal: 0, paddingVertical: 10 }}
                         />
@@ -345,7 +345,6 @@ const styles = StyleSheet.create({
         paddingTop: 5,
     },
     scrollContainer: {
-        flex: 1,
         paddingHorizontal: 15,
         margin: 0
     },

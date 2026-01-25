@@ -319,7 +319,6 @@ const styles = StyleSheet.create({
         maxHeight: itemWidth,
     },
     scrollContainer: {
-        flex: 1,
         paddingHorizontal: 15,
         margin: 0,
     },

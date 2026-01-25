@@ -9,7 +9,7 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import Icon from "@/components/common/Icon";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useRouter } from "expo-router";
-import SafetyNote from "@/components/common/SafetyNote";
+import UserNote from "@/components/common/UserNote";
 
 const InvalidWidget = (id: string): CalculatedWidget => {
     return {
@@ -561,7 +561,7 @@ export default function GridDashboardView() {
                 </View>
 
                 <View style={{ flex: 1, alignItems: "center", paddingHorizontal: 0 }}>
-                    <SafetyNote text={"Visible values are only informational."} />
+                    <UserNote text={"Visible values are only informational."} />
                 </View>
 
                 {/* Right Refresh Button */}
