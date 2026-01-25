@@ -56,12 +56,11 @@ const PlaceWidget = () => {
         menu.reset();
     });
 
-    
     return (
         <View style={{ flex: 1 }}>
             <WidgetList overrideOnClick={onWidgetSelected} />
 
-                        <View
+            <View
                 style={{
                     position: "absolute",
                     bottom: 0,
