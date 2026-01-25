@@ -93,9 +93,17 @@ const SliderForm = ({ edit }: SliderFormProps) => {
 
     return (
         <View
-            style={{ flexDirection: "column", alignItems: "center", justifyContent: "space-between" }}>
-
-            <UserNote text={"Verify if selected operation has values range. Otherwise, slider will fail to validate."} style={{ paddingHorizontal: 0, paddingTop: 5, paddingBottom: 10 }} />
+            style={{
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "space-between",
+            }}>
+            <UserNote
+                text={
+                    "Verify if selected operation has values range. Otherwise, slider will fail to validate."
+                }
+                style={{ paddingHorizontal: 0, paddingTop: 5, paddingBottom: 10 }}
+            />
 
             <Input
                 title="Slider Step"

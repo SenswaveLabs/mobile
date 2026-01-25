@@ -162,10 +162,11 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
 
             <Divider style={{ paddingHorizontal: 15 }} />
 
-            <KeyboardAwareScrollView bottomOffset={keyboardOffset}
-                    showsVerticalScrollIndicator={false}
-                    style={styles.scrollContainer}
-                    contentContainerStyle={{ paddingBottom: 80 }}>
+            <KeyboardAwareScrollView
+                bottomOffset={keyboardOffset}
+                showsVerticalScrollIndicator={false}
+                style={styles.scrollContainer}
+                contentContainerStyle={{ paddingBottom: 80 }}>
                 <View style={{ paddingHorizontal: 15 }}>
                     <Input
                         error={widgetDetails.errors.nameError}

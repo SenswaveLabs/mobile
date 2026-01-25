@@ -8,7 +8,7 @@ import ImageButton from "../common/ImageButton";
 import { MqttVersion } from "@/utils/models/dataSourceModels";
 import UserNote from "@/components/common/UserNote";
 import Divider from "../common/Divider";
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { keyboardOffset } from "@/styles/defaultStyles";
 
 const tlsOptions: Option[] = [
@@ -229,8 +229,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
             <KeyboardAwareScrollView
                 style={styles.scrollContainer}
                 bottomOffset={keyboardOffset}
-                contentContainerStyle={{ paddingBottom: 90}}>
-
+                contentContainerStyle={{ paddingBottom: 90 }}>
                 <Input
                     error={nameError}
                     value={name}
@@ -317,7 +316,6 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
                         />
                     </>
                 )}
-
             </KeyboardAwareScrollView>
 
             {isButtonVisible() && (
@@ -346,7 +344,7 @@ const styles = StyleSheet.create({
     },
     scrollContainer: {
         paddingHorizontal: 15,
-        margin: 0
+        margin: 0,
     },
     inlineContainer: {
         flexDirection: "row",

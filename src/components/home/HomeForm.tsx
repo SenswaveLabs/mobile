@@ -126,7 +126,7 @@ function HomeForm({
             <Divider style={{ paddingHorizontal: 15 }} />
 
             <KeyboardAwareScrollView
-                bottomOffset={keyboardOffset }
+                bottomOffset={keyboardOffset}
                 style={styles.scrollContainer}
                 contentContainerStyle={{ paddingBottom: 80 }}>
                 <View style={{ paddingHorizontal: 15 }}>

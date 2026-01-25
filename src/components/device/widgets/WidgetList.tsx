@@ -151,7 +151,6 @@ export default function WidgetList({ overrideOnClick, hideAddButtons = false }: 
                                 );
                             }}
                         />
-
                     )}
                 </View>
             )}

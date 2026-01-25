@@ -2,7 +2,7 @@ import React, { createContext, useContext, FC, PropsWithChildren } from "react";
 import RootToast from "react-native-root-toast";
 import { useTheme } from "./ThemeProvider";
 import { HttpResponse } from "@/utils/httpClient";
-import { Keyboard } from 'react-native';
+import { Keyboard } from "react-native";
 
 interface ToastContextType {
     success: (message: string) => void;
@@ -57,7 +57,6 @@ export const ToastProvider: FC<PropsWithChildren> = ({ children }) => {
     };
 
     const error = (message: string) => {
-
         Keyboard.dismiss();
         RootToast.show(message, {
             position: RootToast.positions.BOTTOM,

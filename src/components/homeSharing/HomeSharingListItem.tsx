@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
         height: "100%",
         alignContent: "center",
         justifyContent: "center",
-        paddingHorizontal: 10
+        paddingHorizontal: 10,
     },
     icon: {
         borderRadius: 8,
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
         width: "100%",
         flexDirection: "row",
         display: "flex",
-        flex: 1
+        flex: 1,
     },
     itemContainer: {
         alignItems: "flex-start",
