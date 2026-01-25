@@ -1,6 +1,6 @@
 import React from "react";
 import { FC, useEffect, useState } from "react";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, Platform } from "react-native";
 import Input from "../common/Input";
 import DataSourceTile from "./tile/DataSourceTile";
 import Dropdown, { Option } from "../common/Dropdown";
@@ -227,7 +227,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
 
             <KeyboardAwareScrollView
                 style={styles.scrollContainer}
-                contentContainerStyle={{ paddingBottom: 80, flex: 1 }}>
+                contentContainerStyle={{ paddingBottom: 90}}>
 
                 <Input
                     error={nameError}
@@ -355,10 +355,9 @@ const styles = StyleSheet.create({
     },
     buttonContainer: {
         position: "absolute",
-        bottom: 0,
+        bottom: 25,
         right: 15,
         justifyContent: "flex-end",
         alignItems: "center",
-        marginBottom: 15,
     },
 });
