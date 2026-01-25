@@ -4,6 +4,8 @@ import ImageButton from "../common/ImageButton";
 import Input from "../common/Input";
 import RoomTile from "./tiles/RoomTile";
 import Divider from "../common/Divider";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { keyboardOffset } from "@/styles/defaultStyles";
 
 interface RoomFormProps {
     initName?: string;
@@ -76,7 +78,8 @@ function RoomForm({ initName, onSubmit, edit = false }: RoomFormProps) {
 
             <Divider style={{ paddingHorizontal: 15 }} />
 
-            <ScrollView
+            <KeyboardAwareScrollView
+                bottomOffset={keyboardOffset}
                 style={styles.scrollContainer}
                 contentContainerStyle={{ paddingBottom: 80 }}>
                 <Input
@@ -86,7 +89,7 @@ function RoomForm({ initName, onSubmit, edit = false }: RoomFormProps) {
                     placeholder="Your home name"
                     setValue={setName}
                 />
-            </ScrollView>
+            </KeyboardAwareScrollView>
 
             {isButtonVisible() && (
                 <View style={styles.buttonContainer}>

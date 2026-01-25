@@ -11,6 +11,8 @@ import { View } from "react-native";
 import Text from "@/components/common/Text";
 import * as SecureStore from "expo-secure-store";
 import SafetyNote from "@/components/common/SafetyNote";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { keyboardOffset } from "@/styles/defaultStyles";
 
 interface StartBrokerClientFormProps {
     brokerId: string;
@@ -145,7 +147,7 @@ const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({
     }, [username, password]);
 
     return (
-        <View style={{ flex: 1 }}>
+        <KeyboardAwareScrollView bottomOffset={keyboardOffset}>
             <SafetyNote
                 style={{ paddingHorizontal: 0, paddingBottom: 10 }}
                 text="Service is not storing client credentials you need to provide them each time connection will be lost and not recovered."
@@ -187,7 +189,7 @@ const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({
                 onPress={submitClicked}
                 loading={loading}
             />
-        </View>
+        </KeyboardAwareScrollView>
     );
 };
 

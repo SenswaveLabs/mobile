@@ -6,6 +6,7 @@ import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useRouter, useFocusEffect } from "expo-router";
 import { View } from "react-native";
+import { Divider } from "react-native-paper";
 
 function Homes() {
     const router = useRouter();
@@ -36,6 +37,8 @@ function Homes() {
                 }}>
                 <CurrentHome />
             </View>
+
+            <Divider style={{ marginHorizontal: 15, marginTop: 15 }} />
 
             <HomeList />
 

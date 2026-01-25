@@ -45,7 +45,7 @@ const CurrentHome: FC<CurrentHomeProps> = ({
     return (
         <View style={{ width: "100%" }}>
             <Text size="medium" color="onBackground" bold={true} style={{ paddingVertical: 7 }}>
-                Current
+                Currently Inside
             </Text>
 
             <Pressable

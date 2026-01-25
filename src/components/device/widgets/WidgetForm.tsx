@@ -15,6 +15,8 @@ import { SwitchOperationTypes } from "./forms/SwitchForm";
 import SliderForm, { SliderOperationTypes } from "./forms/SliderForm";
 import RadioForm from "./forms/Radio/RadioForm";
 import Divider from "@/components/common/Divider";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { keyboardOffset } from "@/styles/defaultStyles";
 
 interface WidgetFormProps {
     initName?: string;
@@ -160,10 +162,10 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
 
             <Divider style={{ paddingHorizontal: 15 }} />
 
-            <ScrollView
-                showsVerticalScrollIndicator={false}
-                style={styles.scrollContainer}
-                contentContainerStyle={{ paddingBottom: 80 }}>
+            <KeyboardAwareScrollView bottomOffset={keyboardOffset}
+                    showsVerticalScrollIndicator={false}
+                    style={styles.scrollContainer}
+                    contentContainerStyle={{ paddingBottom: 80 }}>
                 <View style={{ paddingHorizontal: 15 }}>
                     <Input
                         error={widgetDetails.errors.nameError}
@@ -188,7 +190,7 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
                     {widgetDetails.widget.type === "Slider" && <SliderForm edit={edit} />}
                     {widgetDetails.widget.type === "Radio" && <RadioForm edit={edit} />}
                 </View>
-            </ScrollView>
+            </KeyboardAwareScrollView>
 
             {buttonVisible() && (
                 <View style={styles.buttonContainer}>

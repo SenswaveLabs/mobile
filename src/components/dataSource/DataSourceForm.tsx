@@ -8,7 +8,8 @@ import ImageButton from "../common/ImageButton";
 import { MqttVersion } from "@/utils/models/dataSourceModels";
 import SafetyNote from "../common/SafetyNote";
 import Divider from "../common/Divider";
-import { KeyboardAwareScrollView, KeyboardToolbar } from 'react-native-keyboard-controller';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { keyboardOffset } from "@/styles/defaultStyles";
 
 const tlsOptions: Option[] = [
     { name: "Use tls", value: "true" },
@@ -227,6 +228,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
 
             <KeyboardAwareScrollView
                 style={styles.scrollContainer}
+                bottomOffset={keyboardOffset}
                 contentContainerStyle={{ paddingBottom: 90}}>
 
                 <Input

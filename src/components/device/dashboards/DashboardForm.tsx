@@ -3,8 +3,10 @@ import IconSelector from "@/components/common/IconSelector";
 import ImageButton from "@/components/common/ImageButton";
 import Input from "@/components/common/Input";
 import RoomTile from "@/components/room/tiles/RoomTile";
+import { keyboardOffset } from "@/styles/defaultStyles";
 import React, { useEffect, useState } from "react";
 import { View, StyleSheet, ScrollView } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 const DefaultHomeIcon: string = "grid-outline";
 
@@ -162,7 +164,8 @@ function DashboardForm({
 
             <Divider style={{ paddingHorizontal: 15 }} />
 
-            <ScrollView
+            <KeyboardAwareScrollView
+                bottomOffset={keyboardOffset}
                 style={styles.scrollContainer}
                 contentContainerStyle={{ paddingBottom: 80 }}>
                 <Input
@@ -204,7 +207,7 @@ function DashboardForm({
                         />
                     </View>
                 </View>
-            </ScrollView>
+            </KeyboardAwareScrollView>
 
             {isButtonVisible() && (
                 <View style={styles.buttonContainer}>

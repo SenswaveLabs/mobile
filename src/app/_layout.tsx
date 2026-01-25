@@ -16,6 +16,7 @@ import { HttpClientProvider } from "@/contexts/HttpClientProvider";
 import { UserProvider } from "@/contexts/domain/UserProvider";
 import { LegalProvider } from "@/contexts/domain/LegalProvider";
 import { SignalRProvider } from "@/contexts/SignalRProvider";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 
 function RootLayoutInner() {
     const theme = useTheme();
@@ -39,23 +40,25 @@ export default function RootLayout() {
         <GestureHandlerRootView style={{ flex: 1 }}>
             <RootSiblingParent>
                 <PaperProvider>
-                    <ToastProvider>
-                        <ConfigurationProvider>
-                            <LegalProvider>
-                                <SessionProvider>
-                                    <ThemeProvider>
-                                        <HttpClientProvider>
-                                            <SignalRProvider>
-                                                <UserProvider>
-                                                    <RootLayoutInner />
-                                                </UserProvider>
-                                            </SignalRProvider>
-                                        </HttpClientProvider>
-                                    </ThemeProvider>
-                                </SessionProvider>
-                            </LegalProvider>
-                        </ConfigurationProvider>
-                    </ToastProvider>
+                    <KeyboardProvider>
+                        <ToastProvider>
+                            <ConfigurationProvider>
+                                <LegalProvider>
+                                    <SessionProvider>
+                                        <ThemeProvider>
+                                            <HttpClientProvider>
+                                                <SignalRProvider>
+                                                    <UserProvider>
+                                                        <RootLayoutInner />
+                                                    </UserProvider>
+                                                </SignalRProvider>
+                                            </HttpClientProvider>
+                                        </ThemeProvider>
+                                    </SessionProvider>
+                                </LegalProvider>
+                            </ConfigurationProvider>
+                        </ToastProvider>
+                    </KeyboardProvider>
                 </PaperProvider>
             </RootSiblingParent>
         </GestureHandlerRootView>
