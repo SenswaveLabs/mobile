@@ -129,9 +129,10 @@ export default function WidgetList({ overrideOnClick, hideAddButtons = false }: 
                         flexDirection: "row",
                         alignItems: "center",
                         justifyContent: "space-between",
+                        alignContent: "center",
                         marginVertical: 8,
                     }}>
-                    <View style={{ flex: 1, marginRight: 10, marginTop: 8 }}>
+                    <View style={{ flex: 1, marginRight: 10 }}>
                         <OperationTile
                             id={(JSON.parse(section.title) as OperationGroupListDto).id}
                             name={(JSON.parse(section.title) as OperationGroupListDto).name}
@@ -142,7 +143,7 @@ export default function WidgetList({ overrideOnClick, hideAddButtons = false }: 
 
                     {!hideAddButtons && (
                         <ImageButton
-                            size={24}
+                            size={25}
                             icon="add-outline"
                             onPress={() => {
                                 addWidgetClicked(
@@ -150,6 +151,7 @@ export default function WidgetList({ overrideOnClick, hideAddButtons = false }: 
                                 );
                             }}
                         />
+
                     )}
                 </View>
             )}
