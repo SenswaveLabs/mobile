@@ -3,6 +3,8 @@ import { View } from "react-native";
 import { useToast } from "@/contexts/ToastProvider";
 import Input from "../common/Input";
 import Button from "../common/Button";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { keyboardOffset } from "@/styles/defaultStyles";
 
 interface ForgotPasswordFormProps {
     submitClicked: (email: string) => Promise<void>;
@@ -58,7 +60,8 @@ const ForgotPasswordForm: FC<ForgotPasswordFormProps> = ({ submitClicked }) => {
     }, [email]);
 
     return (
-        <View
+        <KeyboardAwareScrollView
+            bottomOffset={keyboardOffset}
             style={{
                 width: "100%",
                 padding: 0,
@@ -80,7 +83,7 @@ const ForgotPasswordForm: FC<ForgotPasswordFormProps> = ({ submitClicked }) => {
                 type="alternative"
                 loading={loading}
             />
-        </View>
+        </KeyboardAwareScrollView>
     );
 };
 

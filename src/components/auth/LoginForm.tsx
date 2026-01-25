@@ -11,6 +11,8 @@ import Text from "../common/Text";
 import { useTheme } from "@/contexts/ThemeProvider";
 import Icon from "../common/Icon";
 import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { keyboardOffset } from "@/styles/defaultStyles";
 
 export const LoginForm: FC = () => {
     const session = useSession();
@@ -195,7 +197,7 @@ export const LoginForm: FC = () => {
     };
 
     return (
-        <View style={styles.container}>
+        <KeyboardAwareScrollView bottomOffset={keyboardOffset} style={styles.container}>
             <Input
                 error={emailError}
                 value={email}
@@ -327,7 +329,7 @@ export const LoginForm: FC = () => {
                     </Pressable>
                 </View>
             </View>
-        </View>
+        </KeyboardAwareScrollView>
     );
 };
 
