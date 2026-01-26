@@ -3,7 +3,7 @@ import "react-native-reanimated";
 import { SessionProvider } from "@/contexts/SessionProvider";
 import { ThemeProvider, useTheme } from "@/contexts/ThemeProvider";
 import { Slot } from "expo-router";
-import React from "react";
+import React, { useEffect } from "react";
 import { View } from "react-native";
 import { RootSiblingParent } from "react-native-root-siblings";
 import { ToastProvider } from "@/contexts/ToastProvider";
@@ -17,10 +17,19 @@ import { UserProvider } from "@/contexts/domain/UserProvider";
 import { LegalProvider } from "@/contexts/domain/LegalProvider";
 import { SignalRProvider } from "@/contexts/SignalRProvider";
 import { KeyboardProvider } from "react-native-keyboard-controller";
+import { GoogleSignin } from "@react-native-google-signin/google-signin";
 
 function RootLayoutInner() {
     const theme = useTheme();
     const insets = useSafeAreaInsets();
+
+    useEffect(() => {
+        GoogleSignin.configure({
+            webClientId: process.env.EXPO_PUBLIC_API_GOOGLE_CLIENT_ID,
+            offlineAccess: true,
+            scopes: ["profile", "email", "openid"],
+        });
+    }, []);
 
     return (
         <View
