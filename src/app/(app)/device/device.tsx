@@ -47,8 +47,12 @@ function Device() {
     };
 
     useEffect(() => {
-        const id = deviceId as string;
-        dashboards.setDeviceId(id);
+        const fetchDeviceData = async () => {
+            const id = deviceId as string;
+            dashboards.setDeviceId(id);
+        };
+
+        fetchDeviceData();
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);

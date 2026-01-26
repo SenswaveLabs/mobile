@@ -5,6 +5,7 @@ import React, {
     PropsWithChildren,
     FC,
     useState,
+    useRef,
 } from "react";
 import { useHttpClient } from "../HttpClientProvider";
 import { ListResponse } from "@/utils/httpClient";
@@ -31,6 +32,7 @@ interface DeviceContextProps {
     setDeviceId: (id: string) => void;
     setCurrentDashboardId: (id: string) => void;
     refresh: (useLoading: boolean) => Promise<void>;
+    smartRefresh: (incomingDeviceId: string) => Promise<void>;
 }
 
 const DeviceContext = createContext<DeviceContextProps>({
@@ -42,6 +44,7 @@ const DeviceContext = createContext<DeviceContextProps>({
     setDeviceId: () => {},
     setCurrentDashboardId: () => {},
     refresh: async () => {},
+    smartRefresh: async () => {},
 });
 
 export const useDevice = () => useContext(DeviceContext);
@@ -54,6 +57,25 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
     const [dashboards, setDashboards] = useState<ListDashboardDto[]>([]);
     const [currentDashboardId, setCurrentDashboardId] = useState("");
     const [currentDashboard, setCurrentDashboard] = useState<DashhoardDto | undefined>(undefined);
+    const currentDashboardIdRef = useRef(currentDashboardId);
+    const deviceIdRef = useRef(deviceId);
+
+    useEffect(() => {
+        deviceIdRef.current = deviceId;
+    }, [deviceId]);
+
+    useEffect(() => {
+        currentDashboardIdRef.current = currentDashboardId;
+    }, [currentDashboardId]);
+
+
+    const smartRefresh = async (incomingDeviceId: string) => {
+        if (deviceId === incomingDeviceId) {
+            await refresh(false);
+        } else {
+            console.info(`[DeviceProvider] Data refresh skipped. Expected deviceId: ${incomingDeviceId}, received: ${deviceId}`);
+        }
+    };
 
     const refresh = async (useLoading: boolean = true) => {
         if (deviceId === "") {
@@ -81,7 +103,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
                 return;
             }
 
-            let tmpDashboardId = currentDashboardId;
+            let tmpDashboardId = currentDashboardIdRef.current;
 
             if (content.items.find((d) => d.id === currentDashboardId) === undefined) {
                 tmpDashboardId = content.items[0].id;
@@ -131,6 +153,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
     const setCurrentDashboardIdHandler = (id: string) => {
         console.info("[DeviceProvider] Current Dashboard Id set to: " + id);
         setCurrentDashboardId(id);
+        currentDashboardIdRef.current = currentDashboardId;
     };
 
     useEffect(() => {
@@ -207,6 +230,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
                 deviceId,
                 setDeviceId: setDeviceIdHandler,
                 refresh,
+                smartRefresh
             }}>
             {children}
         </DeviceContext.Provider>

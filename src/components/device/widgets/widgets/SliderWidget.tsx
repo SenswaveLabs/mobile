@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Pressable, View } from "react-native";
 import Slider from "@/components/common/Slider";
 import { CalculatedWidget } from "../../dashboards/DashboardView";
@@ -15,7 +15,7 @@ interface SliderWidgetProps {
 const SliderWidget: React.FC<SliderWidgetProps> = ({ operations, widget, disabled = false }) => {
     const { min = 0, max = 100 } = widget?.configuration?.range || {};
     const { step = 1 } = widget?.configuration || {};
-    const initialValue = widget?.configuration?.runtime?.value || min;
+    const [initialValue, setInitialValue] = React.useState(widget?.configuration?.runtime?.value || min);
 
     const [loading, setLoading] = React.useState(false);
     const httpClient = useHttpClient();
@@ -41,6 +41,10 @@ const SliderWidget: React.FC<SliderWidgetProps> = ({ operations, widget, disable
 
         setLoading(false);
     };
+
+    useEffect(() => {
+        setInitialValue(widget?.configuration?.runtime?.value || min);
+    }, [widget?.configuration?.runtime?.value]);
 
     return (
         <Pressable

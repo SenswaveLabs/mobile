@@ -20,7 +20,7 @@ function Add() {
 
         values.homeId = homes.current?.id; // TODO: Should be handled somehow when current home is undefined ?
 
-        console.log("[Automation Add] Submitting values: ", values);
+        console.info("[Automation Add] Submitting values: ", values);
 
         const response = await httpClient.post(`${automationUrl}`, values);
 
