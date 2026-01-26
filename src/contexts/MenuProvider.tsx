@@ -15,7 +15,7 @@ interface MenuContextProps {
 const MenuContext = createContext<MenuContextProps>({
     enabled: false,
     menuItems: [],
-    initialize: (items: MenuItem[]) => {
+    initialize: () => {
         console.info("[MenuContext] Provider not initialized");
     },
     reset: () => {

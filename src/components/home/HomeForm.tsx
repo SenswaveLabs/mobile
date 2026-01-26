@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, ScrollView } from "react-native";
+import { View, StyleSheet } from "react-native";
 import CurrentHome from "./lists/CurrentHome";
 import ImageButton from "../common/ImageButton";
 import Input from "../common/Input";
 import IconSelector from "../common/IconSelector";
 import LocalizationSelector from "../common/LocalizationSelector";
 import Divider from "../common/Divider";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { keyboardOffset } from "@/styles/defaultStyles";
 
 const DefaultHomeIcon: string = "home-outline";
 
@@ -123,7 +125,8 @@ function HomeForm({
 
             <Divider style={{ paddingHorizontal: 15 }} />
 
-            <ScrollView
+            <KeyboardAwareScrollView
+                bottomOffset={keyboardOffset}
                 style={styles.scrollContainer}
                 contentContainerStyle={{ paddingBottom: 80 }}>
                 <View style={{ paddingHorizontal: 15 }}>
@@ -147,7 +150,7 @@ function HomeForm({
                 </View>
 
                 <View style={{ paddingBottom: 20 }}>{children}</View>
-            </ScrollView>
+            </KeyboardAwareScrollView>
 
             {isButtonVisible() && (
                 <View style={styles.buttonContainer}>
@@ -175,7 +178,6 @@ const styles = StyleSheet.create({
         paddingTop: 5,
     },
     scrollContainer: {
-        flex: 1,
         paddingHorizontal: 0,
         margin: 0,
     },

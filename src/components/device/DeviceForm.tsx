@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, ScrollView, Dimensions } from "react-native";
+import { View, StyleSheet, Dimensions } from "react-native";
 import ImageButton from "../common/ImageButton";
 import Input from "../common/Input";
 import IconSelector from "../common/IconSelector";
@@ -9,6 +9,8 @@ import Dropdown, { Option } from "../common/Dropdown";
 import OperationSelector from "./operation/OperationSelector";
 import { useToast } from "@/contexts/ToastProvider";
 import Divider from "../common/Divider";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { keyboardOffset } from "@/styles/defaultStyles";
 
 const numColumns = 2;
 const screenWidth = Dimensions.get("window").width;
@@ -243,7 +245,8 @@ function DeviceForm({
 
             <Divider style={{ paddingHorizontal: 15 }} />
 
-            <ScrollView
+            <KeyboardAwareScrollView
+                bottomOffset={keyboardOffset}
                 style={styles.scrollContainer}
                 contentContainerStyle={{ paddingBottom: 80 }}>
                 <Input
@@ -284,7 +287,7 @@ function DeviceForm({
                         )}
                     </View>
                 )}
-            </ScrollView>
+            </KeyboardAwareScrollView>
 
             {isButtonVisible() && (
                 <View style={styles.buttonContainer}>
@@ -316,7 +319,6 @@ const styles = StyleSheet.create({
         maxHeight: itemWidth,
     },
     scrollContainer: {
-        flex: 1,
         paddingHorizontal: 15,
         margin: 0,
     },

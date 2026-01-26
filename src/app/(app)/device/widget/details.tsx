@@ -13,7 +13,7 @@ function InternalDetails() {
     const widgetDetails = useWidgetDetails();
     const { widgetId } = useLocalSearchParams<{ widgetId: string }>();
 
-    const editClicked = async (values: any) => {
+    const editClicked = async () => {
         console.warn("[WidgetDetails] Edit clicked. But is disabled for now.");
         toast.error("Edit is not supported yet.");
     };
@@ -64,7 +64,7 @@ function Details() {
         menu.initialize([
             {
                 name: "Delete",
-                onPress: deleteWidget,
+                onPress: deleteClicked,
             },
         ]);
     });

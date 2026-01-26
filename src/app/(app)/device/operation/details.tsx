@@ -74,7 +74,7 @@ function Details() {
         <View style={{ flex: 1 }}>
             <OperationForm
                 edit={true}
-                onSubmit={async (values: any) => {
+                onSubmit={async () => {
                     console.warn("Operation can not be edited.");
                 }}
                 initName={operation?.name}

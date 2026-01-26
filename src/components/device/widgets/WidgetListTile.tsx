@@ -66,9 +66,9 @@ const WidgetListTile: FC<WidgetListTileProps> = ({
 
             if (result.isSuccess) {
                 if (enabledState) {
-                    toast.success("Widget disabled.");
+                    toast.info("Widget disabled.");
                 } else {
-                    toast.success("Widget enabled.");
+                    toast.info("Widget enabled.");
                 }
 
                 setEnabledState(!enabledState);
@@ -118,9 +118,13 @@ const WidgetListTile: FC<WidgetListTileProps> = ({
             <View style={{ justifyContent: "center", alignItems: "center" }}>
                 <ImageButton
                     size={25}
-                    additionalStyles={{}}
+                    additionalStyles={{
+                        backgroundColor: enabledState
+                            ? theme.current.colors.success
+                            : theme.current.colors.error,
+                    }}
                     loading={loading}
-                    icon={enabledState ? "cloud-done-outline" : "cloud-offline-outline"}
+                    icon={"power"}
                     onPress={onStateClicked}
                 />
             </View>

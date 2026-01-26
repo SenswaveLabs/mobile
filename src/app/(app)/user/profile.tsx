@@ -81,7 +81,7 @@ export default function Profile() {
         setLoading(true);
 
         user.removeUserAccount()
-            .then((result) => {
+            .then(() => {
                 setLoading(false);
             })
             .catch((error) => {
@@ -134,7 +134,7 @@ export default function Profile() {
 
             <ScrollView style={{ flex: 1, paddingHorizontal: 10 }}>
                 <Dropdown
-                    selectedValue={user.data?.theme!}
+                    selectedValue={user.data?.theme ?? ThemeMode.Default}
                     title={"Theme"}
                     onSelected={onThemeChange}
                     options={themeOptions}

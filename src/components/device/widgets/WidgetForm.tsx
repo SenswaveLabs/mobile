@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, ScrollView } from "react-native";
+import { View, StyleSheet } from "react-native";
 import ImageButton from "@/components/common/ImageButton";
 import Input from "@/components/common/Input";
 import { WidgetType } from "@/types/DeviceTypes";
@@ -15,6 +15,8 @@ import { SwitchOperationTypes } from "./forms/SwitchForm";
 import SliderForm, { SliderOperationTypes } from "./forms/SliderForm";
 import RadioForm from "./forms/Radio/RadioForm";
 import Divider from "@/components/common/Divider";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { keyboardOffset } from "@/styles/defaultStyles";
 
 interface WidgetFormProps {
     initName?: string;
@@ -160,7 +162,8 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
 
             <Divider style={{ paddingHorizontal: 15 }} />
 
-            <ScrollView
+            <KeyboardAwareScrollView
+                bottomOffset={keyboardOffset}
                 showsVerticalScrollIndicator={false}
                 style={styles.scrollContainer}
                 contentContainerStyle={{ paddingBottom: 80 }}>
@@ -188,7 +191,7 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
                     {widgetDetails.widget.type === "Slider" && <SliderForm edit={edit} />}
                     {widgetDetails.widget.type === "Radio" && <RadioForm edit={edit} />}
                 </View>
-            </ScrollView>
+            </KeyboardAwareScrollView>
 
             {buttonVisible() && (
                 <View style={styles.buttonContainer}>
@@ -216,7 +219,6 @@ const styles = StyleSheet.create({
         paddingTop: 5,
     },
     scrollContainer: {
-        flex: 1,
         paddingHorizontal: 0,
         margin: 0,
     },

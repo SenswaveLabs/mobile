@@ -6,7 +6,7 @@ import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useRouter, useFocusEffect } from "expo-router";
 import { View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Divider } from "react-native-paper";
 
 function Homes() {
     const router = useRouter();
@@ -30,13 +30,15 @@ function Homes() {
     }
 
     return (
-        <SafeAreaView style={{ flex: 1 }}>
+        <View style={{ flex: 1 }}>
             <View
                 style={{
                     paddingHorizontal: 15,
                 }}>
                 <CurrentHome />
             </View>
+
+            <Divider style={{ marginHorizontal: 15, marginTop: 15 }} />
 
             <HomeList />
 
@@ -55,7 +57,7 @@ function Homes() {
                 <ImageButton icon="enter-outline" size={40} onPress={joinClicked} />
                 <ImageButton icon="add-outline" size={40} onPress={addClicked} />
             </View>
-        </SafeAreaView>
+        </View>
     );
 }
 

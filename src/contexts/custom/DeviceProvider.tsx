@@ -39,9 +39,9 @@ const DeviceContext = createContext<DeviceContextProps>({
     dashboards: [],
     currentDashboardId: "",
     currentDashboard: undefined,
-    setDeviceId: (id: string) => {},
-    setCurrentDashboardId: (id: string) => {},
-    refresh: async (useLoading: boolean = true) => {},
+    setDeviceId: () => {},
+    setCurrentDashboardId: () => {},
+    refresh: async () => {},
 });
 
 export const useDevice = () => useContext(DeviceContext);

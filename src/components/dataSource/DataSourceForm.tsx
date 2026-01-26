@@ -1,13 +1,15 @@
 import React from "react";
 import { FC, useEffect, useState } from "react";
-import { View, StyleSheet, ScrollView } from "react-native";
+import { View, StyleSheet } from "react-native";
 import Input from "../common/Input";
 import DataSourceTile from "./tile/DataSourceTile";
 import Dropdown, { Option } from "../common/Dropdown";
 import ImageButton from "../common/ImageButton";
 import { MqttVersion } from "@/utils/models/dataSourceModels";
-import SafetyNote from "../common/SafetyNote";
+import UserNote from "@/components/common/UserNote";
 import Divider from "../common/Divider";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { keyboardOffset } from "@/styles/defaultStyles";
 
 const tlsOptions: Option[] = [
     { name: "Use tls", value: "true" },
@@ -95,6 +97,18 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
     };
 
     const isButtonVisible = () => {
+        return (
+            server !== (initServer ?? "") ||
+            name !== (initName ?? "") ||
+            clientName !== (initClientName ?? "") ||
+            port !== (initPort ?? 8883) ||
+            mqttVersion !== (initMqttVersion ?? "MqttV5") ||
+            (tls === "true") !== (initTls ?? true) ||
+            (!edit && (username !== "" || password !== ""))
+        );
+    };
+
+    const isAuthVisible = () => {
         if (!edit) {
             return true;
         }
@@ -197,7 +211,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
     return (
         <View style={styles.container}>
             <View style={styles.displayContainer}>
-                <SafetyNote
+                <UserNote
                     text="One data source belongs only to one user account. Make sure to not share your broker informations with anyone else."
                     style={{ paddingHorizontal: 0, paddingBottom: 15 }}
                 />
@@ -212,9 +226,10 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
 
             <Divider style={{ paddingHorizontal: 15 }} />
 
-            <ScrollView
+            <KeyboardAwareScrollView
                 style={styles.scrollContainer}
-                contentContainerStyle={{ paddingBottom: 80 }}>
+                bottomOffset={keyboardOffset}
+                contentContainerStyle={{ paddingBottom: 90 }}>
                 <Input
                     error={nameError}
                     value={name}
@@ -276,9 +291,9 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
                     </View>
                 </View>
 
-                {isButtonVisible() && (
+                {isAuthVisible() && (
                     <>
-                        <SafetyNote
+                        <UserNote
                             text="Credentials are used only for verification purposes."
                             style={{ paddingHorizontal: 0, paddingVertical: 10 }}
                         />
@@ -301,7 +316,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
                         />
                     </>
                 )}
-            </ScrollView>
+            </KeyboardAwareScrollView>
 
             {isButtonVisible() && (
                 <View style={styles.buttonContainer}>
@@ -322,14 +337,12 @@ const styles = StyleSheet.create({
         flex: 1,
         padding: 0,
         margin: 0,
-        marginTop: 0,
     },
     displayContainer: {
         paddingHorizontal: 15,
         paddingTop: 5,
     },
     scrollContainer: {
-        flex: 1,
         paddingHorizontal: 15,
         margin: 0,
     },
@@ -341,10 +354,9 @@ const styles = StyleSheet.create({
     },
     buttonContainer: {
         position: "absolute",
-        bottom: 0,
+        bottom: 25,
         right: 15,
         justifyContent: "flex-end",
         alignItems: "center",
-        marginBottom: 15,
     },
 });

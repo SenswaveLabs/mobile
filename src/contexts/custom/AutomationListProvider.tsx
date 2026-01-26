@@ -52,7 +52,7 @@ const AutomationListProvider: FC<PropsWithChildren> = ({ children }) => {
             console.info("[AutomationListProvider] Successfully fetched automations.");
             return true;
         } else if (result.statusCode === 404) {
-            console.warn("[AutomationListProvider] No devices found for the current home.");
+            console.warn("[AutomationListProvider] No automations found for the current home.");
             setAutomations([]);
             return false;
         } else {

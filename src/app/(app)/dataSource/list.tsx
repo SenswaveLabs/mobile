@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { View } from "react-native";
 import ImageButton from "@/components/common/ImageButton";
 import DataSourceList from "@/components/dataSource/DataSourceList";

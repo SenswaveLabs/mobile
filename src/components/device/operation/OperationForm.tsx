@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, ScrollView } from "react-native";
+import { View, StyleSheet } from "react-native";
 import OperationTile from "./OperationTile";
 import Input from "@/components/common/Input";
 import ImageButton from "@/components/common/ImageButton";
@@ -10,6 +10,8 @@ import { useToast } from "@/contexts/ToastProvider";
 import OptionOperationForm from "./forms/Options/OptionsOperationForm";
 import { OperationFormProvider, useOperationForm } from "@/contexts/custom/OperationFormProvider";
 import Divider from "@/components/common/Divider";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { keyboardOffset } from "@/styles/defaultStyles";
 
 const TypeOptions: Option[] = [
     { name: "Boolean Value", value: "Boolean" },
@@ -220,7 +222,8 @@ function OperationFormInternal({
 
             <Divider style={{ paddingHorizontal: 15 }} />
 
-            <ScrollView
+            <KeyboardAwareScrollView
+                bottomOffset={keyboardOffset}
                 style={styles.scrollContainer}
                 contentContainerStyle={{ paddingBottom: 80 }}>
                 <View style={{ paddingHorizontal: 15 }}>
@@ -311,7 +314,7 @@ function OperationFormInternal({
                 </View>
 
                 {type === "Options" && <OptionOperationForm edit={edit} />}
-            </ScrollView>
+            </KeyboardAwareScrollView>
 
             {!edit && (
                 <View style={styles.buttonContainer}>
@@ -335,7 +338,6 @@ const styles = StyleSheet.create({
         marginTop: 0,
     },
     scrollContainer: {
-        flex: 1,
         paddingHorizontal: 0,
         margin: 0,
     },

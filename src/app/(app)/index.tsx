@@ -1,14 +1,13 @@
 import AutomationList from "@/components/automations/AutomationList";
 import Button from "@/components/common/Button";
-
-import HorizontalSelector from "@/components/common/HorizontalSelector";
 import ImageButton from "@/components/common/ImageButton";
 import Loading from "@/components/common/Loading";
-import SafetyNote from "@/components/common/SafetyNote";
+import UserNote from "@/components/common/UserNote";
 import DeviceList from "@/components/device/DeviceList";
 import HomeWidgets from "@/components/home/widgets/HomeWidgets";
 import RoomsView from "@/components/room/RoomsView";
 import { useHomes } from "@/contexts/domain/HomeProvider";
+import { useToast } from "@/contexts/ToastProvider";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { View, BackHandler, StyleSheet, Alert, ScrollView, RefreshControl } from "react-native";
@@ -16,6 +15,8 @@ import { View, BackHandler, StyleSheet, Alert, ScrollView, RefreshControl } from
 const sections: string[] = ["Devices", "Automations"];
 
 function Index() {
+    const toast = useToast();
+
     useFocusEffect(
         useCallback(() => {
             const onBackPress = () => {
@@ -40,6 +41,8 @@ function Index() {
     const router = useRouter();
     const homes = useHomes();
 
+    //enable when autoimatiuons are added
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const [section, setSection] = useState(sections[0]);
 
     const homeClicked = () => {
@@ -47,6 +50,11 @@ function Index() {
     };
 
     const addClicked = () => {
+        if (homes.current?.dataSource === undefined || homes.current.dataSource === null) {
+            toast.info("First assign data source to home to add devices or automations.");
+            return;
+        }
+
         if (section === "Devices") router.navigate("device/add");
         else if (section === "Automations") router.navigate("automation/add");
         else console.error("[Index] Unknown section selected: " + section);
@@ -122,7 +130,7 @@ function Index() {
                 {section === "Devices" && (
                     <View style={{ width: "100%" }}>
                         <RoomsView />
-                        <SafetyNote text="Device state shown on all pages is informational only. It may not reflect the actual device condition." />
+                        <UserNote text="Device state shown on all pages is informational only. It may not reflect the actual device condition." />
                         <DeviceList />
                     </View>
                 )}

@@ -4,7 +4,6 @@ import Text from "@/components/common/Text";
 import { useRouter } from "expo-router";
 import React from "react";
 import { View, StyleSheet, TouchableOpacity } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 const Login: React.FC = () => {
     const router = useRouter();
@@ -21,7 +20,7 @@ const Login: React.FC = () => {
     };
 
     return (
-        <SafeAreaView style={styles.container}>
+        <View style={styles.container}>
             <View style={styles.header}>
                 <ImageButton onPress={backClicked} marginStyles={{ marginLeft: 15 }} />
             </View>
@@ -49,7 +48,7 @@ const Login: React.FC = () => {
                     </TouchableOpacity>
                 </View>
             </View>
-        </SafeAreaView>
+        </View>
     );
 };
 

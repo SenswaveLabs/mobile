@@ -40,20 +40,20 @@ const WidgetDetailsContext = createContext<WidgetDetailsContextProps>({
 
     widget: undefined,
     errors: { nameError: "" },
-    setWidget: (widget: WidgetDto) => {},
+    setWidget: () => {},
 
-    initializeForAdd: (operationId: string): Promise<void> => {
+    initializeForAdd: (): Promise<void> => {
         console.warn("[WidgetDetailsProvider] Initialize for add not implemented.");
         return Promise.resolve();
     },
-    initializeForDisplay: (widgetId: string): Promise<void> => Promise.resolve(),
+    initializeForDisplay: (): Promise<void> => Promise.resolve(),
 
     toAddDto: (): AddWidgetDto => {
         return { operationId: "", name: "", type: "Invalid", configuration: {} };
     },
     isValid: false,
     validateDto: () => false,
-    setAdditionalValidation: (callback: () => boolean) => {
+    setAdditionalValidation: () => {
         console.warn("[WidgetDetailsProvider] Validation function set.");
     },
 });

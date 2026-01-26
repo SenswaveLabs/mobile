@@ -83,7 +83,7 @@ function HomeSharingList() {
                 ItemSeparatorComponent={() => <View style={styles.itemSeparator} />}
                 ListFooterComponent={
                     <View style={styles.footerContainer}>
-                        <Button name="Share Home" onPress={handleShareHome} loading={false} />
+                        <Button name="Invite" onPress={handleShareHome} loading={false} />
                     </View>
                 }
                 removeClippedSubviews={false}

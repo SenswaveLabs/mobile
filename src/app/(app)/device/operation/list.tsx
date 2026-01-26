@@ -9,7 +9,7 @@ function List() {
     const router = useRouter();
     const menu = useMenu();
 
-    const addClicked = async (values: any) => {
+    const addClicked = async () => {
         console.info("[AddOperation] Add Operation Clicked.");
         router.push({
             pathname: "device/operation/add",

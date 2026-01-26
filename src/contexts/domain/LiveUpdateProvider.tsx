@@ -9,8 +9,8 @@ interface LiveUpdateProperties {
 }
 
 const LiveUpdateContext = createContext<LiveUpdateProperties>({
-    addDeviceTileCallback: (deviceId: string, callback: (message: string) => Promise<any>) => {},
-    addHomeDataSourceCallback: (callback: (message: string) => Promise<any>) => {},
+    addDeviceTileCallback: () => {},
+    addHomeDataSourceCallback: () => {},
 });
 
 export const useLiveUpdate = () => useContext(LiveUpdateContext);
@@ -91,6 +91,7 @@ export const LiveUpdateProvider = ({ children }: any) => {
 
             signalR.data.connection.on(
                 "AccessNotGrantedToHome",
+                // eslint-disable-next-line @typescript-eslint/no-unused-vars
                 (homeId: string, message: string) => {
                     console.error("[Live Update] Access not granted to home:", homeId);
                 },

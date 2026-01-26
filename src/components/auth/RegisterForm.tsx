@@ -8,6 +8,8 @@ import { Text as RNText } from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { useRouter } from "expo-router";
 import { Switch } from "../common/Switch";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { keyboardOffset } from "@/styles/defaultStyles";
 
 interface RegisterFormProps {
     submitClicked: (email: string, password: string) => Promise<void>;
@@ -107,7 +109,8 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
     }, [email, password, confirmPassword]);
 
     return (
-        <View
+        <KeyboardAwareScrollView
+            bottomOffset={keyboardOffset}
             style={{
                 width: "100%",
                 padding: 0,
@@ -191,7 +194,7 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
                 onPress={onSubmit}
                 loading={loading}
             />
-        </View>
+        </KeyboardAwareScrollView>
     );
 };
 

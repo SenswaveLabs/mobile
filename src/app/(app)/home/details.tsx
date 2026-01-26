@@ -19,6 +19,7 @@ function DetailsPage() {
     const httpClient = useHttpClient();
     const homes = useHomes();
     const [loading, setLoading] = useState(false);
+    const [unlinkLoading, setUnlinkLoading] = useState(false);
     const menu = useMenu();
     const [dataSource, setDataSource] = useState<DataSourceDto | undefined>(undefined);
 
@@ -110,6 +111,30 @@ function DetailsPage() {
         router.push({ pathname: "home/dataSource/select" });
     };
 
+    const unlinkDataSource = async () => {
+        if (unlinkLoading || loading) {
+            return;
+        }
+
+        try {
+            setUnlinkLoading(true);
+
+            const result = await httpClient.delete(`/v1/homes/${homes.current?.id}/datasource`);
+
+            if (result.isSuccess) {
+                await homes.refreshCurrent();
+                setDataSource(undefined);
+                toast.success("Unlinked data source from home.");
+            } else {
+                toast.httpError(result);
+            }
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setUnlinkLoading(false);
+        }
+    };
+
     useEffect(() => {
         if (homes.current?.isOwner) {
             menu.initialize([
@@ -137,7 +162,7 @@ function DetailsPage() {
         }
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [homes.current?.id]);
+    }, [homes.current?.id, homes.current?.dataSource?.id]);
 
     if (loading || homes.loading) return <Loading />;
 
@@ -156,15 +181,25 @@ function DetailsPage() {
                         <Expander title="Data Source">
                             <View style={{ paddingHorizontal: 15, paddingBottom: 15 }}>
                                 {dataSource?.id ? (
-                                    <DataSourceTile
-                                        id={dataSource?.id!}
-                                        name={dataSource?.name!}
-                                        server={dataSource?.url!}
-                                        onClicked={onSelectDataSource}
-                                    />
+                                    <View>
+                                        <DataSourceTile
+                                            id={dataSource.id!}
+                                            name={dataSource.name!}
+                                            server={dataSource.url!}
+                                        />
+
+                                        <View style={{ paddingTop: 15 }}>
+                                            <Button
+                                                name="Unlink Data Source"
+                                                type="alternative"
+                                                onPress={unlinkDataSource}
+                                                loading={unlinkLoading}
+                                            />
+                                        </View>
+                                    </View>
                                 ) : (
                                     <Button
-                                        name="Select Data Source for Home"
+                                        name="Assign Data Source"
                                         onPress={onSelectDataSource}
                                         loading={false}
                                     />

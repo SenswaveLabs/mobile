@@ -3,7 +3,6 @@ import { useConfiguration } from "@/contexts/ConfigurationProvider";
 import { useRouter } from "expo-router";
 import React, { useEffect } from "react";
 import { View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import Input from "@/components/common/Input";
 import Button from "@/components/common/Button";
 import { useToast } from "@/contexts/ToastProvider";
@@ -43,7 +42,7 @@ const Server: React.FC = () => {
     }, []);
 
     return (
-        <SafeAreaView style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
             <View
                 style={{
                     height: "15%",
@@ -86,7 +85,7 @@ const Server: React.FC = () => {
                     />
                 </View>
             </View>
-        </SafeAreaView>
+        </View>
     );
 };
 

@@ -1,8 +1,9 @@
 import React, { FC, useEffect, useState } from "react";
-import { View } from "react-native";
 import Button from "../common/Button";
 import Input from "../common/Input";
 import { useToast } from "@/contexts/ToastProvider";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { keyboardOffset } from "@/styles/defaultStyles";
 
 interface ResetPasswordFormProps {
     submitClicked: (password: string, resetCode: string) => void;
@@ -91,7 +92,8 @@ const ResetPasswordForm: FC<ResetPasswordFormProps> = ({ submitClicked }) => {
     }, [password, confirmPassword, resetCode]);
 
     return (
-        <View
+        <KeyboardAwareScrollView
+            bottomOffset={keyboardOffset}
             style={{
                 width: "100%",
                 padding: 0,
@@ -131,7 +133,7 @@ const ResetPasswordForm: FC<ResetPasswordFormProps> = ({ submitClicked }) => {
                 onPress={onSubmit}
                 loading={loading}
             />
-        </View>
+        </KeyboardAwareScrollView>
     );
 };
 

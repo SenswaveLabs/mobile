@@ -1,3 +1,4 @@
+import ImageButton from "@/components/common/ImageButton";
 import WidgetList from "@/components/device/widgets/WidgetList";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
@@ -27,6 +28,8 @@ const PlaceWidget = () => {
             columnSpan: Number(columnSpan),
         };
 
+        console.info("[PlaceWidget] Placing widget with values: ", values);
+
         const response = await httpClient.put(
             `v1/devices/dashboards/${device.currentDashboardId}/widgets`,
             values,
@@ -44,13 +47,33 @@ const PlaceWidget = () => {
         router.back();
     };
 
+    const addOperationClicked = async () => {
+        console.info("[Widget List Page] Add Operation Clicked.");
+        router.push({ pathname: "device/operation/add" });
+    };
+
     useFocusEffect(() => {
         menu.reset();
     });
 
     return (
         <View style={{ flex: 1 }}>
-            <WidgetList overrideOnClick={onWidgetSelected} hideAddButtons={true} />
+            <WidgetList overrideOnClick={onWidgetSelected} />
+
+            <View
+                style={{
+                    position: "absolute",
+                    bottom: 0,
+                    paddingHorizontal: 15,
+                    marginBottom: 15,
+                    alignItems: "center",
+                    justifyContent: "flex-end",
+                    width: "100%",
+                    flexDirection: "row",
+                    gap: 15,
+                }}>
+                <ImageButton icon="add-outline" size={40} onPress={addOperationClicked} />
+            </View>
         </View>
     );
 };

@@ -5,6 +5,8 @@ import {
     View,
     Pressable,
     ActivityIndicator,
+    StyleProp,
+    ViewStyle,
 } from "react-native";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useTheme } from "@/contexts/ThemeProvider";
@@ -22,7 +24,7 @@ interface ImageButtonProps {
     size?: number;
     onPress?: (e: GestureResponderEvent) => void;
     icon?: string;
-    additionalStyles?: any;
+    additionalStyles?: StyleProp<ViewStyle>;
 }
 
 const ImageButton: FC<ImageButtonProps> = ({
