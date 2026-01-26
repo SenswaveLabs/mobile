@@ -32,35 +32,39 @@ const ButtonWithTextAndImage: FC<ButtonWithTextAndImagePropertiess> = ({
     return (
         <View style={[{ padding: 15 }, style]}>
             <Pressable
-            style={({ pressed }) => [
-                buttonStyles,
-                pressed && localStyles.buttonPressed,
-                shadowStyles.default,
-            ]}
-            onPress={!loading ? onPress : undefined}>
-            {loading ? (
-                <ActivityIndicator
-                    size={36}
-                    color={
-                        type === "alternative"
-                            ? theme.current.colors.textOnSecondary
-                            : theme.current.colors.textOnPrimary
-                    }
-                />
-            ) : (
-                <View style={{ alignItems: "center", justifyContent: "center", flexDirection: "column" }}>
+                style={({ pressed }) => [
+                    buttonStyles,
+                    pressed && localStyles.buttonPressed,
+                    shadowStyles.default,
+                ]}
+                onPress={!loading ? onPress : undefined}>
+                {loading ? (
+                    <ActivityIndicator
+                        size={36}
+                        color={
+                            type === "alternative"
+                                ? theme.current.colors.textOnSecondary
+                                : theme.current.colors.textOnPrimary
+                        }
+                    />
+                ) : (
+                    <View
+                        style={{
+                            alignItems: "center",
+                            justifyContent: "center",
+                            flexDirection: "column",
+                        }}>
+                        <Icon icon="add-outline" size={28} />
 
-                    <Icon icon="add-outline" size={28} />
-
-                    <Text
-                        bold={true}
-                        size="small"
-                        color={type === "alternative" ? "onSecondary" : "onPrimary"}>
-                        {title}
-                    </Text>
-                </View>
-            )}
-        </Pressable>
+                        <Text
+                            bold={true}
+                            size="small"
+                            color={type === "alternative" ? "onSecondary" : "onPrimary"}>
+                            {title}
+                        </Text>
+                    </View>
+                )}
+            </Pressable>
         </View>
     );
 };

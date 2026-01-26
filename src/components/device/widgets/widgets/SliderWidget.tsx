@@ -15,7 +15,9 @@ interface SliderWidgetProps {
 const SliderWidget: React.FC<SliderWidgetProps> = ({ operations, widget, disabled = false }) => {
     const { min = 0, max = 100 } = widget?.configuration?.range || {};
     const { step = 1 } = widget?.configuration || {};
-    const [initialValue, setInitialValue] = React.useState(widget?.configuration?.runtime?.value || min);
+    const [initialValue, setInitialValue] = React.useState(
+        widget?.configuration?.runtime?.value || min,
+    );
 
     const [loading, setLoading] = React.useState(false);
     const httpClient = useHttpClient();
@@ -44,6 +46,8 @@ const SliderWidget: React.FC<SliderWidgetProps> = ({ operations, widget, disable
 
     useEffect(() => {
         setInitialValue(widget?.configuration?.runtime?.value || min);
+
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [widget?.configuration?.runtime?.value]);
 
     return (

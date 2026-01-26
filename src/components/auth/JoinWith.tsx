@@ -7,15 +7,12 @@ import { useSession } from "@/contexts/SessionProvider";
 import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
 import React from "react";
 
-
 const JoinWith: React.FC = () => {
     const theme = useTheme();
     const toast = useToast();
     const session = useSession();
-    const [loading, setLoading] = React.useState(false);
 
     const loginWithGoogleClicked = async () => {
-        setLoading(true);
         try {
             await GoogleSignin.hasPlayServices();
             // allows to switch account
@@ -48,64 +45,64 @@ const JoinWith: React.FC = () => {
                 console.error("Google Sign-In error", error);
                 toast.error("Google Sign-In error");
             }
-        } finally {
-            setLoading(false);
         }
     };
 
-    return (<View>
-        <View
-            style={{
-                flexDirection: "row",
-                padding: 35,
-                paddingHorizontal: 0,
-                alignItems: "center",
-                justifyContent: "center",
-            }}>
+    return (
+        <View>
             <View
                 style={{
-                    backgroundColor: theme.current.colors.secondary,
-                    height: 2,
-                    width: "100%",
-                    opacity: 0.6,
-                }}
-            />
-
-            <View
-                style={{
-                    backgroundColor: theme.current.colors.background,
-                    paddingHorizontal: 8,
-                    position: "absolute",
-                    height: 26,
+                    flexDirection: "row",
+                    padding: 35,
+                    paddingHorizontal: 0,
+                    alignItems: "center",
                     justifyContent: "center",
-                    alignSelf: "center",
                 }}>
-                <Text size={"small"} color={"onBackground"} bold>
-                    or Join with
-                </Text>
-            </View>
-        </View>
+                <View
+                    style={{
+                        backgroundColor: theme.current.colors.secondary,
+                        height: 2,
+                        width: "100%",
+                        opacity: 0.6,
+                    }}
+                />
 
-        <View
-            style={{
-                flexDirection: "row",
-                paddingHorizontal: 0,
-                alignItems: "center",
-                justifyContent: "center",
-            }}>
-            <View>
-                <Pressable
-                    onPress={loginWithGoogleClicked}
-                    style={({ pressed }) => [
-                        {
-                            opacity: pressed ? 0.7 : 1,
-                        },
-                    ]}>
-                    <Icon icon={"logo-google"} size={32} color="onBackground" />
-                </Pressable>
+                <View
+                    style={{
+                        backgroundColor: theme.current.colors.background,
+                        paddingHorizontal: 8,
+                        position: "absolute",
+                        height: 26,
+                        justifyContent: "center",
+                        alignSelf: "center",
+                    }}>
+                    <Text size={"small"} color={"onBackground"} bold>
+                        or Join with
+                    </Text>
+                </View>
+            </View>
+
+            <View
+                style={{
+                    flexDirection: "row",
+                    paddingHorizontal: 0,
+                    alignItems: "center",
+                    justifyContent: "center",
+                }}>
+                <View>
+                    <Pressable
+                        onPress={loginWithGoogleClicked}
+                        style={({ pressed }) => [
+                            {
+                                opacity: pressed ? 0.7 : 1,
+                            },
+                        ]}>
+                        <Icon icon={"logo-google"} size={32} color="onBackground" />
+                    </Pressable>
+                </View>
             </View>
         </View>
-    </View>)
+    );
 };
 
 export default JoinWith;

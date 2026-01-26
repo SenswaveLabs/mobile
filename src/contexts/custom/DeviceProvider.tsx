@@ -68,12 +68,13 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
         currentDashboardIdRef.current = currentDashboardId;
     }, [currentDashboardId]);
 
-
     const smartRefresh = async (incomingDeviceId: string) => {
         if (deviceId === incomingDeviceId) {
             await refresh(false);
         } else {
-            console.info(`[DeviceProvider] Data refresh skipped. Expected deviceId: ${incomingDeviceId}, received: ${deviceId}`);
+            console.info(
+                `[DeviceProvider] Data refresh skipped. Expected deviceId: ${incomingDeviceId}, received: ${deviceId}`,
+            );
         }
     };
 
@@ -230,7 +231,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
                 deviceId,
                 setDeviceId: setDeviceIdHandler,
                 refresh,
-                smartRefresh
+                smartRefresh,
             }}>
             {children}
         </DeviceContext.Provider>

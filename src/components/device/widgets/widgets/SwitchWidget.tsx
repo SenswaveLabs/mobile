@@ -66,7 +66,7 @@ const SwitchWidget: React.FC<SwitchWidgetProps> = ({ operations, widget, disable
     useEffect(() => {
         setIsChecked(widget?.configuration?.runtime?.value ?? false);
     }, [widget?.configuration?.runtime?.value]);
-    
+
     return (
         <Pressable
             onLayout={onLayout}

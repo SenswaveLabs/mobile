@@ -41,10 +41,12 @@ function Homes() {
 
             <Divider style={{ marginHorizontal: 15, marginTop: 15 }} />
 
-            <ButtonWithTextAndImage 
+            <ButtonWithTextAndImage
                 style={{ paddingBottom: 0 }}
-                title="Join Existing Home" 
-                loading={false} onPress={joinClicked}/>
+                title="Join Existing Home"
+                loading={false}
+                onPress={joinClicked}
+            />
 
             <HomeList />
 
