@@ -79,7 +79,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
     };
 
     const refresh = async (useLoading: boolean = true) => {
-        if (deviceId === "") {
+        if (deviceIdRef.current === "") {
             console.info("[DeviceProvider] Device Id is empty.");
             return;
         }
@@ -92,7 +92,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
             setLoading(true);
         }
 
-        const result = await httpClient.get(`v1/devices/dashboards/display?deviceId=${deviceId}`);
+        const result = await httpClient.get(`v1/devices/dashboards/display?deviceId=${deviceIdRef.current}`);
 
         if (result.isSuccess) {
             const content = (await result.response!.json()) as ListResponse<ListDashboardDto>;
@@ -195,7 +195,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
         getDashboards();
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [deviceIdRef]);
+    }, [deviceIdRef, deviceId]);
 
     useEffect(() => {
         const getDashboardDetails = async (id: string) => {
@@ -219,7 +219,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
             getDashboardDetails(currentDashboardIdRef.current);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [currentDashboardIdRef]);
+    }, [currentDashboardIdRef, currentDashboardId]);
 
     return (
         <DeviceContext.Provider

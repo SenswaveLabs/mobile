@@ -161,6 +161,16 @@ const RadioWidget: React.FC<RadioWidgetProps> = ({
     const itemWidth = containerWidth / columns;
     const itemHeight = containerHeight / rows;
 
+    const [contentWidth, setContentWidth] = useState(0);
+    const [scrollX, setScrollX] = useState(0);
+
+    const showRightIndicator = contentWidth > containerWidth && scrollX < contentWidth - containerWidth;
+    const showLeftIndicator = scrollX > 0;
+
+        const onContentSizeChange = (w: number) => {
+        setContentWidth(w);
+    };
+
     return (
         <View
             onLayout={onLayout}
@@ -177,6 +187,11 @@ const RadioWidget: React.FC<RadioWidgetProps> = ({
                 <Loading />
             ) : (
                 <ScrollView
+
+                    onContentSizeChange={(w) => onContentSizeChange(w)}
+                    onScroll={(e) => setScrollX(e.nativeEvent.contentOffset.x)}
+                    scrollEventThrottle={16}
+
                     horizontal={columns >= rows}
                     contentContainerStyle={{
                         flexDirection: "row",
@@ -198,6 +213,44 @@ const RadioWidget: React.FC<RadioWidgetProps> = ({
                     ))}
                 </ScrollView>
             )}
+
+            
+            {showRightIndicator && (
+                <View
+                    style={{
+                        position: "absolute",
+                        right: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: 24,
+                        justifyContent: "center",
+                        alignItems: "center",
+                        borderTopRightRadius: 8,
+                        borderBottomRightRadius: 8,
+                    }}
+                >
+                    <Icon icon="chevron-forward" size={24} color="complementary"/>
+                </View>
+            )}
+
+            {showLeftIndicator && (
+                <View
+                    style={{
+                        position: "absolute",
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: 24,
+                        justifyContent: "center",
+                        alignItems: "center",
+                        borderTopLeftRadius: 8,
+                        borderBottomLeftRadius: 8,
+                    }}
+                >
+                    <Icon icon="chevron-back" size={24} color="complementary"/>
+                </View>
+            )}
+
         </View>
     );
 };

@@ -332,6 +332,7 @@ export type IconColor =
     | "error"
     | "onBackground"
     | "onSecondary"
+    | "complementary"
     | "info";
 
 interface IconProps {
@@ -358,7 +359,8 @@ const Icon: FC<IconProps> = ({ icon, size, color = "textOnPrimary", style }) => 
                 return theme.current.colors.info;
             case "onSecondary":
                 return theme.current.colors.textOnSecondary;
-
+            case "complementary":
+                return theme.current.colors.complementary;
             default:
                 return theme.current.colors.textOnBackground;
         }
