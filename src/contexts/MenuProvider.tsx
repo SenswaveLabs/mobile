@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, ReactNode, useCallback } from "react";
 
 export interface MenuItem {
+    id: string;
     name: string;
     onPress: () => void;
 }
@@ -49,6 +50,10 @@ export const MenuProvider = ({ children }: { children: ReactNode }) => {
             const isSame = JSON.stringify(prevItems) === JSON.stringify(items);
 
             if (isSame) {
+
+                console.log(prevItems)
+                console.log(items)
+
                 console.info("[MenuProvider] Menu items are the same, not updating");
                 return prevItems;
             }

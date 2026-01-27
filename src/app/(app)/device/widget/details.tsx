@@ -63,6 +63,8 @@ function Details() {
     useFocusEffect(() => {
         menu.initialize([
             {
+                
+                id: "WidgetDelete",
                 name: "Delete",
                 onPress: deleteClicked,
             },

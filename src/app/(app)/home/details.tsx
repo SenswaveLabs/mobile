@@ -139,6 +139,7 @@ function DetailsPage() {
         if (homes.current?.isOwner) {
             menu.initialize([
                 {
+                    id: "HomeDelete",
                     name: "Delete",
                     onPress: deleteClicked,
                 },
@@ -146,6 +147,7 @@ function DetailsPage() {
         } else {
             menu.initialize([
                 {
+                    id: "LeaveHome",
                     name: "Leave Home",
                     onPress: leaveHomeAlert,
                 },
