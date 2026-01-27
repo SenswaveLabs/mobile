@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { CalculatedWidget } from "../../dashboards/DashboardView";
-import { LayoutChangeEvent, Modal, Pressable, View } from "react-native";
+import { LayoutChangeEvent, Modal, Pressable, View, StyleSheet } from "react-native";
 import Text from "@/components/common/Text";
 import ColorPicker, {
     ColorFormatsObject,
@@ -53,7 +53,6 @@ const ColorWidget: React.FC<ColorWidgetProps> = ({ widget, operations, disabled 
 
         if (disabled) {
             console.warn("[Color Widget] Widget is disabled.");
-            toast.info("Widget is disabled.");
             return;
         }
 
@@ -86,7 +85,6 @@ const ColorWidget: React.FC<ColorWidgetProps> = ({ widget, operations, disabled 
     const onPickPress = () => {
         if (disabled) {
             console.warn("[Color Widget] Widget is disabled.");
-            toast.info("Widget is disabled.");
             return;
         }
 
@@ -123,7 +121,13 @@ const ColorWidget: React.FC<ColorWidgetProps> = ({ widget, operations, disabled 
                 </Pressable>
             )}
 
-            {height >= 140 && width >= 140 && (
+            {height >= 140 && width >= 140 && disabled && (
+                <View style={{alignContent: "center", justifyContent: "center"}}>
+                    <Text size={"medium"} color={"complementary"}>{widget.name}</Text>
+                </View>
+            )}
+
+            {height >= 140 && width >= 140 && !disabled && (
                 <View
                     style={{
                         width: "100%",

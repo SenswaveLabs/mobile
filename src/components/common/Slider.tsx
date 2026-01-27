@@ -22,6 +22,7 @@ interface ResizableSliderBoxProps {
     step: number;
     initialValue: number;
     onValueSlided?: (value: number) => void;
+    disabled?: boolean;
 }
 
 const Slider: React.FC<ResizableSliderBoxProps> = ({
@@ -30,6 +31,7 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
     step,
     initialValue,
     onValueSlided,
+    disabled = false
 }) => {
     const theme = useTheme();
 
@@ -43,9 +45,11 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
 
     const pan = Gesture.Pan()
         .onBegin(() => {
+            if (disabled) return;
             startOffset.value = offset.value; // store start position
         })
         .onChange((event) => {
+            if (disabled) return;
             const totalOffset = startOffset.value + event.translationX;
             const clampedOffset = Math.max(0, Math.min(totalOffset, maxOffset.value));
             const rawValue = min + (clampedOffset / maxOffset.value) * (max - min);
@@ -56,6 +60,7 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
             offset.value = ((finalValue - min) / (max - min)) * maxOffset.value;
         })
         .onEnd(() => {
+            if (disabled) return;
             if (previousValue.value !== currentValue.value) {
                 console.info("[Slider] Slider value changed:", currentValue.value);
                 previousValue.value = currentValue.value;
