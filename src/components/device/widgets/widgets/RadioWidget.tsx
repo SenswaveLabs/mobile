@@ -164,10 +164,11 @@ const RadioWidget: React.FC<RadioWidgetProps> = ({
     const [contentWidth, setContentWidth] = useState(0);
     const [scrollX, setScrollX] = useState(0);
 
-    const showRightIndicator = contentWidth > containerWidth && scrollX < contentWidth - containerWidth;
+    const showRightIndicator =
+        contentWidth > containerWidth && scrollX < contentWidth - containerWidth;
     const showLeftIndicator = scrollX > 0;
 
-        const onContentSizeChange = (w: number) => {
+    const onContentSizeChange = (w: number) => {
         setContentWidth(w);
     };
 
@@ -187,11 +188,9 @@ const RadioWidget: React.FC<RadioWidgetProps> = ({
                 <Loading />
             ) : (
                 <ScrollView
-
                     onContentSizeChange={(w) => onContentSizeChange(w)}
                     onScroll={(e) => setScrollX(e.nativeEvent.contentOffset.x)}
                     scrollEventThrottle={16}
-
                     horizontal={columns >= rows}
                     contentContainerStyle={{
                         flexDirection: "row",
@@ -214,7 +213,6 @@ const RadioWidget: React.FC<RadioWidgetProps> = ({
                 </ScrollView>
             )}
 
-            
             {showRightIndicator && (
                 <View
                     style={{
@@ -227,9 +225,8 @@ const RadioWidget: React.FC<RadioWidgetProps> = ({
                         alignItems: "center",
                         borderTopRightRadius: 8,
                         borderBottomRightRadius: 8,
-                    }}
-                >
-                    <Icon icon="chevron-forward" size={24} color="complementary"/>
+                    }}>
+                    <Icon icon="chevron-forward" size={24} color="complementary" />
                 </View>
             )}
 
@@ -245,12 +242,10 @@ const RadioWidget: React.FC<RadioWidgetProps> = ({
                         alignItems: "center",
                         borderTopLeftRadius: 8,
                         borderBottomLeftRadius: 8,
-                    }}
-                >
-                    <Icon icon="chevron-back" size={24} color="complementary"/>
+                    }}>
+                    <Icon icon="chevron-back" size={24} color="complementary" />
                 </View>
             )}
-
         </View>
     );
 };

@@ -31,7 +31,7 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
     step,
     initialValue,
     onValueSlided,
-    disabled = false
+    disabled = false,
 }) => {
     const theme = useTheme();
 
@@ -99,14 +99,14 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
         maxOffset.value = tmpMaxOffset;
 
         const clampedInitial = Math.max(min, Math.min(max, initialValue));
-        const initialOffset =
-            ((clampedInitial - min) / (max - min)) * tmpMaxOffset;
+        const initialOffset = ((clampedInitial - min) / (max - min)) * tmpMaxOffset;
 
         offset.value = initialOffset;
         currentValue.value = clampedInitial;
         previousValue.value = clampedInitial;
-    }, [containerWidth, initialValue, min, max]);
 
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [containerWidth, initialValue, min, max]);
 
     const onLayout = (event: LayoutChangeEvent) => {
         const { width } = event.nativeEvent.layout;
@@ -122,48 +122,46 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
                 justifyContent: "center",
                 alignItems: "center",
             }}>
-
-                <View
-                    style={{
-                        width: containerWidth,
-                        height: "100%",
-                        backgroundColor: theme.current.colors.primary,
-                        borderRadius: 12,
-                        justifyContent: "center",
-                        padding: PADDING,
-                        ...shadowStyles.default,
-                    }}>
-                    <GestureDetector gesture={pan}>
-                        <Animated.View
+            <View
+                style={{
+                    width: containerWidth,
+                    height: "100%",
+                    backgroundColor: theme.current.colors.primary,
+                    borderRadius: 12,
+                    justifyContent: "center",
+                    padding: PADDING,
+                    ...shadowStyles.default,
+                }}>
+                <GestureDetector gesture={pan}>
+                    <Animated.View
+                        style={[
+                            {
+                                height: "100%",
+                                backgroundColor: theme.current.colors.success,
+                                opacity: 0.8,
+                                borderRadius: 12,
+                                position: "absolute",
+                                left: 3,
+                                justifyContent: "center",
+                                alignItems: "flex-end",
+                                paddingRight: 4,
+                            },
+                            sliderStyle,
+                        ]}>
+                        <AnimatedTextInput
+                            animatedProps={animatedProps}
                             style={[
                                 {
-                                    height: "100%",
-                                    backgroundColor: theme.current.colors.success,
-                                    opacity: 0.8,
-                                    borderRadius: 12,
-                                    position: "absolute",
-                                    left: 3,
-                                    justifyContent: "center",
-                                    alignItems: "flex-end",
-                                    paddingRight: 4,
+                                    textAlign: "center",
+                                    fontSize: 14,
+                                    color: theme.current.colors.textOnPrimary,
                                 },
-                                sliderStyle,
-                            ]}>
-                            <AnimatedTextInput
-                                animatedProps={animatedProps}
-                                style={[
-                                    {
-                                        textAlign: "center",
-                                        fontSize: 14,
-                                        color: theme.current.colors.textOnPrimary,
-                                    },
-                                ]}
-                                editable={false}
-                            />
-                        </Animated.View>
-                    </GestureDetector>
-                </View>
-            
+                            ]}
+                            editable={false}
+                        />
+                    </Animated.View>
+                </GestureDetector>
+            </View>
         </View>
     );
 };

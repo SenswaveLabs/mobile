@@ -92,7 +92,9 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
             setLoading(true);
         }
 
-        const result = await httpClient.get(`v1/devices/dashboards/display?deviceId=${deviceIdRef.current}`);
+        const result = await httpClient.get(
+            `v1/devices/dashboards/display?deviceId=${deviceIdRef.current}`,
+        );
 
         if (result.isSuccess) {
             const content = (await result.response!.json()) as ListResponse<ListDashboardDto>;

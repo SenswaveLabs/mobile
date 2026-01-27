@@ -43,7 +43,7 @@ export default function DeviceTile({
             onTilePressParam();
             return;
         }
-        
+
         console.info(`[Device Tile] Device Tile default press. Device: ${device.id}`);
         router.push({
             pathname: "device/device",

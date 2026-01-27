@@ -50,6 +50,8 @@ export const Switch = ({
 
     useEffect(() => {
         progress.value = withTiming(value.value ? 1 : 0, { duration });
+
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [value.value, duration]);
 
     const thumbAnimatedStyle = useAnimatedStyle(() => {
