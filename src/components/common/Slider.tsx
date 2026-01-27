@@ -117,7 +117,7 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
                 justifyContent: "center",
                 alignItems: "center",
             }}>
-            {containerWidth > 0 && (
+
                 <View
                     style={{
                         width: containerWidth,
@@ -158,7 +158,7 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
                         </Animated.View>
                     </GestureDetector>
                 </View>
-            )}
+            
         </View>
     );
 };

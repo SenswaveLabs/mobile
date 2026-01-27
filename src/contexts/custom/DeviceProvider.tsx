@@ -69,11 +69,11 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
     }, [currentDashboardId]);
 
     const smartRefresh = async (incomingDeviceId: string) => {
-        if (deviceId === incomingDeviceId) {
+        if (deviceIdRef.current === incomingDeviceId) {
             await refresh(false);
         } else {
             console.info(
-                `[DeviceProvider] Data refresh skipped. Expected deviceId: ${deviceId}, received: ${incomingDeviceId}`,
+                `[DeviceProvider] Data refresh skipped. Expected deviceId: ${deviceIdRef.current}, received: ${incomingDeviceId}`,
             );
         }
     };
@@ -149,6 +149,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
     const setDeviceIdHandler = (id: string) => {
         console.info("[DeviceProvider] Device Id set to: " + id);
         setDeviceId(id);
+        deviceIdRef.current = deviceId;
     };
 
     const setCurrentDashboardIdHandler = (id: string) => {
@@ -158,7 +159,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
     };
 
     useEffect(() => {
-        if (deviceId === "") {
+        if (deviceIdRef.current === "") {
             console.info("[DeviceProvider] Device Id is empty.");
             return;
         }
@@ -166,7 +167,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
         const getDashboards = async () => {
             setLoading(true);
             const result = await httpClient.get(
-                `v1/devices/dashboards/display?deviceId=${deviceId}`,
+                `v1/devices/dashboards/display?deviceId=${deviceIdRef.current}`,
             );
 
             if (result.isSuccess) {
@@ -194,7 +195,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
         getDashboards();
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [deviceId]);
+    }, [deviceIdRef]);
 
     useEffect(() => {
         const getDashboardDetails = async (id: string) => {
@@ -214,11 +215,11 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
             setLoading(false);
         };
 
-        if (currentDashboardId) {
-            getDashboardDetails(currentDashboardId);
+        if (currentDashboardIdRef.current) {
+            getDashboardDetails(currentDashboardIdRef.current);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [currentDashboardId]);
+    }, [currentDashboardIdRef]);
 
     return (
         <DeviceContext.Provider
