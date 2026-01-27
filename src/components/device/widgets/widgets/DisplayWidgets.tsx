@@ -45,7 +45,7 @@ const DisplayWidget = ({ operations, widget, disabled }: DisplayWidgetProps) => 
 
             {!(typeof widget?.configuration?.runtime?.value === "number") && (
                 <Text size={"medium"} color={"onPrimary"}>
-                    {widget?.name}:No value available
+                    {widget?.name}: No value available
                 </Text>
             )}
         </Pressable>

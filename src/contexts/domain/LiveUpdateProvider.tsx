@@ -40,12 +40,8 @@ export const LiveUpdateProvider = ({ children }: any) => {
 
     const widgetUpdate = async (deviceId: string) => {
         try {
-            if (deviceId === device.deviceId) {
-                console.info("[Live Update] Refreshing device data...");
-                await device.refresh(false);
-            } else {
-                console.info("[Live Update] Data refresh skipped.");
-            }
+            console.info("[Live Update] Widget update for device:", deviceId);
+            await device.smartRefresh(deviceId);
         } catch (error) {
             console.error("[Live Update] Error executing deviceTileActionUpdate", error);
         }

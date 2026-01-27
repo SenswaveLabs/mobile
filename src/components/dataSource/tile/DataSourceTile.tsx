@@ -28,7 +28,7 @@ const DataSourceTile: FC<DataSourceTileProps> = ({
 
     const dataSourceClicked = () => {
         if (onClickDisabled) {
-            console.log("[DataSourceTile] Click disabled.");
+            console.info("[DataSourceTile] Click disabled.");
             return;
         }
 

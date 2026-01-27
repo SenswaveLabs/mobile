@@ -1,3 +1,4 @@
+import ButtonWithTextAndImage from "@/components/common/ButtonWithTextAndImage";
 import ImageButton from "@/components/common/ImageButton";
 import InitializeHome from "@/components/home/InitializeHome";
 import CurrentHome from "@/components/home/lists/CurrentHome";
@@ -40,6 +41,13 @@ function Homes() {
 
             <Divider style={{ marginHorizontal: 15, marginTop: 15 }} />
 
+            <ButtonWithTextAndImage
+                style={{ paddingBottom: 0 }}
+                title="Join Existing Home"
+                loading={false}
+                onPress={joinClicked}
+            />
+
             <HomeList />
 
             <View
@@ -54,7 +62,6 @@ function Homes() {
                     flexDirection: "row",
                     gap: 15,
                 }}>
-                <ImageButton icon="enter-outline" size={40} onPress={joinClicked} />
                 <ImageButton icon="add-outline" size={40} onPress={addClicked} />
             </View>
         </View>

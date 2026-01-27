@@ -37,7 +37,7 @@ const Start: React.FC = () => {
             </View>
             <View style={styles.buttonContainer}>
                 <Button
-                    name="Login or join with Google"
+                    name="Login"
                     marginStyles={{ marginBottom: 10 }}
                     onPress={loginClicked}
                     loading={false}
@@ -73,8 +73,8 @@ const styles = StyleSheet.create({
     },
     logoContainer: {
         marginBottom: 20,
-        alignItems: "center",
-        justifyContent: "center",
+        height: "60%",
+        justifyContent: "flex-end",
         backgroundColor: "transparent",
     },
     logoImage: {
@@ -99,9 +99,7 @@ const styles = StyleSheet.create({
         textAlign: "center",
     },
     buttonContainer: {
-        position: "absolute",
-        top: "50%",
-        transform: [{ translateY: 100 }],
+        height: "40%",
         marginBottom: 20,
         alignItems: "center",
         padding: 5,

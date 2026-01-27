@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { CalculatedWidget } from "../../dashboards/DashboardView";
 import { LayoutChangeEvent, Pressable, View } from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
@@ -62,6 +62,10 @@ const SwitchWidget: React.FC<SwitchWidgetProps> = ({ operations, widget, disable
         setContainerHeight(event.nativeEvent.layout.height);
         setContainerWidth(event.nativeEvent.layout.width);
     };
+
+    useEffect(() => {
+        setIsChecked(widget?.configuration?.runtime?.value ?? false);
+    }, [widget?.configuration?.runtime?.value]);
 
     return (
         <Pressable

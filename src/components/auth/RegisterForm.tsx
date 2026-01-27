@@ -10,6 +10,7 @@ import { useRouter } from "expo-router";
 import { Switch } from "../common/Switch";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { keyboardOffset } from "@/styles/defaultStyles";
+import JoinWith from "./JoinWith";
 
 interface RegisterFormProps {
     submitClicked: (email: string, password: string) => Promise<void>;
@@ -194,6 +195,8 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
                 onPress={onSubmit}
                 loading={loading}
             />
+
+            <JoinWith />
         </KeyboardAwareScrollView>
     );
 };

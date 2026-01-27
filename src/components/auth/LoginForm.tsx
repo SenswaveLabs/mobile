@@ -1,6 +1,6 @@
 import React from "react";
 import { FC, useEffect, useState } from "react";
-import { View, StyleSheet, TouchableOpacity, Pressable } from "react-native";
+import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { useSession } from "@/contexts/SessionProvider";
 import Input from "../common/Input";
 import Button from "../common/Button";
@@ -8,17 +8,14 @@ import { useRouter } from "expo-router";
 import { useToast } from "@/contexts/ToastProvider";
 import { Switch } from "../common/Switch";
 import Text from "../common/Text";
-import { useTheme } from "@/contexts/ThemeProvider";
-import Icon from "../common/Icon";
-import { GoogleSignin, statusCodes } from "@react-native-google-signin/google-signin";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { keyboardOffset } from "@/styles/defaultStyles";
+import JoinWith from "./JoinWith";
 
 export const LoginForm: FC = () => {
     const session = useSession();
     const router = useRouter();
     const toasts = useToast();
-    const theme = useTheme();
 
     const [confirmEmailButton, setConfirmEmailButton] = useState(false);
     const [confirmEmailButtonLoading, setConfirmEmailButtonLoading] = useState(false);
@@ -31,16 +28,6 @@ export const LoginForm: FC = () => {
 
     const [password, setPassword] = useState("");
     const [passwordError, setPasswordError] = useState("");
-
-    useEffect(() => {
-        GoogleSignin.configure({
-            //androidClientId: process.env.EXPO_PUBLIC_APP_GOOGLE_CLIENT_ID_ANDROID,
-            iosClientId: process.env.EXPO_PUBLIC_APP_GOOGLE_CLIENT_ID_IOS,
-            webClientId: process.env.EXPO_PUBLIC_API_GOOGLE_CLIENT_ID,
-            offlineAccess: true,
-            scopes: ["profile", "email", "openid"],
-        });
-    }, []);
 
     const loginClicked = async () => {
         setLoading(true);
@@ -61,45 +48,6 @@ export const LoginForm: FC = () => {
         }
 
         setLoading(false);
-    };
-
-    const loginWithGoogleClicked = async () => {
-        setLoading(true);
-        try {
-            await GoogleSignin.hasPlayServices();
-            // allows to switch account
-            await GoogleSignin.signOut();
-            const userInfo = await GoogleSignin.signIn();
-
-            if (userInfo["type"] === "cancelled") {
-                console.info("User cancelled sign in with google.");
-                return;
-            }
-
-            const serverAuthCode = userInfo["data"]?.["serverAuthCode"] ?? "";
-
-            const result = await session.loginGoogle(serverAuthCode);
-
-            if (result.isSuccess) {
-                console.info("[Login Form] Google login successful.");
-            } else {
-                console.error("[Login Form] Google login failed.");
-                toasts.error(result.errorMessage!);
-            }
-        } catch (error: any) {
-            if (error.code === statusCodes.SIGN_IN_CANCELLED) {
-                console.warn("User cancelled the login flow");
-            } else if (error.code === statusCodes.IN_PROGRESS) {
-                console.warn("Sign-in in progress");
-            } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-                toasts.error("Play Services not available or outdated");
-            } else {
-                console.error("Google Sign-In error", error);
-                toasts.error("Google Sign-In error");
-            }
-        } finally {
-            setLoading(false);
-        }
     };
 
     const forgotClicked = () => {
@@ -278,57 +226,7 @@ export const LoginForm: FC = () => {
                 </View>
             )}
 
-            <View
-                style={{
-                    flexDirection: "row",
-                    padding: 35,
-                    paddingHorizontal: 0,
-                    alignItems: "center",
-                    justifyContent: "center",
-                }}>
-                <View
-                    style={{
-                        backgroundColor: theme.current.colors.secondary,
-                        height: 2,
-                        width: "100%",
-                        opacity: 0.6,
-                    }}
-                />
-
-                <View
-                    style={{
-                        backgroundColor: theme.current.colors.background,
-                        paddingHorizontal: 8,
-                        position: "absolute",
-                        height: 26,
-                        justifyContent: "center",
-                        alignSelf: "center",
-                    }}>
-                    <Text size={"small"} color={"onBackground"} bold>
-                        or Join with
-                    </Text>
-                </View>
-            </View>
-
-            <View
-                style={{
-                    flexDirection: "row",
-                    paddingHorizontal: 0,
-                    alignItems: "center",
-                    justifyContent: "center",
-                }}>
-                <View>
-                    <Pressable
-                        onPress={loginWithGoogleClicked}
-                        style={({ pressed }) => [
-                            {
-                                opacity: pressed ? 0.7 : 1,
-                            },
-                        ]}>
-                        <Icon icon={"logo-google"} size={32} color="onBackground" />
-                    </Pressable>
-                </View>
-            </View>
+            <JoinWith />
         </KeyboardAwareScrollView>
     );
 };
