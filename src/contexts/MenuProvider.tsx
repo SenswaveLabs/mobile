@@ -35,6 +35,7 @@ export const MenuProvider = ({ children }: { children: ReactNode }) => {
             console.info("[MenuProvider] Menu items reset.");
             setMenuItems([]);
             setEnabled(false);
+            return;
         }
 
         console.info("[MenuProvider] Skipping menu items reset.");
@@ -50,10 +51,6 @@ export const MenuProvider = ({ children }: { children: ReactNode }) => {
             const isSame = JSON.stringify(prevItems) === JSON.stringify(items);
 
             if (isSame) {
-
-                console.log(prevItems)
-                console.log(items)
-
                 console.info("[MenuProvider] Menu items are the same, not updating");
                 return prevItems;
             }

@@ -2,7 +2,6 @@ import React, { FC } from "react";
 import { Alert, View } from "react-native";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
-import { useRouter } from "expo-router";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { CalculatedWidget, PositionedWidget } from "../dashboards/DashboardView";
 import DisplayWidget from "./widgets/DisplayWidgets";
@@ -71,7 +70,6 @@ export default function WidgetView({
     disabled = false,
 }: WidgetViewProps) {
     const toast = useToast();
-    const router = useRouter();
     const httpClient = useHttpClient();
     const device = useDevice();
 
@@ -93,18 +91,9 @@ export default function WidgetView({
         }
     };
 
-    const openWidgetDetails = () => {
-        console.info("[WidgetView] Opening widget details.", calculatedWidget.id);
-        router.push({
-            pathname: "device/widget/details",
-            params: { widgetId: calculatedWidget.id },
-        });
-    };
-
     const actions = () => {
-        Alert.alert("Widget Actions", `Please select operation you want to make.`, [
+        Alert.alert("Unlink Widget", `Do you really want to unlink widget from this dashboard?`, [
             { text: "Cancel", style: "cancel" },
-            { text: "Open Details", style: "default", onPress: openWidgetDetails },
             { text: "Unlink", style: "destructive", onPress: unlinkWidgetFromDashboardRequest },
         ]);
     };
