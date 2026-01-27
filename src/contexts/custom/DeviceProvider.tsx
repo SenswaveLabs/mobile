@@ -73,7 +73,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
             await refresh(false);
         } else {
             console.info(
-                `[DeviceProvider] Data refresh skipped. Expected deviceId: ${incomingDeviceId}, received: ${deviceId}`,
+                `[DeviceProvider] Data refresh skipped. Expected deviceId: ${deviceId}, received: ${incomingDeviceId}`,
             );
         }
     };

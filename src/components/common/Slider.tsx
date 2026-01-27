@@ -88,19 +88,20 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
     }));
 
     useEffect(() => {
-        if (containerWidth <= 0) {
-            console.warn("[Slider] Container width is not set, cannot initialize slider.");
-            return;
-        }
+        if (containerWidth <= 0) return;
 
-        currentValue.value = initialValue;
         const tmpMaxOffset = containerWidth - MIN_WIDTH - 2 * PADDING;
-        const initialOffset = ((initialValue - min) / (max - min)) * tmpMaxOffset;
-        offset.value = Math.max(0, Math.min(initialOffset, tmpMaxOffset));
         maxOffset.value = tmpMaxOffset;
 
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [initialValue, containerWidth]);
+        const clampedInitial = Math.max(min, Math.min(max, initialValue));
+        const initialOffset =
+            ((clampedInitial - min) / (max - min)) * tmpMaxOffset;
+
+        offset.value = initialOffset;
+        currentValue.value = clampedInitial;
+        previousValue.value = clampedInitial;
+    }, [containerWidth, initialValue, min, max]);
+
 
     const onLayout = (event: LayoutChangeEvent) => {
         const { width } = event.nativeEvent.layout;
