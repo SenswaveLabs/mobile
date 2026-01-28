@@ -22,6 +22,6 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
-      - name: 🚀 Build app
+      - name: 🚀 Schedule build
         run: eas build --no-wait --non-interactive --platform android --profile preview
         
