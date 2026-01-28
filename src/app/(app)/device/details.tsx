@@ -59,6 +59,7 @@ function Details() {
     useFocusEffect(() => {
         menu.initialize([
             {
+                id: "DeviceDelete",
                 name: "Delete",
                 onPress: deleteClicked,
             },

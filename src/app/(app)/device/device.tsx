@@ -62,18 +62,22 @@ function Device() {
 
         const menuOptions = [
             {
+                id: "DeviceOperations",
                 name: "Operations",
                 onPress: operationsClicked,
             },
             {
+                id: "DeviceWidgets",
                 name: "Widgets",
                 onPress: widgetClicked,
             },
             {
+                id: "DeviceDetalis",
                 name: "Details",
                 onPress: deviceDetailsClicked,
             },
             {
+                id: "DeviceAddDash",
                 name: "Add Dashboard",
                 onPress: addDashboardClicked,
             },
@@ -81,6 +85,7 @@ function Device() {
 
         if (dashboards.currentDashboardId !== "") {
             menuOptions.push({
+                id: "DeviceEditDash",
                 name: "Edit Dashboard",
                 onPress: editDashboardClicked,
             });

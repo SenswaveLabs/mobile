@@ -24,6 +24,10 @@ const SliderWidget: React.FC<SliderWidgetProps> = ({ operations, widget, disable
     const toast = useToast();
 
     const handleValueChange = async (val: number) => {
+        if (disabled) {
+            return;
+        }
+
         if (loading) {
             console.warn("[Button Widget] Action already in progress.");
             return;
@@ -53,7 +57,6 @@ const SliderWidget: React.FC<SliderWidgetProps> = ({ operations, widget, disable
     return (
         <Pressable
             onLongPress={operations}
-            disabled={disabled}
             style={{
                 width: "100%",
                 height: "100%",
@@ -75,6 +78,7 @@ const SliderWidget: React.FC<SliderWidgetProps> = ({ operations, widget, disable
                     step={step}
                     initialValue={initialValue}
                     onValueSlided={handleValueChange}
+                    disabled={disabled}
                 />
             </View>
         </Pressable>

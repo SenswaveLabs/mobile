@@ -84,6 +84,7 @@ function Details() {
     useFocusEffect(() => {
         menu.initialize([
             {
+                id: "DashboardDelete",
                 name: "Delete",
                 onPress: deleteClicked,
             },

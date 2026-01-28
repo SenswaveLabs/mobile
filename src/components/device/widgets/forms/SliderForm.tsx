@@ -17,7 +17,8 @@ const SliderForm = ({ edit }: SliderFormProps) => {
 
     const configurationMin = widgetDetails.operation?.configuration?.min ?? 0;
     const configurationMax = widgetDetails.operation?.configuration?.max ?? 100;
-    const [step, setStep] = useState<string>("");
+
+    const [step, setStep] = useState<string>(String(widgetDetails.widget?.configuration.step));
     const [stepError, setStepError] = useState<string>("");
 
     const validate = (): boolean => {

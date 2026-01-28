@@ -85,7 +85,7 @@ function Dropdown({
                 </Text>
                 {!setOption && (
                     <View style={{ position: "absolute", right: 10 }}>
-                        <Icon icon={"checkmark-outline"} size={20} color="onPrimary" />
+                        <Icon icon={"chevron-down-outline"} size={20} color="onPrimary" />
                     </View>
                 )}
             </Pressable>

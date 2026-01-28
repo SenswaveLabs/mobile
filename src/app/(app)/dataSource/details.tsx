@@ -65,6 +65,7 @@ function DetailsPage() {
     useFocusEffect(() => {
         menu.initialize([
             {
+                id: "DataSourceDelete",
                 name: "Delete",
                 onPress: deleteClicked,
             },

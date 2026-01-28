@@ -62,6 +62,7 @@ function Details() {
     useEffect(() => {
         menu.initialize([
             {
+                id: "RoomDelete",
                 name: "Delete",
                 onPress: deleteAlert,
             },

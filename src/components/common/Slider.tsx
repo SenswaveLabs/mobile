@@ -22,6 +22,7 @@ interface ResizableSliderBoxProps {
     step: number;
     initialValue: number;
     onValueSlided?: (value: number) => void;
+    disabled?: boolean;
 }
 
 const Slider: React.FC<ResizableSliderBoxProps> = ({
@@ -30,6 +31,7 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
     step,
     initialValue,
     onValueSlided,
+    disabled = false,
 }) => {
     const theme = useTheme();
 
@@ -43,9 +45,11 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
 
     const pan = Gesture.Pan()
         .onBegin(() => {
+            if (disabled) return;
             startOffset.value = offset.value; // store start position
         })
         .onChange((event) => {
+            if (disabled) return;
             const totalOffset = startOffset.value + event.translationX;
             const clampedOffset = Math.max(0, Math.min(totalOffset, maxOffset.value));
             const rawValue = min + (clampedOffset / maxOffset.value) * (max - min);
@@ -56,6 +60,7 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
             offset.value = ((finalValue - min) / (max - min)) * maxOffset.value;
         })
         .onEnd(() => {
+            if (disabled) return;
             if (previousValue.value !== currentValue.value) {
                 console.info("[Slider] Slider value changed:", currentValue.value);
                 previousValue.value = currentValue.value;
@@ -88,19 +93,20 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
     }));
 
     useEffect(() => {
-        if (containerWidth <= 0) {
-            console.warn("[Slider] Container width is not set, cannot initialize slider.");
-            return;
-        }
+        if (containerWidth <= 0) return;
 
-        currentValue.value = initialValue;
         const tmpMaxOffset = containerWidth - MIN_WIDTH - 2 * PADDING;
-        const initialOffset = ((initialValue - min) / (max - min)) * tmpMaxOffset;
-        offset.value = Math.max(0, Math.min(initialOffset, tmpMaxOffset));
         maxOffset.value = tmpMaxOffset;
 
+        const clampedInitial = Math.max(min, Math.min(max, initialValue));
+        const initialOffset = ((clampedInitial - min) / (max - min)) * tmpMaxOffset;
+
+        offset.value = initialOffset;
+        currentValue.value = clampedInitial;
+        previousValue.value = clampedInitial;
+
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [initialValue, containerWidth]);
+    }, [containerWidth, initialValue, min, max]);
 
     const onLayout = (event: LayoutChangeEvent) => {
         const { width } = event.nativeEvent.layout;
@@ -116,48 +122,46 @@ const Slider: React.FC<ResizableSliderBoxProps> = ({
                 justifyContent: "center",
                 alignItems: "center",
             }}>
-            {containerWidth > 0 && (
-                <View
-                    style={{
-                        width: containerWidth,
-                        height: "100%",
-                        backgroundColor: theme.current.colors.primary,
-                        borderRadius: 12,
-                        justifyContent: "center",
-                        padding: PADDING,
-                        ...shadowStyles.default,
-                    }}>
-                    <GestureDetector gesture={pan}>
-                        <Animated.View
+            <View
+                style={{
+                    width: containerWidth,
+                    height: "100%",
+                    backgroundColor: theme.current.colors.primary,
+                    borderRadius: 12,
+                    justifyContent: "center",
+                    padding: PADDING,
+                    ...shadowStyles.default,
+                }}>
+                <GestureDetector gesture={pan}>
+                    <Animated.View
+                        style={[
+                            {
+                                height: "100%",
+                                backgroundColor: theme.current.colors.success,
+                                opacity: 0.8,
+                                borderRadius: 12,
+                                position: "absolute",
+                                left: 3,
+                                justifyContent: "center",
+                                alignItems: "flex-end",
+                                paddingRight: 4,
+                            },
+                            sliderStyle,
+                        ]}>
+                        <AnimatedTextInput
+                            animatedProps={animatedProps}
                             style={[
                                 {
-                                    height: "100%",
-                                    backgroundColor: theme.current.colors.success,
-                                    opacity: 0.8,
-                                    borderRadius: 12,
-                                    position: "absolute",
-                                    left: 3,
-                                    justifyContent: "center",
-                                    alignItems: "flex-end",
-                                    paddingRight: 4,
+                                    textAlign: "center",
+                                    fontSize: 14,
+                                    color: theme.current.colors.textOnPrimary,
                                 },
-                                sliderStyle,
-                            ]}>
-                            <AnimatedTextInput
-                                animatedProps={animatedProps}
-                                style={[
-                                    {
-                                        textAlign: "center",
-                                        fontSize: 14,
-                                        color: theme.current.colors.textOnPrimary,
-                                    },
-                                ]}
-                                editable={false}
-                            />
-                        </Animated.View>
-                    </GestureDetector>
-                </View>
-            )}
+                            ]}
+                            editable={false}
+                        />
+                    </Animated.View>
+                </GestureDetector>
+            </View>
         </View>
     );
 };

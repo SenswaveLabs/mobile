@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, ReactNode, useCallback } from "react";
 
 export interface MenuItem {
+    id: string;
     name: string;
     onPress: () => void;
 }
@@ -34,6 +35,7 @@ export const MenuProvider = ({ children }: { children: ReactNode }) => {
             console.info("[MenuProvider] Menu items reset.");
             setMenuItems([]);
             setEnabled(false);
+            return;
         }
 
         console.info("[MenuProvider] Skipping menu items reset.");

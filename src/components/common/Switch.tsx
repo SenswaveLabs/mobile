@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Pressable } from "react-native";
 import Animated, {
     interpolate,
@@ -46,12 +46,28 @@ export const Switch = ({
         };
     });
 
+    const progress = useSharedValue(value.value ? 1 : 0);
+
+    useEffect(() => {
+        progress.value = withTiming(value.value ? 1 : 0, { duration });
+
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [value.value, duration]);
+
     const thumbAnimatedStyle = useAnimatedStyle(() => {
-        const moveValue = interpolate(Number(value.value), [0, 1], [0, width.value - height.value]);
-        const translateValue = withTiming(moveValue, { duration });
+        if (width.value === 0 || height.value === 0) return { opacity: 0 };
 
         return {
-            transform: [{ translateX: translateValue }],
+            opacity: 1,
+            transform: [
+                {
+                    translateX: interpolate(
+                        progress.value,
+                        [0, 1],
+                        [0, width.value - height.value],
+                    ),
+                },
+            ],
         };
     });
 
