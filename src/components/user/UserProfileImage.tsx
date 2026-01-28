@@ -25,10 +25,6 @@ function UserProfileImage({ enableNavigation = false, size = 64 }: UserProfileIm
     };
 
     const firstLetter = user.data?.name?.charAt(0) ?? "";
-    console.debug(
-        "[User Profile Component] User image is not available. Using text instead:",
-        user.data.name,
-    );
 
     return (
         <Pressable
