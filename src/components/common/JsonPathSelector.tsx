@@ -36,8 +36,37 @@ const JsonPathSelector: React.FC<JsonPathSelectorProps> = ({
     return (
         <View style={styles.container}>
             <Text bold={true} size={"medium"} color={"onBackground"}>
-                Json Paths
+                Json Fields Path
             </Text>
+
+            {editable && (
+                <View style={styles.inputContainer}>
+                    <View
+                        style={{
+                            flex: 1,
+                            backgroundColor: theme.current.colors.primary,
+                            ...shadowStyles.default,
+                            borderRadius: 10,
+                            margin: 0,
+                        }}>
+                        <TextInput
+                            style={{
+                                flex: 1,
+                                padding: 10,
+                                color: theme.current.colors.textOnPrimary,
+                            }}
+                            placeholderTextColor={theme.current.colors.textOnBackground}
+                            multiline={false}
+                            numberOfLines={1}
+                            value={newPath}
+                            onChangeText={setNewPath}
+                            placeholder="Nested json field name"
+                        />
+                    </View>
+                    <ImageButton size={30} icon="add-outline" onPress={addPath} />
+                </View>
+            )}  
+
             <FlatList
                 removeClippedSubviews={false}
                 data={jsonNames}
@@ -77,33 +106,6 @@ const JsonPathSelector: React.FC<JsonPathSelectorProps> = ({
                 showsHorizontalScrollIndicator={false}
                 style={{ padding: 5, paddingLeft: 0 }}
             />
-            {editable && (
-                <View style={styles.inputContainer}>
-                    <View
-                        style={{
-                            flex: 1,
-                            backgroundColor: theme.current.colors.primary,
-                            ...shadowStyles.default,
-                            borderRadius: 10,
-                            margin: 0,
-                        }}>
-                        <TextInput
-                            style={{
-                                flex: 1,
-                                padding: 10,
-                                color: theme.current.colors.textOnPrimary,
-                            }}
-                            placeholderTextColor={theme.current.colors.textOnBackground}
-                            multiline={false}
-                            numberOfLines={1}
-                            value={newPath}
-                            onChangeText={setNewPath}
-                            placeholder="Enter json field name"
-                        />
-                    </View>
-                    <ImageButton size={30} icon="add-outline" onPress={addPath} />
-                </View>
-            )}
         </View>
     );
 };
@@ -126,6 +128,8 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         gap: 10,
+        paddingTop: 10,
+        paddingBottom: 5
     },
 });
 
