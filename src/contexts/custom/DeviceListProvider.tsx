@@ -75,31 +75,11 @@ const DeviceListProvider: FC<PropsWithChildren> = ({ children }) => {
     const [devices, setDevices] = useState<Device[]>([]);
     const [filteredDevices, setFilteredDevices] = useState<Device[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
+    const [refreshKey, setRefreshKey] = useState(0);
 
     const refresh = async () => {
-        setLoading(true);
-
-        const result = await httpClient.get("v1/devices/display?homeId=" + homes.current!.id);
-
-        try {
-            if (result.isSuccess) {
-                const data = (await result.response!.json()) as ListResponse<Device>;
-                setDevices(data.items);
-
-                console.info("[DeviceListProvider] Successfully refreshed devices.");
-                return true;
-            } else if (result.statusCode === 404) {
-                console.warn("[DeviceListProvider] No devices found for the current home.");
-                setDevices([]);
-                setFilteredDevices([]);
-                return true;
-            } else {
-                toast.httpError(result);
-                return false;
-            }
-        } finally {
-            setLoading(false);
-        }
+        setRefreshKey((k) => k + 1);
+        return true;
     };
 
     const setFilterFunc = (roomId: string) => {
@@ -157,7 +137,7 @@ const DeviceListProvider: FC<PropsWithChildren> = ({ children }) => {
         getDevices();
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [homes.current?.id]);
+    }, [homes.current?.id, refreshKey]);
 
     console.info("[DeviceListProvider] Initialized.");
 
