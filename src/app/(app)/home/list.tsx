@@ -39,7 +39,7 @@ function Homes() {
                 <CurrentHome />
             </View>
 
-            <Divider style={{ marginHorizontal: 15, paddingBottom: 0}} />
+            <Divider style={{ marginHorizontal: 15, paddingBottom: 0 }} />
 
             <ButtonWithTextAndImage
                 style={{ paddingBottom: 0 }}

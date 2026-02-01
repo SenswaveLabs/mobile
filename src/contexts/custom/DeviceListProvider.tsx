@@ -5,7 +5,6 @@ import React, {
     useContext,
     PropsWithChildren,
     FC,
-    useCallback,
 } from "react";
 import { useHttpClient } from "../HttpClientProvider";
 import { useHomes } from "../domain/HomeProvider";
