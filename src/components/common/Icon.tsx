@@ -1,5 +1,5 @@
 import React, { FC } from "react";
-import { StyleSheet } from "react-native";
+import { StyleProp, StyleSheet, ViewProps } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/contexts/ThemeProvider";
 
@@ -339,7 +339,7 @@ interface IconProps {
     icon: string;
     size: number;
     color?: IconColor;
-    style?: object;
+    style?: StyleProp<ViewProps>;
 }
 
 const Icon: FC<IconProps> = ({ icon, size, color = "textOnPrimary", style }) => {

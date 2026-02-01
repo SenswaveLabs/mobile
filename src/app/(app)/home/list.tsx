@@ -1,4 +1,5 @@
 import ButtonWithTextAndImage from "@/components/common/ButtonWithTextAndImage";
+import Divider from "@/components/common/Divider";
 import ImageButton from "@/components/common/ImageButton";
 import InitializeHome from "@/components/home/InitializeHome";
 import CurrentHome from "@/components/home/lists/CurrentHome";
@@ -7,7 +8,6 @@ import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useRouter, useFocusEffect } from "expo-router";
 import { View } from "react-native";
-import { Divider } from "react-native-paper";
 
 function Homes() {
     const router = useRouter();
@@ -39,7 +39,7 @@ function Homes() {
                 <CurrentHome />
             </View>
 
-            <Divider style={{ marginHorizontal: 15, marginTop: 15 }} />
+            <Divider style={{ marginHorizontal: 15, paddingBottom: 0}} />
 
             <ButtonWithTextAndImage
                 style={{ paddingBottom: 0 }}

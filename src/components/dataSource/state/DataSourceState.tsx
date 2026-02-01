@@ -27,7 +27,7 @@ function DataSourceState({ connectionStatus }: BrokerClientStateProperties) {
     return (
         <View style={styles.container}>
             <Icon icon="globe-outline" size={28} color={color} />
-            <Text size={"medium"} color={color as TextColor}>
+            <Text size={"medium"} color={color as TextColor} bold>
                 {message}
             </Text>
         </View>

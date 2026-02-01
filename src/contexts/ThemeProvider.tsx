@@ -32,7 +32,7 @@ const LightMode: ThemeColors = {
     textOnSecondary: "#F5F5F5",
     textOnBackground: "#33363F",
     error: "#DE7171",
-    success: "#C1E1C1",
+    success: "#81C784",
     warning: "#FFB74D",
     info: "#1E88E5",
 };

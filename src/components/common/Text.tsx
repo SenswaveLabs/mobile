@@ -14,8 +14,8 @@ export type TextColor =
     | "info";
 
 export interface TextProps extends BaseTextProps {
-    size: "small" | "medium" | "large" | "xlarge" | "title";
-    color: TextColor;
+    size?: "small" | "medium" | "large" | "xlarge" | "title";
+    color?: TextColor;
     children?: React.ReactNode;
     style?: StyleProp<TextStyle>;
     bold?: boolean;
