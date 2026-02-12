@@ -143,7 +143,6 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
     }, [widgetDetails.widget?.configuration.value]);
 
     useEffect(() => {
-
         widgetDetails.setWidget({
             ...widgetDetails.widget!,
             configuration: {
@@ -151,16 +150,14 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
                 value: selectedValue,
             },
         });
-        
+
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedValue]);
 
-
-        // Initialize
+    // Initialize
     useEffect(() => {
         if (widgetDetails.operation?.type === "Boolean" && !edit) {
-
-            console.log("here")
+            console.log("here");
 
             widgetDetails.setWidget({
                 ...widgetDetails.widget!,
@@ -194,7 +191,7 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
                 ...widgetDetails.widget!,
                 configuration: {
                     ...widgetDetails.widget?.configuration,
-                    value:  String(configValue ?? ""),
+                    value: String(configValue ?? ""),
                 },
             });
         } else if (widgetDetails.operation?.type === "HexColor") {
@@ -202,7 +199,7 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
                 ...widgetDetails.widget!,
                 configuration: {
                     ...widgetDetails.widget?.configuration,
-                    value:  String(configValue ?? "#000000"),
+                    value: String(configValue ?? "#000000"),
                 },
             });
         }

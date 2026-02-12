@@ -79,8 +79,8 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
         }
     };
 
-    const baseLoadingLogic = async() => {
-         const result = await httpClient.get(
+    const baseLoadingLogic = async () => {
+        const result = await httpClient.get(
             `v1/devices/dashboards/display?deviceId=${deviceIdRef.current}`,
         );
 
@@ -130,7 +130,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
             setDashboards([]);
             setCurrentDashboardId("");
         }
-    }
+    };
 
     const refresh = async (useLoading: boolean = true) => {
         if (deviceIdRef.current === "") {
@@ -147,7 +147,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
             setLoading(true);
         }
 
-        await baseLoadingLogic()
+        await baseLoadingLogic();
 
         if (useLoading) {
             setLoading(false);
