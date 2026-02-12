@@ -143,12 +143,30 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
     }, [widgetDetails.widget?.configuration.value]);
 
     useEffect(() => {
+
+        widgetDetails.setWidget({
+            ...widgetDetails.widget!,
+            configuration: {
+                ...widgetDetails.widget?.configuration,
+                value: selectedValue,
+            },
+        });
+        
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedValue]);
+
+
+        // Initialize
+    useEffect(() => {
         if (widgetDetails.operation?.type === "Boolean" && !edit) {
+
+            console.log("here")
+
             widgetDetails.setWidget({
                 ...widgetDetails.widget!,
                 configuration: {
                     ...widgetDetails.widget?.configuration,
-                    value: booleanValue,
+                    value: configValue ? configValue : false,
                 },
             });
         } else if (
@@ -160,7 +178,7 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
                 ...widgetDetails.widget!,
                 configuration: {
                     ...widgetDetails.widget?.configuration,
-                    value: Number(numberValue),
+                    value: !isNaN(configValue) ? configValue : 0,
                 },
             });
         } else if (widgetDetails.operation?.type === "Options") {
@@ -168,7 +186,15 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
                 ...widgetDetails.widget!,
                 configuration: {
                     ...widgetDetails.widget?.configuration,
-                    value: selectedValue,
+                    value: widgetDetails.widget?.configuration.value || options[0]?.name || "",
+                },
+            });
+        } else if (widgetDetails.operation?.type === "Text") {
+            widgetDetails.setWidget({
+                ...widgetDetails.widget!,
+                configuration: {
+                    ...widgetDetails.widget?.configuration,
+                    value:  String(configValue ?? ""),
                 },
             });
         } else if (widgetDetails.operation?.type === "HexColor") {
@@ -176,12 +202,12 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
                 ...widgetDetails.widget!,
                 configuration: {
                     ...widgetDetails.widget?.configuration,
-                    value: widgetDetails.widget?.configuration?.value || "#000000",
+                    value:  String(configValue ?? "#000000"),
                 },
             });
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [selectedValue]);
+    }, []);
 
     const [hexColor, setHexColor] = useState<string>(configValue || "#000000");
 
