@@ -36,18 +36,10 @@ const DisplayWidget = ({ operations, widget, disabled }: DisplayWidgetProps) => 
             disabled={disabled}
             onPress={handlePress}
             onLongPress={operations}>
-            {typeof widget?.configuration?.runtime?.value === "number" && (
-                <Text size={"medium"} color={"onPrimary"}>
-                    {widget?.name}: {widget?.configuration?.runtime?.value}{" "}
-                    {widget?.configuration?.unit ?? ""}
-                </Text>
-            )}
-
-            {!(typeof widget?.configuration?.runtime?.value === "number") && (
-                <Text size={"medium"} color={"onPrimary"}>
-                    {widget?.name}: No value available
-                </Text>
-            )}
+            <Text size={"medium"} color={"onPrimary"}>
+                {widget?.name}: {widget?.configuration?.runtime?.value}{" "}
+                {widget?.configuration?.unit ?? ""}
+            </Text>
         </Pressable>
     );
 };
