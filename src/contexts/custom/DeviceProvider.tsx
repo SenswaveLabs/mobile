@@ -70,7 +70,8 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
 
     const smartRefresh = async (incomingDeviceId: string) => {
         if (deviceIdRef.current === incomingDeviceId) {
-            await refresh(false);
+            console.info(`[DeviceProvider] Data refresh for ${incomingDeviceId}.`);
+            await baseLoadingLogic();
         } else {
             console.info(
                 `[DeviceProvider] Data refresh skipped. Expected deviceId: ${deviceIdRef.current}, received: ${incomingDeviceId}`,
@@ -78,21 +79,8 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
         }
     };
 
-    const refresh = async (useLoading: boolean = true) => {
-        if (deviceIdRef.current === "") {
-            console.info("[DeviceProvider] Device Id is empty.");
-            return;
-        }
-
-        if (loading) {
-            return;
-        }
-
-        if (useLoading) {
-            setLoading(true);
-        }
-
-        const result = await httpClient.get(
+    const baseLoadingLogic = async() => {
+         const result = await httpClient.get(
             `v1/devices/dashboards/display?deviceId=${deviceIdRef.current}`,
         );
 
@@ -142,6 +130,24 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
             setDashboards([]);
             setCurrentDashboardId("");
         }
+    }
+
+    const refresh = async (useLoading: boolean = true) => {
+        if (deviceIdRef.current === "") {
+            console.info("[DeviceProvider] Device Id is empty.");
+            return;
+        }
+
+        if (loading) {
+            console.info("[DeviceProvider] Already loading.");
+            return;
+        }
+
+        if (useLoading) {
+            setLoading(true);
+        }
+
+        await baseLoadingLogic()
 
         if (useLoading) {
             setLoading(false);

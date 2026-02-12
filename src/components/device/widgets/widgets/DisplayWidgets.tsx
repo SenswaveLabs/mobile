@@ -19,8 +19,6 @@ const DisplayWidget = ({ operations, widget, disabled }: DisplayWidgetProps) => 
         toast.info("This widget has no action on click.");
     };
 
-    console.log(widget?.configuration)
-
     return (
         <Pressable
             style={[
