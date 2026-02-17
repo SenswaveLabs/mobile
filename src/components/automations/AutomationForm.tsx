@@ -200,7 +200,7 @@ export default function AutomationForm({
                 </View>
 
                 <View style={styles.conditionsResultsWrapper}>
-                    <AutomationResult results={automationResults ?? []} />
+                    <AutomationResult automationId={automationId} results={automationResults ?? []} />
                 </View>
             </ScrollView>
             {buttonVisible() && (

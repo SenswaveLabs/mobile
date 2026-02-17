@@ -9,15 +9,17 @@ import { TouchableOpacity } from "react-native";
 
 interface AutomationResultItemProps {
     item: AutomationResultDto | undefined; // Allow undefined for the "Add item" case
+    automationId?: string;
 }
 
-export default function AutomationResultItem({ item }: AutomationResultItemProps) {
+export default function AutomationResultItem({ item, automationId }: AutomationResultItemProps) {
     const theme = useTheme();
     const router = useRouter();
 
     const loadAddResultPage = () => {
         router.push({
             pathname: "automation/results/add",
+            params:  { automationId: automationId },
         });
     };
 

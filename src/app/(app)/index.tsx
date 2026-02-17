@@ -11,6 +11,7 @@ import { useToast } from "@/contexts/ToastProvider";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { View, BackHandler, StyleSheet, Alert, ScrollView, RefreshControl } from "react-native";
+import HorizontalSelector from "@/components/common/HorizontalSelector";
 
 const sections: string[] = ["Devices", "Automations"];
 
@@ -111,12 +112,12 @@ function Index() {
 
     return (
         <View style={styles.container}>
-            {/* <HorizontalSelector
+            <HorizontalSelector
                 options={sections}
                 selected={section}
                 onSelect={setSection}
                 margin={{ top: 15, left: 15, right: 15, bottom: 15 }}
-            /> */}
+            />
 
             <View>
                 <HomeWidgets padding={{ top: 0, bottom: 15, left: 15, right: 15 }} />
