@@ -14,11 +14,12 @@ import AutomationConditions from "@/components/automations/conditions/Automation
 import AutomationResult from "@/components/automations/results/AutomationResults";
 import Input from "@/components/common/Input";
 import { shadowStyles } from "@/styles/shadowStyles";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AutomationTile from "@/components/automations/AutomationTile";
 import ImageButton from "@/components/common/ImageButton";
 import { ScrollView } from "react-native-gesture-handler";
 import Divider from "../common/Divider";
+import { useAutomation } from "@/contexts/custom/AutomationProvider";
 
 const sections = ["Enabled", "Disabled"];
 
@@ -60,14 +61,29 @@ export default function AutomationForm({
         initConditionConnector ? initConditionConnector : "And",
     );
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const automationDetails = useAutomation();
+
     const [automationConditions, setAutomationConditions] =
         useState<AutomationConditionDto[]>(initConditions); // TODO: Will be done in next Task
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const [automationResults, setAutomationResults] = useState<AutomationResultDto[]>(initResults); // TODO: Will be done in next Task
+
     const theme = useTheme();
     const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        automationDetails.setAutomationResults(initResults);
+        automationDetails.setAutomationConditions(initConditions);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    useEffect(() => {
+        setAutomationResults(automationDetails.results);
+    }, [automationDetails.results]);
+
+    useEffect(() => {
+        setAutomationConditions(automationDetails.conditions);
+    }, [automationDetails.conditions]);
 
     const toggleLogicalConjunction = () => {
         setLogicalConjuction(logicalConjuction === "And" ? "Or" : "And");
@@ -123,6 +139,12 @@ export default function AutomationForm({
         }
         if (logicalConjuction !== initConditionConnector) {
             values.conditionConnector = logicalConjuction;
+        }
+        if (automationConditions !== initConditions) {
+            values.conditions = automationConditions;
+        }
+        if (automationResults !== initResults) {
+            values.results = automationResults;
         }
 
         await onSubmit(values);
@@ -188,7 +210,10 @@ export default function AutomationForm({
                 </View>
 
                 <View style={[{ ...styles.conditionsResultsWrapper }, shadowStyles.default]}>
-                    <AutomationConditions conditions={automationConditions ?? []} />
+                    <AutomationConditions
+                        automationId={automationId}
+                        conditions={automationConditions ?? []}
+                    />
                 </View>
 
                 <View style={styles.ifElseTilesWraper}>
@@ -200,7 +225,10 @@ export default function AutomationForm({
                 </View>
 
                 <View style={styles.conditionsResultsWrapper}>
-                    <AutomationResult automationId={automationId} results={automationResults ?? []} />
+                    <AutomationResult
+                        automationId={automationId}
+                        results={automationResults ?? []}
+                    />
                 </View>
             </ScrollView>
             {buttonVisible() && (

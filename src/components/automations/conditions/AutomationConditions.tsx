@@ -6,16 +6,25 @@ import { shadowStyles } from "@/styles/shadowStyles";
 
 interface AutomationConditionsProps {
     conditions: AutomationConditionDto[];
+    automationId?: string;
 }
 
-const AutomationConditions: React.FC<AutomationConditionsProps> = ({ conditions }) => {
+const AutomationConditions: React.FC<AutomationConditionsProps> = ({
+    conditions,
+    automationId,
+}) => {
     return (
         <FlatList
             data={conditions}
-            renderItem={({ item }) => <AutomationConditionItem item={item} />}
+            renderItem={({ item }) => (
+                <AutomationConditionItem item={item} automationId={automationId} />
+            )}
             keyExtractor={(item, index) => `${item.operationId}-${index}`}
             scrollEnabled={false}
             style={[styles.flatListWrapper, shadowStyles.default]}
+            ListFooterComponent={
+                <AutomationConditionItem automationId={automationId} item={undefined} />
+            }
         />
     );
 };

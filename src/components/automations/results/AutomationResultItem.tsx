@@ -19,7 +19,7 @@ export default function AutomationResultItem({ item, automationId }: AutomationR
     const loadAddResultPage = () => {
         router.push({
             pathname: "automation/results/add",
-            params:  { automationId: automationId },
+            params: { automationId: automationId },
         });
     };
 

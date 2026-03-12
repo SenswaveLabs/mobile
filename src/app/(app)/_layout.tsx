@@ -13,6 +13,7 @@ import { MenuProvider } from "@/contexts/MenuProvider";
 import Loading from "@/components/common/Loading";
 import { ModalProvider } from "@/contexts/ModalProvider";
 import { AutomationListProvider } from "@/contexts/custom/AutomationListProvider";
+import AutomationProvider from "@/contexts/custom/AutomationProvider";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -261,6 +262,14 @@ function InternalLayout() {
                     header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Automation" />,
                 }}
             />
+
+            <Stack.Screen
+                name="automation/conditions/add"
+                options={{
+                    headerShown: true,
+                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Condition" />,
+                }}
+            />
         </Stack>
     );
 }
@@ -292,13 +301,15 @@ export default function RootLayout() {
             <DeviceListProvider>
                 <DeviceProvider>
                     <AutomationListProvider>
-                        <LiveUpdateProvider>
-                            <ModalProvider>
-                                <MenuProvider>
-                                    <InternalLayout />
-                                </MenuProvider>
-                            </ModalProvider>
-                        </LiveUpdateProvider>
+                        <AutomationProvider>
+                            <LiveUpdateProvider>
+                                <ModalProvider>
+                                    <MenuProvider>
+                                        <InternalLayout />
+                                    </MenuProvider>
+                                </ModalProvider>
+                            </LiveUpdateProvider>
+                        </AutomationProvider>
                     </AutomationListProvider>
                 </DeviceProvider>
             </DeviceListProvider>

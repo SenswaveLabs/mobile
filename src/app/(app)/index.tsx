@@ -43,7 +43,7 @@ function Index() {
     const homes = useHomes();
 
     //enable when autoimatiuons are added
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
     const [section, setSection] = useState(sections[0]);
 
     const homeClicked = () => {

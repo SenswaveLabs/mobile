@@ -17,7 +17,9 @@ const AutomationResult: React.FC<AutomationResultProps> = ({ results, automation
             keyExtractor={(item) => `${item.operationId}-${String(item.valueToSend)}`}
             scrollEnabled={false}
             style={[styles.flatListWrapper, shadowStyles.default]}
-            ListFooterComponent={<AutomationResultItem automationId={automationId} item={undefined} />}
+            ListFooterComponent={
+                <AutomationResultItem automationId={automationId} item={undefined} />
+            }
         />
     );
 };
