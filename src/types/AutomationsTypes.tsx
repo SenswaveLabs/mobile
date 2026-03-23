@@ -1,3 +1,5 @@
+import { OperationType } from "@/types/DeviceTypes";
+
 export type ConditionType = "BooleanCondition" | "NumberCondition" | "TextCondition";
 export type ConditionConnector = "And" | "Or";
 
@@ -27,3 +29,14 @@ export type AutomationDto = {
     conditions?: AutomationConditionDto[];
     results?: AutomationResultDto[];
 };
+
+export const OperationToConditionMap: Record<OperationType, ConditionType> = {
+    Boolean: "BooleanCondition",
+    Number: "NumberCondition",
+    Integer: "NumberCondition",
+    Text: "TextCondition",
+    HexColor: "TextCondition",
+    Options: "TextCondition"
+};
+
+

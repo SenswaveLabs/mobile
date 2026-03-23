@@ -39,11 +39,13 @@ export default function AddAutomationResult() {
         console.info("[AutomationResultAdd] Adding result to new automation with values: ", values);
     };
 
+    const onButtonClick = edit ? addToExistingAutomation : addToNewAutomation;
+
     return (
         <AutomationResultForm
             automationId={automationId}
             edit={edit}
-            onButtonClick={addToNewAutomation}
+            onButtonClick={onButtonClick}
         />
     );
 }

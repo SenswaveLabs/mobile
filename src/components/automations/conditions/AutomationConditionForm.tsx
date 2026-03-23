@@ -13,8 +13,8 @@ import { useAutomation } from "@/contexts/custom/AutomationProvider";
 import { Switch } from "@/components/common/Switch";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { shadowStyles } from "@/styles/shadowStyles";
+import { ConditionType, OperationToConditionMap } from "@/types/AutomationsTypes";
 
-export type ConditionType = "BooleanCondition" | "NumberCondition" | "TextCondition";
 
 interface AutomationConditionFormProps {
     automationId: string;
@@ -48,7 +48,7 @@ export default function AutomationConditionForm({
         edit && automationId ? initialConditionOperationId! : "",
     );
     const [operationName, setOperationName] = useState<string>("");
-    const [operationsForSelectedDevice, setOperationsForSelectedDevice] = useState<Option[]>([]);
+    const [operationsForSelectedDevice, setOperationsForSelectedDevice] = useState<OperationListDto[]>([]);
     const [loading, setLoading] = useState<boolean>(false);
 
     const [conditionType, setConditionType] = useState<ConditionType>(
@@ -73,9 +73,7 @@ export default function AutomationConditionForm({
 
         if (result.isSuccess) {
             const data = (await result.response!.json()) as ListResponse<OperationListDto>;
-            setOperationsForSelectedDevice(
-                data.items.map((operation) => ({ name: operation.name, value: operation.id })),
-            );
+            setOperationsForSelectedDevice(data.items);
             setLoading(false);
         } else if (result.statusCode === 404) {
             setOperationsForSelectedDevice([]);
@@ -89,8 +87,11 @@ export default function AutomationConditionForm({
 
     const setConditionOperation = (opId: string) => {
         setOperationId(opId);
-        const operation = operationsForSelectedDevice.find((op) => op.value === opId);
+        const operation = operationsForSelectedDevice.find((op) => op.id === opId)!;
         setOperationName(operation ? operation.name : "");
+        
+        const operationType = operation.type;
+        setConditionType(OperationToConditionMap[operationType]);
     };
 
     const validateForm = () => {
@@ -177,48 +178,10 @@ export default function AutomationConditionForm({
                 <Dropdown
                     selectedValue={operationId}
                     title={"Operation"}
-                    options={operationsForSelectedDevice}
+                    options={operationsForSelectedDevice.map((operation) => ({ name: operation.name, value: operation.id }))}
                     onSelected={(value) => setConditionOperation(value)}
                 />
             )}
-
-            <Text style={styles.sectionTitle}>Condition Type</Text>
-            <View
-                style={{
-                    backgroundColor: theme.current.colors.primary,
-                    ...shadowStyles.default,
-                    ...styles.blockRadioGroup,
-                }}>
-                {(["TextCondition", "NumberCondition", "BooleanCondition"] as ConditionType[]).map(
-                    (type, index) => (
-                        <Pressable
-                            key={type}
-                            style={[
-                                styles.blockButton,
-                                conditionType === type && {
-                                    backgroundColor: theme.current.colors.info,
-                                },
-                                index === 0 && {
-                                    borderTopLeftRadius: 8,
-                                    borderBottomLeftRadius: 8,
-                                },
-                                index === 2 && {
-                                    borderTopRightRadius: 8,
-                                    borderBottomRightRadius: 8,
-                                },
-                            ]}
-                            onPress={() => setConditionType(type)}>
-                            <Text
-                                style={[
-                                    styles.blockButtonText,
-                                    conditionType === type && styles.blockButtonTextSelected,
-                                ]}>
-                                {type.replace("Condition", "")}
-                            </Text>
-                        </Pressable>
-                    ),
-                )}
-            </View>
 
             <View style={styles.dynamicConfigContainer}>
                 {conditionType === "TextCondition" && (

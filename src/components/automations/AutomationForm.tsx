@@ -249,15 +249,16 @@ const styles = StyleSheet.create({
     wrapper: {
         flex: 1,
         gap: "10",
-        paddingHorizontal: 15,
     },
 
     scrollContainer: {
         flex: 1,
+        paddingHorizontal: 15,
         paddingBottom: 20,
     },
 
     automationTileWrapper: {
+        paddingHorizontal: 15,
         alignItems: "center",
     },
 

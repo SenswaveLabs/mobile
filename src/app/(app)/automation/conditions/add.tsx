@@ -42,11 +42,13 @@ export default function AddAutomationCondition() {
         );
     };
 
+    const onButtonClick = edit ? addToExistingAutomation : addToNewAutomation;
+
     return (
         <AutomationConditionForm
             automationId={automationId}
             edit={edit}
-            onButtonClick={addToNewAutomation}
+            onButtonClick={onButtonClick}
         />
     );
 }
