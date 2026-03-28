@@ -36,7 +36,5 @@ export const OperationToConditionMap: Record<OperationType, ConditionType> = {
     Integer: "NumberCondition",
     Text: "TextCondition",
     HexColor: "TextCondition",
-    Options: "TextCondition"
+    Options: "TextCondition",
 };
-
-

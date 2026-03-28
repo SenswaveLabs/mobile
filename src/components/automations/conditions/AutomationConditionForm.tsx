@@ -1,4 +1,4 @@
-import { View, StyleSheet, Pressable } from "react-native";
+import { View, StyleSheet } from "react-native";
 import { useEffect, useState } from "react";
 import Input from "@/components/common/Input";
 import Text from "@/components/common/Text";
@@ -6,7 +6,7 @@ import { useToast } from "@/contexts/ToastProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import ImageButton from "@/components/common/ImageButton";
 import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
-import Dropdown, { Option } from "@/components/common/Dropdown";
+import Dropdown from "@/components/common/Dropdown";
 import { ListResponse } from "@/utils/httpClient";
 import { OperationListDto } from "@/contexts/custom/DeviceListProvider";
 import { useAutomation } from "@/contexts/custom/AutomationProvider";
@@ -14,7 +14,6 @@ import { Switch } from "@/components/common/Switch";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { ConditionType, OperationToConditionMap } from "@/types/AutomationsTypes";
-
 
 interface AutomationConditionFormProps {
     automationId: string;
@@ -48,7 +47,9 @@ export default function AutomationConditionForm({
         edit && automationId ? initialConditionOperationId! : "",
     );
     const [operationName, setOperationName] = useState<string>("");
-    const [operationsForSelectedDevice, setOperationsForSelectedDevice] = useState<OperationListDto[]>([]);
+    const [operationsForSelectedDevice, setOperationsForSelectedDevice] = useState<
+        OperationListDto[]
+    >([]);
     const [loading, setLoading] = useState<boolean>(false);
 
     const [conditionType, setConditionType] = useState<ConditionType>(
@@ -89,7 +90,7 @@ export default function AutomationConditionForm({
         setOperationId(opId);
         const operation = operationsForSelectedDevice.find((op) => op.id === opId)!;
         setOperationName(operation ? operation.name : "");
-        
+
         const operationType = operation.type;
         setConditionType(OperationToConditionMap[operationType]);
     };
@@ -178,7 +179,10 @@ export default function AutomationConditionForm({
                 <Dropdown
                     selectedValue={operationId}
                     title={"Operation"}
-                    options={operationsForSelectedDevice.map((operation) => ({ name: operation.name, value: operation.id }))}
+                    options={operationsForSelectedDevice.map((operation) => ({
+                        name: operation.name,
+                        value: operation.id,
+                    }))}
                     onSelected={(value) => setConditionOperation(value)}
                 />
             )}

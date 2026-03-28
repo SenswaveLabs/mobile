@@ -62,7 +62,7 @@ function Details() {
             { text: "Cancel", style: "cancel" },
             { text: "Remove", style: "destructive", onPress: deleteAutomation },
         ]);
-    }
+    };
 
     const addConditionClicked = () => {
         router.push({
@@ -94,7 +94,7 @@ function Details() {
                 id: "AddResult",
                 name: "Add Result",
                 onPress: addResultClicked,
-            }
+            },
         ]);
     });
 

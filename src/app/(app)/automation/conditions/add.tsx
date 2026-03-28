@@ -14,7 +14,6 @@ export default function AddAutomationCondition() {
 
     const edit = automationId !== undefined;
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const addToExistingAutomation = async (values: any) => {
         console.info(
             "[AutomationConditionAdd] Submitting automation condition for automationId: ",

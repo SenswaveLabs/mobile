@@ -18,7 +18,6 @@ function Add() {
     const menu = useMenu();
     const router = useRouter();
 
-
     const addConditionClicked = () => {
         router.push({
             pathname: "automation/conditions/add",
@@ -47,7 +46,7 @@ function Add() {
             },
         ]);
     });
-    
+
     const addClicked = async (values: any) => {
         setLoading(true);
 
