@@ -2,6 +2,8 @@ import { useToast } from "@/contexts/ToastProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useLocalSearchParams } from "expo-router";
 import AutomationResultForm from "@/components/automations/results/AutomationResultForm";
+import { useMenu } from "@/contexts/MenuProvider";
+import { useEffect } from "react";
 
 const automationResultUrl: string = "v1/automations/results";
 
@@ -11,8 +13,14 @@ export default function AddAutomationResult() {
 
     const toast = useToast();
     const httpClient = useHttpClient();
+    const menu = useMenu();
 
     const edit = automationId !== undefined;
+
+    useEffect(() => {
+        menu.reset();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const addToExistingAutomation = async (values: any) => {
         console.info(
