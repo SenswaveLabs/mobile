@@ -111,14 +111,14 @@ const styles = StyleSheet.create({
         marginHorizontal: 10,
         marginTop: 10,
         flexDirection: "row",
-        borderRadius: 12,
+        borderRadius: borderRadius,
     },
     presable: {
+        flexGrow: 1,
         flexDirection: "row",
         borderRadius: borderRadius,
     },
     iconContainer: {
-        padding: 10,
         height: "100%",
         width: "20%",
         alignItems: "center",
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
         fontWeight: 300,
     },
     enabledContainer: {
-        width: "6%",
+        width: "5%",
         borderTopRightRadius: borderRadius,
         borderBottomRightRadius: borderRadius,
     },

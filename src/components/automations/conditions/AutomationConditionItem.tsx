@@ -1,17 +1,24 @@
 import React from "react";
 import Text from "@/components/common/Text";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { AutomationConditionDto } from "@/types/AutomationsTypes";
 import { useTheme } from "@/contexts/ThemeProvider";
+import Icon from "@/components/common/Icon";
+import { useRouter } from "expo-router";
 
 interface AutomationConditionItemProps {
     item: AutomationConditionDto | undefined;
+    automationId?: string;
 }
 
 const isOnToDisplay = (isOn: boolean) => (isOn ? "isOn" : "isOff");
 
-export default function AutomationConditionItem({ item }: AutomationConditionItemProps) {
+export default function AutomationConditionItem({
+    item,
+    automationId,
+}: AutomationConditionItemProps) {
     const theme = useTheme();
+    const router = useRouter();
 
     const renderConfigurationDisplay = () => {
         if (!item?.conditionConfiguration) return null;
@@ -47,7 +54,7 @@ export default function AutomationConditionItem({ item }: AutomationConditionIte
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <View style={{ width: "40%" }}></View>
                     <Text size={"medium"} color={"onPrimary"}>
-                        config.minValue
+                        {config.minValue}
                     </Text>
                     <Text size={"medium"} color={"onPrimary"}>
                         X
@@ -63,6 +70,33 @@ export default function AutomationConditionItem({ item }: AutomationConditionIte
         }
         return null;
     };
+
+    const loadAddConditionPage = () => {
+        router.push({
+            pathname: "automation/conditions/add",
+            params: { automationId: automationId },
+        });
+    };
+
+    if (!item) {
+        return (
+            <View style={{ backgroundColor: theme.current.colors.primary, ...styles.wrapper }}>
+                <TouchableOpacity
+                    onPress={loadAddConditionPage}
+                    style={{ alignItems: "center", flexDirection: "row" }}>
+                    <View style={{ width: "70%" }}>
+                        <Text size={"medium"} color={"onPrimary"}>
+                            Add Automation Condition
+                        </Text>
+                    </View>
+                    <View style={{ width: "10%" }}></View>
+                    <View style={{ width: "20%" }}>
+                        <Icon icon="add-outline" size={20} color="onPrimary" />
+                    </View>
+                </TouchableOpacity>
+            </View>
+        );
+    }
 
     return (
         <View style={{ backgroundColor: theme.current.colors.primary, ...styles.wrapper }}>

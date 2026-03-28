@@ -1,58 +1,58 @@
-import { View, StyleSheet } from "react-native";
-import Input from "@/components/common/Input";
-import { useState } from "react";
-import OperationTile from "@/components/device/operation/OperationTile";
-import Text from "@/components/common/Text";
+import { useToast } from "@/contexts/ToastProvider";
+import { useHttpClient } from "@/contexts/HttpClientProvider";
+import { useLocalSearchParams } from "expo-router";
+import AutomationResultForm from "@/components/automations/results/AutomationResultForm";
+import { useMenu } from "@/contexts/MenuProvider";
+import { useEffect } from "react";
 
-interface AddAutomationResultProps {
-    automationId: string;
-}
+const automationResultUrl: string = "v1/automations/results";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export default function AddAutomationResult({ automationId }: AddAutomationResultProps) {
-    const [automationResultName, setAutomationResultName] = useState<string>("");
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const [resultOperationId, setResultOperationId] = useState<string>(""); // TODO: Will be done in next Task
-    const [valueToSend, setValueToSend] = useState<string>("");
+export default function AddAutomationResult() {
+    const automationId = useLocalSearchParams().automationId as string;
+    console.log("Automation id: ", automationId);
+
+    const toast = useToast();
+    const httpClient = useHttpClient();
+    const menu = useMenu();
+
+    const edit = automationId !== undefined;
+
+    useEffect(() => {
+        menu.reset();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const addToExistingAutomation = async (values: any) => {
+        console.info(
+            "[AutomationResultAdd] Submitting automation result for automationId: ",
+            automationId,
+            " with values: ",
+            values,
+        );
+
+        const response = await httpClient.put(`${automationResultUrl}/${automationId}`, values);
+
+        if (response.isSuccess) {
+            toast.success("Automation result added successfully.");
+        } else {
+            toast.error("Failed to add automation result.");
+
+            const data = await response.response?.text();
+            console.error("[AutomationResultAdd] Error: " + data);
+        }
+    };
+
+    const addToNewAutomation = async (values: any) => {
+        console.info("[AutomationResultAdd] Adding result to new automation with values: ", values);
+    };
+
+    const onButtonClick = edit ? addToExistingAutomation : addToNewAutomation;
 
     return (
-        <View style={styles.wrapper}>
-            <Input
-                error={""}
-                value={automationResultName}
-                title="Name"
-                placeholder="Automation result name"
-                setValue={setAutomationResultName}
-            />
-
-            <View>
-                <Text style={{ paddingBottom: 10 }} size="medium" color="onBackground" bold={true}>
-                    Operation
-                </Text>
-                {resultOperationId ? (
-                    <OperationTile id="" name="OperationName" type="Boolean" disablePress={true} />
-                ) : (
-                    <Text size="medium" color="error">
-                        TODO
-                    </Text>
-                )}
-            </View>
-
-            <Input
-                error={""}
-                value={valueToSend}
-                title="Value to send"
-                placeholder="Value to send"
-                setValue={setValueToSend}
-            />
-        </View>
+        <AutomationResultForm
+            automationId={automationId}
+            edit={edit}
+            onButtonClick={onButtonClick}
+        />
     );
 }
-
-const styles = StyleSheet.create({
-    wrapper: {
-        flex: 1,
-        gap: "10",
-        paddingHorizontal: 15,
-    },
-});
