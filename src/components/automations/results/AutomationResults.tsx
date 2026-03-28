@@ -6,9 +6,10 @@ import { shadowStyles } from "@/styles/shadowStyles";
 
 interface AutomationResultProps {
     results: AutomationResultDto[];
+    automationId?: string;
 }
 
-const AutomationResult: React.FC<AutomationResultProps> = ({ results }) => {
+const AutomationResult: React.FC<AutomationResultProps> = ({ results, automationId }) => {
     return (
         <FlatList
             data={results}
@@ -16,7 +17,9 @@ const AutomationResult: React.FC<AutomationResultProps> = ({ results }) => {
             keyExtractor={(item) => `${item.operationId}-${String(item.valueToSend)}`}
             scrollEnabled={false}
             style={[styles.flatListWrapper, shadowStyles.default]}
-            ListFooterComponent={<AutomationResultItem item={undefined} />}
+            ListFooterComponent={
+                <AutomationResultItem automationId={automationId} item={undefined} />
+            }
         />
     );
 };

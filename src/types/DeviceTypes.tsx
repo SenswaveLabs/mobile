@@ -1,4 +1,4 @@
-import { OperationType } from "@/contexts/custom/DeviceListProvider";
+export type OperationType = "Boolean" | "Number" | "Integer" | "Text" | "HexColor" | "Options";
 
 export type WidgetType =
     | "Invalid"

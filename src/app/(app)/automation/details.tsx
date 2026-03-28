@@ -2,10 +2,12 @@ import Loading from "@/components/common/Loading";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { AutomationDto } from "@/types/AutomationsTypes";
-import { useLocalSearchParams } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import AutomationForm from "@/components/automations/AutomationForm";
 import { useAutomationList } from "@/contexts/custom/AutomationListProvider";
+import { useMenu } from "@/contexts/MenuProvider";
+import { Alert } from "react-native";
 
 const automationUrl: string = "v1/automations/";
 
@@ -16,6 +18,8 @@ function Details() {
     const httpClient = useHttpClient();
     const toast = useToast();
     const automations = useAutomationList();
+    const menu = useMenu();
+    const router = useRouter();
 
     useEffect(() => {
         const getAutomation = async () => {
@@ -37,6 +41,62 @@ function Details() {
         getAutomation();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    const deleteAutomation = async () => {
+        console.log("[AutomationDetails] Delete Automation trigger");
+        const response = await httpClient.delete(`${automationUrl}${automationId}`);
+
+        if (response.isSuccess) {
+            toast.success("Automation deleted successfully.");
+            await automations.refresh();
+        } else {
+            toast.error("Failed to delete automation.");
+
+            const data = await response.response?.text();
+            console.error(data);
+        }
+    };
+
+    const deleteClicked = () => {
+        Alert.alert("Confirm Removal", `Are you sure you want to remove dashboard?`, [
+            { text: "Cancel", style: "cancel" },
+            { text: "Remove", style: "destructive", onPress: deleteAutomation },
+        ]);
+    };
+
+    const addConditionClicked = () => {
+        router.push({
+            pathname: "automation/conditions/add",
+            params: { automationId: automationId },
+        });
+    };
+
+    const addResultClicked = () => {
+        router.push({
+            pathname: "automation/results/add",
+            params: { automationId: automationId },
+        });
+    };
+
+    useFocusEffect(() => {
+        menu.initialize([
+            {
+                id: "DashboardAutomation",
+                name: "Delete",
+                onPress: deleteClicked,
+            },
+            {
+                id: "AddCondition",
+                name: "Add Condition",
+                onPress: addConditionClicked,
+            },
+            {
+                id: "AddResult",
+                name: "Add Result",
+                onPress: addResultClicked,
+            },
+        ]);
+    });
 
     const editClicked = async (values: any) => {
         console.log("[Automation Details] Submitting values: ", values);
