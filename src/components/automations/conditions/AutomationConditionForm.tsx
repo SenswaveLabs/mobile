@@ -1,12 +1,12 @@
 import { View, StyleSheet } from "react-native";
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import Input from "@/components/common/Input";
 import Text from "@/components/common/Text";
 import { useToast } from "@/contexts/ToastProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import ImageButton from "@/components/common/ImageButton";
 import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
-import Dropdown from "@/components/common/Dropdown";
+import Dropdown, { Option } from "@/components/common/Dropdown";
 import { ListResponse } from "@/utils/httpClient";
 import { OperationListDto } from "@/contexts/custom/DeviceListProvider";
 import { useAutomation } from "@/contexts/custom/AutomationProvider";
@@ -14,6 +14,7 @@ import { Switch } from "@/components/common/Switch";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { ConditionType, OperationToConditionMap } from "@/types/AutomationsTypes";
+import { useRouter } from "expo-router";
 
 interface AutomationConditionFormProps {
     automationId: string;
@@ -34,6 +35,7 @@ export default function AutomationConditionForm({
     conditionType: initialConditionType,
     conditionConfiguration: initialConditionConfiguration,
 }: AutomationConditionFormProps) {
+    const router = useRouter();
     const theme = useTheme();
     const toast = useToast();
     const httpClient = useHttpClient();
@@ -53,7 +55,7 @@ export default function AutomationConditionForm({
     const [loading, setLoading] = useState<boolean>(false);
 
     const [conditionType, setConditionType] = useState<ConditionType>(
-        edit && automationId && initialConditionType ? initialConditionType : "TextCondition",
+        edit && automationId && initialConditionType ? initialConditionType : "InvalidCondition"
     );
 
     const [isOn, setIsOn] = useState<boolean>(initialConditionConfiguration?.isOn ?? true);
@@ -67,23 +69,44 @@ export default function AutomationConditionForm({
         initialConditionConfiguration?.requiredValue ?? "",
     );
 
+    const [deviceOptions, setDeviceOptions] = useState<Option[]>([]);
+
+    useEffect(() => {
+        getOperationsForDevice(deviceId);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [deviceId]);
+
+    useEffect(() => {
+        setDeviceOptions([
+            { name: "Select a device", value: "None" },
+            ...devices.devices.map((device) => ({ name: device.name, value: device.id })),
+        ]);
+    }, [devices.devices]);
+
+    const setDeviceIdAndResetOptions = (deviceId: string) => {
+        setLoading(true);
+        setDeviceId(deviceId);
+        setDeviceOptions(devices.devices.map((device) => ({ name: device.name, value: device.id })))
+    };
+
     const getOperationsForDevice = async (deviceId: string) => {
-        if (!deviceId || deviceId === "None") return;
+        if (!deviceId || deviceId === "None"){
+            setLoading(false); 
+            return;
+        }
 
         const result = await httpClient.get(`v1/devices/operations/display?deviceId=${deviceId}`);
 
         if (result.isSuccess) {
             const data = (await result.response!.json()) as ListResponse<OperationListDto>;
             setOperationsForSelectedDevice(data.items);
-            setLoading(false);
         } else if (result.statusCode === 404) {
             setOperationsForSelectedDevice([]);
-            setLoading(false);
             toast.info("Create some operations!");
         } else {
             toast.error("Failed to load operations.");
-            setLoading(false);
         }
+        setLoading(false);
     };
 
     const setConditionOperation = (opId: string) => {
@@ -154,21 +177,16 @@ export default function AutomationConditionForm({
         setLoading(false);
     };
 
-    useEffect(() => {
-        getOperationsForDevice(deviceId);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [deviceId]);
-
     return (
         <View style={styles.wrapper}>
             <Dropdown
                 selectedValue={deviceId}
                 title={"Device"}
-                options={devices.devices.map((device) => ({ name: device.name, value: device.id }))}
-                onSelected={(value) => setDeviceId(value)}
+                options={deviceOptions}
+                onSelected={(value) => setDeviceIdAndResetOptions(value)}
             />
 
-            {deviceId !== "None" && operationsForSelectedDevice.length === 0 && (
+            {!loading && deviceId !== "None" && operationsForSelectedDevice.length === 0 && (
                 <Text style={styles.error} size={"small"} color={"error"}>
                     Selected device does not have any operations. Please select another device or
                     create operations for this device.
@@ -247,7 +265,10 @@ export default function AutomationConditionForm({
                     size={40}
                     icon={edit ? "checkmark-outline" : "add-outline"}
                     loading={loading}
-                    onPress={onSubmit}
+                    onPress={() => {
+                        onSubmit();
+                        router.back();
+                    }}
                 />
             </View>
         </View>
