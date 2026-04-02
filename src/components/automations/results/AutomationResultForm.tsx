@@ -1,6 +1,6 @@
 import { View, StyleSheet } from "react-native";
 import Input from "@/components/common/Input";
-import { use, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Text from "@/components/common/Text";
 import { useToast } from "@/contexts/ToastProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
@@ -21,7 +21,7 @@ interface AutomationResultFormProps {
     valueToSend?: string;
 }
 
-const baseDevices: Option[] = [{ name: "Select a device", value: "None" } ];
+const baseDevices: Option[] = [{ name: "Select a device", value: "None" }];
 const baseOperations: Option[] = [{ value: "None", name: "Select Operation" }];
 
 export default function AutomationResultForm({
@@ -72,10 +72,7 @@ export default function AutomationResultForm({
 
     const setOperations = (operations: Option[]) => {
         setOperationsForSelectedDevice(operations);
-        setResultOperationOptionList([
-            ...baseOperations,
-            ...operations,
-        ]);
+        setResultOperationOptionList([...baseOperations, ...operations]);
     };
 
     const getOperationsForDevice = async (deviceId: string) => {
@@ -89,11 +86,13 @@ export default function AutomationResultForm({
         if (result.isSuccess) {
             const data = (await result.response!.json()) as ListResponse<OperationListDto>;
             console.log("Operations for device: ", data.items);
-            
-            const operationOptions = data.items.map((operation) => ({ name: operation.name, value: operation.id }));
+
+            const operationOptions = data.items.map((operation) => ({
+                name: operation.name,
+                value: operation.id,
+            }));
             setOperations(operationOptions);
             setResultOperationId("None");
-
         } else if (result.statusCode === 404) {
             setOperations([]);
             toast.info("Create some operations!");
@@ -106,9 +105,11 @@ export default function AutomationResultForm({
     const setDeviceIdAndResetOptions = (deviceId: string) => {
         setLoading(true);
         setDeviceId(deviceId);
-        setDeviceOptions(devices.devices.map((device) => ({ name: device.name, value: device.id })))
+        setDeviceOptions(
+            devices.devices.map((device) => ({ name: device.name, value: device.id })),
+        );
     };
-    
+
     const setResultOperation = (operationId: string) => {
         setResultOperationId(operationId);
         const operation = operationsForSelectedDevice.find((op) => op.value === operationId);

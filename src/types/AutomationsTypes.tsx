@@ -1,6 +1,10 @@
 import { OperationType } from "@/types/DeviceTypes";
 
-export type ConditionType = "BooleanCondition" | "NumberCondition" | "TextCondition" | "InvalidCondition";
+export type ConditionType =
+    | "BooleanCondition"
+    | "NumberCondition"
+    | "TextCondition"
+    | "InvalidCondition";
 export type ConditionConnector = "And" | "Or";
 
 export type AutomationConditionDto = {

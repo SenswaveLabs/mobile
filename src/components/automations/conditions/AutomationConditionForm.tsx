@@ -1,5 +1,5 @@
 import { View, StyleSheet } from "react-native";
-import { use, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Input from "@/components/common/Input";
 import Text from "@/components/common/Text";
 import { useToast } from "@/contexts/ToastProvider";
@@ -26,7 +26,7 @@ interface AutomationConditionFormProps {
     conditionConfiguration?: any;
 }
 
-const baseDevices: Option[] = [{ name: "Select a device", value: "None" } ];
+const baseDevices: Option[] = [{ name: "Select a device", value: "None" }];
 const baseOperations: Option[] = [{ value: "None", name: "Select Operation" }];
 
 export default function AutomationConditionForm({
@@ -60,7 +60,7 @@ export default function AutomationConditionForm({
     const [loading, setLoading] = useState<boolean>(false);
 
     const [conditionType, setConditionType] = useState<ConditionType>(
-        edit && automationId && initialConditionType ? initialConditionType : "InvalidCondition"
+        edit && automationId && initialConditionType ? initialConditionType : "InvalidCondition",
     );
 
     const [isOn, setIsOn] = useState<boolean>(initialConditionConfiguration?.isOn ?? true);
@@ -91,21 +91,23 @@ export default function AutomationConditionForm({
     const setDeviceIdAndResetOptions = (deviceId: string) => {
         setLoading(true);
         setDeviceId(deviceId);
-        setDeviceOptions(devices.devices.map((device) => ({ name: device.name, value: device.id })))
+        setDeviceOptions(
+            devices.devices.map((device) => ({ name: device.name, value: device.id })),
+        );
     };
 
     const setOperations = (operations: OperationListDto[]) => {
-        const operationOptions = operations.map((operation) => ({ name: operation.name, value: operation.id }));
+        const operationOptions = operations.map((operation) => ({
+            name: operation.name,
+            value: operation.id,
+        }));
         setOperationsForSelectedDevice(operations);
-        setConditionOperationOptionList([
-            ...baseOperations,
-            ...operationOptions,
-        ]);
+        setConditionOperationOptionList([...baseOperations, ...operationOptions]);
     };
 
     const getOperationsForDevice = async (deviceId: string) => {
-        if (!deviceId || deviceId === "None"){
-            setLoading(false); 
+        if (!deviceId || deviceId === "None") {
+            setLoading(false);
             return;
         }
 
@@ -131,7 +133,9 @@ export default function AutomationConditionForm({
 
         const operationType = operation.type;
         setConditionType(OperationToConditionMap[operationType]);
-        setConditionOperationOptionList(operationsForSelectedDevice.map((op) => ({ name: op.name, value: op.id })))
+        setConditionOperationOptionList(
+            operationsForSelectedDevice.map((op) => ({ name: op.name, value: op.id })),
+        );
     };
 
     const validateForm = () => {
