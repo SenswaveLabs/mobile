@@ -26,6 +26,9 @@ interface AutomationConditionFormProps {
     conditionConfiguration?: any;
 }
 
+const baseDevices: Option[] = [{ name: "Select a device", value: "None" } ];
+const baseOperations: Option[] = [{ value: "None", name: "Select Operation" }];
+
 export default function AutomationConditionForm({
     automationId,
     edit,
@@ -48,6 +51,8 @@ export default function AutomationConditionForm({
     const [operationId, setOperationId] = useState<string>(
         edit && automationId ? initialConditionOperationId! : "",
     );
+    const [conditionOperationOptionList, setConditionOperationOptionList] = useState<Option[]>([]);
+
     const [operationName, setOperationName] = useState<string>("");
     const [operationsForSelectedDevice, setOperationsForSelectedDevice] = useState<
         OperationListDto[]
@@ -78,7 +83,7 @@ export default function AutomationConditionForm({
 
     useEffect(() => {
         setDeviceOptions([
-            { name: "Select a device", value: "None" },
+            ...baseDevices,
             ...devices.devices.map((device) => ({ name: device.name, value: device.id })),
         ]);
     }, [devices.devices]);
@@ -87,6 +92,15 @@ export default function AutomationConditionForm({
         setLoading(true);
         setDeviceId(deviceId);
         setDeviceOptions(devices.devices.map((device) => ({ name: device.name, value: device.id })))
+    };
+
+    const setOperations = (operations: OperationListDto[]) => {
+        const operationOptions = operations.map((operation) => ({ name: operation.name, value: operation.id }));
+        setOperationsForSelectedDevice(operations);
+        setConditionOperationOptionList([
+            ...baseOperations,
+            ...operationOptions,
+        ]);
     };
 
     const getOperationsForDevice = async (deviceId: string) => {
@@ -99,9 +113,10 @@ export default function AutomationConditionForm({
 
         if (result.isSuccess) {
             const data = (await result.response!.json()) as ListResponse<OperationListDto>;
-            setOperationsForSelectedDevice(data.items);
+            setOperations(data.items);
+            setOperationId("None");
         } else if (result.statusCode === 404) {
-            setOperationsForSelectedDevice([]);
+            setOperations([]);
             toast.info("Create some operations!");
         } else {
             toast.error("Failed to load operations.");
@@ -116,10 +131,11 @@ export default function AutomationConditionForm({
 
         const operationType = operation.type;
         setConditionType(OperationToConditionMap[operationType]);
+        setConditionOperationOptionList(operationsForSelectedDevice.map((op) => ({ name: op.name, value: op.id })))
     };
 
     const validateForm = () => {
-        if (!operationId) {
+        if (!operationId || operationId === "None") {
             toast.error("Please select an operation.");
             return false;
         }
@@ -149,7 +165,7 @@ export default function AutomationConditionForm({
         setLoading(true);
         if (!validateForm()) {
             setLoading(false);
-            return;
+            return false;
         }
 
         let config: any = {};
@@ -175,7 +191,10 @@ export default function AutomationConditionForm({
         }
 
         setLoading(false);
+        return true;
     };
+
+    const isConditionOperationForSelectedDeviceEmpty = conditionOperationOptionList.length <= 1;
 
     return (
         <View style={styles.wrapper}>
@@ -186,21 +205,18 @@ export default function AutomationConditionForm({
                 onSelected={(value) => setDeviceIdAndResetOptions(value)}
             />
 
-            {!loading && deviceId !== "None" && operationsForSelectedDevice.length === 0 && (
+            {!loading && deviceId !== "None" && isConditionOperationForSelectedDeviceEmpty && (
                 <Text style={styles.error} size={"small"} color={"error"}>
                     Selected device does not have any operations. Please select another device or
                     create operations for this device.
                 </Text>
             )}
 
-            {operationsForSelectedDevice.length > 0 && (
+            {!isConditionOperationForSelectedDeviceEmpty && (
                 <Dropdown
                     selectedValue={operationId}
                     title={"Operation"}
-                    options={operationsForSelectedDevice.map((operation) => ({
-                        name: operation.name,
-                        value: operation.id,
-                    }))}
+                    options={conditionOperationOptionList}
                     onSelected={(value) => setConditionOperation(value)}
                 />
             )}
@@ -266,8 +282,9 @@ export default function AutomationConditionForm({
                     icon={edit ? "checkmark-outline" : "add-outline"}
                     loading={loading}
                     onPress={() => {
-                        onSubmit();
-                        router.back();
+                        if (onSubmit()) {
+                            router.back();
+                        }
                     }}
                 />
             </View>
