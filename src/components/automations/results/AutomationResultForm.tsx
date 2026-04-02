@@ -10,6 +10,7 @@ import Dropdown, { Option } from "@/components/common/Dropdown";
 import { ListResponse } from "@/utils/httpClient";
 import { OperationListDto } from "@/contexts/custom/DeviceListProvider";
 import { useAutomation } from "@/contexts/custom/AutomationProvider";
+import { useRouter } from "expo-router";
 
 interface AutomationResultFormProps {
     automationId: string;
@@ -20,6 +21,9 @@ interface AutomationResultFormProps {
     valueToSend?: string;
 }
 
+const baseDevices: Option[] = [{ name: "Select a device", value: "None" }];
+const baseOperations: Option[] = [{ value: "None", name: "Select Operation" }];
+
 export default function AutomationResultForm({
     automationId,
     edit,
@@ -28,6 +32,7 @@ export default function AutomationResultForm({
     resultOperationId: initialResultOperationId,
     valueToSend: initialValueToSend,
 }: AutomationResultFormProps) {
+    const router = useRouter();
     const toast = useToast();
     const httpClient = useHttpClient();
     const devices = useDeviceList();
@@ -35,6 +40,8 @@ export default function AutomationResultForm({
     const [resultOperationId, setResultOperationId] = useState<string>(
         edit && automationId ? initialResultOperationId! : "",
     );
+    const [resultOperationOptionList, setResultOperationOptionList] = useState<Option[]>([]);
+
     const [resultOperationName, setResultOperationName] = useState<string>("");
     const [valueToSend, setValueToSend] = useState<string>(
         (edit && automationId ? initialValueToSend : "") ?? "",
@@ -42,14 +49,35 @@ export default function AutomationResultForm({
     const [deviceId, setDeviceId] = useState<string>(
         edit && automationId ? initialDeviceId : "None",
     );
+
+    const [deviceOptions, setDeviceOptions] = useState<Option[]>([]);
+
     const [operationsForSelectedDevice, setOperationsForSelectedDevice] = useState<Option[]>([]);
 
     const [loading, setLoading] = useState<boolean>(false);
 
     const automationDetails = useAutomation();
 
+    useEffect(() => {
+        setDeviceOptions([
+            ...baseDevices,
+            ...devices.devices.map((device) => ({ name: device.name, value: device.id })),
+        ]);
+    }, [devices.devices]);
+
+    useEffect(() => {
+        getOperationsForDevice(deviceId);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [deviceId]);
+
+    const setOperations = (operations: Option[]) => {
+        setOperationsForSelectedDevice(operations);
+        setResultOperationOptionList([...baseOperations, ...operations]);
+    };
+
     const getOperationsForDevice = async (deviceId: string) => {
         if (!deviceId || deviceId === "None") {
+            setLoading(false);
             return;
         }
 
@@ -57,32 +85,46 @@ export default function AutomationResultForm({
 
         if (result.isSuccess) {
             const data = (await result.response!.json()) as ListResponse<OperationListDto>;
-            setOperationsForSelectedDevice(
-                data.items.map((operation) => ({ name: operation.name, value: operation.id })),
-            );
-            setLoading(false);
+            console.log("Operations for device: ", data.items);
+
+            const operationOptions = data.items.map((operation) => ({
+                name: operation.name,
+                value: operation.id,
+            }));
+            setOperations(operationOptions);
+            setResultOperationId("None");
         } else if (result.statusCode === 404) {
-            setOperationsForSelectedDevice([]);
-            setLoading(false);
+            setOperations([]);
             toast.info("Create some operations!");
         } else {
             toast.error("Failed to load operations.");
-            setLoading(false);
         }
+        setLoading(false);
+    };
+
+    const setDeviceIdAndResetOptions = (deviceId: string) => {
+        setLoading(true);
+        setDeviceId(deviceId);
+        setDeviceOptions(
+            devices.devices.map((device) => ({ name: device.name, value: device.id })),
+        );
     };
 
     const setResultOperation = (operationId: string) => {
         setResultOperationId(operationId);
         const operation = operationsForSelectedDevice.find((op) => op.value === operationId);
         setResultOperationName(operation ? operation.name : "");
+        setResultOperationOptionList(operationsForSelectedDevice);
     };
 
     const validateForm = () => {
-        if (!valueToSend || !resultOperationId) {
+        setLoading(true);
+        if (!valueToSend || !resultOperationId || resultOperationId === "None") {
             toast.error("Please fill all fields.");
             setLoading(false);
             return false;
         }
+        setLoading(false);
         return true;
     };
 
@@ -90,7 +132,7 @@ export default function AutomationResultForm({
         setLoading(true);
         if (!validateForm()) {
             setLoading(false);
-            return;
+            return false;
         }
 
         const automationResult = {
@@ -107,34 +149,32 @@ export default function AutomationResultForm({
             operationName: resultOperationName,
         });
         setLoading(false);
+        return true;
     };
 
-    useEffect(() => {
-        getOperationsForDevice(deviceId);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [deviceId]);
+    const isOperationForSelectedDeviceEmpty = operationsForSelectedDevice.length <= 1;
 
     return (
         <View style={styles.wrapper}>
             <Dropdown
                 selectedValue={deviceId}
                 title={"Device"}
-                options={devices.devices.map((device) => ({ name: device.name, value: device.id }))}
-                onSelected={(value) => setDeviceId(value)}
+                options={deviceOptions}
+                onSelected={(value) => setDeviceIdAndResetOptions(value)}
             />
 
-            {deviceId !== "None" && operationsForSelectedDevice.length === 0 && (
+            {!loading && deviceId !== "None" && isOperationForSelectedDeviceEmpty && (
                 <Text style={styles.error} size={"small"} color={"error"}>
                     Selected device does not have any operations. Please select another device or
                     create operations for this device.
                 </Text>
             )}
 
-            {operationsForSelectedDevice.length > 0 && (
+            {!isOperationForSelectedDeviceEmpty && (
                 <Dropdown
                     selectedValue={resultOperationId}
                     title={"Operation"}
-                    options={operationsForSelectedDevice}
+                    options={resultOperationOptionList}
                     onSelected={(value) => setResultOperation(value)}
                 />
             )}
@@ -152,7 +192,11 @@ export default function AutomationResultForm({
                     size={40}
                     icon={edit ? "checkmark-outline" : "add-outline"}
                     loading={loading}
-                    onPress={onSubmit}
+                    onPress={() => {
+                        if (onSubmit()) {
+                            router.back();
+                        }
+                    }}
                 />
             </View>
         </View>
