@@ -11,7 +11,7 @@ interface AutomationConditionItemProps {
     automationId?: string;
 }
 
-const isOnToDisplay = (isOn: boolean) => (isOn ? "isOn" : "isOff");
+const isOnToDisplay = (isOn: boolean) => (isOn ? "On" : "Off");
 
 export default function AutomationConditionItem({
     item,
@@ -26,44 +26,44 @@ export default function AutomationConditionItem({
         if (item?.conditionType === "BooleanCondition") {
             const config = item.conditionConfiguration as { isOn: boolean };
             return (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    <View style={{ width: "70%" }}></View>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                     <Text size={"medium"} color={"onPrimary"}>
-                        {" "}
-                        {isOnToDisplay(config.isOn)}{" "}
+                        Is
+                    </Text>
+                    <Text size={"medium"} color={"onPrimary"} bold={true}>
+                        {isOnToDisplay(config.isOn)}
                     </Text>
                 </View>
             );
         } else if (item?.conditionType === "TextCondition") {
             const config = item.conditionConfiguration as { requiredValue: string };
             return (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    <View style={{ width: "40%" }}></View>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                     <Text size={"medium"} color={"onPrimary"}>
                         equals
                     </Text>
-                    <Text size={"medium"} color={"onPrimary"}>
+                    <Text
+                        size={"medium"}
+                        color={"onPrimary"}
+                        bold={true}
+                        numberOfLines={1}
+                        ellipsizeMode="tail">
                         {config.requiredValue}
                     </Text>
                 </View>
             );
         } else if (item?.conditionType === "NumberCondition") {
-            // TODO: Check if this working after implementing NumberCondition
             const config = item.conditionConfiguration as { minValue: number; maxValue: number };
             return (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    <View style={{ width: "40%" }}></View>
-                    <Text size={"medium"} color={"onPrimary"}>
-                        {config.minValue}
-                    </Text>
-                    <Text size={"medium"} color={"onPrimary"}>
-                        X
-                    </Text>
-                    <Text size={"medium"} color={"onPrimary"}>
-                        &lt;
-                    </Text>
-                    <Text size={"medium"} color={"onPrimary"}>
-                        {config.maxValue}
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <Text
+                        size={"medium"}
+                        color={"onPrimary"}
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                        style={{ flex: 1 }}>
+                        between <Text bold={true}>{config.minValue}</Text> and{" "}
+                        <Text bold={true}>{config.maxValue}</Text>
                     </Text>
                 </View>
             );
@@ -84,13 +84,12 @@ export default function AutomationConditionItem({
                 <TouchableOpacity
                     onPress={loadAddConditionPage}
                     style={{ alignItems: "center", flexDirection: "row" }}>
-                    <View style={{ width: "70%" }}>
+                    <View style={{ width: "88%" }}>
                         <Text size={"medium"} color={"onPrimary"}>
                             Add Automation Condition
                         </Text>
                     </View>
-                    <View style={{ width: "10%" }}></View>
-                    <View style={{ width: "20%" }}>
+                    <View style={{ flex: 1, alignItems: "center" }}>
                         <Icon icon="add-outline" size={20} color="onPrimary" />
                     </View>
                 </TouchableOpacity>
@@ -100,12 +99,12 @@ export default function AutomationConditionItem({
 
     return (
         <View style={{ backgroundColor: theme.current.colors.primary, ...styles.wrapper }}>
-            <View style={{ width: "40%" }}>
-                <Text size={"medium"} color={"onPrimary"}>
+            <View style={{ width: "60%" }}>
+                <Text size={"medium"} color={"onPrimary"} numberOfLines={1} ellipsizeMode="tail">
                     {item?.operationName}
                 </Text>
             </View>
-            <View style={{ width: "40%" }}>{renderConfigurationDisplay()}</View>
+            <View style={{ flex: 1, alignItems: "center" }}>{renderConfigurationDisplay()}</View>
         </View>
     );
 }
@@ -116,5 +115,6 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         paddingVertical: 10,
         paddingHorizontal: 30,
+        gap: 20,
     },
 });
