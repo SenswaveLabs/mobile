@@ -42,7 +42,12 @@ export default function AutomationConditionItem({
                     <Text size={"medium"} color={"onPrimary"}>
                         equals
                     </Text>
-                    <Text size={"medium"} color={"onPrimary"} bold={true} numberOfLines={1} ellipsizeMode="tail">
+                    <Text
+                        size={"medium"}
+                        color={"onPrimary"}
+                        bold={true}
+                        numberOfLines={1}
+                        ellipsizeMode="tail">
                         {config.requiredValue}
                     </Text>
                 </View>
@@ -51,15 +56,13 @@ export default function AutomationConditionItem({
             const config = item.conditionConfiguration as { minValue: number; maxValue: number };
             return (
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                    <Text 
-                        size={"medium"} 
-                        color={"onPrimary"} 
-                        numberOfLines={1} 
+                    <Text
+                        size={"medium"}
+                        color={"onPrimary"}
+                        numberOfLines={1}
                         ellipsizeMode="tail"
-                        style={{ flex: 1 }} >
-                        between{" "}
-                        <Text bold={true}>{config.minValue}</Text>
-                        {" "}and{" "}
+                        style={{ flex: 1 }}>
+                        between <Text bold={true}>{config.minValue}</Text> and{" "}
                         <Text bold={true}>{config.maxValue}</Text>
                     </Text>
                 </View>
@@ -86,7 +89,7 @@ export default function AutomationConditionItem({
                             Add Automation Condition
                         </Text>
                     </View>
-                    <View style={{ flex: 1,  alignItems: "center" }}>
+                    <View style={{ flex: 1, alignItems: "center" }}>
                         <Icon icon="add-outline" size={20} color="onPrimary" />
                     </View>
                 </TouchableOpacity>
@@ -96,7 +99,7 @@ export default function AutomationConditionItem({
 
     return (
         <View style={{ backgroundColor: theme.current.colors.primary, ...styles.wrapper }}>
-            <View style={{ width: "60%"}}>
+            <View style={{ width: "60%" }}>
                 <Text size={"medium"} color={"onPrimary"} numberOfLines={1} ellipsizeMode="tail">
                     {item?.operationName}
                 </Text>
@@ -112,6 +115,6 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         paddingVertical: 10,
         paddingHorizontal: 30,
-        gap: 20
+        gap: 20,
     },
 });
