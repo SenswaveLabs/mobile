@@ -206,7 +206,7 @@ export default function AutomationResultForm({
 const styles = StyleSheet.create({
     wrapper: {
         flex: 1,
-        gap: "10",
+        gap: 10,
         paddingHorizontal: 15,
     },
 
