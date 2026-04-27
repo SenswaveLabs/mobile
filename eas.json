@@ -11,11 +11,15 @@
         "buildType": "apk"
       }
     },
-    "preview": {
+    "localpreview": {
+      "extends": "preview",
       "distribution": "internal",
       "android": {
         "buildType": "apk"
       }
+    },
+    "preview": {
+      "autoIncrement": true
     },
     "production": {
       "autoIncrement": true
