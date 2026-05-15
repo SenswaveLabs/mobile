@@ -3,7 +3,6 @@ import { View, StyleSheet } from "react-native";
 import OperationTile from "./OperationTile";
 import Input from "@/components/common/Input";
 import ImageButton from "@/components/common/ImageButton";
-import { OperationType } from "@/contexts/custom/DeviceListProvider";
 import Dropdown, { Option } from "@/components/common/Dropdown";
 import JsonPathSelector from "@/components/common/JsonPathSelector";
 import { useToast } from "@/contexts/ToastProvider";
@@ -12,6 +11,7 @@ import { OperationFormProvider, useOperationForm } from "@/contexts/custom/Opera
 import Divider from "@/components/common/Divider";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { keyboardOffset } from "@/styles/defaultStyles";
+import { OperationType } from "@/types/DeviceTypes";
 
 const TypeOptions: Option[] = [
     { name: "Boolean Value", value: "Boolean" },
@@ -30,6 +30,11 @@ const MappingOptions: Option[] = [
 const IntegerNumericOptions: Option[] = [
     { name: "Enable Range Check", value: "check" },
     { name: "Disable Range Check", value: "nocheck" },
+];
+
+const SaveOnUserActionOptions: Option[] = [
+    { name: "Enabled — instantly synced to all users", value: "true" },
+    { name: "Disabled — device must retransmit to sync", value: "false" },
 ];
 
 interface OperationFormProps {
@@ -91,6 +96,9 @@ function OperationFormInternal({
     const [type, setType] = useState<OperationType>(initType ?? "Boolean");
     const [mapping, setMapping] = useState<string>(initConfiguration?.isJson ? "json" : "text");
     const [jsonNames, setJsonNames] = useState<string[]>(initConfiguration?.jsonNames ?? []);
+    const [saveOnUserAction, setSaveOnUserAction] = useState<boolean>(
+        initConfiguration?.saveOnUserAction ?? true,
+    );
     const [numericTypeCheck, setNumericTypeCheck] = useState<string>("nocheck");
 
     const [minValue, setMinValue] = useState<number>(initConfiguration?.min ?? 0);
@@ -126,6 +134,7 @@ function OperationFormInternal({
             type: type,
             configuration: {
                 isJson: mapping === "json",
+                saveOnUserAction: saveOnUserAction,
             },
         };
 
@@ -250,6 +259,15 @@ function OperationFormInternal({
                         options={TypeOptions}
                         selectedValue={type}
                         onSelected={typeSelected}
+                        disablePress={edit}
+                        marginStyles={{ marginBottom: 10 }}
+                    />
+
+                    <Dropdown
+                        title={"Save on User Action"}
+                        options={SaveOnUserActionOptions}
+                        selectedValue={saveOnUserAction ? "true" : "false"}
+                        onSelected={(value) => setSaveOnUserAction(value === "true")}
                         disablePress={edit}
                         marginStyles={{ marginBottom: 10 }}
                     />
