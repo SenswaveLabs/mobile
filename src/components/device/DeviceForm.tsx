@@ -7,6 +7,7 @@ import DeviceTile from "./tile/DeviceTile";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import Dropdown, { Option } from "../common/Dropdown";
 import OperationSelector from "./operation/OperationSelector";
+import RoomSelector from "../room/RoomSelector";
 import { useToast } from "@/contexts/ToastProvider";
 import Divider from "../common/Divider";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -259,12 +260,16 @@ function DeviceForm({
 
                 <IconSelector defaultIcon={icon} iconList={DefaultIcons} onIconSelected={setIcon} />
 
-                <Dropdown
-                    selectedValue={roomId}
-                    title={"Room"}
-                    options={roomOptionsList}
-                    onSelected={onRoomSelected}
-                />
+                {edit ? (
+                    <RoomSelector initialRoomId={roomId} onSelected={onRoomSelected} />
+                ) : (
+                    <Dropdown
+                        selectedValue={roomId}
+                        title={"Room"}
+                        options={roomOptionsList}
+                        onSelected={onRoomSelected}
+                    />
+                )}
 
                 {edit && (
                     <View style={{ paddingTop: 10 }}>
