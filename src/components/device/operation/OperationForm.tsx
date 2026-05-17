@@ -333,35 +333,34 @@ function OperationFormInternal({
                         />
                     )}
 
-                    {(type === "Number" || type === "Integer") &&
-                        numericTypeCheck === "check" && (
-                            <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
-                                <View style={{ width: "50%" }}>
-                                    <Input
-                                        error={minValueError}
-                                        value={minValue.toString()}
-                                        title="Min Value"
-                                        placeholder="0"
-                                        setValue={(value: string) => {
-                                            setMinValue(Number(value));
-                                        }}
-                                        editable={!edit}
-                                    />
-                                </View>
-                                <View style={{ width: "50%" }}>
-                                    <Input
-                                        error={""}
-                                        value={maxValue.toString()}
-                                        title="Max Value"
-                                        placeholder="100"
-                                        setValue={(value: string) => {
-                                            setMaxValue(Number(value));
-                                        }}
-                                        editable={!edit}
-                                    />
-                                </View>
+                    {(type === "Number" || type === "Integer") && numericTypeCheck === "check" && (
+                        <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
+                            <View style={{ width: "50%" }}>
+                                <Input
+                                    error={minValueError}
+                                    value={minValue.toString()}
+                                    title="Min Value"
+                                    placeholder="0"
+                                    setValue={(value: string) => {
+                                        setMinValue(Number(value));
+                                    }}
+                                    editable={!edit}
+                                />
                             </View>
-                        )}
+                            <View style={{ width: "50%" }}>
+                                <Input
+                                    error={""}
+                                    value={maxValue.toString()}
+                                    title="Max Value"
+                                    placeholder="100"
+                                    setValue={(value: string) => {
+                                        setMaxValue(Number(value));
+                                    }}
+                                    editable={!edit}
+                                />
+                            </View>
+                        </View>
+                    )}
                 </View>
 
                 {type === "Options" && <OptionOperationForm edit={edit} />}

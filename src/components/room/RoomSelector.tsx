@@ -46,7 +46,9 @@ function RoomSelector({ initialRoomId, onSelected: handleSelected }: RoomSelecto
         <View style={styles.container}>
             <View style={styles.dropdown}>
                 <Dropdown
-                    selectedValue={initialRoomId && initialRoomId !== "" ? initialRoomId : NoneOption.value}
+                    selectedValue={
+                        initialRoomId && initialRoomId !== "" ? initialRoomId : NoneOption.value
+                    }
                     title="Room"
                     options={options}
                     onSelected={handleSelected}
