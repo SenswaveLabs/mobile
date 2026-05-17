@@ -21,10 +21,7 @@ function Add() {
             toast.success("Operation added successfully.");
             router.back();
         } else {
-            toast.error("Failed to add operation.");
-
-            const data = await response.response?.text();
-            console.error(data);
+            toast.httpError(response);
         }
     };
 

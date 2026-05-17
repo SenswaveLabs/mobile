@@ -24,9 +24,7 @@ function Details() {
             toast.success("Operation deleted successfully.");
             router.back();
         } else {
-            toast.error("Failed to delete operation.");
-            const data = await response.response?.text();
-            console.error("[Operation Details] Error when deleting: " + data);
+            toast.httpError(response);
         }
     };
 

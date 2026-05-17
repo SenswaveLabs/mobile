@@ -7,6 +7,13 @@ import Dropdown, { Option } from "@/components/common/Dropdown";
 import JsonPathSelector from "@/components/common/JsonPathSelector";
 import { useToast } from "@/contexts/ToastProvider";
 import OptionOperationForm from "./forms/Options/OptionsOperationForm";
+import BooleanOperationForm, {
+    BoolValueType,
+    defaultBoolValue,
+    getBoolOverrideValue,
+    inferBoolValueType,
+} from "./forms/Boolean/BooleanOperationForm";
+import NumericOperationForm from "./forms/Numeric/NumericOperationForm";
 import { OperationFormProvider, useOperationForm } from "@/contexts/custom/OperationFormProvider";
 import Divider from "@/components/common/Divider";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -25,16 +32,6 @@ const TypeOptions: Option[] = [
 const MappingOptions: Option[] = [
     { name: "Plain Text", value: "text" },
     { name: "Json", value: "json" },
-];
-
-const IntegerNumericOptions: Option[] = [
-    { name: "Enable Range Check", value: "check" },
-    { name: "Disable Range Check", value: "nocheck" },
-];
-
-const SeparatorOptions: Option[] = [
-    { name: "Dot (.)", value: "." },
-    { name: "Comma (,)", value: "," },
 ];
 
 const INT32_MIN = -2147483648;
@@ -64,7 +61,6 @@ function OperationForm({
     initTopic,
     initType,
     initConfiguration,
-
     onSubmit,
     edit = false,
 }: OperationFormProps) {
@@ -89,7 +85,6 @@ function OperationFormInternal({
     initTopic,
     initType,
     initConfiguration,
-
     onSubmit,
     edit = false,
 }: OperationFormProps) {
@@ -122,6 +117,40 @@ function OperationFormInternal({
     const [minValue, setMinValue] = useState<number>(initConfiguration?.min ?? 0);
     const [minValueError, setMinValueError] = useState<string>("");
     const [maxValue, setMaxValue] = useState<number>(initConfiguration?.max ?? 100);
+
+    const [booleanOverride, setBooleanOverride] = useState<string>(() => {
+        const tv = initConfiguration?.trueValue;
+        const fv = initConfiguration?.falseValue;
+        if (tv === undefined && fv === undefined) return "default";
+        if (tv === false && fv === true) return "inversed";
+        if ((tv === undefined || tv === true) && (fv === undefined || fv === false))
+            return "default";
+        return "custom";
+    });
+    const [boolTrueType, setBoolTrueType] = useState<BoolValueType>(() =>
+        inferBoolValueType(initConfiguration?.trueValue),
+    );
+    const [boolTrueValue, setBoolTrueValue] = useState<string | boolean>(() => {
+        const tv = initConfiguration?.trueValue;
+        return tv !== undefined ? tv : defaultBoolValue(inferBoolValueType(tv));
+    });
+    const [boolFalseType, setBoolFalseType] = useState<BoolValueType>(() =>
+        inferBoolValueType(initConfiguration?.falseValue),
+    );
+    const [boolFalseValue, setBoolFalseValue] = useState<string | boolean>(() => {
+        const fv = initConfiguration?.falseValue;
+        return fv !== undefined ? fv : defaultBoolValue(inferBoolValueType(fv));
+    });
+
+    const handleBoolTrueTypeChange = (newType: BoolValueType) => {
+        setBoolTrueType(newType);
+        setBoolTrueValue(defaultBoolValue(newType));
+    };
+
+    const handleBoolFalseTypeChange = (newType: BoolValueType) => {
+        setBoolFalseType(newType);
+        setBoolFalseValue(defaultBoolValue(newType));
+    };
 
     const typeSelected = (value: string) => {
         setType(value as OperationType);
@@ -169,6 +198,16 @@ function OperationFormInternal({
 
         if (type === "Number" && mapping === "text") {
             values.configuration.decimalSeparator = separator;
+        }
+
+        if (type === "Boolean" && booleanOverride === "inversed") {
+            values.configuration.trueValue = false;
+            values.configuration.falseValue = true;
+        }
+
+        if (type === "Boolean" && booleanOverride === "custom") {
+            values.configuration.trueValue = getBoolOverrideValue(boolTrueType, boolTrueValue);
+            values.configuration.falseValue = getBoolOverrideValue(boolFalseType, boolFalseValue);
         }
 
         if (type === "Options") {
@@ -311,55 +350,36 @@ function OperationFormInternal({
                         />
                     )}
 
-                    {type === "Number" && mapping === "text" && (
-                        <Dropdown
-                            title={"Separator Type"}
-                            options={SeparatorOptions}
-                            selectedValue={separator}
-                            onSelected={setSeparator}
-                            disablePress={edit}
-                            marginStyles={{ marginBottom: 10 }}
+                    {type === "Boolean" && (
+                        <BooleanOperationForm
+                            edit={edit}
+                            override={booleanOverride}
+                            trueType={boolTrueType}
+                            trueValue={boolTrueValue}
+                            falseType={boolFalseType}
+                            falseValue={boolFalseValue}
+                            onOverrideChange={setBooleanOverride}
+                            onTrueTypeChange={handleBoolTrueTypeChange}
+                            onTrueValueChange={setBoolTrueValue}
+                            onFalseTypeChange={handleBoolFalseTypeChange}
+                            onFalseValueChange={setBoolFalseValue}
                         />
                     )}
 
-                    {(type === "Number" || type === "Integer") && !edit && (
-                        <Dropdown
-                            title={"Numeric Value Check"}
-                            options={IntegerNumericOptions}
-                            selectedValue={numericTypeCheck}
-                            onSelected={setNumericTypeCheck}
-                            disablePress={edit}
-                            marginStyles={{ marginBottom: 10 }}
+                    {(type === "Number" || type === "Integer") && (
+                        <NumericOperationForm
+                            edit={edit}
+                            showSeparator={type === "Number" && mapping === "text"}
+                            separator={separator}
+                            typeCheck={numericTypeCheck}
+                            minValue={minValue}
+                            maxValue={maxValue}
+                            minValueError={minValueError}
+                            onSeparatorChange={setSeparator}
+                            onTypeCheckChange={setNumericTypeCheck}
+                            onMinValueChange={setMinValue}
+                            onMaxValueChange={setMaxValue}
                         />
-                    )}
-
-                    {(type === "Number" || type === "Integer") && numericTypeCheck === "check" && (
-                        <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
-                            <View style={{ width: "50%" }}>
-                                <Input
-                                    error={minValueError}
-                                    value={minValue.toString()}
-                                    title="Min Value"
-                                    placeholder="0"
-                                    setValue={(value: string) => {
-                                        setMinValue(Number(value));
-                                    }}
-                                    editable={!edit}
-                                />
-                            </View>
-                            <View style={{ width: "50%" }}>
-                                <Input
-                                    error={""}
-                                    value={maxValue.toString()}
-                                    title="Max Value"
-                                    placeholder="100"
-                                    setValue={(value: string) => {
-                                        setMaxValue(Number(value));
-                                    }}
-                                    editable={!edit}
-                                />
-                            </View>
-                        </View>
                     )}
                 </View>
 
