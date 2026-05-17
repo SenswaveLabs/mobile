@@ -3,7 +3,6 @@ import { View, StyleSheet } from "react-native";
 import OperationTile from "./OperationTile";
 import Input from "@/components/common/Input";
 import ImageButton from "@/components/common/ImageButton";
-import { OperationType } from "@/contexts/custom/DeviceListProvider";
 import Dropdown, { Option } from "@/components/common/Dropdown";
 import JsonPathSelector from "@/components/common/JsonPathSelector";
 import { useToast } from "@/contexts/ToastProvider";
@@ -12,6 +11,7 @@ import { OperationFormProvider, useOperationForm } from "@/contexts/custom/Opera
 import Divider from "@/components/common/Divider";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { keyboardOffset } from "@/styles/defaultStyles";
+import { OperationType } from "@/types/DeviceTypes";
 
 const TypeOptions: Option[] = [
     { name: "Boolean Value", value: "Boolean" },
@@ -30,6 +30,21 @@ const MappingOptions: Option[] = [
 const IntegerNumericOptions: Option[] = [
     { name: "Enable Range Check", value: "check" },
     { name: "Disable Range Check", value: "nocheck" },
+];
+
+const SeparatorOptions: Option[] = [
+    { name: "Dot (.)", value: "." },
+    { name: "Comma (,)", value: "," },
+];
+
+const INT32_MIN = -2147483648;
+const INT32_MAX = 2147483647;
+const DOUBLE_MIN = -Number.MAX_VALUE;
+const DOUBLE_MAX = Number.MAX_VALUE;
+
+const SaveOnUserActionOptions: Option[] = [
+    { name: "Enabled — instantly synced to all users", value: "true" },
+    { name: "Disabled — device must retransmit to sync", value: "false" },
 ];
 
 interface OperationFormProps {
@@ -90,8 +105,19 @@ function OperationFormInternal({
 
     const [type, setType] = useState<OperationType>(initType ?? "Boolean");
     const [mapping, setMapping] = useState<string>(initConfiguration?.isJson ? "json" : "text");
+    const [separator, setSeparator] = useState<string>(initConfiguration?.decimalSeparator ?? ".");
     const [jsonNames, setJsonNames] = useState<string[]>(initConfiguration?.jsonNames ?? []);
-    const [numericTypeCheck, setNumericTypeCheck] = useState<string>("nocheck");
+    const [saveOnUserAction, setSaveOnUserAction] = useState<boolean>(
+        initConfiguration?.saveOnUserAction ?? true,
+    );
+    const [numericTypeCheck, setNumericTypeCheck] = useState<string>(() => {
+        if (initConfiguration?.min === undefined) return "nocheck";
+        const isInt32FullRange =
+            initConfiguration.min === INT32_MIN && initConfiguration.max === INT32_MAX;
+        const isDoubleFullRange =
+            initConfiguration.min === DOUBLE_MIN && initConfiguration.max === DOUBLE_MAX;
+        return isInt32FullRange || isDoubleFullRange ? "nocheck" : "check";
+    });
 
     const [minValue, setMinValue] = useState<number>(initConfiguration?.min ?? 0);
     const [minValueError, setMinValueError] = useState<string>("");
@@ -126,6 +152,7 @@ function OperationFormInternal({
             type: type,
             configuration: {
                 isJson: mapping === "json",
+                saveOnUserAction: saveOnUserAction,
             },
         };
 
@@ -138,6 +165,10 @@ function OperationFormInternal({
                 values.configuration.min = minValue;
                 values.configuration.max = maxValue;
             }
+        }
+
+        if (type === "Number" && mapping === "text") {
+            values.configuration.decimalSeparator = separator;
         }
 
         if (type === "Options") {
@@ -255,6 +286,15 @@ function OperationFormInternal({
                     />
 
                     <Dropdown
+                        title={"Save on User Action"}
+                        options={SaveOnUserActionOptions}
+                        selectedValue={saveOnUserAction ? "true" : "false"}
+                        onSelected={(value) => setSaveOnUserAction(value === "true")}
+                        disablePress={edit}
+                        marginStyles={{ marginBottom: 10 }}
+                    />
+
+                    <Dropdown
                         title={"Data Mapping Type"}
                         options={MappingOptions}
                         selectedValue={mapping}
@@ -271,6 +311,17 @@ function OperationFormInternal({
                         />
                     )}
 
+                    {type === "Number" && mapping === "text" && (
+                        <Dropdown
+                            title={"Separator Type"}
+                            options={SeparatorOptions}
+                            selectedValue={separator}
+                            onSelected={setSeparator}
+                            disablePress={edit}
+                            marginStyles={{ marginBottom: 10 }}
+                        />
+                    )}
+
                     {(type === "Number" || type === "Integer") && !edit && (
                         <Dropdown
                             title={"Numeric Value Check"}
@@ -282,35 +333,34 @@ function OperationFormInternal({
                         />
                     )}
 
-                    {(numericTypeCheck === "check" || edit) &&
-                        (type === "Number" || type === "Integer") && (
-                            <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
-                                <View style={{ width: "50%" }}>
-                                    <Input
-                                        error={minValueError}
-                                        value={minValue.toString()}
-                                        title="Min Value"
-                                        placeholder="0"
-                                        setValue={(value: string) => {
-                                            setMinValue(Number(value));
-                                        }}
-                                        editable={!edit}
-                                    />
-                                </View>
-                                <View style={{ width: "50%" }}>
-                                    <Input
-                                        error={""}
-                                        value={maxValue.toString()}
-                                        title="Max Value"
-                                        placeholder="100"
-                                        setValue={(value: string) => {
-                                            setMaxValue(Number(value));
-                                        }}
-                                        editable={!edit}
-                                    />
-                                </View>
+                    {(type === "Number" || type === "Integer") && numericTypeCheck === "check" && (
+                        <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
+                            <View style={{ width: "50%" }}>
+                                <Input
+                                    error={minValueError}
+                                    value={minValue.toString()}
+                                    title="Min Value"
+                                    placeholder="0"
+                                    setValue={(value: string) => {
+                                        setMinValue(Number(value));
+                                    }}
+                                    editable={!edit}
+                                />
                             </View>
-                        )}
+                            <View style={{ width: "50%" }}>
+                                <Input
+                                    error={""}
+                                    value={maxValue.toString()}
+                                    title="Max Value"
+                                    placeholder="100"
+                                    setValue={(value: string) => {
+                                        setMaxValue(Number(value));
+                                    }}
+                                    editable={!edit}
+                                />
+                            </View>
+                        </View>
+                    )}
                 </View>
 
                 {type === "Options" && <OptionOperationForm edit={edit} />}
