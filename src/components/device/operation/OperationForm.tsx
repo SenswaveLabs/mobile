@@ -32,6 +32,16 @@ const IntegerNumericOptions: Option[] = [
     { name: "Disable Range Check", value: "nocheck" },
 ];
 
+const SeparatorOptions: Option[] = [
+    { name: "Dot (.)", value: "." },
+    { name: "Comma (,)", value: "," },
+];
+
+const INT32_MIN = -2147483648;
+const INT32_MAX = 2147483647;
+const DOUBLE_MIN = -Number.MAX_VALUE;
+const DOUBLE_MAX = Number.MAX_VALUE;
+
 const SaveOnUserActionOptions: Option[] = [
     { name: "Enabled — instantly synced to all users", value: "true" },
     { name: "Disabled — device must retransmit to sync", value: "false" },
@@ -95,11 +105,19 @@ function OperationFormInternal({
 
     const [type, setType] = useState<OperationType>(initType ?? "Boolean");
     const [mapping, setMapping] = useState<string>(initConfiguration?.isJson ? "json" : "text");
+    const [separator, setSeparator] = useState<string>(initConfiguration?.decimalSeparator ?? ".");
     const [jsonNames, setJsonNames] = useState<string[]>(initConfiguration?.jsonNames ?? []);
     const [saveOnUserAction, setSaveOnUserAction] = useState<boolean>(
         initConfiguration?.saveOnUserAction ?? true,
     );
-    const [numericTypeCheck, setNumericTypeCheck] = useState<string>("nocheck");
+    const [numericTypeCheck, setNumericTypeCheck] = useState<string>(() => {
+        if (initConfiguration?.min === undefined) return "nocheck";
+        const isInt32FullRange =
+            initConfiguration.min === INT32_MIN && initConfiguration.max === INT32_MAX;
+        const isDoubleFullRange =
+            initConfiguration.min === DOUBLE_MIN && initConfiguration.max === DOUBLE_MAX;
+        return isInt32FullRange || isDoubleFullRange ? "nocheck" : "check";
+    });
 
     const [minValue, setMinValue] = useState<number>(initConfiguration?.min ?? 0);
     const [minValueError, setMinValueError] = useState<string>("");
@@ -147,6 +165,10 @@ function OperationFormInternal({
                 values.configuration.min = minValue;
                 values.configuration.max = maxValue;
             }
+        }
+
+        if (type === "Number" && mapping === "text") {
+            values.configuration.decimalSeparator = separator;
         }
 
         if (type === "Options") {
@@ -289,6 +311,17 @@ function OperationFormInternal({
                         />
                     )}
 
+                    {type === "Number" && mapping === "text" && (
+                        <Dropdown
+                            title={"Separator Type"}
+                            options={SeparatorOptions}
+                            selectedValue={separator}
+                            onSelected={setSeparator}
+                            disablePress={edit}
+                            marginStyles={{ marginBottom: 10 }}
+                        />
+                    )}
+
                     {(type === "Number" || type === "Integer") && !edit && (
                         <Dropdown
                             title={"Numeric Value Check"}
@@ -300,8 +333,8 @@ function OperationFormInternal({
                         />
                     )}
 
-                    {(numericTypeCheck === "check" || edit) &&
-                        (type === "Number" || type === "Integer") && (
+                    {(type === "Number" || type === "Integer") &&
+                        numericTypeCheck === "check" && (
                             <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
                                 <View style={{ width: "50%" }}>
                                     <Input
