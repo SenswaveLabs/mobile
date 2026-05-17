@@ -120,9 +120,7 @@ export const WidgetDetailsProvider: React.FC<{ children: ReactNode }> = ({ child
             operationId = content.operationId;
             setWidget(content);
         } else {
-            toast.error("Failed to load. Please refresh.");
-            const content = await widgetResponse.response?.text();
-            console.error("[Operation Details] Error: " + content);
+            toast.httpError(widgetResponse);
             setLoading(false);
             return;
         }
@@ -133,9 +131,7 @@ export const WidgetDetailsProvider: React.FC<{ children: ReactNode }> = ({ child
             const content = (await response.response?.json()) as OperationDto;
             setOperation(content);
         } else {
-            toast.error("Failed to load. Please refresh.");
-            const content = await response.response?.text();
-            console.error("[Operation Details] Error: " + content);
+            toast.httpError(response);
             setLoading(false);
             return;
         }

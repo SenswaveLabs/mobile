@@ -32,7 +32,7 @@ function HomeSharingList() {
             } else if (result.statusCode === 404) {
                 console.warn("[HomeSharingList] Home not shared.");
             } else {
-                toast.error("Failed to load home sharings");
+                toast.httpError(result);
             }
         } catch (error) {
             console.error(error);

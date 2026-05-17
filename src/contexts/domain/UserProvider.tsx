@@ -101,7 +101,7 @@ export const UserProvider = ({ children }: any) => {
             setUserData({ ...userData, language: language });
             return SimpleResult.success();
         } else {
-            toast.error("Failed to update language.");
+            toast.httpError(result);
             return SimpleResult.failure("Failed to update language.");
         }
     };

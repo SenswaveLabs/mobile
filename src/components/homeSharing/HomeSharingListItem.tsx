@@ -26,7 +26,7 @@ function HomeSharingListItem({ id, email, type, onRemove }: HomeSharingListItemP
                 toast.success("Sharing removed");
                 onRemove();
             } else {
-                toast.error("Failed to remove sharing");
+                toast.httpError(result);
             }
         } catch (error) {
             console.error("Failed to remove sharing", error);

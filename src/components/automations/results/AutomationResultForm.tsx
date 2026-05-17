@@ -97,7 +97,7 @@ export default function AutomationResultForm({
             setOperations([]);
             toast.info("Create some operations!");
         } else {
-            toast.error("Failed to load operations.");
+            toast.httpError(result);
         }
         setLoading(false);
     };
