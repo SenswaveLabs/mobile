@@ -174,15 +174,18 @@ export const UserProvider = ({ children }: any) => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [session.session.authenticated]);
 
-    const values = useMemo(() => ({
-        data: userData,
-        updateTheme: updateTheme,
-        updateLanguage: updateLanguage,
-        makeConsents: makeConsents,
-        getUserData: getUserData,
-        removeUserAccount: removeUserAccount,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }), [userData]);
+    const values = useMemo(
+        () => ({
+            data: userData,
+            updateTheme: updateTheme,
+            updateLanguage: updateLanguage,
+            makeConsents: makeConsents,
+            getUserData: getUserData,
+            removeUserAccount: removeUserAccount,
+        }),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [userData],
+    );
 
     console.debug("[User Provider] Intialized.");
 

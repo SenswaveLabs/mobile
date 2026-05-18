@@ -29,7 +29,8 @@ const BrokerSubscriptions: FC = () => {
             try {
                 const result = await httpClient.get(`v1/datasources/brokers/${id}/subscriptions`);
                 if (result.isSuccess) {
-                    const content = (await result.response?.json()) as ListResponse<SubscriptionDto>;
+                    const content =
+                        (await result.response?.json()) as ListResponse<SubscriptionDto>;
                     setSubscriptions(content.items);
                 } else {
                     toast.httpError(result);
