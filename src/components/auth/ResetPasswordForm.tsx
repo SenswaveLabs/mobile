@@ -1,6 +1,7 @@
 import React, { FC, useEffect, useState } from "react";
 import Button from "../common/Button";
 import Input from "../common/Input";
+import PasswordInput from "../common/PasswordInput";
 import { useToast } from "@/contexts/ToastProvider";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { keyboardOffset } from "@/styles/defaultStyles";
@@ -108,22 +109,20 @@ const ResetPasswordForm: FC<ResetPasswordFormProps> = ({ submitClicked }) => {
                 placeholder="ASJ28JSD8SDJKS"
             />
 
-            <Input
+            <PasswordInput
                 value={password}
                 setValue={setPassword}
                 error={passwordError}
                 title="Password"
                 placeholder="Password"
-                password={true}
             />
 
-            <Input
+            <PasswordInput
                 value={confirmPassword}
                 setValue={setConfirmPassword}
                 error={confirmPasswordError}
                 title="Confirm Password"
                 placeholder="Password"
-                password={true}
             />
 
             <Button

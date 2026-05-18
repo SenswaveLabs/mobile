@@ -1,6 +1,7 @@
 import React, { FC, useEffect, useState } from "react";
 import { View } from "react-native";
 import Input from "../common/Input";
+import PasswordInput from "../common/PasswordInput";
 import Button from "../common/Button";
 import { useToast } from "@/contexts/ToastProvider";
 import Text from "@/components/common/Text";
@@ -127,22 +128,20 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
                 trim={true}
             />
 
-            <Input
+            <PasswordInput
                 error={passwordError}
                 value={password}
                 setValue={setPassword}
                 title="Password"
                 placeholder="MySecretPassword"
-                password={true}
             />
 
-            <Input
+            <PasswordInput
                 error={confirmPasswordError}
                 value={confirmPassword}
                 setValue={setConfirmPassword}
                 title="Confirm Password"
                 placeholder="MySecretPassword"
-                password={true}
             />
 
             <View

@@ -2,6 +2,7 @@ import React from "react";
 import { FC, useEffect, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import Input from "../common/Input";
+import PasswordInput from "../common/PasswordInput";
 import DataSourceTile from "./tile/DataSourceTile";
 import Dropdown, { Option } from "../common/Dropdown";
 import ImageButton from "../common/ImageButton";
@@ -306,13 +307,12 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
                             title="Username"
                             placeholder="Username"
                         />
-                        <Input
+                        <PasswordInput
                             error={passwordError}
                             value={password}
                             setValue={setPassword}
                             title="Password"
                             placeholder="Password"
-                            password={true}
                         />
                     </>
                 )}
