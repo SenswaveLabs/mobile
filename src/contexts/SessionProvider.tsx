@@ -289,8 +289,6 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
     const refresh = async (): Promise<boolean> => {
         try {
-            setSession({ ...session, loading: true });
-
             if (!session.refreshToken) {
                 setSession(Unauthenticated);
                 return false;

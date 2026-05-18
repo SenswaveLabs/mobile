@@ -12,7 +12,6 @@ const baseRooms: Room[] = [
 
 export default function RoomsView() {
     const homes = useHomes();
-    console.debug("Rooms View initialized.");
 
     const [roomList, setRoomList] = useState<Room[]>(baseRooms);
 

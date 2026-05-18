@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { HubConnection, HubConnectionBuilder } from "@microsoft/signalr";
 import { useSession } from "./SessionProvider";
 import { useConfiguration } from "./ConfigurationProvider";
@@ -24,6 +24,9 @@ export const SignalRProvider = ({ children }: any) => {
     const [reconnectionTrigger, setReconnectionTrigger] = useState(0);
     const [signalRData, setSignalRData] = useState<SignalRData>({});
 
+    const accessTokenRef = useRef(session.session?.accessToken ?? "");
+    accessTokenRef.current = session.session?.accessToken ?? "";
+
     const initializeSignalR = async () => {
         try {
             if (signalRData.connection) {
@@ -34,7 +37,7 @@ export const SignalRProvider = ({ children }: any) => {
 
             const connection = new HubConnectionBuilder()
                 .withUrl(hubPath.toString(), {
-                    accessTokenFactory: () => session.session?.accessToken ?? "",
+                    accessTokenFactory: () => accessTokenRef.current,
                 })
                 .build();
 
@@ -86,7 +89,7 @@ export const SignalRProvider = ({ children }: any) => {
         }
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [session.session?.accessToken, reconnectionTrigger]);
+    }, [session.session?.authenticated, reconnectionTrigger]);
 
     const value = {
         data: signalRData,
