@@ -86,12 +86,7 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
                 rooms: [],
             }));
         } else {
-            const errorBody = await result.response!.text();
-            toast.error("Failed to refresh rooms.");
-            console.error(
-                "[Rooms View] Failed to get rooms. Status code: ",
-                result.statusCode + "Error body: " + errorBody,
-            );
+            toast.httpError(result);
         }
     };
 
@@ -114,8 +109,7 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
             setLoading(false);
             return false;
         } else if (response.statusCode >= 300) {
-            toast.error("Failed to determinate current home.");
-            console.error("[HomesProvider] Failed to load current home.");
+            toast.httpError(response);
             setLoading(false);
             return false;
         }
@@ -133,8 +127,7 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
             setLoading(false);
             return true;
         } else {
-            toast.error("Failed to load current home.");
-            console.error("[HomesProvider] Failed to set current home.");
+            toast.httpError(homeResponse);
             setLoading(false);
             return false;
         }

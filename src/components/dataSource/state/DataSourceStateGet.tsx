@@ -33,8 +33,7 @@ function BrokerClientStateGet({ id }: BrokerClientStateGetProperties) {
                 const response = (await result.response!.json()) as BrokerClientStateResponse;
                 setState(response as BrokerClientStateResponse);
             } else {
-                toast.error("Failed to fetch broker client state.");
-                console.error("Failed to fetch broker client state", result.response);
+                toast.httpError(result);
             }
         } catch (error) {
             toast.error("Failed to fetch broker client state.");

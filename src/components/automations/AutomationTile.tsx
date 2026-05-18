@@ -42,10 +42,7 @@ export default function AutomationTile({
             toast.success("Automation deleted successfully.");
             await automations.refresh();
         } else {
-            toast.error("Failed to delete automation.");
-
-            const data = await response.response?.text();
-            console.error(data);
+            toast.httpError(response);
         }
     };
 

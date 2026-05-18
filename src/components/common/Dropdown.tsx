@@ -94,9 +94,15 @@ function Dropdown({
 
     return (
         <View style={marginStyles}>
-            <Text style={{ marginBottom: 5 }} bold={true} size={"medium"} color={"onBackground"}>
-                {title}
-            </Text>
+            {title !== "" && (
+                <Text
+                    style={{ marginBottom: 5 }}
+                    bold={true}
+                    size={"medium"}
+                    color={"onBackground"}>
+                    {title}
+                </Text>
+            )}
             <Animated.View
                 style={[
                     {
