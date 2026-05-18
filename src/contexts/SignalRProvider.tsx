@@ -64,11 +64,8 @@ export const SignalRProvider = ({ children }: any) => {
             });
         } catch (error) {
             console.error("[SignalR Provider] Error initializing: ", error);
-
-            await session.refresh();
             await new Promise((resolve) => setTimeout(resolve, 15000));
             console.warn("[SignalR Provider] Retrying connection...");
-
             setReconnectionTrigger(reconnectionTrigger + 1);
         }
     };

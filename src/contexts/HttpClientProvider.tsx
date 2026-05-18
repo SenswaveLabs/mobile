@@ -62,6 +62,8 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
     const toastRef = useRef(toast);
     toastRef.current = toast;
 
+    const refreshFailureCountRef = useRef(0);
+
     const executeRequest = useCallback(async (
         path: string,
         method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
@@ -90,16 +92,25 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
 
         const response = await executeTimeout(url, options, timeoutMs);
 
-        if (response.isSuccess) return response;
+        if (response.isSuccess) {
+            refreshFailureCountRef.current = 0;
+            return response;
+        }
 
         if (response.statusCode === 401) {
             const refreshResult = await s.refresh();
 
             if (!refreshResult) {
                 console.error("[HttpClient] Failed to refresh auth token");
-                s.logout();
+                refreshFailureCountRef.current++;
+                if (refreshFailureCountRef.current >= 10) {
+                    refreshFailureCountRef.current = 0;
+                    toastRef.current.error("Please check your internet connection.");
+                }
                 return unauthorized;
             }
+
+            refreshFailureCountRef.current = 0;
         }
 
         // valid only when LegalMiddleware returns 403 for missing consents
