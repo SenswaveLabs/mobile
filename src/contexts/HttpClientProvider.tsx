@@ -1,4 +1,12 @@
-import React, { createContext, FC, PropsWithChildren, useContext } from "react";
+import React, {
+    createContext,
+    FC,
+    PropsWithChildren,
+    useCallback,
+    useContext,
+    useMemo,
+    useRef,
+} from "react";
 import { useSession } from "./SessionProvider";
 import { executeTimeout, HttpResponse } from "@/utils/httpClient";
 import { useConfiguration } from "./ConfigurationProvider";
@@ -54,97 +62,134 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
     const configuration = useConfiguration();
     const toast = useToast();
 
-    const executeRequest = async (
-        path: string,
-        method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
-        body?: any,
-        timeoutMs: number = 15000,
-    ): Promise<HttpResponse> => {
-        const url = configuration.getApiUrl(path);
+    // Refs keep latest values accessible inside stable callbacks without triggering re-renders
+    const sessionRef = useRef(session);
+    sessionRef.current = session;
+    const configurationRef = useRef(configuration);
+    configurationRef.current = configuration;
+    const toastRef = useRef(toast);
+    toastRef.current = toast;
 
-        if (!session.session.authenticated) {
-            session.logout();
-            console.error("[HttpClient] User is not authenticated.");
-            return unauthorized;
-        }
+    const refreshFailureCountRef = useRef(0);
 
-        const headers = {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${session.session.accessToken}`,
-        };
+    const executeRequest = useCallback(
+        async (
+            path: string,
+            method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
+            body?: any,
+            timeoutMs: number = 15000,
+        ): Promise<HttpResponse> => {
+            const s = sessionRef.current;
+            const url = configurationRef.current.getApiUrl(path);
 
-        const options: RequestInit = {
-            method,
-            headers,
-            body: body ? JSON.stringify(body) : undefined,
-        };
-
-        const response = await executeTimeout(url, options, timeoutMs);
-
-        if (response.isSuccess) return response;
-
-        if (response.statusCode === 401) {
-            const refreshResult = await session.refresh();
-
-            if (!refreshResult) {
-                console.error("[HttpClient] Failed to refresh auth token");
-                session.logout();
+            if (!s.session.authenticated) {
+                s.logout();
+                console.error("[HttpClient] User is not authenticated.");
                 return unauthorized;
             }
-        }
 
-        // valid only when LegalMiddleware returns 403 for missing consents
-        if (response.statusCode === 403) {
-            session.logout();
-            console.warn("[HttpClient] Logged out due to 403 Forbidden.");
-            toast.httpError(response);
-            return unauthorized;
-        }
+            const headers = {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${s.session.accessToken}`,
+            };
 
-        const retryHeaders = {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${session.session.accessToken}`,
-        };
+            const options: RequestInit = {
+                method,
+                headers,
+                body: body ? JSON.stringify(body) : undefined,
+            };
 
-        const retryOptions: RequestInit = {
-            method,
-            headers: retryHeaders,
-            body: body ? JSON.stringify(body) : undefined,
-        };
+            const response = await executeTimeout(url, options, timeoutMs);
 
-        return await executeTimeout(url, retryOptions, timeoutMs);
-    };
+            if (response.isSuccess) {
+                refreshFailureCountRef.current = 0;
+                return response;
+            }
 
-    const get = async (path: string) => {
-        console.debug(`[HttpClient] GET ${path}`);
-        return await executeRequest(path, "GET");
-    };
+            if (response.statusCode === 401) {
+                const refreshResult = await s.refresh();
 
-    const post = async (path: string, body: any) => {
-        console.debug(`[HttpClient] POST ${path} ${body}`);
-        return await executeRequest(path, "POST", body);
-    };
+                if (!refreshResult) {
+                    console.error("[HttpClient] Failed to refresh auth token");
+                    refreshFailureCountRef.current++;
+                    if (refreshFailureCountRef.current >= 10) {
+                        refreshFailureCountRef.current = 0;
+                        toastRef.current.error("Please check your internet connection.");
+                    }
+                    return unauthorized;
+                }
 
-    const patch = async (path: string, body: any) => {
-        console.debug(`[HttpClient] PATCH ${path} ${body}`);
-        return await executeRequest(path, "PATCH", body);
-    };
+                refreshFailureCountRef.current = 0;
+            }
 
-    const put = async (path: string, body: any) => {
-        console.debug(`[HttpClient] PUT ${path} ${body}`);
-        return await executeRequest(path, "PUT", body);
-    };
+            // valid only when LegalMiddleware returns 403 for missing consents
+            if (response.statusCode === 403) {
+                s.logout();
+                console.warn("[HttpClient] Logged out due to 403 Forbidden.");
+                toastRef.current.httpError(response);
+                return unauthorized;
+            }
 
-    const deleteRequest = async (path: string) => {
-        console.debug(`[HttpClient] DELETE ${path}`);
-        return await executeRequest(path, "DELETE");
-    };
+            const retryHeaders = {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${sessionRef.current.session.accessToken}`,
+            };
 
-    console.info("[HttpClient] Initialized.");
+            const retryOptions: RequestInit = {
+                method,
+                headers: retryHeaders,
+                body: body ? JSON.stringify(body) : undefined,
+            };
 
-    return (
-        <HttpClientContext.Provider value={{ get, post, patch, put, delete: deleteRequest }}>
-            {children}
-        </HttpClientContext.Provider>
+            return await executeTimeout(url, retryOptions, timeoutMs);
+        },
+        [],
     );
+
+    const get = useCallback(
+        async (path: string) => {
+            console.debug(`[HttpClient] GET ${path}`);
+            return await executeRequest(path, "GET");
+        },
+        [executeRequest],
+    );
+
+    const post = useCallback(
+        async (path: string, body: any) => {
+            console.debug(`[HttpClient] POST ${path} ${body}`);
+            return await executeRequest(path, "POST", body);
+        },
+        [executeRequest],
+    );
+
+    const patch = useCallback(
+        async (path: string, body: any) => {
+            console.debug(`[HttpClient] PATCH ${path} ${body}`);
+            return await executeRequest(path, "PATCH", body);
+        },
+        [executeRequest],
+    );
+
+    const put = useCallback(
+        async (path: string, body: any) => {
+            console.debug(`[HttpClient] PUT ${path} ${body}`);
+            return await executeRequest(path, "PUT", body);
+        },
+        [executeRequest],
+    );
+
+    const deleteRequest = useCallback(
+        async (path: string) => {
+            console.debug(`[HttpClient] DELETE ${path}`);
+            return await executeRequest(path, "DELETE");
+        },
+        [executeRequest],
+    );
+
+    const contextValue = useMemo(
+        () => ({ get, post, patch, put, delete: deleteRequest }),
+        [get, post, patch, put, deleteRequest],
+    );
+
+    return <HttpClientContext.Provider value={contextValue}>{children}</HttpClientContext.Provider>;
 };

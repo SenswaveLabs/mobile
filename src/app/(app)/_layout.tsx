@@ -240,6 +240,13 @@ function InternalLayout() {
                     header: () => <DefaultHeader titlePrefix="Data" titleSuffix="Source" />,
                 }}
             />
+
+            <Stack.Screen
+                name="dataSource/brokers/addSubscription"
+                options={{
+                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Subscription" />,
+                }}
+            />
             <Stack.Screen
                 name="automation/details"
                 options={{

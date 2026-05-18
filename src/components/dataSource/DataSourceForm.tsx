@@ -2,10 +2,11 @@ import React from "react";
 import { FC, useEffect, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import Input from "../common/Input";
+import PasswordInput from "../common/PasswordInput";
 import DataSourceTile from "./tile/DataSourceTile";
 import Dropdown, { Option } from "../common/Dropdown";
 import ImageButton from "../common/ImageButton";
-import { MqttVersion } from "@/utils/models/dataSourceModels";
+import { MqttVersion } from "@/types/DataSourcesTypes";
 import UserNote from "@/components/common/UserNote";
 import Divider from "../common/Divider";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -306,13 +307,12 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
                             title="Username"
                             placeholder="Username"
                         />
-                        <Input
+                        <PasswordInput
                             error={passwordError}
                             value={password}
                             setValue={setPassword}
                             title="Password"
                             placeholder="Password"
-                            password={true}
                         />
                     </>
                 )}

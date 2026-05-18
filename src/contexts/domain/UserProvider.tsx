@@ -1,6 +1,6 @@
 import React from "react";
 import { Result, SimpleResult } from "@/utils/result";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useHttpClient } from "../HttpClientProvider";
 import { useToast } from "../ToastProvider";
 import { useTheme } from "../ThemeProvider";
@@ -167,14 +167,25 @@ export const UserProvider = ({ children }: any) => {
         }
     };
 
-    const values = {
-        data: userData,
-        updateTheme: updateTheme,
-        updateLanguage: updateLanguage,
-        makeConsents: makeConsents,
-        getUserData: getUserData,
-        removeUserAccount: removeUserAccount,
-    };
+    useEffect(() => {
+        if (session.session.authenticated) {
+            getUserData();
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [session.session.authenticated]);
+
+    const values = useMemo(
+        () => ({
+            data: userData,
+            updateTheme: updateTheme,
+            updateLanguage: updateLanguage,
+            makeConsents: makeConsents,
+            getUserData: getUserData,
+            removeUserAccount: removeUserAccount,
+        }),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [userData],
+    );
 
     console.debug("[User Provider] Intialized.");
 

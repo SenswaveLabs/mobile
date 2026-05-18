@@ -1,5 +1,6 @@
 import Button from "@/components/common/Button";
 import Input from "@/components/common/Input";
+import PasswordInput from "@/components/common/PasswordInput";
 import { Switch } from "@/components/common/Switch";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
@@ -161,13 +162,12 @@ const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({
                 placeholder={"HomeMobileApp"}
             />
 
-            <Input
+            <PasswordInput
                 title="Password"
                 value={password}
                 setValue={setPassword}
                 error={passwordError}
                 placeholder="Password"
-                password={true}
             />
 
             <View style={{ flexDirection: "row", alignItems: "center", marginTop: 10, gap: 10 }}>

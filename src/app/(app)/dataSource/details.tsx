@@ -1,16 +1,17 @@
 import HorizontalSelector from "@/components/common/HorizontalSelector";
 import { DataSourceForm } from "@/components/dataSource/DataSourceForm";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
-import { DataSourceDto } from "@/utils/models/dataSourceModels";
+import { DataSourceDto } from "@/types/DataSourcesTypes";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
 import { useToast } from "@/contexts/ToastProvider";
 import Loading from "@/components/common/Loading";
 import BrokerClient from "@/components/dataSource/brokers/BrokerClient";
+import BrokerSubscriptions from "@/components/dataSource/subscriptions/BrokerSubscriptions";
 import { useMenu } from "@/contexts/MenuProvider";
 
-const sections: string[] = ["Details", "Client"];
+const sections: string[] = ["Details", "Client", "Subscriptions"];
 
 function DetailsPage() {
     const toast = useToast();
@@ -118,6 +119,8 @@ function DetailsPage() {
             )}
 
             {section === "Client" && <BrokerClient />}
+
+            {section === "Subscriptions" && <BrokerSubscriptions />}
         </View>
     );
 }

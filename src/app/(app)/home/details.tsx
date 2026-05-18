@@ -8,7 +8,7 @@ import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
-import { DataSourceDto } from "@/utils/models/dataSourceModels";
+import { DataSourceDto } from "@/types/DataSourcesTypes";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Alert, View } from "react-native";

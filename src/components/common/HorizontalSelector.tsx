@@ -154,12 +154,16 @@ const HorizontalSelector: React.FC<HorizontalSelectorProps> = ({
                         style={styles.option}
                         onPress={() => handleSelect(index)}>
                         {selected === option ? (
-                            <Text size={"medium"} color={textColorWhenSelected}>
+                            <Text
+                                size={options.length >= 3 ? "small" : "medium"}
+                                color={textColorWhenSelected}>
                                 {" "}
                                 {option}{" "}
                             </Text>
                         ) : (
-                            <Text size={"medium"} color={textColorWhenNotSelected}>
+                            <Text
+                                size={options.length >= 3 ? "small" : "medium"}
+                                color={textColorWhenNotSelected}>
                                 {" "}
                                 {option}{" "}
                             </Text>

@@ -289,8 +289,6 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
     const refresh = async (): Promise<boolean> => {
         try {
-            setSession({ ...session, loading: true });
-
             if (!session.refreshToken) {
                 setSession(Unauthenticated);
                 return false;
@@ -326,15 +324,19 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
                 return true;
             }
 
-            setSession(Unauthenticated);
-            router.replace("start");
-            console.error(
-                `[Session Provider] Refresh failed with status code: ${response.statusCode}`,
-            );
+            if (response.statusCode === 401) {
+                setSession(Unauthenticated);
+                router.replace("start");
+                console.error("[Session Provider] Refresh token invalid, logging out.");
+                return false;
+            }
 
+            // Network/server error — preserve session, let caller decide
+            setSession({ ...session, loading: false });
+            console.warn(`[Session Provider] Refresh network error: ${response.statusCode}`);
             return false;
         } catch (error) {
-            setSession(Unauthenticated);
+            setSession({ ...session, loading: false });
             console.error(`[Session Provider] Unexpected error when refreshing tokens. ${error}`);
             return false;
         }

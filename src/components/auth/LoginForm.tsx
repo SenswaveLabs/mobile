@@ -3,6 +3,7 @@ import { FC, useEffect, useState } from "react";
 import { View, StyleSheet, TouchableOpacity } from "react-native";
 import { useSession } from "@/contexts/SessionProvider";
 import Input from "../common/Input";
+import PasswordInput from "../common/PasswordInput";
 import Button from "../common/Button";
 import { useRouter } from "expo-router";
 import { useToast } from "@/contexts/ToastProvider";
@@ -155,13 +156,12 @@ export const LoginForm: FC = () => {
                 trim={true}
             />
 
-            <Input
+            <PasswordInput
                 error={passwordError}
                 value={password}
                 setValue={setPassword}
                 title="Password"
                 placeholder="MySecretPassword"
-                password={true}
             />
 
             <View style={styles.textContainer}>
