@@ -9,3 +9,12 @@ export type DataSourceDto = {
     mqttVersion: MqttVersion;
     tls: boolean;
 };
+
+export type SubscriptionDto = {
+    id: string;
+    topic: string;
+};
+
+export type CreateSubscriptionRequest = {
+    topic: string;
+};
