@@ -552,7 +552,7 @@ export default function GridDashboardView() {
                     />
                     {addMode() && (
                         <ImageButton
-                            marginStyles={{ marginLeft: 15 }}
+                            style={{ marginLeft: 15 }}
                             icon={"checkmark-outline"}
                             size={40}
                             onPress={addWidget}
@@ -567,7 +567,7 @@ export default function GridDashboardView() {
                 {/* Right Refresh Button */}
                 {isRefreshing() && (
                     <ImageButton
-                        marginStyles={{ marginRight: 0 }}
+                        style={{ marginRight: 0 }}
                         icon={"refresh-outline"}
                         size={40}
                         onPress={() => {

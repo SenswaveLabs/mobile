@@ -113,7 +113,7 @@ const OptionsOperationFormModal = () => {
                 options={TypeOptions}
                 selectedValue={type}
                 onSelected={typeSelected}
-                marginStyles={{ marginBottom: 10 }}
+                style={{ marginBottom: 10 }}
             />
 
             <View style={{ flexDirection: "row", alignItems: "center" }}>

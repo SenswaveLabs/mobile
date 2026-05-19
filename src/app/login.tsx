@@ -22,7 +22,7 @@ const Login: React.FC = () => {
     return (
         <View style={styles.container}>
             <View style={styles.header}>
-                <ImageButton onPress={backClicked} marginStyles={{ marginLeft: 15 }} />
+                <ImageButton onPress={backClicked} style={{ marginLeft: 15 }} />
             </View>
             <View style={styles.content}>
                 <Text size={"title"} color={"onBackground"} bold={true}>

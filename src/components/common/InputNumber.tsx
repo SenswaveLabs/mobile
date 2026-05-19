@@ -1,7 +1,7 @@
 import { useTheme } from "@/contexts/ThemeProvider";
 import React, { FC, useEffect, useRef, useState } from "react";
 import Text from "@/components/common/Text";
-import { TextInput, View, StyleSheet } from "react-native";
+import { TextInput, View, StyleSheet, StyleProp, ViewStyle } from "react-native";
 import { shadowStyles } from "@/styles/shadowStyles";
 
 interface InputNumberProps {
@@ -15,12 +15,7 @@ interface InputNumberProps {
     error?: string;
     required?: boolean;
     editable?: boolean;
-    marginStyles?: {
-        marginTop?: number;
-        marginBottom?: number;
-        marginLeft?: number;
-        marginRight?: number;
-    };
+    style?: StyleProp<ViewStyle>;
 }
 
 const FLOAT_RE = /^-?\d+\.?\d*$|^-?\d*\.?\d+$/;
@@ -37,7 +32,7 @@ const InputNumber: FC<InputNumberProps> = ({
     error: externalError = "",
     required = false,
     editable = true,
-    marginStyles = {},
+    style,
 }) => {
     const theme = useTheme();
     const focused = useRef(false);
@@ -105,7 +100,7 @@ const InputNumber: FC<InputNumberProps> = ({
     const displayError = localError || externalError;
 
     return (
-        <View style={[styles.container, marginStyles]}>
+        <View style={[styles.container, style]}>
             {title !== "" && (
                 <Text size="medium" bold={true} color="onBackground" style={styles.label}>
                     {title}

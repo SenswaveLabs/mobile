@@ -119,13 +119,13 @@ const LocalizationSelector: React.FC<LocalizationSelectorProps> = ({
                     icon="location-outline"
                     loading={isLoading}
                     onPress={() => setExpand(!expand)}
-                    marginStyles={{ marginRight: 10 }} /> */}
+                    style={{ marginRight: 10 }} /> */}
 
                 <ImageButton
                     icon="locate-outline"
                     loading={isLoading}
                     onPress={loadLocation}
-                    marginStyles={{ marginRight: 20 }}
+                    style={{ marginRight: 20 }}
                 />
 
                 <View style={styles.textContainer}>

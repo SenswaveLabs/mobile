@@ -188,7 +188,7 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
             </View>
 
             <Button
-                marginStyles={{ marginTop: 10 }}
+                style={{ marginTop: 10 }}
                 name="Register"
                 type="alternative"
                 onPress={onSubmit}

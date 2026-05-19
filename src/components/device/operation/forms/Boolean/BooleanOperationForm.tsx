@@ -192,7 +192,7 @@ const BooleanOperationForm = ({
                 options={BooleanOverrideOptions}
                 selectedValue={override}
                 onSelected={onOverrideChange}
-                marginStyles={{ marginBottom: 10 }}
+                style={{ marginBottom: 10 }}
             />
             {override === "custom" && (
                 <>

@@ -324,7 +324,7 @@ function OperationFormInternal({
                         selectedValue={type}
                         onSelected={typeSelected}
                         disablePress={edit}
-                        marginStyles={{ marginBottom: 10 }}
+                        style={{ marginBottom: 10 }}
                     />
 
                     <Dropdown
@@ -333,7 +333,7 @@ function OperationFormInternal({
                         selectedValue={saveOnUserAction ? "true" : "false"}
                         onSelected={(value) => setSaveOnUserAction(value === "true")}
                         disablePress={edit}
-                        marginStyles={{ marginBottom: 10 }}
+                        style={{ marginBottom: 10 }}
                     />
 
                     <Dropdown
@@ -342,7 +342,7 @@ function OperationFormInternal({
                         selectedValue={mapping}
                         onSelected={mappingSelected}
                         disablePress={edit}
-                        marginStyles={{ marginBottom: 10 }}
+                        style={{ marginBottom: 10 }}
                     />
 
                     {mapping === "json" && (

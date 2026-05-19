@@ -183,7 +183,7 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
                         selectedValue={widgetDetails.widget.type}
                         onSelected={typeSelected}
                         disablePress={edit}
-                        marginStyles={{ marginBottom: 10 }}
+                        style={{ marginBottom: 10 }}
                     />
 
                     {widgetDetails.widget.type === "Button" && <ButtonForm edit={edit} />}

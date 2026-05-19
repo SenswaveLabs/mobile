@@ -79,7 +79,7 @@ const RadioOptionFormModal = ({ onAddOption, currentRadioOptions }: RadioOptionF
                 options={options}
                 selectedValue={selectedOption}
                 onSelected={setSelectedOption}
-                marginStyles={{ marginBottom: 10 }}
+                style={{ marginBottom: 10 }}
             />
 
             <Input

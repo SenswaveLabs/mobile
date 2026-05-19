@@ -2,7 +2,7 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import React from "react";
 import Text from "@/components/common/Text";
 import { FC } from "react";
-import { TextInput, View, StyleSheet } from "react-native";
+import { TextInput, View, StyleSheet, StyleProp, ViewStyle } from "react-native";
 import { shadowStyles } from "@/styles/shadowStyles";
 
 interface InputProps {
@@ -11,12 +11,7 @@ interface InputProps {
     error: string;
     title?: string;
     placeholder: string;
-    marginStyles?: {
-        marginTop?: number;
-        marginBottom?: number;
-        marginkLeft?: number;
-        marginRight?: number;
-    };
+    style?: StyleProp<ViewStyle>;
     password?: boolean;
     numberOfLines?: number;
     keyboardType?: "numeric" | "default";
@@ -30,12 +25,7 @@ const Input: FC<InputProps> = ({
     error,
     title = "",
     placeholder,
-    marginStyles = {
-        marginTop: 0,
-        marginBottom: 0,
-        marginkLeft: 0,
-        marginRight: 0,
-    },
+    style,
     password = false,
     numberOfLines = 1,
     keyboardType = "default",
@@ -53,7 +43,7 @@ const Input: FC<InputProps> = ({
     };
 
     return (
-        <View style={[styles.container, marginStyles]}>
+        <View style={[styles.container, style]}>
             {title !== "" && (
                 <Text size="medium" bold={true} color="onBackground" style={styles.text}>
                     {title}

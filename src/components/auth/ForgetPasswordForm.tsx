@@ -76,7 +76,7 @@ const ForgotPasswordForm: FC<ForgotPasswordFormProps> = ({ submitClicked }) => {
             />
 
             <Button
-                marginStyles={{ marginTop: 10 }}
+                style={{ marginTop: 10 }}
                 name="Send Email"
                 onPress={onSubmit}
                 type="alternative"

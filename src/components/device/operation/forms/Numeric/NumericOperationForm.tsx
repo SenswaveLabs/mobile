@@ -49,7 +49,7 @@ const NumericOperationForm = ({
                     selectedValue={separator}
                     onSelected={onSeparatorChange}
                     disablePress={edit}
-                    marginStyles={{ marginBottom: 10 }}
+                    style={{ marginBottom: 10 }}
                 />
             )}
 
@@ -59,7 +59,7 @@ const NumericOperationForm = ({
                     options={NumericTypeCheckOptions}
                     selectedValue={typeCheck}
                     onSelected={onTypeCheckChange}
-                    marginStyles={{ marginBottom: 10 }}
+                    style={{ marginBottom: 10 }}
                 />
             )}
 

@@ -38,7 +38,7 @@ const Start: React.FC = () => {
             <View style={styles.buttonContainer}>
                 <Button
                     name="Login"
-                    marginStyles={{ marginBottom: 10 }}
+                    style={{ marginBottom: 10 }}
                     onPress={loginClicked}
                     loading={false}
                 />
@@ -52,7 +52,7 @@ const Start: React.FC = () => {
                 {configuration.isDevelopment() && (
                     <Button
                         name="Choose Server"
-                        marginStyles={{ marginTop: 10 }}
+                        style={{ marginTop: 10 }}
                         type="alternative"
                         onPress={chooseServerClicked}
                         loading={false}

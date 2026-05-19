@@ -207,7 +207,7 @@ export const LoginForm: FC = () => {
                 type="alternative"
                 onPress={loginClicked}
                 loading={loading}
-                marginStyles={{ marginBottom: 15 }}
+                style={{ marginBottom: 15 }}
             />
 
             {confirmEmailButton && (

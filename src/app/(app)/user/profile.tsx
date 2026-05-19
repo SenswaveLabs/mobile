@@ -138,7 +138,7 @@ export default function Profile() {
                     title={"Theme"}
                     onSelected={onThemeChange}
                     options={themeOptions}
-                    marginStyles={{ marginTop: 10 }}
+                    style={{ marginTop: 10 }}
                 />
 
                 <Dropdown
@@ -146,7 +146,7 @@ export default function Profile() {
                     title={"Language"}
                     onSelected={onLanguageChange}
                     options={languageOptions}
-                    marginStyles={{ marginTop: 10 }}
+                    style={{ marginTop: 10 }}
                 />
 
                 <Divider />

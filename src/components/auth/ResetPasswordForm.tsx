@@ -126,7 +126,7 @@ const ResetPasswordForm: FC<ResetPasswordFormProps> = ({ submitClicked }) => {
             />
 
             <Button
-                marginStyles={{ marginTop: 10 }}
+                style={{ marginTop: 10 }}
                 name="Reset Password"
                 type="alternative"
                 onPress={onSubmit}

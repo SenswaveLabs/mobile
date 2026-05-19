@@ -61,7 +61,7 @@ function HomeSharingListItem({ id, email, type, onRemove }: HomeSharingListItemP
                     onPress={removalAlert}
                     icon={"person-remove-outline"}
                     size={24}
-                    additionalStyles={styles.buttonStyles}
+                    style={styles.buttonStyles}
                 />
             </View>
         </View>

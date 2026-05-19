@@ -38,7 +38,7 @@ const NoHomeScreen: FC<NoHomeScreenProps> = ({ onCreateHome, onJoinHome, refresh
                     type="alternative"
                     onPress={onJoinHome}
                     loading={false}
-                    marginStyles={{ marginTop: 12 }}
+                    style={{ marginTop: 12 }}
                 />
             </View>
         </ScrollView>

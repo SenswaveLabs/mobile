@@ -300,7 +300,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
                         />
 
                         <Input
-                            marginStyles={{ marginTop: 5 }}
+                            style={{ marginTop: 5 }}
                             error={usernameError}
                             value={username}
                             setValue={setUsername}
