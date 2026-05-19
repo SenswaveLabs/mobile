@@ -1,16 +1,16 @@
 import AutomationList from "@/components/automations/AutomationList";
-import Button from "@/components/common/Button";
 import ImageButton from "@/components/common/ImageButton";
 import Loading from "@/components/common/Loading";
 import UserNote from "@/components/common/UserNote";
 import DeviceList from "@/components/device/DeviceList";
+import NoHomeScreen from "@/components/home/NoHomeScreen";
 import HomeWidgets from "@/components/home/widgets/HomeWidgets";
 import RoomsView from "@/components/room/RoomsView";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
-import { View, BackHandler, StyleSheet, Alert, ScrollView, RefreshControl } from "react-native";
+import { View, BackHandler, StyleSheet, Alert } from "react-native";
 import HorizontalSelector from "@/components/common/HorizontalSelector";
 
 const sections: string[] = ["Devices", "Automations"];
@@ -83,30 +83,12 @@ function Index() {
 
     if (!homes.current) {
         return (
-            <ScrollView
-                contentContainerStyle={{ ...styles.container, padding: 15, alignItems: "center" }}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={refreshing}
-                        onRefresh={onRefresh}
-                        colors={["#000"]} // Optional: customize spinner color
-                    />
-                }>
-                <Button
-                    name="Create Home"
-                    onPress={addHomeClicked}
-                    marginStyles={{ marginTop: 20 }}
-                    loading={false}
-                />
-
-                <Button
-                    name="Join Home"
-                    type="alternative"
-                    onPress={joinHomeClicked}
-                    marginStyles={{ marginTop: 20 }}
-                    loading={false}
-                />
-            </ScrollView>
+            <NoHomeScreen
+                onCreateHome={addHomeClicked}
+                onJoinHome={joinHomeClicked}
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+            />
         );
     }
 
