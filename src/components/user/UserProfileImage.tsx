@@ -40,7 +40,7 @@ function UserProfileImage({ enableNavigation = false, size = 64 }: UserProfileIm
                 shadowStyles.default,
             ]}
             onPress={openProfile}>
-            <Text bold={true} size={"title"} color={"complementary"}>
+            <Text bold={true} size={"large"} color={"complementary"}>
                 {firstLetter}
             </Text>
         </Pressable>

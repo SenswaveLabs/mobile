@@ -38,31 +38,30 @@ function DefaultHeader({ titlePrefix, titleSuffix }: Props) {
 
     return (
         <View style={styles.header}>
-            {/* Back Button */}
-            <View style={styles.backContainer}>
+            <View style={styles.left}>
                 <Pressable
                     onPress={backClicked}
                     style={({ pressed }) => [
-                        { flex: 1, justifyContent: "center", alignItems: "center" },
+                        styles.iconButton,
                         pressed && styles.pressed,
-                        shadowStyles.default,
                     ]}>
-                    <Icon icon="arrow-back-outline" size={40} color="onBackground" />
+                    <Icon icon="arrow-back-outline" size={28} color="onBackground" />
                 </Pressable>
             </View>
 
-            {/* Title */}
-            <View style={styles.centralContainer}>
-                <Text size={"xlarge"} color={"onBackground"}>
-                    {titlePrefix + " "}
+            <View style={styles.center}>
+                <Text size={"medium"} bold color={"onBackground"} numberOfLines={1}>
+                    {titlePrefix}
+                    {titleSuffix ? " " : ""}
                 </Text>
-                <Text size={"xlarge"} color={"complementary"}>
-                    {titleSuffix}
-                </Text>
+                {titleSuffix && (
+                    <Text size={"medium"} bold color={"complementary"} numberOfLines={1}>
+                        {titleSuffix}
+                    </Text>
+                )}
             </View>
 
-            {/* Menu Button */}
-            <View style={styles.endContainer}>
+            <View style={styles.right}>
                 {menu.enabled && (
                     <Menu
                         contentStyle={{
@@ -78,7 +77,7 @@ function DefaultHeader({ titlePrefix, titleSuffix }: Props) {
                             <Pressable onPress={optionsClicked} style={styles.iconButton}>
                                 <Icon
                                     icon="ellipsis-vertical-outline"
-                                    size={40}
+                                    size={28}
                                     color="onBackground"
                                 />
                             </Pressable>
@@ -107,31 +106,30 @@ export default DefaultHeader;
 const styles = StyleSheet.create({
     header: {
         width: "100%",
-        height: 80,
+        height: 64,
         flexDirection: "row",
         alignItems: "center",
-        justifyContent: "space-between",
         paddingHorizontal: 15,
     },
-    backContainer: {
-        width: "15%",
+    left: {
+        width: 48,
+        alignItems: "flex-start",
+        justifyContent: "center",
     },
-    centralContainer: {
-        width: "70%",
-        display: "flex",
+    center: {
+        flex: 1,
         flexDirection: "row",
-        alignContent: "center",
+        alignItems: "center",
         justifyContent: "center",
         overflow: "hidden",
     },
-    endContainer: {
-        width: "15%",
-        height: "100%",
-        alignItems: "center",
+    right: {
+        width: 48,
+        alignItems: "flex-end",
         justifyContent: "center",
     },
     iconButton: {
-        padding: 10,
+        padding: 4,
     },
     pressed: {
         opacity: 0.7,

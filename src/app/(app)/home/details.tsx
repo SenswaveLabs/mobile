@@ -168,6 +168,11 @@ function DetailsPage() {
 
     if (loading || homes.loading) return <Loading />;
 
+    if (!homes.current) {
+        router.replace("/");
+        return null;
+    }
+
     return (
         <View style={{ flex: 1 }}>
             <HomeForm
