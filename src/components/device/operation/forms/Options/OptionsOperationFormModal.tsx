@@ -1,7 +1,8 @@
 import Dropdown, { Option } from "@/components/common/Dropdown";
 import Input from "@/components/common/Input";
+import InputNumber from "@/components/common/InputNumber";
 import { useOperationForm } from "@/contexts/custom/OperationFormProvider";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { View } from "react-native";
 import { Switch } from "@/components/common/Switch";
 import { useModal } from "@/contexts/ModalProvider";
@@ -21,8 +22,9 @@ const OptionsOperationFormModal = () => {
     const [nameError, setNameError] = useState<string>("");
 
     const [type, setType] = useState<string>("Number");
-    const [inputValue, setInputValue] = useState<number | boolean | string>("");
+    const [inputValue, setInputValue] = useState<number | boolean | string>(0);
     const [error, setError] = useState<string>("");
+    const numberFieldValidRef = useRef<boolean>(true);
 
     const validateInput = () => {
         if (name.length < 1) {
@@ -43,15 +45,10 @@ const OptionsOperationFormModal = () => {
         setNameError("");
 
         if (type === "Number") {
-            const num = Number(inputValue);
-
-            if (isNaN(num)) {
-                setInputValue(0);
-                setError("Please enter a valid number.");
+            if (!numberFieldValidRef.current) {
+                setError("Required.");
                 return false;
             }
-
-            setInputValue(num);
         } else if (type === "Text") {
             if (typeof inputValue !== "string" || inputValue.trim() === "") {
                 setError("Text value cannot be empty.");
@@ -92,6 +89,7 @@ const OptionsOperationFormModal = () => {
             setInputValue(false);
         } else if (type === "Number") {
             setInputValue(0);
+            numberFieldValidRef.current = true;
         } else {
             setInputValue("");
         }
@@ -131,11 +129,15 @@ const OptionsOperationFormModal = () => {
                             />
                         </View>
                     ) : type === "Number" ? (
-                        <Input
-                            value={inputValue.toString()}
-                            keyboardType="numeric"
-                            setValue={(value: string) => setInputValue(Number(value))}
+                        <InputNumber
+                            value={typeof inputValue === "number" ? inputValue : undefined}
+                            onChange={(v) => {
+                                setError("");
+                                numberFieldValidRef.current = v !== undefined;
+                                if (v !== undefined) setInputValue(v);
+                            }}
                             error={error}
+                            required
                             placeholder="Enter a number"
                         />
                     ) : (

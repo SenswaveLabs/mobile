@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Input from "@/components/common/Input";
+import InputNumber from "@/components/common/InputNumber";
 import Text from "@/components/common/Text";
 import { Switch } from "@/components/common/Switch";
 import { useWidgetDetails } from "@/contexts/custom/WidgetDetailsProvider";
@@ -39,10 +40,12 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
         operationType === "Boolean" ? configValue : false,
     );
 
-    const [numberValue, setNumberValue] = useState<string>(
-        operationType === "Number" && !isNaN(configValue) ? String(configValue) : "0",
+    const [numberValue, setNumberValue] = useState<number | undefined>(
+        (operationType === "Number" || operationType === "Integer") && !isNaN(configValue)
+            ? configValue
+            : 0,
     );
-    const [numberValueError, setNumberValueError] = useState<string>("");
+    const numberValidRef = useRef<boolean>(numberValue !== undefined);
 
     const [value, setValue] = useState<string>(
         operationType === "Text" || operationType === "HexColor" ? String(configValue ?? "") : "",
@@ -61,18 +64,9 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
             widgetDetails.operation?.type === "Number" ||
             widgetDetails.operation?.type === "Integer"
         ) {
-            const value = widgetDetails.widget?.configuration.value;
-
-            if (widgetDetails.operation!.configuration.min > value) {
-                setNumberValueError("Value is below minimum.");
+            if (!numberValidRef.current) {
                 valid = false;
-            } else if (widgetDetails.operation!.configuration.max < value) {
-                setNumberValueError("Value is above maximum.");
-                valid = false;
-            } else {
-                setNumberValueError("");
             }
-
             return valid;
         }
 
@@ -392,51 +386,33 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
         );
     }
 
-    const onNumberValueChange = (value: string) => {
-        try {
-            if (!Number.isFinite(Number(value))) {
-                console.error("[ButtonForm] Invalid value: NaN");
-                return;
-            }
-
-            if (Number.isNaN(Number(value))) {
-                console.error("[ButtonForm] Invalid value: NaN");
-                return;
-            }
-        } catch (e) {
-            console.error("[ButtonForm] Invalid value: ", e);
-            return;
-        }
-
-        let number = Number(value);
-
-        if (widgetDetails.operation?.type === "Integer") {
-            number = Math.round(number);
-            value = number.toString();
-        }
-
+    const onNumberValueChange = (value: number | undefined) => {
+        numberValidRef.current = value !== undefined;
         setNumberValue(value);
-
-        widgetDetails.setWidget({
-            ...widgetDetails.widget!,
-            configuration: {
-                ...widgetDetails.widget?.configuration,
-                value: number,
-            },
-        });
+        if (value !== undefined) {
+            widgetDetails.setWidget({
+                ...widgetDetails.widget!,
+                configuration: {
+                    ...widgetDetails.widget?.configuration,
+                    value,
+                },
+            });
+        }
     };
 
     return (
         <View
             style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Input
-                error={numberValueError}
+            <InputNumber
                 value={numberValue}
                 title="Value to send"
                 placeholder="value"
-                setValue={onNumberValueChange}
+                onChange={onNumberValueChange}
+                integer={widgetDetails.operation?.type === "Integer"}
+                min={widgetDetails.operation?.configuration?.min}
+                max={widgetDetails.operation?.configuration?.max}
+                required
                 editable={!edit}
-                keyboardType="numeric"
             />
         </View>
     );

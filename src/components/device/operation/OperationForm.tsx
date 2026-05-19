@@ -114,9 +114,9 @@ function OperationFormInternal({
         return isInt32FullRange || isDoubleFullRange ? "nocheck" : "check";
     });
 
-    const [minValue, setMinValue] = useState<number>(initConfiguration?.min ?? 0);
+    const [minValue, setMinValue] = useState<number | undefined>(initConfiguration?.min ?? 0);
     const [minValueError, setMinValueError] = useState<string>("");
-    const [maxValue, setMaxValue] = useState<number>(initConfiguration?.max ?? 100);
+    const [maxValue, setMaxValue] = useState<number | undefined>(initConfiguration?.max ?? 100);
 
     const [booleanOverride, setBooleanOverride] = useState<string>(() => {
         const tv = initConfiguration?.trueValue;
@@ -191,8 +191,8 @@ function OperationFormInternal({
 
         if (type === "Number" || type === "Integer") {
             if (numericTypeCheck === "check") {
-                values.configuration.min = minValue;
-                values.configuration.max = maxValue;
+                values.configuration.min = minValue!;
+                values.configuration.max = maxValue!;
             }
         }
 
@@ -255,9 +255,12 @@ function OperationFormInternal({
             setTopicError("");
         }
 
-        if (minValue >= maxValue) {
+        if (minValue === undefined || maxValue === undefined) {
             valid = false;
-            setMinValueError("Min value is greater than max value.");
+            setMinValueError("Both values are required.");
+        } else if (minValue >= maxValue) {
+            valid = false;
+            setMinValueError("Min value must be less than max value.");
         } else {
             setMinValueError("");
         }
