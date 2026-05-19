@@ -1,0 +1,175 @@
+import React, { FC } from "react";
+import { StyleSheet, Pressable, View } from "react-native";
+import Animated, {
+    SharedValue,
+    useAnimatedStyle,
+    useSharedValue,
+    withDelay,
+    withSpring,
+    withTiming,
+} from "react-native-reanimated";
+import { useTheme } from "@/contexts/ThemeProvider";
+import { shadowStyles } from "@/styles/shadowStyles";
+import Icon from "./Icon";
+import Text from "./Text";
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+const SPRING_CONFIG = {
+    duration: 1200,
+    overshootClamping: true,
+    dampingRatio: 0.8,
+};
+
+const GAP = 8;
+const FAB_RIGHT = 20;
+const FAB_BOTTOM = 24;
+const MAIN_SIZE = 56;
+const ACTION_SIZE = 44;
+// centers ACTION_SIZE button over MAIN_SIZE button, both anchored from right
+const ACTION_RIGHT = FAB_RIGHT + (MAIN_SIZE - ACTION_SIZE) / 2;
+
+export interface FABAction {
+    icon: string;
+    label: string;
+    onPress: () => void;
+}
+
+interface ActionButtonProps {
+    action: FABAction;
+    isExpanded: SharedValue<boolean>;
+    index: number;
+    onPress: () => void;
+}
+
+const ActionButton: FC<ActionButtonProps> = ({ action, isExpanded, index, onPress }) => {
+    const theme = useTheme();
+    const delay = index * 50;
+
+    const animatedStyle = useAnimatedStyle(() => {
+        const moveValue = isExpanded.value
+            ? MAIN_SIZE + (index - 1) * ACTION_SIZE + index * GAP
+            : 0;
+        const scaleValue = isExpanded.value ? 1 : 0;
+        const opacityValue = isExpanded.value ? 1 : 0;
+
+        return {
+            transform: [
+                { translateY: withSpring(-moveValue, SPRING_CONFIG) },
+                { scale: withDelay(delay, withTiming(scaleValue, { duration: 200 })) },
+            ],
+            opacity: withDelay(delay, withTiming(opacityValue, { duration: 200 })),
+        };
+    });
+
+    return (
+        <Animated.View style={[styles.actionRow, animatedStyle]}>
+            <View style={[styles.label, { backgroundColor: theme.current.colors.secondary }]}>
+                <Text size="small" color="onSecondary">
+                    {action.label}
+                </Text>
+            </View>
+            <AnimatedPressable
+                onPress={onPress}
+                style={[
+                    styles.actionButton,
+                    { backgroundColor: theme.current.colors.secondary },
+                    shadowStyles.default,
+                ]}>
+                <Icon icon={action.icon} size={20} color="onSecondary" />
+            </AnimatedPressable>
+        </Animated.View>
+    );
+};
+
+interface FABProps {
+    actions: FABAction[];
+}
+
+const FAB: FC<FABProps> = ({ actions }) => {
+    const theme = useTheme();
+    const isExpanded = useSharedValue(false);
+
+    const handlePress = () => {
+        isExpanded.value = !isExpanded.value;
+    };
+
+    const plusIconStyle = useAnimatedStyle(() => {
+        const rotateValue = isExpanded.value ? "45deg" : "0deg";
+        return {
+            transform: [{ rotate: withTiming(rotateValue, { duration: 200 }) }],
+        };
+    });
+
+    return (
+        <View style={styles.container} pointerEvents="box-none">
+            {actions.map((action, i) => (
+                <ActionButton
+                    key={action.label}
+                    action={action}
+                    isExpanded={isExpanded}
+                    index={i + 1}
+                    onPress={() => {
+                        isExpanded.value = false;
+                        action.onPress();
+                    }}
+                />
+            ))}
+            <AnimatedPressable
+                onPress={handlePress}
+                style={[
+                    styles.mainButton,
+                    { backgroundColor: theme.current.colors.primary },
+                    shadowStyles.default,
+                ]}>
+                <Animated.View style={plusIconStyle}>
+                    <Icon icon="add-outline" size={28} color="onPrimary" />
+                </Animated.View>
+            </AnimatedPressable>
+        </View>
+    );
+};
+
+export default FAB;
+
+const styles = StyleSheet.create({
+    container: {
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+    },
+    mainButton: {
+        position: "absolute",
+        right: FAB_RIGHT,
+        bottom: FAB_BOTTOM,
+        width: MAIN_SIZE,
+        height: MAIN_SIZE,
+        borderRadius: 12,
+        justifyContent: "center",
+        alignItems: "center",
+        zIndex: 1,
+    },
+    actionRow: {
+        position: "absolute",
+        right: ACTION_RIGHT,
+        bottom: FAB_BOTTOM,
+        flexDirection: "row",
+        alignItems: "center",
+    },
+    actionButton: {
+        width: ACTION_SIZE,
+        height: ACTION_SIZE,
+        borderRadius: ACTION_SIZE / 2,
+        justifyContent: "center",
+        alignItems: "center",
+    },
+    label: {
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        borderRadius: 6,
+        marginRight: 10,
+        maxWidth: 200,
+    },
+});
