@@ -1,11 +1,14 @@
-import React, { FC, useEffect, useState } from "react";
+import React, { FC, useState } from "react";
 import { View } from "react-native";
-import Input from "../common/Input";
+import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller";
 import Button from "../common/Button";
+import HomeCodeInput from "./HomeCodeInput";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useRouter } from "expo-router";
 import { useToast } from "@/contexts/ToastProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
+
+const CODE_LENGTH = 8;
 
 const JoinHomeForm: FC = () => {
     const httpClient = useHttpClient();
@@ -14,21 +17,20 @@ const JoinHomeForm: FC = () => {
     const homes = useHomes();
     const [loading, setLoading] = useState<boolean>(false);
     const [code, setCode] = useState<string>("");
-    const [codeError, setCodeError] = useState<string>("");
+
+    const [hasError, setHasError] = useState<boolean>(false);
 
     const submitClicked = async () => {
-        const payload = {
-            password: code,
-        };
+        if (code.length !== CODE_LENGTH) {
+            toast.info("Enter all 8 characters before joining.");
+            setHasError(true);
+            return;
+        }
 
         try {
             setLoading(true);
-
-            if (!validateForm()) {
-                return;
-            }
-
-            const result = await httpClient.put("/v1/homes/sharings", payload);
+            console.log(code)
+            const result = await httpClient.put("/v1/homes/sharings", { password: code });
 
             if (result.isSuccess) {
                 toast.success("Joined home.");
@@ -49,55 +51,28 @@ const JoinHomeForm: FC = () => {
         }
     };
 
-    const validateForm = (): boolean => {
-        if (code === "") {
-            setCodeError("");
-            return false;
-        }
-
-        if (code.length < 3) {
-            setCodeError("Too short password.");
-            return false;
-        }
-
-        if (code.length > 24) {
-            setCodeError("Too long password.");
-            return false;
-        }
-
-        setCodeError("");
-
-        return true;
-    };
-
-    useEffect(() => {
-        validateForm();
-
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [code]);
-
     return (
-        <View
-            style={{
-                width: "100%",
-                padding: 15,
-                margin: 0,
-            }}>
-            <Input
-                value={code}
-                error={codeError}
-                setValue={setCode}
-                title="Join Code"
-                placeholder="ABCDEFGH"
-            />
+        <View style={{ flex: 1 }}>
+            <KeyboardAwareScrollView
+                contentContainerStyle={{
+                    flex: 1,
+                    justifyContent: "center",
+                    alignItems: "center",
+                    padding: 15,
+                }}>
+                <HomeCodeInput value={code} onChange={(v) => { setHasError(false); setCode(v); }} error={hasError} />
+            </KeyboardAwareScrollView>
 
-            <Button
-                marginStyles={{ marginTop: 10 }}
-                name="Join Home"
-                onPress={submitClicked}
-                type="alternative"
-                loading={loading}
-            />
+            <KeyboardStickyView offset={{ closed: 0, opened: 0 }}>
+                <View style={{ padding: 15 }}>
+                    <Button
+                        name="Join"
+                        onPress={submitClicked}
+                        type="alternative"
+                        loading={loading}
+                    />
+                </View>
+            </KeyboardStickyView>
         </View>
     );
 };

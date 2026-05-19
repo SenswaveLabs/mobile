@@ -32,9 +32,9 @@ const NoHomeScreen: FC<NoHomeScreenProps> = ({ onCreateHome, onJoinHome, refresh
             </View>
 
             <View style={styles.buttons}>
-                <Button name="Create Home" onPress={onCreateHome} loading={false} />
+                <Button name="Create" onPress={onCreateHome} loading={false} />
                 <Button
-                    name="Join Home"
+                    name="Join"
                     type="alternative"
                     onPress={onJoinHome}
                     loading={false}

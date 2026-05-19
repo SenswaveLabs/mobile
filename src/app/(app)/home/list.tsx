@@ -1,7 +1,6 @@
 import ButtonWithTextAndImage from "@/components/common/ButtonWithTextAndImage";
 import Divider from "@/components/common/Divider";
 import ImageButton from "@/components/common/ImageButton";
-import InitializeHome from "@/components/home/InitializeHome";
 import CurrentHome from "@/components/home/lists/CurrentHome";
 import HomeList from "@/components/home/lists/HomeList";
 import { useHomes } from "@/contexts/domain/HomeProvider";
@@ -27,7 +26,8 @@ function Homes() {
     });
 
     if (!homes.current) {
-        return <InitializeHome />;
+        router.replace("/");
+        return null;
     }
 
     return (

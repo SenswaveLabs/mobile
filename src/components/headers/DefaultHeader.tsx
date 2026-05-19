@@ -106,10 +106,11 @@ export default DefaultHeader;
 const styles = StyleSheet.create({
     header: {
         width: "100%",
-        height: 64,
+        height: 80,
+        paddingHorizontal: 15,
+        paddingTop: 10,
         flexDirection: "row",
         alignItems: "center",
-        paddingHorizontal: 15,
     },
     left: {
         width: 48,

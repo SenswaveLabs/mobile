@@ -125,7 +125,7 @@ export default function Profile() {
         <View style={{ backgroundColor: theme.current.colors.background, flex: 1 }}>
             <View style={{ paddingTop: 25, paddingHorizontal: 10 }}>
                 <View style={styles.imageContainer}>
-                    <UserProfileImage size={128} enableNavigation={false} />
+                    <UserProfileImage size={96} enableNavigation={false} />
                     <Text style={{ marginTop: 6 }} size={"large"} color="onBackground">
                         {user.data?.email}
                     </Text>
