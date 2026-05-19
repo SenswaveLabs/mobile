@@ -118,7 +118,8 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
                 padding: 0,
                 margin: 0,
                 marginTop: 10,
-            }}>
+            }}
+            contentContainerStyle={{ paddingHorizontal: 5 }}>
             <Input
                 error={emailError}
                 value={email}

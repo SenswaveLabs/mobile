@@ -66,7 +66,8 @@ const ForgotPasswordForm: FC<ForgotPasswordFormProps> = ({ submitClicked }) => {
                 padding: 0,
                 margin: 0,
                 marginTop: 10,
-            }}>
+            }}
+            contentContainerStyle={{ paddingHorizontal: 5 }}>
             <Input
                 value={email}
                 setValue={setEmail}

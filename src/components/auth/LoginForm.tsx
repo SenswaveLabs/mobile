@@ -146,7 +146,7 @@ export const LoginForm: FC = () => {
     };
 
     return (
-        <KeyboardAwareScrollView bottomOffset={keyboardOffset} style={styles.container}>
+        <KeyboardAwareScrollView bottomOffset={keyboardOffset} style={styles.container} contentContainerStyle={{ paddingHorizontal: 5 }}>
             <Input
                 error={emailError}
                 value={email}
