@@ -96,7 +96,7 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
 
             let tmpDashboardId = currentDashboardIdRef.current;
 
-            if (content.items.find((d) => d.id === currentDashboardId) === undefined) {
+            if (content.items.find((d) => d.id === currentDashboardIdRef.current) === undefined) {
                 tmpDashboardId = content.items[0].id;
                 console.info(`[DeviceProvider] Current dashboard not found in refreshed list.`);
             }
@@ -157,13 +157,13 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
     const setDeviceIdHandler = (id: string) => {
         console.info("[DeviceProvider] Device Id set to: " + id);
         setDeviceId(id);
-        deviceIdRef.current = deviceId;
+        deviceIdRef.current = id;
     };
 
     const setCurrentDashboardIdHandler = (id: string) => {
         console.info("[DeviceProvider] Current Dashboard Id set to: " + id);
         setCurrentDashboardId(id);
-        currentDashboardIdRef.current = currentDashboardId;
+        currentDashboardIdRef.current = id;
     };
 
     useEffect(() => {
