@@ -152,7 +152,7 @@ export const LoginForm: FC = () => {
                 value={email}
                 setValue={setEmail}
                 title="Email"
-                placeholder="eaxmple@gmail.com"
+                placeholder="you@example.com"
                 trim={true}
             />
 
@@ -161,7 +161,7 @@ export const LoginForm: FC = () => {
                 value={password}
                 setValue={setPassword}
                 title="Password"
-                placeholder="MySecretPassword"
+                placeholder="Enter your password"
             />
 
             <View style={styles.textContainer}>

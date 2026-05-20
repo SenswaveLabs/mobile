@@ -125,7 +125,7 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
                 value={email}
                 setValue={setEmail}
                 title="Email"
-                placeholder="example@mail.com"
+                placeholder="you@example.com"
                 trim={true}
             />
 
@@ -134,7 +134,7 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
                 value={password}
                 setValue={setPassword}
                 title="Password"
-                placeholder="MySecretPassword"
+                placeholder="Create a password"
             />
 
             <PasswordInput
@@ -142,7 +142,7 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
                 value={confirmPassword}
                 setValue={setConfirmPassword}
                 title="Confirm Password"
-                placeholder="MySecretPassword"
+                placeholder="Repeat your password"
             />
 
             <View

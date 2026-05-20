@@ -73,7 +73,7 @@ const ForgotPasswordForm: FC<ForgotPasswordFormProps> = ({ submitClicked }) => {
                 setValue={setEmail}
                 error={emailError}
                 title="Email"
-                placeholder="example@mail.com"
+                placeholder="you@example.com"
             />
 
             <Button

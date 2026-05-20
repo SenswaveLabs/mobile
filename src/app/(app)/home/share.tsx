@@ -158,7 +158,7 @@ function ShareHomePage() {
                     value={email}
                     setValue={setEmail}
                     title="Email"
-                    placeholder="exaple@email.com"
+                    placeholder="friend@example.com"
                 />
 
                 <Dropdown
