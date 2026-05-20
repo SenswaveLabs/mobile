@@ -139,7 +139,7 @@ const FAB: FC<FABProps> = ({ actions, forceExpanded }) => {
                 onPress={handlePress}
                 style={[
                     styles.mainButton,
-                    { backgroundColor: theme.current.colors.primary },
+                    { backgroundColor: theme.current.colors.complementary },
                     shadowStyles.default,
                 ]}>
                 <Animated.View style={plusIconStyle}>
