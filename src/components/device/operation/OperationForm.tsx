@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useImperativeHandle, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import OperationTile from "./OperationTile";
 import Input from "@/components/common/Input";
-import ImageButton from "@/components/common/ImageButton";
 import Dropdown, { Option } from "@/components/common/Dropdown";
 import JsonPathSelector from "@/components/common/JsonPathSelector";
 import { useToast } from "@/contexts/ToastProvider";
@@ -44,6 +43,10 @@ const SaveOnUserActionOptions: Option[] = [
     { name: "Disabled — device must retransmit to sync", value: "false" },
 ];
 
+export interface OperationFormHandle {
+    triggerSave: () => void;
+}
+
 interface OperationFormProps {
     deviceId?: string;
     initName?: string;
@@ -52,42 +55,21 @@ interface OperationFormProps {
     initConfiguration?: any;
 
     onSubmit: (values: any) => Promise<void>;
+    onValidChange?: (valid: boolean) => void;
     edit?: boolean;
 }
 
-function OperationForm({
-    deviceId,
-    initName,
-    initTopic,
-    initType,
-    initConfiguration,
-    onSubmit,
-    edit = false,
-}: OperationFormProps) {
-    return (
-        <OperationFormProvider>
-            <OperationFormInternal
-                deviceId={deviceId}
-                initName={initName}
-                initTopic={initTopic}
-                initType={initType}
-                initConfiguration={initConfiguration}
-                onSubmit={onSubmit}
-                edit={edit}
-            />
-        </OperationFormProvider>
-    );
-}
-
-function OperationFormInternal({
-    deviceId,
-    initName,
-    initTopic,
-    initType,
-    initConfiguration,
-    onSubmit,
-    edit = false,
-}: OperationFormProps) {
+const OperationFormInternal = React.forwardRef<OperationFormHandle, OperationFormProps>(
+    function OperationFormInternal({
+        deviceId,
+        initName,
+        initTopic,
+        initType,
+        initConfiguration,
+        onSubmit,
+        onValidChange,
+        edit = false,
+    }, ref) {
     const toast = useToast();
     const operationForm = useOperationForm();
 
@@ -270,14 +252,26 @@ function OperationFormInternal({
             toast.info("Please add json field.");
         }
 
+        if (type === "Boolean" && booleanOverride === "custom") {
+            if (boolTrueType !== "boolean" && boolTrueValue.toString().trim() === "") {
+                valid = false;
+            }
+            if (boolFalseType !== "boolean" && boolFalseValue.toString().trim() === "") {
+                valid = false;
+            }
+        }
+
         return valid;
     };
 
+    useImperativeHandle(ref, () => ({ triggerSave: buttonClicked }));
+
     useEffect(() => {
-        validateForm();
+        const valid = validateForm();
+        onValidChange?.(valid);
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [name, topic, minValue, maxValue]);
+    }, [name, topic, minValue, maxValue, type, booleanOverride, boolTrueType, boolTrueValue, boolFalseType, boolFalseValue]);
 
     useEffect(() => {
         if (initType === "Options") {
@@ -298,7 +292,7 @@ function OperationFormInternal({
             <KeyboardAwareScrollView
                 bottomOffset={keyboardOffset}
                 style={styles.scrollContainer}
-                contentContainerStyle={{ paddingBottom: 80 }}>
+                contentContainerStyle={{ paddingBottom: 16 }}>
                 <View style={{ paddingHorizontal: 15 }}>
                     <Input
                         error={nameError}
@@ -388,20 +382,32 @@ function OperationFormInternal({
 
                 {type === "Options" && <OptionOperationForm edit={edit} />}
             </KeyboardAwareScrollView>
-
-            {!edit && (
-                <View style={styles.buttonContainer}>
-                    <ImageButton
-                        size={40}
-                        icon={"add-outline"}
-                        loading={loading}
-                        onPress={buttonClicked}
-                    />
-                </View>
-            )}
         </View>
     );
-}
+});
+
+const OperationForm = React.forwardRef<OperationFormHandle, OperationFormProps>(
+    function OperationForm(
+        { deviceId, initName, initTopic, initType, initConfiguration, onSubmit, onValidChange, edit = false },
+        ref,
+    ) {
+        return (
+            <OperationFormProvider>
+                <OperationFormInternal
+                    ref={ref}
+                    deviceId={deviceId}
+                    initName={initName}
+                    initTopic={initTopic}
+                    initType={initType}
+                    initConfiguration={initConfiguration}
+                    onSubmit={onSubmit}
+                    onValidChange={onValidChange}
+                    edit={edit}
+                />
+            </OperationFormProvider>
+        );
+    },
+);
 
 const styles = StyleSheet.create({
     container: {
@@ -413,14 +419,6 @@ const styles = StyleSheet.create({
     scrollContainer: {
         paddingHorizontal: 0,
         margin: 0,
-    },
-    buttonContainer: {
-        position: "absolute",
-        bottom: 0,
-        right: 15,
-        justifyContent: "flex-end",
-        alignItems: "center",
-        marginBottom: 15,
     },
 });
 

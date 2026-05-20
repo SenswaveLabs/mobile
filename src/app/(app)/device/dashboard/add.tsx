@@ -1,11 +1,13 @@
-import DashboardForm from "@/components/device/dashboards/DashboardForm";
+import Button from "@/components/common/Button";
+import DashboardForm, { DashboardFormHandle } from "@/components/device/dashboards/DashboardForm";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
+import { KeyboardStickyView } from "react-native-keyboard-controller";
 
 function Add() {
     const toast = useToast();
@@ -14,8 +16,13 @@ function Add() {
     const dashboards = useDevice();
     const { deviceId } = useLocalSearchParams();
     const menu = useMenu();
+    const formRef = useRef<DashboardFormHandle>(null);
+    const [loading, setLoading] = useState(false);
+    const [isFormValid, setIsFormValid] = useState(false);
 
     const addClicked = async (values: any) => {
+        setLoading(true);
+
         const response = await httpClient.post("v1/devices/dashboards", values);
 
         if (response.isSuccess) {
@@ -25,6 +32,8 @@ function Add() {
         } else {
             toast.httpError(response);
         }
+
+        setLoading(false);
     };
 
     useEffect(() => {
@@ -34,7 +43,22 @@ function Add() {
 
     return (
         <View style={{ flex: 1 }}>
-            <DashboardForm edit={false} onSubmit={addClicked} deviceId={deviceId as string} />
+            <DashboardForm
+                ref={formRef}
+                edit={false}
+                onSubmit={addClicked}
+                deviceId={deviceId as string}
+                onValidChange={setIsFormValid}
+            />
+
+            <KeyboardStickyView style={{ paddingHorizontal: 15, paddingVertical: 12 }}>
+                <Button
+                    name="Create Dashboard"
+                    loading={loading}
+                    onPress={() => formRef.current?.triggerSave()}
+                    style={!isFormValid ? { opacity: 0.4 } : undefined}
+                />
+            </KeyboardStickyView>
         </View>
     );
 }

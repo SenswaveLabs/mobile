@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useImperativeHandle, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import ImageButton from "@/components/common/ImageButton";
 import Input from "@/components/common/Input";
@@ -18,6 +18,10 @@ import Divider from "@/components/common/Divider";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { keyboardOffset } from "@/styles/defaultStyles";
 
+export type WidgetFormHandle = {
+    triggerSave: () => void;
+};
+
 interface WidgetFormProps {
     initName?: string;
     initType?: WidgetType;
@@ -26,9 +30,13 @@ interface WidgetFormProps {
 
     onSubmit: (values: any) => Promise<void>;
     edit?: boolean;
+    hideButton?: boolean;
 }
 
-function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
+const WidgetForm = React.forwardRef<WidgetFormHandle, WidgetFormProps>(function WidgetForm(
+    { onSubmit, edit = false, hideButton = false },
+    ref,
+) {
     const widgetDetails = useWidgetDetails();
     const [loading, setLoading] = useState(false);
 
@@ -95,6 +103,10 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
         setLoading(false);
     };
 
+    useImperativeHandle(ref, () => ({
+        triggerSave: buttonClicked,
+    }));
+
     useEffect(() => {
         widgetDetails.validateDto();
 
@@ -117,7 +129,7 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
     };
 
     const buttonVisible = () => {
-        return !edit;
+        return !edit && !hideButton;
     };
 
     if (widgetDetails.operation === undefined || widgetDetails.widget === undefined) {
@@ -205,7 +217,7 @@ function WidgetForm({ onSubmit, edit = false }: WidgetFormProps) {
             )}
         </View>
     );
-}
+});
 
 const styles = StyleSheet.create({
     container: {

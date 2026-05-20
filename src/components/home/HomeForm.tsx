@@ -12,6 +12,7 @@ const DefaultHomeIcon: string = "home-outline";
 
 export interface HomeFormHandle {
     isDirty: boolean;
+    isValid: boolean;
     triggerSave: () => void;
     triggerReset: () => void;
 }
@@ -25,12 +26,13 @@ interface HomeFormProps {
 
     onSubmit: (values: any) => Promise<void>;
     onDirtyChange?: (dirty: boolean) => void;
+    onValidChange?: (valid: boolean) => void;
     edit?: boolean;
     children?: React.ReactNode;
 }
 
 const HomeForm = forwardRef<HomeFormHandle, HomeFormProps>(function HomeForm(
-    { initName, initIcon, initIsOwner, initLongitude, initLatitude, onSubmit, onDirtyChange, edit = false, children },
+    { initName, initIcon, initIsOwner, initLongitude, initLatitude, onSubmit, onDirtyChange, onValidChange, edit = false, children },
     ref,
 ) {
     const [loading, setLoading] = useState(false);
@@ -39,6 +41,8 @@ const HomeForm = forwardRef<HomeFormHandle, HomeFormProps>(function HomeForm(
     const [icon, setIcon] = useState(initIcon ?? DefaultHomeIcon);
     const [longitude, setLongitude] = useState<number | undefined>(initLongitude);
     const [latitude, setLatitude] = useState<number | undefined>(initLatitude);
+
+    const isValid = name.length >= 3 && name.length <= 64;
 
     const isDirty =
         name !== (initName ?? "") ||
@@ -102,12 +106,17 @@ const HomeForm = forwardRef<HomeFormHandle, HomeFormProps>(function HomeForm(
         setLongitude(initLongitude);
     };
 
-    useImperativeHandle(ref, () => ({ isDirty, triggerSave, triggerReset }), [isDirty, loading, name, icon, latitude, longitude]);
+    useImperativeHandle(ref, () => ({ isDirty, isValid, triggerSave, triggerReset }), [isDirty, isValid, loading, name, icon, latitude, longitude]);
 
     useEffect(() => {
         onDirtyChange?.(isDirty);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isDirty]);
+
+    useEffect(() => {
+        onValidChange?.(isValid);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isValid]);
 
     useEffect(() => {
         validateForm();
@@ -130,7 +139,7 @@ const HomeForm = forwardRef<HomeFormHandle, HomeFormProps>(function HomeForm(
             <KeyboardAwareScrollView
                 bottomOffset={keyboardOffset}
                 style={styles.scrollContainer}
-                contentContainerStyle={{ paddingBottom: 80 }}>
+                contentContainerStyle={{ paddingBottom: edit ? 80 : 16 }}>
                 <View style={{ paddingHorizontal: 15 }}>
                     <Input
                         error={nameError}

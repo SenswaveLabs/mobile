@@ -1,3 +1,4 @@
+import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
 import WidgetForm from "@/components/device/widgets/WidgetForm";
 import { useWidgetDetails, WidgetDetailsProvider } from "@/contexts/custom/WidgetDetailsProvider";
@@ -61,18 +62,19 @@ function Details() {
     };
 
     useFocusEffect(() => {
-        menu.initialize([
-            {
-                id: "WidgetDelete",
-                name: "Delete",
-                onPress: deleteClicked,
-            },
-        ]);
+        menu.reset();
     });
+
+    const fabActions: FABAction[] = [
+        { icon: "trash-outline", label: "Delete Widget", onPress: deleteClicked },
+    ];
 
     return (
         <WidgetDetailsProvider>
-            <InternalDetails />
+            <View style={{ flex: 1 }}>
+                <InternalDetails />
+                <FAB actions={fabActions} />
+            </View>
         </WidgetDetailsProvider>
     );
 }

@@ -1,12 +1,13 @@
+import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
-import DashboardForm from "@/components/device/dashboards/DashboardForm";
+import DashboardForm, { DashboardFormHandle } from "@/components/device/dashboards/DashboardForm";
 import { DashboardDto } from "@/components/device/dashboards/DashboardView";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 
 function Details() {
@@ -16,6 +17,8 @@ function Details() {
     const dashboards = useDevice();
     const [loading, setLoading] = useState(false);
     const [dashboard, setDashboard] = useState<DashboardDto | undefined>(undefined);
+    const [isFormDirty, setIsFormDirty] = useState(false);
+    const formRef = useRef<DashboardFormHandle>(null);
     const menu = useMenu();
 
     const editClicked = async (values: any) => {
@@ -82,27 +85,35 @@ function Details() {
     }, [dashboards.currentDashboardId]);
 
     useFocusEffect(() => {
-        menu.initialize([
-            {
-                id: "DashboardDelete",
-                name: "Delete",
-                onPress: deleteClicked,
-            },
-        ]);
+        menu.initialize([]);
     });
 
     if (loading) return <Loading />;
 
+    const fabActions: FABAction[] = [
+        ...(isFormDirty
+            ? [
+                  { icon: "checkmark-outline", label: "Save", onPress: () => formRef.current?.triggerSave() },
+                  { icon: "refresh-outline", label: "Restore", onPress: () => formRef.current?.triggerReset() },
+              ]
+            : []),
+        { icon: "trash-outline", label: "Delete Dashboard", onPress: deleteClicked },
+    ];
+
     return (
         <View style={{ flex: 1 }}>
             <DashboardForm
+                ref={formRef}
                 deviceId=""
                 onSubmit={editClicked}
                 edit={true}
+                onDirtyChange={setIsFormDirty}
                 initName={dashboard?.name}
                 initIcon={dashboard?.icon}
                 initConfiguration={dashboard?.configuration}
             />
+
+            <FAB actions={fabActions} forceExpanded={isFormDirty} />
         </View>
     );
 }
