@@ -16,10 +16,7 @@ const HomeCodeInput: FC<HomeCodeInputProps> = ({ value, onChange, error = false 
     const theme = useTheme();
     const inputRefs = useRef<(TextInput | null)[]>([]);
 
-    const chars = value
-        .split("")
-        .concat(Array(CODE_LENGTH).fill(""))
-        .slice(0, CODE_LENGTH);
+    const chars = value.split("").concat(Array(CODE_LENGTH).fill("")).slice(0, CODE_LENGTH);
 
     const handleChange = (text: string, index: number) => {
         if (text === "") {
@@ -62,8 +59,8 @@ const HomeCodeInput: FC<HomeCodeInputProps> = ({ value, onChange, error = false 
                                 borderColor: chars[index]
                                     ? theme.current.colors.complementary
                                     : error
-                                    ? theme.current.colors.error
-                                    : "transparent",
+                                      ? theme.current.colors.error
+                                      : "transparent",
                             },
                             shadowStyles.default,
                         ]}>
@@ -73,9 +70,7 @@ const HomeCodeInput: FC<HomeCodeInputProps> = ({ value, onChange, error = false 
                             }}
                             value={chars[index]}
                             onChangeText={(text) => handleChange(text, index)}
-                            onKeyPress={({ nativeEvent }) =>
-                                handleKeyPress(nativeEvent.key, index)
-                            }
+                            onKeyPress={({ nativeEvent }) => handleKeyPress(nativeEvent.key, index)}
                             maxLength={2}
                             autoCapitalize="characters"
                             autoCorrect={false}
@@ -89,7 +84,8 @@ const HomeCodeInput: FC<HomeCodeInputProps> = ({ value, onChange, error = false 
             </View>
 
             <Text size="small" color="onBackground" style={styles.hint}>
-                To join an existing home, enter the 8-character invite code provided by the home owner. Remember that invitation expires within 15 minutes.
+                To join an existing home, enter the 8-character invite code provided by the home
+                owner. Remember that invitation expires within 15 minutes.
             </Text>
         </View>
     );

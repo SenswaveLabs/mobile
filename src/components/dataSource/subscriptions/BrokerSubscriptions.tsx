@@ -7,7 +7,14 @@ import { SubscriptionDto } from "@/types/DataSourcesTypes";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { FC, useCallback, useState } from "react";
-import { Alert, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import {
+    Alert,
+    RefreshControl,
+    ScrollView,
+    StyleSheet,
+    TouchableOpacity,
+    View,
+} from "react-native";
 import Text from "@/components/common/Text";
 import Icon from "@/components/common/Icon";
 import { ListResponse } from "@/utils/httpClient";
@@ -23,23 +30,28 @@ const BrokerSubscriptions: FC = () => {
     const [refreshing, setRefreshing] = useState(false);
     const [subscriptions, setSubscriptions] = useState<SubscriptionDto[]>([]);
 
-    const load = useCallback(async (isRefresh = false) => {
-        isRefresh ? setRefreshing(true) : setLoading(true);
-        try {
-            const result = await httpClient.get(
-                `v1/datasources/brokers/${id}/subscriptions?page=1&size=400`,
-            );
-            if (result.isSuccess) {
-                const content = (await result.response?.json()) as ListResponse<SubscriptionDto>;
-                setSubscriptions(content.items ?? []);
-            } else {
-                toast.httpError(result);
+    const load = useCallback(
+        async (isRefresh = false) => {
+            if (isRefresh) setRefreshing(true);
+            else setLoading(true);
+            try {
+                const result = await httpClient.get(
+                    `v1/datasources/brokers/${id}/subscriptions?page=1&size=400`,
+                );
+                if (result.isSuccess) {
+                    const content =
+                        (await result.response?.json()) as ListResponse<SubscriptionDto>;
+                    setSubscriptions(content.items ?? []);
+                } else {
+                    toast.httpError(result);
+                }
+            } finally {
+                if (isRefresh) setRefreshing(false);
+                else setLoading(false);
             }
-        } finally {
-            isRefresh ? setRefreshing(false) : setLoading(false);
-        }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [id]);
+        },
+        [id, httpClient, toast],
+    );
 
     useFocusEffect(
         useCallback(() => {

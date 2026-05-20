@@ -23,7 +23,7 @@ const SPRING_CONFIG = {
 };
 
 const GAP = 8;
-const FAB_RIGHT = 20;
+const FAB_RIGHT = 15;
 const FAB_BOTTOM = 24;
 const MAIN_SIZE = 56;
 const ACTION_SIZE = 44;
@@ -93,17 +93,22 @@ const FAB: FC<FABProps> = ({ actions, forceExpanded }) => {
     const isExpanded = useSharedValue(false);
     const keyboardHeight = useSharedValue(0);
 
-    useKeyboardHandler({
-        onStart: (e) => {
-            "worklet";
-            keyboardHeight.value = e.height;
+    useKeyboardHandler(
+        {
+            onStart: (e) => {
+                "worklet";
+                keyboardHeight.value = e.height;
+            },
         },
-    }, []);
+        [],
+    );
 
     useEffect(() => {
         if (forceExpanded !== undefined) {
             isExpanded.value = forceExpanded;
         }
+
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [forceExpanded]);
 
     const handlePress = () => {

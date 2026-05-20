@@ -29,7 +29,7 @@ const JoinHomeForm: FC = () => {
 
         try {
             setLoading(true);
-            console.log(code)
+            console.log(code);
             const result = await httpClient.put("/v1/homes/sharings", { password: code });
 
             if (result.isSuccess) {
@@ -60,7 +60,14 @@ const JoinHomeForm: FC = () => {
                     alignItems: "center",
                     padding: 15,
                 }}>
-                <HomeCodeInput value={code} onChange={(v) => { setHasError(false); setCode(v); }} error={hasError} />
+                <HomeCodeInput
+                    value={code}
+                    onChange={(v) => {
+                        setHasError(false);
+                        setCode(v);
+                    }}
+                    error={hasError}
+                />
             </KeyboardAwareScrollView>
 
             <KeyboardStickyView offset={{ closed: 0, opened: 0 }}>

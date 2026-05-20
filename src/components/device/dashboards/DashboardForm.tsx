@@ -65,7 +65,16 @@ interface DashboardFormProps {
 }
 
 const DashboardForm = forwardRef<DashboardFormHandle, DashboardFormProps>(function DashboardForm(
-    { deviceId, initName, initIcon, initConfiguration, onSubmit, onDirtyChange, onValidChange, edit = false },
+    {
+        deviceId,
+        initName,
+        initIcon,
+        initConfiguration,
+        onSubmit,
+        onDirtyChange,
+        onValidChange,
+        edit = false,
+    },
     ref,
 ) {
     const [loading, setLoading] = useState(false);
@@ -159,7 +168,14 @@ const DashboardForm = forwardRef<DashboardFormHandle, DashboardFormProps>(functi
         setIcon(initIcon ?? DefaultHomeIcon);
     };
 
-    useImperativeHandle(ref, () => ({ isDirty, isValid, triggerSave, triggerReset }), [isDirty, isValid, loading, name, icon]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useImperativeHandle(ref, () => ({ isDirty, isValid, triggerSave, triggerReset }), [
+        isDirty,
+        isValid,
+        loading,
+        name,
+        icon,
+    ]);
 
     useEffect(() => {
         onDirtyChange?.(isDirty);

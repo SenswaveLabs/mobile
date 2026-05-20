@@ -30,7 +30,7 @@ function Homes() {
             icon: "home-outline",
             label: "Create",
             onPress: () => router.push("home/add"),
-        }
+        },
     ];
 
     return (

@@ -32,7 +32,18 @@ interface HomeFormProps {
 }
 
 const HomeForm = forwardRef<HomeFormHandle, HomeFormProps>(function HomeForm(
-    { initName, initIcon, initIsOwner, initLongitude, initLatitude, onSubmit, onDirtyChange, onValidChange, edit = false, children },
+    {
+        initName,
+        initIcon,
+        initIsOwner,
+        initLongitude,
+        initLatitude,
+        onSubmit,
+        onDirtyChange,
+        onValidChange,
+        edit = false,
+        children,
+    },
     ref,
 ) {
     const [loading, setLoading] = useState(false);
@@ -106,7 +117,16 @@ const HomeForm = forwardRef<HomeFormHandle, HomeFormProps>(function HomeForm(
         setLongitude(initLongitude);
     };
 
-    useImperativeHandle(ref, () => ({ isDirty, isValid, triggerSave, triggerReset }), [isDirty, isValid, loading, name, icon, latitude, longitude]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useImperativeHandle(ref, () => ({ isDirty, isValid, triggerSave, triggerReset }), [
+        isDirty,
+        isValid,
+        loading,
+        name,
+        icon,
+        latitude,
+        longitude,
+    ]);
 
     useEffect(() => {
         onDirtyChange?.(isDirty);

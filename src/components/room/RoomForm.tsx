@@ -75,7 +75,13 @@ const RoomForm = forwardRef<RoomFormHandle, RoomFormProps>(function RoomForm(
         setName(initName ?? "");
     };
 
-    useImperativeHandle(ref, () => ({ isDirty, isValid, triggerSave, triggerReset }), [isDirty, isValid, loading, name]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useImperativeHandle(ref, () => ({ isDirty, isValid, triggerSave, triggerReset }), [
+        isDirty,
+        isValid,
+        loading,
+        name,
+    ]);
 
     useEffect(() => {
         onDirtyChange?.(isDirty);

@@ -2,7 +2,6 @@ import React from "react";
 import { View, StyleSheet, Pressable, TouchableOpacity } from "react-native";
 import Text from "../common/Text";
 import UserProfileImage from "../user/UserProfileImage";
-import ImageButton from "../common/ImageButton";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useRouter } from "expo-router";
 import Icon from "../common/Icon";
@@ -21,10 +20,7 @@ const ProfileHeader = () => {
             <View style={styles.left}>
                 {!homes.loading && homes.current && (
                     <TouchableOpacity onPress={hamburgerClicked}>
-                        <Icon
-                            icon="menu-outline"
-                            size={36}
-                        />
+                        <Icon icon="menu-outline" size={36} />
                     </TouchableOpacity>
                 )}
             </View>

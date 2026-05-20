@@ -34,9 +34,7 @@ const SliderForm = ({ edit }: SliderFormProps) => {
     const rangeMin = configurationMin ?? 0;
     const rangeMax = configurationMax ?? 100;
 
-    const [step, setStep] = useState<number | undefined>(
-        widgetDetails.widget?.configuration.step,
-    );
+    const [step, setStep] = useState<number | undefined>(widgetDetails.widget?.configuration.step);
     const stepValidRef = useRef<boolean>(step !== undefined);
 
     const onStepChange = (value: number | undefined) => {

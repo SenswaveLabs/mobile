@@ -10,16 +10,17 @@ interface NoHomeScreenProps {
     onRefresh: () => void;
 }
 
-const NoHomeScreen: FC<NoHomeScreenProps> = ({ onCreateHome, onJoinHome, refreshing, onRefresh }) => {
+const NoHomeScreen: FC<NoHomeScreenProps> = ({
+    onCreateHome,
+    onJoinHome,
+    refreshing,
+    onRefresh,
+}) => {
     return (
         <ScrollView
             contentContainerStyle={styles.container}
             refreshControl={
-                <RefreshControl
-                    refreshing={refreshing}
-                    onRefresh={onRefresh}
-                    colors={["#000"]}
-                />
+                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#000"]} />
             }>
             <View style={styles.content}>
                 <Text size="title" color="onBackground" bold style={styles.headline}>

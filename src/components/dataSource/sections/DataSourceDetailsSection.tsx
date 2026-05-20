@@ -84,8 +84,16 @@ function DataSourceDetailsSection() {
     const fabActions: FABAction[] = [
         ...(isFormDirty
             ? [
-                  { icon: "checkmark-outline", label: "Save", onPress: () => formRef.current?.triggerSave() },
-                  { icon: "refresh-outline", label: "Restore", onPress: () => formRef.current?.triggerReset() },
+                  {
+                      icon: "checkmark-outline",
+                      label: "Save",
+                      onPress: () => formRef.current?.triggerSave(),
+                  },
+                  {
+                      icon: "refresh-outline",
+                      label: "Restore",
+                      onPress: () => formRef.current?.triggerReset(),
+                  },
               ]
             : []),
         { icon: "trash-outline", label: "Delete Data Source", onPress: deleteClicked },

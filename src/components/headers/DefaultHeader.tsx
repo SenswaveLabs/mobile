@@ -41,10 +41,7 @@ function DefaultHeader({ titlePrefix, titleSuffix }: Props) {
             <View style={styles.left}>
                 <Pressable
                     onPress={backClicked}
-                    style={({ pressed }) => [
-                        styles.iconButton,
-                        pressed && styles.pressed,
-                    ]}>
+                    style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
                     <Icon icon="arrow-back-outline" size={28} color="onBackground" />
                 </Pressable>
             </View>

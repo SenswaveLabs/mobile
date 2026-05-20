@@ -12,13 +12,7 @@ interface ButtonPropertiess {
     style?: StyleProp<ViewStyle>;
 }
 
-const Button: FC<ButtonPropertiess> = ({
-    name,
-    loading,
-    onPress,
-    type = "default",
-    style,
-}) => {
+const Button: FC<ButtonPropertiess> = ({ name, loading, onPress, type = "default", style }) => {
     const theme = useTheme();
 
     const buttonStyles = {
