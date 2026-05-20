@@ -1,11 +1,9 @@
-import React from "react";
-import { FC, useEffect, useState } from "react";
+import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import Input from "../common/Input";
 import PasswordInput from "../common/PasswordInput";
 import DataSourceTile from "./tile/DataSourceTile";
 import Dropdown, { Option } from "../common/Dropdown";
-import ImageButton from "../common/ImageButton";
 import { MqttVersion } from "@/types/DataSourcesTypes";
 import UserNote from "@/components/common/UserNote";
 import Divider from "../common/Divider";
@@ -23,9 +21,18 @@ const mqttVersionOptions: Option[] = [
     { name: "3.1.0", value: "MqttV310" },
 ];
 
+export interface DataSourceFormHandle {
+    isDirty: boolean;
+    isValid: boolean;
+    triggerSave: () => void;
+    triggerReset: () => void;
+}
+
 interface DataSourceFormProps {
     edit?: boolean;
     onClick: (values: any) => Promise<void>;
+    onDirtyChange?: (dirty: boolean) => void;
+    onValidChange?: (valid: boolean) => void;
 
     id?: string;
     initServer?: string;
@@ -36,17 +43,22 @@ interface DataSourceFormProps {
     initTls?: boolean;
 }
 
-export const DataSourceForm: FC<DataSourceFormProps> = ({
-    edit,
-    onClick,
-    id,
-    initServer,
-    initName,
-    initClientName,
-    initMqttVersion,
-    initPort,
-    initTls = true,
-}: DataSourceFormProps) => {
+export const DataSourceForm = forwardRef<DataSourceFormHandle, DataSourceFormProps>(function DataSourceForm(
+    {
+        edit,
+        onClick,
+        onDirtyChange,
+        onValidChange,
+        id,
+        initServer,
+        initName,
+        initClientName,
+        initMqttVersion,
+        initPort,
+        initTls = true,
+    },
+    ref,
+) {
     const [loading, setLoading] = useState(false);
 
     const [server, setServer] = useState(initServer ?? "");
@@ -70,60 +82,24 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
     const [password, setPassword] = useState("");
     const [passwordError, setPasswordError] = useState("");
 
-    const buttonClicked = async () => {
-        if (loading) return;
+    const isDirty =
+        server !== (initServer ?? "") ||
+        name !== (initName ?? "") ||
+        clientName !== (initClientName ?? "") ||
+        port !== (initPort ?? 8883) ||
+        mqttVersion !== (initMqttVersion ?? "MqttV5") ||
+        (tls === "true") !== (initTls ?? true) ||
+        (!edit && (username !== "" || password !== ""));
 
-        setLoading(true);
+    const isValid =
+        name.length >= 3 && name.length <= 64 &&
+        server.length >= 3 && server.length <= 256 &&
+        clientName.length >= 3 && clientName.length <= 64 &&
+        port >= 1 && port <= 65535 &&
+        username.length >= 3 && username.length <= 128 &&
+        password.length >= 3 && password.length <= 64;
 
-        if (!validateForm()) {
-            console.info("[Data Source Form] Form is not valid.");
-            setLoading(false);
-            return;
-        }
-
-        const values = {
-            name: name,
-            url: server,
-            clientName: clientName,
-            port: port,
-            protocolVersion: mqttVersion,
-            useTls: tls === "true",
-            username: username,
-            password: password,
-        };
-
-        await onClick(values);
-
-        setLoading(false);
-    };
-
-    const isButtonVisible = () => {
-        return (
-            server !== (initServer ?? "") ||
-            name !== (initName ?? "") ||
-            clientName !== (initClientName ?? "") ||
-            port !== (initPort ?? 8883) ||
-            mqttVersion !== (initMqttVersion ?? "MqttV5") ||
-            (tls === "true") !== (initTls ?? true) ||
-            (!edit && (username !== "" || password !== ""))
-        );
-    };
-
-    const isAuthVisible = () => {
-        if (!edit) {
-            return true;
-        }
-
-        return (
-            server !== (initServer ?? "") ||
-            name !== (initName ?? "") ||
-            clientName !== (initClientName ?? "") ||
-            port !== (initPort ?? 8883) ||
-            mqttVersion !== (initMqttVersion ?? "MqttV5") ||
-            (tls === "true") !== (initTls ?? true) ||
-            (!edit && (username !== "" || password !== ""))
-        );
-    };
+    const isAuthVisible = !edit || isDirty;
 
     const validateForm = (): boolean => {
         let valid: boolean = true;
@@ -203,9 +179,58 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
         return valid;
     };
 
+    const triggerSave = async () => {
+        if (loading) return;
+
+        setLoading(true);
+
+        if (!validateForm()) {
+            console.info("[Data Source Form] Form is not valid.");
+            setLoading(false);
+            return;
+        }
+
+        const values = {
+            name,
+            url: server,
+            clientName,
+            port,
+            protocolVersion: mqttVersion,
+            useTls: tls === "true",
+            username,
+            password,
+        };
+
+        await onClick(values);
+
+        setLoading(false);
+    };
+
+    const triggerReset = () => {
+        setServer(initServer ?? "");
+        setName(initName ?? "");
+        setClientName(initClientName ?? "");
+        setPort(initPort ?? 8883);
+        setMqttVersion(initMqttVersion ?? "MqttV5");
+        setTls(initTls ? "true" : "false");
+        setUsername("");
+        setPassword("");
+    };
+
+    useImperativeHandle(ref, () => ({ isDirty, isValid, triggerSave, triggerReset }), [isDirty, isValid, loading, server, name, clientName, port, mqttVersion, tls, username, password]);
+
+    useEffect(() => {
+        onDirtyChange?.(isDirty);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isDirty]);
+
+    useEffect(() => {
+        onValidChange?.(isValid);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isValid]);
+
     useEffect(() => {
         validateForm();
-
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [server, name, clientName, port, username, password]);
 
@@ -230,7 +255,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
             <KeyboardAwareScrollView
                 style={styles.scrollContainer}
                 bottomOffset={keyboardOffset}
-                contentContainerStyle={{ paddingBottom: 90 }}>
+                contentContainerStyle={{ paddingBottom: edit ? 90 : 16 }}>
                 <Input
                     error={nameError}
                     value={name}
@@ -292,7 +317,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
                     </View>
                 </View>
 
-                {isAuthVisible() && (
+                {isAuthVisible && (
                     <>
                         <UserNote
                             text="Credentials are used only for verification purposes."
@@ -317,20 +342,9 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
                     </>
                 )}
             </KeyboardAwareScrollView>
-
-            {isButtonVisible() && (
-                <View style={styles.buttonContainer}>
-                    <ImageButton
-                        size={40}
-                        icon={edit ? "checkmark-outline" : "add-outline"}
-                        loading={loading}
-                        onPress={buttonClicked}
-                    />
-                </View>
-            )}
         </View>
     );
-};
+});
 
 const styles = StyleSheet.create({
     container: {
@@ -351,12 +365,5 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         alignItems: "flex-start",
         paddingTop: 10,
-    },
-    buttonContainer: {
-        position: "absolute",
-        bottom: 25,
-        right: 15,
-        justifyContent: "flex-end",
-        alignItems: "center",
     },
 });
