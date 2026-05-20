@@ -21,7 +21,7 @@ function Details() {
         const response = await httpClient.delete(`v1/devices/operations/${operationId}`);
 
         if (response.isSuccess) {
-            toast.success("Operation deleted successfully.");
+            toast.success("Operation removed successfully.");
             router.back();
         } else {
             toast.httpError(response);
@@ -45,7 +45,7 @@ function Details() {
                 const content = (await response.response?.json()) as OperationDto;
                 setOperation(content);
             } else {
-                toast.error("Failed to get operation.");
+                toast.error("Failed to load operation details.");
                 const content = await response.response?.text();
                 console.error("[Operation Details] Error: " + content);
             }

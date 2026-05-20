@@ -22,10 +22,10 @@ function Details() {
         const response = await httpClient.patch(`v1/devices/${deviceId}`, values);
 
         if (response.isSuccess) {
-            toast.success("Device edited successfully.");
+            toast.success("Device updated successfully.");
             await devices.refresh();
         } else {
-            toast.error("Failed to edit device.");
+            toast.error("Failed to update device.");
 
             const data = await response.response?.text();
             console.error("[Dashboard Add] Error: " + data);
@@ -76,7 +76,7 @@ function Details() {
                 const content = (await response.response?.json()) as Device;
                 setDevice(content);
             } else {
-                toast.error("Failed to get device.");
+                toast.error("Failed to load device details.");
                 const content = await response.response?.text();
                 console.error("[Device Details] Error: " + content);
             }

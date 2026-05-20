@@ -28,7 +28,7 @@ function Details() {
         );
 
         if (response.isSuccess) {
-            toast.success("Room edited successfully.");
+            toast.success("Room updated successfully.");
             homes.refreshRooms();
             router.back();
         } else {
@@ -46,7 +46,7 @@ function Details() {
             homes.refreshRooms();
             router.back();
         } else {
-            toast.error("Failed to delete room.");
+            toast.error("Failed to remove room.");
             const data = await response.response?.text();
             console.error("[Room Details] Error: " + data);
         }

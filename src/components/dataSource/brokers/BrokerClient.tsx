@@ -45,7 +45,7 @@ function ClientsDetailsView() {
                     console.error(response);
 
                     console.error("Failed to load broker details.");
-                    toast.error("Failed to load broker client details");
+                    toast.error("Failed to load broker client details.");
                 }
             } catch (error) {
                 console.error(error);
@@ -71,7 +71,7 @@ function ClientsDetailsView() {
 
     const onStop = async () => {
         if (client?.connectionStatus === "Stopped" || client?.connectionStatus === "NotStarted") {
-            toast.info("Broker client is not working.");
+            toast.info("Broker client is currently offline.");
             return;
         }
 
@@ -97,7 +97,7 @@ function ClientsDetailsView() {
 
     const onStart = async () => {
         if (client?.connectionStatus === "Restarting" || client?.connectionStatus === "Working") {
-            toast.info("Broker client is not stopped.");
+            toast.info("Broker client is still running.");
             return;
         }
 
@@ -114,7 +114,7 @@ function ClientsDetailsView() {
             client?.connectionStatus === "Restarting" ||
             client?.connectionStatus === "NotStarted"
         ) {
-            toast.info("Broker client is not restartable.");
+            toast.info("Broker client cannot be restarted in its current state.");
             return;
         }
 
@@ -127,7 +127,7 @@ function ClientsDetailsView() {
             );
             if (result.isSuccess) {
                 console.info("[Client Details] Restart broker client.");
-                toast.success("Broker client restart successfully.");
+                toast.success("Broker client restarted successfully.");
                 await homes.refreshCurrent();
             } else {
                 toast.error("Failed to restart broker client.");

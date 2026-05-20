@@ -1,16 +1,16 @@
 import Button from "@/components/common/Button";
 import Expander from "@/components/common/Expander";
+import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
 import DataSourceTile from "@/components/dataSource/tile/DataSourceTile";
-import HomeForm from "@/components/home/HomeForm";
+import HomeForm, { HomeFormHandle } from "@/components/home/HomeForm";
 import HomeSharingList from "@/components/homeSharing/HomeSharingList";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
-import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { DataSourceDto } from "@/types/DataSourcesTypes";
 import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Alert, View } from "react-native";
 
 function DetailsPage() {
@@ -20,7 +20,8 @@ function DetailsPage() {
     const homes = useHomes();
     const [loading, setLoading] = useState(false);
     const [unlinkLoading, setUnlinkLoading] = useState(false);
-    const menu = useMenu();
+    const formRef = useRef<HomeFormHandle>(null);
+    const [isFormDirty, setIsFormDirty] = useState(false);
     const [dataSource, setDataSource] = useState<DataSourceDto | undefined>(undefined);
 
     const editClicked = async (values: any) => {
@@ -29,7 +30,7 @@ function DetailsPage() {
         const response = await httpClient.patch("v1/homes/" + homes.current?.id, values);
 
         if (response.isSuccess) {
-            toast.success("Home updated.");
+            toast.success("Home updated successfully.");
             await homes.setCurrent(homes.current?.id as string);
         } else {
             toast.httpError(response);
@@ -101,7 +102,7 @@ function DetailsPage() {
             const content = (await response.response?.json()) as DataSourceDto;
             setDataSource(content);
         } else {
-            toast.error("Failed to get data source");
+            toast.error("Failed to load home data source.");
         }
 
         setLoading(false);
@@ -136,27 +137,6 @@ function DetailsPage() {
     };
 
     useEffect(() => {
-        if (homes.current?.isOwner) {
-            menu.initialize([
-                {
-                    id: "HomeDelete",
-                    name: "Delete",
-                    onPress: deleteClicked,
-                },
-            ]);
-        } else {
-            menu.initialize([
-                {
-                    id: "LeaveHome",
-                    name: "Leave Home",
-                    onPress: leaveHomeAlert,
-                },
-            ]);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    useEffect(() => {
         if (homes.current?.isOwner && homes.current?.dataSource?.id) {
             loadDataSource();
         } else {
@@ -173,18 +153,32 @@ function DetailsPage() {
         return null;
     }
 
+    const fabActions: FABAction[] = [
+        ...(isFormDirty
+            ? [
+                  { icon: "checkmark-outline", label: "Save", onPress: () => formRef.current?.triggerSave() },
+                  { icon: "refresh-outline", label: "Restore", onPress: () => formRef.current?.triggerReset() },
+              ]
+            : []),
+        ...(homes.current.isOwner
+            ? [{ icon: "trash-outline", label: "Delete Home", onPress: deleteClicked }]
+            : [{ icon: "exit-outline", label: "Leave Home", onPress: leaveHomeAlert }]),
+    ];
+
     return (
         <View style={{ flex: 1 }}>
             <HomeForm
+                ref={formRef}
                 edit={true}
                 onSubmit={editClicked}
+                onDirtyChange={setIsFormDirty}
                 initIcon={homes.current!.icon}
                 initName={homes.current!.name}
                 initLatitude={homes.current!.location?.latitude}
                 initLongitude={homes.current!.location?.longitude}
                 initIsOwner={homes.current?.isOwner}>
                 {homes.current?.isOwner && (
-                    <View style={{ flex: 1 }}>
+                    <View>
                         <Expander title="Data Source">
                             <View style={{ paddingHorizontal: 15, paddingBottom: 15 }}>
                                 {dataSource?.id ? (
@@ -222,6 +216,8 @@ function DetailsPage() {
                     </View>
                 )}
             </HomeForm>
+
+            <FAB actions={fabActions} forceExpanded={isFormDirty} />
         </View>
     );
 }

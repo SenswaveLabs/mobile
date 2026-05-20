@@ -1,4 +1,4 @@
-import React, { FC } from "react";
+import React, { FC, useEffect } from "react";
 import { StyleSheet, Pressable, View } from "react-native";
 import Animated, {
     SharedValue,
@@ -8,6 +8,7 @@ import Animated, {
     withSpring,
     withTiming,
 } from "react-native-reanimated";
+import { useKeyboardHandler } from "react-native-keyboard-controller";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { shadowStyles } from "@/styles/shadowStyles";
 import Icon from "./Icon";
@@ -84,11 +85,26 @@ const ActionButton: FC<ActionButtonProps> = ({ action, isExpanded, index, onPres
 
 interface FABProps {
     actions: FABAction[];
+    forceExpanded?: boolean;
 }
 
-const FAB: FC<FABProps> = ({ actions }) => {
+const FAB: FC<FABProps> = ({ actions, forceExpanded }) => {
     const theme = useTheme();
     const isExpanded = useSharedValue(false);
+    const keyboardHeight = useSharedValue(0);
+
+    useKeyboardHandler({
+        onStart: (e) => {
+            "worklet";
+            keyboardHeight.value = e.height;
+        },
+    }, []);
+
+    useEffect(() => {
+        if (forceExpanded !== undefined) {
+            isExpanded.value = forceExpanded;
+        }
+    }, [forceExpanded]);
 
     const handlePress = () => {
         isExpanded.value = !isExpanded.value;
@@ -101,8 +117,12 @@ const FAB: FC<FABProps> = ({ actions }) => {
         };
     });
 
+    const containerStyle = useAnimatedStyle(() => ({
+        opacity: withTiming(keyboardHeight.value > 0 ? 0 : 1, { duration: 150 }),
+    }));
+
     return (
-        <View style={styles.container} pointerEvents="box-none">
+        <Animated.View style={[styles.container, containerStyle]} pointerEvents="box-none">
             {actions.map((action, i) => (
                 <ActionButton
                     key={action.label}
@@ -126,7 +146,7 @@ const FAB: FC<FABProps> = ({ actions }) => {
                     <Icon icon="add-outline" size={28} color="onPrimary" />
                 </Animated.View>
             </AnimatedPressable>
-        </View>
+        </Animated.View>
     );
 };
 

@@ -1,5 +1,5 @@
 import AutomationList from "@/components/automations/AutomationList";
-import ImageButton from "@/components/common/ImageButton";
+import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
 import UserNote from "@/components/common/UserNote";
 import DeviceList from "@/components/device/DeviceList";
@@ -52,7 +52,7 @@ function Index() {
 
     const addClicked = () => {
         if (homes.current?.dataSource === undefined || homes.current.dataSource === null) {
-            toast.info("First assign data source to home to add devices or automations.");
+            toast.info("Assign a data source to this home before adding devices or automations.");
             return;
         }
 
@@ -92,6 +92,15 @@ function Index() {
         );
     }
 
+    const fabActions: FABAction[] = [
+        { icon: "home-outline", label: "Home Details", onPress: homeClicked },
+        {
+            icon: "add-outline",
+            label: section === "Devices" ? "Add Device" : "Add Automation",
+            onPress: addClicked,
+        },
+    ];
+
     return (
         <View style={styles.container}>
             <HorizontalSelector
@@ -121,21 +130,7 @@ function Index() {
                 {section === "Automations" && <AutomationList />}
             </View>
 
-            <View
-                style={{
-                    position: "absolute",
-                    bottom: 0,
-                    paddingHorizontal: 15,
-                    marginBottom: 15,
-                    alignItems: "center",
-                    justifyContent: "flex-end",
-                    width: "100%",
-                    flexDirection: "row",
-                    gap: 15,
-                }}>
-                <ImageButton icon="home-outline" size={40} onPress={homeClicked} />
-                <ImageButton icon="add-outline" size={40} onPress={addClicked} />
-            </View>
+            <FAB actions={fabActions} />
         </View>
     );
 }

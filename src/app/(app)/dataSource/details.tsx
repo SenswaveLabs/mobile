@@ -29,11 +29,11 @@ function DetailsPage() {
         const response = await httpClient.patch("v1/datasources/brokers/" + id, values);
 
         if (response.isSuccess) {
-            toast.success("Data source updated");
+            toast.success("Data source updated successfully.");
         } else {
             const content = await response.response?.text();
             console.error(content);
-            toast.error("Failed to update data source");
+            toast.error("Failed to update data source.");
         }
 
         setLoading(false);

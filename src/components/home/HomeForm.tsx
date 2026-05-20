@@ -1,7 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import CurrentHome from "./lists/CurrentHome";
-import ImageButton from "../common/ImageButton";
 import Input from "../common/Input";
 import IconSelector from "../common/IconSelector";
 import LocalizationSelector from "../common/LocalizationSelector";
@@ -11,6 +10,12 @@ import { keyboardOffset } from "@/styles/defaultStyles";
 
 const DefaultHomeIcon: string = "home-outline";
 
+export interface HomeFormHandle {
+    isDirty: boolean;
+    triggerSave: () => void;
+    triggerReset: () => void;
+}
+
 interface HomeFormProps {
     initName?: string;
     initIcon?: string;
@@ -19,20 +24,15 @@ interface HomeFormProps {
     initLatitude?: number;
 
     onSubmit: (values: any) => Promise<void>;
+    onDirtyChange?: (dirty: boolean) => void;
     edit?: boolean;
     children?: React.ReactNode;
 }
 
-function HomeForm({
-    initName,
-    initIcon,
-    initIsOwner,
-    initLongitude,
-    initLatitude,
-    onSubmit,
-    edit = false,
-    children,
-}: HomeFormProps) {
+const HomeForm = forwardRef<HomeFormHandle, HomeFormProps>(function HomeForm(
+    { initName, initIcon, initIsOwner, initLongitude, initLatitude, onSubmit, onDirtyChange, edit = false, children },
+    ref,
+) {
     const [loading, setLoading] = useState(false);
     const [name, setName] = useState<string>(initName ?? "");
     const [nameError, setNameError] = useState<string>("");
@@ -40,42 +40,12 @@ function HomeForm({
     const [longitude, setLongitude] = useState<number | undefined>(initLongitude);
     const [latitude, setLatitude] = useState<number | undefined>(initLatitude);
 
-    const buttonClicked = async () => {
-        if (loading) {
-            console.info("[HomeForm] Form is processing");
-            return;
-        }
-
-        if (!validateForm()) {
-            console.info("[HomeForm] Form is invalid");
-            return;
-        }
-
-        setLoading(true);
-
-        let values: any = {};
-
-        if (edit) {
-            if (name !== initName) values.name = name;
-
-            if (icon !== initIcon) values.icon = icon;
-
-            if (longitude !== initLongitude) values.longitude = longitude;
-
-            if (latitude !== initLatitude) values.latitude = latitude;
-        } else {
-            values = {
-                name,
-                icon,
-                longitude,
-                latitude,
-            };
-        }
-
-        await onSubmit(values);
-
-        setLoading(false);
-    };
+    const isDirty =
+        name !== (initName ?? "") ||
+        icon !== (initIcon ?? DefaultHomeIcon) ||
+        latitude !== initLatitude ||
+        longitude !== initLongitude ||
+        !edit;
 
     const validateForm = (): boolean => {
         let valid: boolean = true;
@@ -96,19 +66,51 @@ function HomeForm({
         return valid;
     };
 
-    const isButtonVisible = () => {
-        return (
-            name !== (initName ?? "") ||
-            icon !== (initIcon ?? DefaultHomeIcon) ||
-            latitude !== initLatitude ||
-            longitude !== initLongitude ||
-            !edit
-        );
+    const triggerSave = async () => {
+        if (loading) {
+            console.info("[HomeForm] Form is processing");
+            return;
+        }
+
+        if (!validateForm()) {
+            console.info("[HomeForm] Form is invalid");
+            return;
+        }
+
+        setLoading(true);
+
+        let values: any = {};
+
+        if (edit) {
+            if (name !== initName) values.name = name;
+            if (icon !== initIcon) values.icon = icon;
+            if (longitude !== initLongitude) values.longitude = longitude;
+            if (latitude !== initLatitude) values.latitude = latitude;
+        } else {
+            values = { name, icon, longitude, latitude };
+        }
+
+        await onSubmit(values);
+
+        setLoading(false);
     };
+
+    const triggerReset = () => {
+        setName(initName ?? "");
+        setIcon(initIcon ?? DefaultHomeIcon);
+        setLatitude(initLatitude);
+        setLongitude(initLongitude);
+    };
+
+    useImperativeHandle(ref, () => ({ isDirty, triggerSave, triggerReset }), [isDirty, loading, name, icon, latitude, longitude]);
+
+    useEffect(() => {
+        onDirtyChange?.(isDirty);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isDirty]);
 
     useEffect(() => {
         validateForm();
-
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [name]);
 
@@ -151,20 +153,9 @@ function HomeForm({
 
                 <View style={{ paddingBottom: 20 }}>{children}</View>
             </KeyboardAwareScrollView>
-
-            {isButtonVisible() && (
-                <View style={styles.buttonContainer}>
-                    <ImageButton
-                        size={40}
-                        icon={edit ? "checkmark-outline" : "add-outline"}
-                        loading={loading}
-                        onPress={buttonClicked}
-                    />
-                </View>
-            )}
         </View>
     );
-}
+});
 
 const styles = StyleSheet.create({
     container: {
@@ -180,14 +171,6 @@ const styles = StyleSheet.create({
     scrollContainer: {
         paddingHorizontal: 0,
         margin: 0,
-    },
-    buttonContainer: {
-        position: "absolute",
-        bottom: 0,
-        right: 15,
-        justifyContent: "flex-end",
-        alignItems: "center",
-        marginBottom: 15,
     },
 });
 

@@ -189,7 +189,7 @@ export default function GridDashboardView() {
         for (let r = row; r < row + rowSpan; r++) {
             for (let c = column; c < column + colSpan; c++) {
                 if (r >= rows || c >= columns || map[r][c]) {
-                    toast.error("Widget is overlap or out of bounds.");
+                    toast.error("Widget overlaps an existing widget or is out of bounds.");
                     return;
                 }
             }

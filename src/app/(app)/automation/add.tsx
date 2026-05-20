@@ -57,7 +57,7 @@ function Add() {
         const response = await httpClient.post(`${automationUrl}`, values);
 
         if (response.isSuccess) {
-            toast.success("Automation add successfully.");
+            toast.success("Automation created successfully.");
             await automations.refresh();
         } else {
             toast.error("Failed to add automation.");

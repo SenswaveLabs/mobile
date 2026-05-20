@@ -25,10 +25,10 @@ function Details() {
         );
 
         if (response.isSuccess) {
-            toast.success("Dashboard edited successfully.");
+            toast.success("Dashboard updated successfully.");
             await dashboards.refresh(true);
         } else {
-            toast.error("Failed to edit dashboard.");
+            toast.error("Failed to update dashboard.");
             const data = await response.response?.text();
             console.error("[Dashboard Edit] Error: " + data);
         }
@@ -40,11 +40,11 @@ function Details() {
         );
 
         if (response.isSuccess) {
-            toast.success("Dashboard deleted successfully.");
+            toast.success("Dashboard removed successfully.");
             await dashboards.refresh(true);
             router.back();
         } else {
-            toast.error("Failed to delete dashboard.");
+            toast.error("Failed to remove dashboard.");
             const data = await response.response?.text();
             console.error("[Dashboard Delete] Error: " + data);
         }
@@ -69,7 +69,7 @@ function Details() {
                 const content = (await response.response?.json()) as DashboardDto;
                 setDashboard(content);
             } else {
-                toast.error("Failed to get dashboard.");
+                toast.error("Failed to load dashboard details.");
                 const content = await response.response?.text();
                 console.error("[Dashboard Details] Error: " + content);
             }

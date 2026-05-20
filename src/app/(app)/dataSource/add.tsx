@@ -16,10 +16,10 @@ function AddPage() {
         const response = await httpClient.post("v1/datasources/brokers", values);
 
         if (response.isSuccess) {
-            toast.success("Data source added successfully");
+            toast.success("Data source added successfully.");
             router.back();
         } else {
-            toast.error("Failed to add data source");
+            toast.error("Failed to add data source.");
 
             const data = await response.response?.text();
             console.error(data);

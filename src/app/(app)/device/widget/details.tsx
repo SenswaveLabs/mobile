@@ -45,11 +45,11 @@ function Details() {
         const response = await httpClient.delete(`v1/devices/widgets/${widgetId}`);
 
         if (response.isSuccess) {
-            toast.success("Widget deleted successfully.");
+            toast.success("Widget removed successfully.");
             router.back();
         } else {
-            toast.error("Failed to delete widget.");
-            console.error("Failed to delete widget.");
+            toast.error("Failed to remove widget.");
+            console.error("Failed to remove widget.");
         }
     };
 

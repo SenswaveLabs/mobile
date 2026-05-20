@@ -31,7 +31,7 @@ function Details() {
                 console.log("Fetched Automation: ", content);
                 setAutomation(content);
             } else {
-                toast.error("[Automation] Fail to get Automation of id: " + automationId);
+                toast.error("Failed to load automation details.");
                 const content = await response.response?.text();
                 console.error("[Device Details] Error: " + content);
             }
@@ -110,10 +110,10 @@ function Details() {
         const response = await httpClient.patch(`${automationUrl}${automationId}`, values);
 
         if (response.isSuccess) {
-            toast.success("Automation edited successfully.");
+            toast.success("Automation updated successfully.");
             await automations.refresh();
         } else {
-            toast.error("Failed to edit automation.");
+            toast.error("Failed to update automation.");
 
             const data = await response.response?.text();
             console.error("[Automation Details] Error: " + data);

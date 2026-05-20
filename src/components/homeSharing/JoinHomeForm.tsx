@@ -33,7 +33,7 @@ const JoinHomeForm: FC = () => {
             const result = await httpClient.put("/v1/homes/sharings", { password: code });
 
             if (result.isSuccess) {
-                toast.success("Joined home.");
+                toast.success("Joined home successfully.");
 
                 if (!homes.current) {
                     await homes.initializeCurrentHome();
