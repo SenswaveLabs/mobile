@@ -1,5 +1,6 @@
-import React, { FC } from "react";
-import { Alert, View } from "react-native";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
+import React, { FC, useState } from "react";
+import { View } from "react-native";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
@@ -72,6 +73,7 @@ export default function WidgetView({
     const toast = useToast();
     const httpClient = useHttpClient();
     const device = useDevice();
+    const [showUnlinkDialog, setShowUnlinkDialog] = useState(false);
 
     const unlinkWidgetFromDashboardRequest = async () => {
         try {
@@ -92,13 +94,19 @@ export default function WidgetView({
     };
 
     const actions = () => {
-        Alert.alert("Unlink Widget", `Do you really want to unlink widget from this dashboard?`, [
-            { text: "Cancel", style: "cancel" },
-            { text: "Unlink", style: "destructive", onPress: unlinkWidgetFromDashboardRequest },
-        ]);
+        setShowUnlinkDialog(true);
     };
 
     return (
+        <>
+        <ConfirmDialog
+            visible={showUnlinkDialog}
+            title="Unlink Widget"
+            content="Do you really want to unlink this widget from the dashboard?"
+            confirmLabel="Unlink"
+            onConfirm={() => { setShowUnlinkDialog(false); unlinkWidgetFromDashboardRequest(); }}
+            onCancel={() => setShowUnlinkDialog(false)}
+        />
         <View
             style={{
                 position: "absolute",
@@ -120,5 +128,6 @@ export default function WidgetView({
                 disabled={disabled}
             />
         </View>
+        </>
     );
 }

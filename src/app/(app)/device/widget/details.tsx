@@ -1,3 +1,4 @@
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
 import WidgetForm from "@/components/device/widgets/WidgetForm";
@@ -6,8 +7,8 @@ import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect } from "react";
-import { Alert, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View } from "react-native";
 
 function InternalDetails() {
     const toast = useToast();
@@ -41,6 +42,7 @@ function Details() {
     const router = useRouter();
     const httpClient = useHttpClient();
     const { widgetId } = useLocalSearchParams<{ widgetId: string }>();
+    const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
     const deleteWidget = async () => {
         const response = await httpClient.delete(`v1/devices/widgets/${widgetId}`);
@@ -55,10 +57,7 @@ function Details() {
     };
 
     const deleteClicked = () => {
-        Alert.alert("Confirm Removal", `Are you sure you want to remove widget?`, [
-            { text: "Cancel", style: "cancel" },
-            { text: "Remove", style: "destructive", onPress: deleteWidget },
-        ]);
+        setShowDeleteDialog(true);
     };
 
     useFocusEffect(() => {
@@ -72,6 +71,13 @@ function Details() {
     return (
         <WidgetDetailsProvider>
             <View style={{ flex: 1 }}>
+                <ConfirmDialog
+                    visible={showDeleteDialog}
+                    title="Remove Widget"
+                    content="Are you sure you want to remove this widget?"
+                    onConfirm={() => { setShowDeleteDialog(false); deleteWidget(); }}
+                    onCancel={() => setShowDeleteDialog(false)}
+                />
                 <InternalDetails />
                 <FAB actions={fabActions} />
             </View>

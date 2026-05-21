@@ -1,3 +1,4 @@
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
 import RoomForm, { RoomFormHandle } from "@/components/room/RoomForm";
@@ -8,7 +9,7 @@ import { useToast } from "@/contexts/ToastProvider";
 import { Room } from "@/types/HomeTypes";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 function Details() {
     const { id } = useLocalSearchParams();
@@ -22,6 +23,7 @@ function Details() {
     const [loading, setLoading] = useState(false);
     const [room, setRoom] = useState<Room | undefined>(undefined);
     const [isFormDirty, setIsFormDirty] = useState(false);
+    const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
     const editClicked = async (values: any) => {
         setLoading(true);
@@ -56,10 +58,7 @@ function Details() {
     };
 
     const deleteAlert = () => {
-        Alert.alert("Confirm Removal", `Are you sure you want to remove room?`, [
-            { text: "Cancel", style: "cancel" },
-            { text: "Remove", style: "destructive", onPress: deleteRoom },
-        ]);
+        setShowDeleteDialog(true);
     };
 
     useEffect(() => {
@@ -109,6 +108,13 @@ function Details() {
 
     return (
         <View style={{ flex: 1 }}>
+            <ConfirmDialog
+                visible={showDeleteDialog}
+                title="Remove Room"
+                content="Are you sure you want to remove this room?"
+                onConfirm={() => { setShowDeleteDialog(false); deleteRoom(); }}
+                onCancel={() => setShowDeleteDialog(false)}
+            />
             <RoomForm
                 ref={formRef}
                 initName={room?.name}

@@ -1,3 +1,4 @@
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
 import DashboardForm, { DashboardFormHandle } from "@/components/device/dashboards/DashboardForm";
@@ -8,7 +9,7 @@ import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 function Details() {
     const toast = useToast();
@@ -18,6 +19,7 @@ function Details() {
     const [loading, setLoading] = useState(false);
     const [dashboard, setDashboard] = useState<DashboardDto | undefined>(undefined);
     const [isFormDirty, setIsFormDirty] = useState(false);
+    const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const formRef = useRef<DashboardFormHandle>(null);
     const menu = useMenu();
 
@@ -54,10 +56,7 @@ function Details() {
     };
 
     const deleteClicked = () => {
-        Alert.alert("Confirm Removal", `Are you sure you want to remove dashboard?`, [
-            { text: "Cancel", style: "cancel" },
-            { text: "Remove", style: "destructive", onPress: deleteDashboard },
-        ]);
+        setShowDeleteDialog(true);
     };
 
     useEffect(() => {
@@ -110,6 +109,13 @@ function Details() {
 
     return (
         <View style={{ flex: 1 }}>
+            <ConfirmDialog
+                visible={showDeleteDialog}
+                title="Remove Dashboard"
+                content="Are you sure you want to remove this dashboard?"
+                onConfirm={() => { setShowDeleteDialog(false); deleteDashboard(); }}
+                onCancel={() => setShowDeleteDialog(false)}
+            />
             <DashboardForm
                 ref={formRef}
                 deviceId=""

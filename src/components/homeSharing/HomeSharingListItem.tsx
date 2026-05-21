@@ -1,10 +1,12 @@
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 import ImageButton from "@/components/common/ImageButton";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { HomeRolesToName } from "@/types/HomeTypes";
-import { View, StyleSheet, Alert } from "react-native";
+import React, { useState } from "react";
+import { View, StyleSheet } from "react-native";
 import Text from "../common/Text";
 
 interface HomeSharingListItemProps {
@@ -18,6 +20,7 @@ function HomeSharingListItem({ id, email, type, onRemove }: HomeSharingListItemP
     const theme = useTheme();
     const httpClient = useHttpClient();
     const toast = useToast();
+    const [showRemoveDialog, setShowRemoveDialog] = useState(false);
 
     const removeSharing = async () => {
         try {
@@ -35,14 +38,18 @@ function HomeSharingListItem({ id, email, type, onRemove }: HomeSharingListItemP
     };
 
     const removalAlert = () => {
-        Alert.alert("Confirm Removal", `Are you sure you want to remove sharing with ${email}?`, [
-            { text: "Cancel", style: "cancel" },
-            { text: "Remove", style: "destructive", onPress: removeSharing },
-        ]);
+        setShowRemoveDialog(true);
     };
 
     return (
         <View style={styles.container}>
+            <ConfirmDialog
+                visible={showRemoveDialog}
+                title="Remove Sharing"
+                content={`Are you sure you want to remove sharing with ${email}?`}
+                onConfirm={() => { setShowRemoveDialog(false); removeSharing(); }}
+                onCancel={() => setShowRemoveDialog(false)}
+            />
             <View
                 style={[
                     styles.itemContainer,

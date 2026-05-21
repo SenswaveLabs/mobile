@@ -1,3 +1,4 @@
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 import Loading from "@/components/common/Loading";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
@@ -7,7 +8,6 @@ import { useEffect, useState } from "react";
 import AutomationForm from "@/components/automations/AutomationForm";
 import { useAutomationList } from "@/contexts/custom/AutomationListProvider";
 import { useMenu } from "@/contexts/MenuProvider";
-import { Alert } from "react-native";
 
 const automationUrl: string = "v1/automations/";
 
@@ -15,6 +15,7 @@ function Details() {
     const { automationId } = useLocalSearchParams();
     const [automation, setAutomation] = useState<AutomationDto | undefined>(undefined);
     const [loading, setLoading] = useState<boolean>(false);
+    const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const httpClient = useHttpClient();
     const toast = useToast();
     const automations = useAutomationList();
@@ -58,10 +59,7 @@ function Details() {
     };
 
     const deleteClicked = () => {
-        Alert.alert("Confirm Removal", `Are you sure you want to remove dashboard?`, [
-            { text: "Cancel", style: "cancel" },
-            { text: "Remove", style: "destructive", onPress: deleteAutomation },
-        ]);
+        setShowDeleteDialog(true);
     };
 
     const addConditionClicked = () => {
@@ -123,7 +121,15 @@ function Details() {
     if (loading) return <Loading />;
 
     return (
-        <AutomationForm
+        <>
+            <ConfirmDialog
+                visible={showDeleteDialog}
+                title="Remove Automation"
+                content="Are you sure you want to remove this automation?"
+                onConfirm={() => { setShowDeleteDialog(false); deleteAutomation(); }}
+                onCancel={() => setShowDeleteDialog(false)}
+            />
+            <AutomationForm
             automationId={automation?.id}
             initName={automation?.name}
             initIcon={automation?.icon}
@@ -134,6 +140,7 @@ function Details() {
             onSubmit={editClicked}
             edit={true}
         />
+        </>
     );
 }
 

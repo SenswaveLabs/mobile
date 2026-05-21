@@ -1,3 +1,4 @@
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 import Loading from "@/components/common/Loading";
 import DeviceForm from "@/components/device/DeviceForm";
 import { Device, useDeviceList } from "@/contexts/custom/DeviceListProvider";
@@ -6,7 +7,7 @@ import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 function Details() {
     const toast = useToast();
@@ -15,6 +16,7 @@ function Details() {
     const { deviceId } = useLocalSearchParams();
     const [loading, setLoading] = useState(false);
     const [device, setDevice] = useState<Device | undefined>(undefined);
+    const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const devices = useDeviceList();
     const menu = useMenu();
 
@@ -50,10 +52,7 @@ function Details() {
     };
 
     const deleteClicked = () => {
-        Alert.alert("Confirm Removal", `Are you sure you want to remove this device?`, [
-            { text: "Cancel", style: "cancel" },
-            { text: "Remove", style: "destructive", onPress: deleteDevice },
-        ]);
+        setShowDeleteDialog(true);
     };
 
     useFocusEffect(() => {
@@ -92,6 +91,13 @@ function Details() {
 
     return (
         <View style={{ flex: 1 }}>
+            <ConfirmDialog
+                visible={showDeleteDialog}
+                title="Remove Device"
+                content="Are you sure you want to remove this device?"
+                onConfirm={() => { setShowDeleteDialog(false); deleteDevice(); }}
+                onCancel={() => setShowDeleteDialog(false)}
+            />
             <DeviceForm
                 deviceId={deviceId as string}
                 edit={true}

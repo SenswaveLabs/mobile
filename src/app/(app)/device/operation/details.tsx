@@ -1,3 +1,4 @@
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
 import OperationForm from "@/components/device/operation/OperationForm";
@@ -6,7 +7,7 @@ import { useToast } from "@/contexts/ToastProvider";
 import { OperationDto } from "@/types/DeviceTypes";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 function Details() {
     const toast = useToast();
@@ -15,6 +16,7 @@ function Details() {
     const { operationId } = useLocalSearchParams();
     const [loading, setLoading] = useState(false);
     const [operation, setOperation] = useState<OperationDto | undefined>(undefined);
+    const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
     const deleteOperation = async () => {
         const response = await httpClient.delete(`v1/devices/operations/${operationId}`);
@@ -28,10 +30,7 @@ function Details() {
     };
 
     const deleteClicked = () => {
-        Alert.alert("Confirm Removal", `Are you sure you want to remove operation?`, [
-            { text: "Cancel", style: "cancel" },
-            { text: "Remove", style: "destructive", onPress: deleteOperation },
-        ]);
+        setShowDeleteDialog(true);
     };
 
     useEffect(() => {
@@ -64,6 +63,13 @@ function Details() {
 
     return (
         <View style={{ flex: 1 }}>
+            <ConfirmDialog
+                visible={showDeleteDialog}
+                title="Remove Operation"
+                content="Are you sure you want to remove this operation?"
+                onConfirm={() => { setShowDeleteDialog(false); deleteOperation(); }}
+                onCancel={() => setShowDeleteDialog(false)}
+            />
             <OperationForm
                 edit={true}
                 onSubmit={async () => {

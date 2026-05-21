@@ -1,3 +1,4 @@
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
 import { DataSourceForm, DataSourceFormHandle } from "@/components/dataSource/DataSourceForm";
@@ -6,7 +7,7 @@ import { useToast } from "@/contexts/ToastProvider";
 import { DataSourceDto } from "@/types/DataSourcesTypes";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 function DataSourceDetailsSection() {
     const { id } = useLocalSearchParams();
@@ -18,6 +19,7 @@ function DataSourceDetailsSection() {
     const [loading, setLoading] = useState(false);
     const [dataSource, setDataSource] = useState<DataSourceDto | undefined>(undefined);
     const [isFormDirty, setIsFormDirty] = useState(false);
+    const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
     const editClicked = async (values: any) => {
         setLoading(true);
@@ -53,10 +55,7 @@ function DataSourceDetailsSection() {
     };
 
     const deleteClicked = () => {
-        Alert.alert("Confirm Removal", "Are you sure you want to remove this data source?", [
-            { text: "Cancel", style: "cancel" },
-            { text: "Remove", style: "destructive", onPress: deleteDataSource },
-        ]);
+        setShowDeleteDialog(true);
     };
 
     useEffect(() => {
@@ -101,6 +100,13 @@ function DataSourceDetailsSection() {
 
     return (
         <View style={{ flex: 1 }}>
+            <ConfirmDialog
+                visible={showDeleteDialog}
+                title="Remove Data Source"
+                content="Are you sure you want to remove this data source?"
+                onConfirm={() => { setShowDeleteDialog(false); deleteDataSource(); }}
+                onCancel={() => setShowDeleteDialog(false)}
+            />
             <DataSourceForm
                 ref={formRef}
                 edit={true}

@@ -1,5 +1,6 @@
-import React from "react";
-import { Pressable, StyleSheet, View, Alert } from "react-native";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
+import React, { useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
 import Icon from "@/components/common/Icon";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
@@ -33,6 +34,7 @@ export default function AutomationTile({
     const toast = useToast();
     const automations = useAutomationList();
     const router = useRouter();
+    const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
     const deleteAutomation = async () => {
         console.log("[AutomationTile] Delete Automation trigger");
@@ -66,13 +68,19 @@ export default function AutomationTile({
         }
 
         console.log("[AutomationTile] Long Press Triggered");
-        Alert.alert("Automation Action", `Please select operation you want to make.`, [
-            { text: "Cancel", style: "cancel" },
-            { text: "Delete Automation", style: "destructive", onPress: deleteAutomation },
-        ]);
+        setShowDeleteDialog(true);
     };
 
     return (
+        <>
+        <ConfirmDialog
+            visible={showDeleteDialog}
+            title="Delete Automation"
+            content="Are you sure you want to delete this automation?"
+            confirmLabel="Delete"
+            onConfirm={() => { setShowDeleteDialog(false); deleteAutomation(); }}
+            onCancel={() => setShowDeleteDialog(false)}
+        />
         <View
             style={[
                 styles.wrapper,
@@ -97,6 +105,7 @@ export default function AutomationTile({
                     }}></View>
             </Pressable>
         </View>
+        </>
     );
 }
 
