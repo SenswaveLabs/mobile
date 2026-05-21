@@ -14,32 +14,20 @@ import Icon from "./Icon";
 
 interface ImageButtonProps {
     type?: "default" | "alternative" | "outlined";
-    marginStyles?: {
-        marginTop?: number;
-        marginBottom?: number;
-        marginLeft?: number;
-        marginRight?: number;
-    };
     loading?: boolean;
     size?: number;
     onPress?: (e: GestureResponderEvent) => void;
     icon?: string;
-    additionalStyles?: StyleProp<ViewStyle>;
+    style?: StyleProp<ViewStyle>;
 }
 
 const ImageButton: FC<ImageButtonProps> = ({
     type = "default",
-    marginStyles = {
-        marginTop: 0,
-        marginBottom: 0,
-        marginLeft: 0,
-        marginRight: 0,
-    },
     loading = false,
     size = 32,
     onPress,
     icon = "chevron-back-outline",
-    additionalStyles,
+    style,
 }) => {
     const theme = useTheme();
 
@@ -49,7 +37,6 @@ const ImageButton: FC<ImageButtonProps> = ({
     const buttonStyles = {
         borderColor: type === "outlined" ? theme.current.colors.secondary : "transparent",
         backgroundColor: backgroundColor,
-        ...marginStyles,
         ...styles.button,
     };
     const iconColor =
@@ -63,7 +50,7 @@ const ImageButton: FC<ImageButtonProps> = ({
                 buttonStyles,
                 pressed && styles.buttonPressed,
                 shadowStyles.default,
-                additionalStyles,
+                style,
             ]}
             onPress={!loading ? onPress : undefined}>
             <View style={styles.iconContainer}>

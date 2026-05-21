@@ -1,7 +1,7 @@
 import { useTheme } from "@/contexts/ThemeProvider";
 import React, { FC, useState } from "react";
 import Text from "@/components/common/Text";
-import { TextInput, View, StyleSheet, TouchableOpacity } from "react-native";
+import { TextInput, View, StyleSheet, TouchableOpacity, StyleProp, ViewStyle } from "react-native";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -11,12 +11,7 @@ interface PasswordInputProps {
     error: string;
     title?: string;
     placeholder: string;
-    marginStyles?: {
-        marginTop?: number;
-        marginBottom?: number;
-        marginkLeft?: number;
-        marginRight?: number;
-    };
+    style?: StyleProp<ViewStyle>;
     editable?: boolean;
     trim?: boolean;
 }
@@ -27,12 +22,7 @@ const PasswordInput: FC<PasswordInputProps> = ({
     error,
     title = "",
     placeholder,
-    marginStyles = {
-        marginTop: 0,
-        marginBottom: 0,
-        marginkLeft: 0,
-        marginRight: 0,
-    },
+    style,
     editable = true,
     trim = false,
 }) => {
@@ -48,7 +38,7 @@ const PasswordInput: FC<PasswordInputProps> = ({
     };
 
     return (
-        <View style={[styles.container, marginStyles]}>
+        <View style={[styles.container, style]}>
             {title !== "" && (
                 <Text size="medium" bold={true} color="onBackground" style={styles.label}>
                     {title}

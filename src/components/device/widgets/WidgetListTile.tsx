@@ -118,7 +118,7 @@ const WidgetListTile: FC<WidgetListTileProps> = ({
             <View style={{ justifyContent: "center", alignItems: "center" }}>
                 <ImageButton
                     size={25}
-                    additionalStyles={{
+                    style={{
                         backgroundColor: enabledState
                             ? theme.current.colors.success
                             : theme.current.colors.error,

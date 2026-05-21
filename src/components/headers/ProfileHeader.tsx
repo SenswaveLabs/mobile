@@ -1,52 +1,44 @@
 import React from "react";
-import { View, StyleSheet, Pressable } from "react-native";
+import { View, StyleSheet, Pressable, TouchableOpacity } from "react-native";
 import Text from "../common/Text";
 import UserProfileImage from "../user/UserProfileImage";
-import UserWelcome from "../user/UserWelcome";
-import Icon from "../common/Icon";
 import { useHomes } from "@/contexts/domain/HomeProvider";
-import { shadowStyles } from "@/styles/shadowStyles";
 import { useRouter } from "expo-router";
+import Icon from "../common/Icon";
 
 const ProfileHeader = () => {
     const router = useRouter();
     const homes = useHomes();
 
-    const changeHomeClicked = () => {
-        if (!homes.current) {
-            console.debug("[Profile Header] Create home clicked.");
-            router.push({ pathname: "home/add", params: { firstHome: "first" } });
-            return;
-        }
-
+    const hamburgerClicked = () => {
         console.debug("[Profile Header] Change home clicked.");
         router.push("home/list");
     };
 
     return (
         <View style={styles.header}>
-            <View style={styles.textContainer}>
-                <View style={styles.homeSelectionContainer}>
-                    {!homes.loading && (
-                        <Pressable
-                            style={({ pressed }) => [
-                                styles.homeSelectionElement,
-                                pressed && styles.pressed,
-                                shadowStyles.default,
-                            ]}
-                            onPress={changeHomeClicked}>
-                            <Text size={"medium"} bold={true} color={"onBackground"}>
-                                {!homes.current ? "Create Home" : homes.current?.name}
-                            </Text>
-                            <Icon icon="chevron-down-outline" size={20} color="onBackground" />
-                        </Pressable>
-                    )}
-                </View>
-
-                <UserWelcome />
+            <View style={styles.left}>
+                {!homes.loading && homes.current && (
+                    <TouchableOpacity onPress={hamburgerClicked}>
+                        <Icon icon="menu-outline" size={36} />
+                    </TouchableOpacity>
+                )}
             </View>
-            <View style={styles.imageContainer}>
-                <UserProfileImage size={64} enableNavigation={true} />
+
+            <View style={styles.center}>
+                {!homes.loading && homes.current && (
+                    <Pressable
+                        style={({ pressed }) => [pressed && styles.pressed]}
+                        onPress={hamburgerClicked}>
+                        <Text size="medium" bold color="onBackground" numberOfLines={1}>
+                            {homes.current.name}
+                        </Text>
+                    </Pressable>
+                )}
+            </View>
+
+            <View style={styles.right}>
+                <UserProfileImage size={48} enableNavigation={true} />
             </View>
         </View>
     );
@@ -56,43 +48,28 @@ export default ProfileHeader;
 
 const styles = StyleSheet.create({
     header: {
-        margin: 0,
         height: 80,
-        paddingTop: 5,
         paddingHorizontal: 15,
-        display: "flex",
+        paddingTop: 10,
         flexDirection: "row",
-        justifyContent: "center",
         alignItems: "center",
     },
-    textContainer: {
-        display: "flex",
+    left: {
+        width: 48,
+        alignItems: "flex-start",
         justifyContent: "center",
-        paddingBottom: 7,
-        height: "100%",
-        width: "75%",
     },
-    imageContainer: {
-        display: "flex",
-        paddingBottom: 7,
-        width: "25%",
+    center: {
+        flex: 1,
         alignItems: "center",
+        justifyContent: "center",
+    },
+    right: {
+        width: 48,
+        alignItems: "flex-end",
         justifyContent: "center",
     },
     pressed: {
         opacity: 0.8,
-        transform: [{ scale: 0.98 }],
-    },
-    homeSelectionContainer: {
-        display: "flex",
-        flexDirection: "row",
-        alignItems: "center",
-        height: "40%",
-    },
-    homeSelectionElement: {
-        display: "flex",
-        flexDirection: "row",
-        width: "100%",
-        alignItems: "center",
     },
 });

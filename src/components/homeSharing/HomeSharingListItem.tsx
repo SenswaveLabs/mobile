@@ -23,14 +23,14 @@ function HomeSharingListItem({ id, email, type, onRemove }: HomeSharingListItemP
         try {
             const result = await httpClient.delete(`/v1/homes/sharings/${id}`);
             if (result.isSuccess) {
-                toast.success("Sharing removed");
+                toast.success("Home sharing removed.");
                 onRemove();
             } else {
                 toast.httpError(result);
             }
         } catch (error) {
             console.error("Failed to remove sharing", error);
-            toast.error("Failed to remove sharing");
+            toast.error("Failed to remove home sharing.");
         }
     };
 
@@ -61,7 +61,7 @@ function HomeSharingListItem({ id, email, type, onRemove }: HomeSharingListItemP
                     onPress={removalAlert}
                     icon={"person-remove-outline"}
                     size={24}
-                    additionalStyles={styles.buttonStyles}
+                    style={styles.buttonStyles}
                 />
             </View>
         </View>

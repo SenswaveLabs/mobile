@@ -100,13 +100,14 @@ const ResetPasswordForm: FC<ResetPasswordFormProps> = ({ submitClicked }) => {
                 padding: 0,
                 margin: 0,
                 marginTop: 10,
-            }}>
+            }}
+            contentContainerStyle={{ paddingHorizontal: 5 }}>
             <Input
                 value={resetCode}
                 setValue={setResetCode}
                 error={resetCodeError}
                 title="Reset Code"
-                placeholder="ASJ28JSD8SDJKS"
+                placeholder="Paste code from your email"
             />
 
             <PasswordInput
@@ -114,7 +115,7 @@ const ResetPasswordForm: FC<ResetPasswordFormProps> = ({ submitClicked }) => {
                 setValue={setPassword}
                 error={passwordError}
                 title="Password"
-                placeholder="Password"
+                placeholder="New password"
             />
 
             <PasswordInput
@@ -122,11 +123,11 @@ const ResetPasswordForm: FC<ResetPasswordFormProps> = ({ submitClicked }) => {
                 setValue={setConfirmPassword}
                 error={confirmPasswordError}
                 title="Confirm Password"
-                placeholder="Password"
+                placeholder="Repeat new password"
             />
 
             <Button
-                marginStyles={{ marginTop: 10 }}
+                style={{ marginTop: 10 }}
                 name="Reset Password"
                 type="alternative"
                 onPress={onSubmit}

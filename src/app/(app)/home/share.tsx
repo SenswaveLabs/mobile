@@ -158,7 +158,7 @@ function ShareHomePage() {
                     value={email}
                     setValue={setEmail}
                     title="Email"
-                    placeholder="exaple@email.com"
+                    placeholder="friend@example.com"
                 />
 
                 <Dropdown
@@ -169,11 +169,11 @@ function ShareHomePage() {
                         setRole(role);
                     }}
                     options={roleOptions}
-                    marginStyles={{ marginTop: 0 }}
+                    style={{ marginTop: 0 }}
                 />
 
                 <Button
-                    marginStyles={{ marginTop: 20 }}
+                    style={{ marginTop: 20 }}
                     name="Share Home"
                     onPress={submitClicked}
                     type="alternative"

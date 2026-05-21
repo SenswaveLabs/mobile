@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Pressable } from "react-native";
+import { View, Pressable, StyleProp, ViewStyle } from "react-native";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from "react-native-reanimated";
 import { useTheme } from "@/contexts/ThemeProvider";
 import Text from "@/components/common/Text";
@@ -16,12 +16,7 @@ interface DropdownProps {
     title: string;
     onSelected: (value: string) => void;
     options: Option[];
-    marginStyles?: {
-        marginTop?: number;
-        marginBottom?: number;
-        marginkLeft?: number;
-        marginRight?: number;
-    };
+    style?: StyleProp<ViewStyle>;
     disablePress?: boolean;
 }
 
@@ -30,12 +25,7 @@ function Dropdown({
     title,
     onSelected,
     options,
-    marginStyles = {
-        marginTop: 0,
-        marginBottom: 0,
-        marginkLeft: 0,
-        marginRight: 0,
-    },
+    style,
     disablePress = false,
 }: DropdownProps) {
     const [isOpen, setIsOpen] = useState(false);
@@ -93,7 +83,7 @@ function Dropdown({
     }
 
     return (
-        <View style={marginStyles}>
+        <View style={style}>
             {title !== "" && (
                 <Text
                     style={{ marginBottom: 5 }}

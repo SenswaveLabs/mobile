@@ -71,7 +71,7 @@ const AddSubscriptionForm: FC<AddSubscriptionFormProps> = ({ brokerId }) => {
             />
 
             <Button
-                marginStyles={{ marginTop: 15 }}
+                style={{ marginTop: 15 }}
                 name="Create Subscription"
                 onPress={onSubmit}
                 loading={loading}

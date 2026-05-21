@@ -1,10 +1,12 @@
-import HomeForm from "@/components/home/HomeForm";
+import Button from "@/components/common/Button";
+import HomeForm, { HomeFormHandle } from "@/components/home/HomeForm";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect } from "react";
+import { KeyboardStickyView } from "react-native-keyboard-controller";
+import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
 function Add() {
@@ -14,8 +16,13 @@ function Add() {
     const menu = useMenu();
     const homes = useHomes();
     const { firstHome } = useLocalSearchParams();
+    const formRef = useRef<HomeFormHandle>(null);
+    const [loading, setLoading] = useState(false);
+    const [isFormValid, setIsFormValid] = useState(false);
 
     const addClicked = async (values: any) => {
+        setLoading(true);
+
         const response = await httpClient.post("v1/homes", values);
 
         if (response.isSuccess) {
@@ -30,6 +37,8 @@ function Add() {
         } else {
             toast.httpError(response);
         }
+
+        setLoading(false);
     };
 
     useEffect(() => {
@@ -39,7 +48,22 @@ function Add() {
 
     return (
         <View style={{ flex: 1 }}>
-            <HomeForm edit={false} onSubmit={addClicked} initIsOwner={true} />
+            <HomeForm
+                ref={formRef}
+                edit={false}
+                onSubmit={addClicked}
+                initIsOwner={true}
+                onValidChange={setIsFormValid}
+            />
+
+            <KeyboardStickyView style={{ paddingHorizontal: 15, paddingVertical: 12 }}>
+                <Button
+                    name="Create Home"
+                    loading={loading}
+                    onPress={() => formRef.current?.triggerSave()}
+                    style={!isFormValid ? { opacity: 0.4 } : undefined}
+                />
+            </KeyboardStickyView>
         </View>
     );
 }

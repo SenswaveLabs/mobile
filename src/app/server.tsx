@@ -75,7 +75,7 @@ const Server: React.FC = () => {
                         name={"Save"}
                         loading={false}
                         onPress={setOverrideUrl}
-                        marginStyles={{ marginBottom: 10, marginTop: 10 }}
+                        style={{ marginBottom: 10, marginTop: 10 }}
                     />
                     <Button
                         type="alternative"

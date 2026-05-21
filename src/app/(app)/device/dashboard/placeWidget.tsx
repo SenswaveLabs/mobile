@@ -36,10 +36,10 @@ const PlaceWidget = () => {
         );
 
         if (response.isSuccess) {
-            toast.success("Widget placed on dashboard.");
+            toast.success("Widget placed on dashboard successfully.");
             device.refresh(true);
         } else {
-            toast.error("Failed to place widget on dashboard, check if properly selected area.");
+            toast.error("Failed to place widget: area is overlapping or out of bounds.");
             const data = await response.response?.text();
             console.error("[Dashboard Edit] Error: " + data);
         }

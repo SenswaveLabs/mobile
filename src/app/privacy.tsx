@@ -22,7 +22,7 @@ const Privacy = () => {
                         paddingBottom: 25,
                         flexDirection: "row",
                     }}>
-                    <ImageButton onPress={backClicked} marginStyles={{ marginLeft: 15 }} />
+                    <ImageButton onPress={backClicked} style={{ marginLeft: 15 }} />
                     <Text
                         size={"large"}
                         style={{ marginTop: 10, marginLeft: 15 }}

@@ -1,11 +1,9 @@
-import React from "react";
-import { FC, useEffect, useState } from "react";
+import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import Input from "../common/Input";
 import PasswordInput from "../common/PasswordInput";
 import DataSourceTile from "./tile/DataSourceTile";
 import Dropdown, { Option } from "../common/Dropdown";
-import ImageButton from "../common/ImageButton";
 import { MqttVersion } from "@/types/DataSourcesTypes";
 import UserNote from "@/components/common/UserNote";
 import Divider from "../common/Divider";
@@ -23,9 +21,18 @@ const mqttVersionOptions: Option[] = [
     { name: "3.1.0", value: "MqttV310" },
 ];
 
+export interface DataSourceFormHandle {
+    isDirty: boolean;
+    isValid: boolean;
+    triggerSave: () => void;
+    triggerReset: () => void;
+}
+
 interface DataSourceFormProps {
     edit?: boolean;
     onClick: (values: any) => Promise<void>;
+    onDirtyChange?: (dirty: boolean) => void;
+    onValidChange?: (valid: boolean) => void;
 
     id?: string;
     initServer?: string;
@@ -36,301 +43,333 @@ interface DataSourceFormProps {
     initTls?: boolean;
 }
 
-export const DataSourceForm: FC<DataSourceFormProps> = ({
-    edit,
-    onClick,
-    id,
-    initServer,
-    initName,
-    initClientName,
-    initMqttVersion,
-    initPort,
-    initTls = true,
-}: DataSourceFormProps) => {
-    const [loading, setLoading] = useState(false);
+export const DataSourceForm = forwardRef<DataSourceFormHandle, DataSourceFormProps>(
+    function DataSourceForm(
+        {
+            edit,
+            onClick,
+            onDirtyChange,
+            onValidChange,
+            id,
+            initServer,
+            initName,
+            initClientName,
+            initMqttVersion,
+            initPort,
+            initTls = true,
+        },
+        ref,
+    ) {
+        const [loading, setLoading] = useState(false);
 
-    const [server, setServer] = useState(initServer ?? "");
-    const [serverError, setServerError] = useState("");
+        const [server, setServer] = useState(initServer ?? "");
+        const [serverError, setServerError] = useState("");
 
-    const [name, setName] = useState(initName ?? "");
-    const [nameError, setNameError] = useState("");
+        const [name, setName] = useState(initName ?? "");
+        const [nameError, setNameError] = useState("");
 
-    const [clientName, setClientName] = useState(initClientName ?? "");
-    const [clientNameError, setClientNameError] = useState("");
+        const [clientName, setClientName] = useState(initClientName ?? "");
+        const [clientNameError, setClientNameError] = useState("");
 
-    const [port, setPort] = useState(initPort ? initPort : 8883);
-    const [portError, setPortError] = useState("");
+        const [port, setPort] = useState(initPort ? initPort : 8883);
+        const [portError, setPortError] = useState("");
 
-    const [mqttVersion, setMqttVersion] = useState(initMqttVersion ? initMqttVersion : "MqttV5");
-    const [tls, setTls] = useState(initTls ? "true" : "false");
+        const [mqttVersion, setMqttVersion] = useState(
+            initMqttVersion ? initMqttVersion : "MqttV5",
+        );
+        const [tls, setTls] = useState(initTls ? "true" : "false");
 
-    const [username, setUsername] = useState("");
-    const [usernameError, setUsernameError] = useState("");
+        const [username, setUsername] = useState("");
+        const [usernameError, setUsernameError] = useState("");
 
-    const [password, setPassword] = useState("");
-    const [passwordError, setPasswordError] = useState("");
+        const [password, setPassword] = useState("");
+        const [passwordError, setPasswordError] = useState("");
 
-    const buttonClicked = async () => {
-        if (loading) return;
+        const isDirty =
+            server !== (initServer ?? "") ||
+            name !== (initName ?? "") ||
+            clientName !== (initClientName ?? "") ||
+            port !== (initPort ?? 8883) ||
+            mqttVersion !== (initMqttVersion ?? "MqttV5") ||
+            (tls === "true") !== (initTls ?? true) ||
+            (!edit && (username !== "" || password !== ""));
 
-        setLoading(true);
+        const isValid =
+            name.length >= 3 &&
+            name.length <= 64 &&
+            server.length >= 3 &&
+            server.length <= 256 &&
+            clientName.length >= 3 &&
+            clientName.length <= 64 &&
+            port >= 1 &&
+            port <= 65535 &&
+            username.length >= 3 &&
+            username.length <= 128 &&
+            password.length >= 3 &&
+            password.length <= 64;
 
-        if (!validateForm()) {
-            console.info("[Data Source Form] Form is not valid.");
-            setLoading(false);
-            return;
-        }
+        const isAuthVisible = !edit || isDirty;
 
-        const values = {
-            name: name,
-            url: server,
-            clientName: clientName,
-            port: port,
-            protocolVersion: mqttVersion,
-            useTls: tls === "true",
-            username: username,
-            password: password,
+        const validateForm = (): boolean => {
+            let valid: boolean = true;
+
+            if (name === "") {
+                valid = false;
+                setNameError("");
+            } else if (name.length > 64) {
+                valid = false;
+                setNameError("Name is too long.");
+            } else if (name.length < 3) {
+                valid = false;
+                setNameError("Name is too short.");
+            } else {
+                setNameError("");
+            }
+
+            if (server === "") {
+                valid = false;
+                setServerError("");
+            } else if (server.length > 256) {
+                valid = false;
+                setServerError("Server url is too long.");
+            } else if (server.length < 3) {
+                valid = false;
+                setServerError("Server url is too short.");
+            } else {
+                setServerError("");
+            }
+
+            if (clientName === "") {
+                valid = false;
+                setClientNameError("");
+            } else if (clientName.length > 64) {
+                valid = false;
+                setClientNameError("Client name is too long.");
+            } else if (clientName.length < 3) {
+                valid = false;
+                setClientNameError("Client name is too short.");
+            } else {
+                setClientNameError("");
+            }
+
+            if (port < 1 || port > 65535) {
+                valid = false;
+                setPortError("Port is not valid.");
+            } else {
+                setPortError("");
+            }
+
+            if (username === "") {
+                valid = false;
+                setUsernameError("");
+            } else if (username.length > 128) {
+                valid = false;
+                setUsernameError("Username is too long.");
+            } else if (username.length < 3) {
+                valid = false;
+                setUsernameError("Username is too short.");
+            } else {
+                setUsernameError("");
+            }
+
+            if (password === "") {
+                valid = false;
+                setPasswordError("");
+            } else if (password.length > 64) {
+                valid = false;
+                setPasswordError("Password is too long.");
+            } else if (password.length < 3) {
+                valid = false;
+                setPasswordError("Password is too short.");
+            } else {
+                setPasswordError("");
+            }
+
+            return valid;
         };
 
-        await onClick(values);
+        const triggerSave = async () => {
+            if (loading) return;
 
-        setLoading(false);
-    };
+            setLoading(true);
 
-    const isButtonVisible = () => {
-        return (
-            server !== (initServer ?? "") ||
-            name !== (initName ?? "") ||
-            clientName !== (initClientName ?? "") ||
-            port !== (initPort ?? 8883) ||
-            mqttVersion !== (initMqttVersion ?? "MqttV5") ||
-            (tls === "true") !== (initTls ?? true) ||
-            (!edit && (username !== "" || password !== ""))
-        );
-    };
+            if (!validateForm()) {
+                console.info("[Data Source Form] Form is not valid.");
+                setLoading(false);
+                return;
+            }
 
-    const isAuthVisible = () => {
-        if (!edit) {
-            return true;
-        }
+            const values = {
+                name,
+                url: server,
+                clientName,
+                port,
+                protocolVersion: mqttVersion,
+                useTls: tls === "true",
+                username,
+                password,
+            };
 
-        return (
-            server !== (initServer ?? "") ||
-            name !== (initName ?? "") ||
-            clientName !== (initClientName ?? "") ||
-            port !== (initPort ?? 8883) ||
-            mqttVersion !== (initMqttVersion ?? "MqttV5") ||
-            (tls === "true") !== (initTls ?? true) ||
-            (!edit && (username !== "" || password !== ""))
-        );
-    };
+            await onClick(values);
 
-    const validateForm = (): boolean => {
-        let valid: boolean = true;
+            setLoading(false);
+        };
 
-        if (name === "") {
-            valid = false;
-            setNameError("");
-        } else if (name.length > 64) {
-            valid = false;
-            setNameError("Name is too long.");
-        } else if (name.length < 3) {
-            valid = false;
-            setNameError("Name is too short.");
-        } else {
-            setNameError("");
-        }
-
-        if (server === "") {
-            valid = false;
-            setServerError("");
-        } else if (server.length > 256) {
-            valid = false;
-            setServerError("Server url is too long.");
-        } else if (server.length < 3) {
-            valid = false;
-            setServerError("Server url is too short.");
-        } else {
-            setServerError("");
-        }
-
-        if (clientName === "") {
-            valid = false;
-            setClientNameError("");
-        } else if (clientName.length > 64) {
-            valid = false;
-            setClientNameError("Client name is too long.");
-        } else if (clientName.length < 3) {
-            valid = false;
-            setClientNameError("Client name is too short.");
-        } else {
-            setClientNameError("");
-        }
-
-        if (port < 1 || port > 65535) {
-            valid = false;
-            setPortError("Port is not valid.");
-        } else {
-            setPortError("");
-        }
-
-        if (username === "") {
-            valid = false;
-            setUsernameError("");
-        } else if (username.length > 128) {
-            valid = false;
-            setUsernameError("Username is too long.");
-        } else if (username.length < 3) {
-            valid = false;
-            setUsernameError("Username is too short.");
-        } else {
-            setUsernameError("");
-        }
-
-        if (password === "") {
-            valid = false;
-            setPasswordError("");
-        } else if (password.length > 64) {
-            valid = false;
-            setPasswordError("Password is too long.");
-        } else if (password.length < 3) {
-            valid = false;
-            setPasswordError("Password is too short.");
-        } else {
-            setPasswordError("");
-        }
-
-        return valid;
-    };
-
-    useEffect(() => {
-        validateForm();
+        const triggerReset = () => {
+            setServer(initServer ?? "");
+            setName(initName ?? "");
+            setClientName(initClientName ?? "");
+            setPort(initPort ?? 8883);
+            setMqttVersion(initMqttVersion ?? "MqttV5");
+            setTls(initTls ? "true" : "false");
+            setUsername("");
+            setPassword("");
+        };
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [server, name, clientName, port, username, password]);
+        useImperativeHandle(ref, () => ({ isDirty, isValid, triggerSave, triggerReset }), [
+            isDirty,
+            isValid,
+            loading,
+            server,
+            name,
+            clientName,
+            port,
+            mqttVersion,
+            tls,
+            username,
+            password,
+        ]);
 
-    return (
-        <View style={styles.container}>
-            <View style={styles.displayContainer}>
-                <UserNote
-                    text="One data source belongs only to one user account. Make sure to not share your broker informations with anyone else."
-                    style={{ paddingHorizontal: 0, paddingBottom: 15 }}
-                />
-                <DataSourceTile
-                    id={id ?? ""}
-                    name={name}
-                    server={server}
-                    onClickDisabled={true}
-                    style={{ margin: 0 }}
-                />
-            </View>
+        useEffect(() => {
+            onDirtyChange?.(isDirty);
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, [isDirty]);
 
-            <Divider style={{ paddingHorizontal: 15 }} />
+        useEffect(() => {
+            onValidChange?.(isValid);
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, [isValid]);
 
-            <KeyboardAwareScrollView
-                style={styles.scrollContainer}
-                bottomOffset={keyboardOffset}
-                contentContainerStyle={{ paddingBottom: 90 }}>
-                <Input
-                    error={nameError}
-                    value={name}
-                    setValue={setName}
-                    title="Name"
-                    placeholder="My Cloud Broker"
-                />
+        useEffect(() => {
+            validateForm();
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, [server, name, clientName, port, username, password]);
 
-                <Input
-                    error={serverError}
-                    value={server}
-                    setValue={setServer}
-                    title="Server"
-                    placeholder="example.com"
-                    trim={true}
-                />
-
-                <Input
-                    error={clientNameError}
-                    value={clientName}
-                    setValue={setClientName}
-                    title="Client Name"
-                    placeholder="Mobile App Client"
-                />
-
-                <View style={styles.inlineContainer}>
-                    <View style={{ width: "50%", padding: 5, paddingRight: 10, paddingLeft: 0 }}>
-                        <Dropdown
-                            title="Tls"
-                            selectedValue={tls}
-                            options={tlsOptions}
-                            onSelected={setTls}
-                        />
-                    </View>
-
-                    <View style={{ width: "50%", padding: 5, paddingLeft: 10, paddingRight: 0 }}>
-                        <Dropdown
-                            title="Mqtt Version"
-                            options={mqttVersionOptions}
-                            selectedValue={mqttVersion}
-                            onSelected={(value: string) => {
-                                console.warn("Mqtt version selected: " + value);
-                                return setMqttVersion(value as MqttVersion);
-                            }}
-                        />
-                    </View>
-                </View>
-
-                <View style={styles.inlineContainer}>
-                    <View style={{ width: "50%", padding: 5, paddingLeft: 0 }}>
-                        <Input
-                            title="Port"
-                            placeholder="1883"
-                            value={port.toString()}
-                            setValue={(value) => setPort(Number(value))}
-                            error={portError}
-                            keyboardType="numeric"
-                        />
-                    </View>
-                </View>
-
-                {isAuthVisible() && (
-                    <>
-                        <UserNote
-                            text="Credentials are used only for verification purposes."
-                            style={{ paddingHorizontal: 0, paddingVertical: 10 }}
-                        />
-
-                        <Input
-                            marginStyles={{ marginTop: 5 }}
-                            error={usernameError}
-                            value={username}
-                            setValue={setUsername}
-                            title="Username"
-                            placeholder="Username"
-                        />
-                        <PasswordInput
-                            error={passwordError}
-                            value={password}
-                            setValue={setPassword}
-                            title="Password"
-                            placeholder="Password"
-                        />
-                    </>
-                )}
-            </KeyboardAwareScrollView>
-
-            {isButtonVisible() && (
-                <View style={styles.buttonContainer}>
-                    <ImageButton
-                        size={40}
-                        icon={edit ? "checkmark-outline" : "add-outline"}
-                        loading={loading}
-                        onPress={buttonClicked}
+        return (
+            <View style={styles.container}>
+                <View style={styles.displayContainer}>
+                    <UserNote
+                        text="One data source belongs only to one user account. Make sure to not share your broker informations with anyone else."
+                        style={{ paddingHorizontal: 0, paddingBottom: 15 }}
+                    />
+                    <DataSourceTile
+                        id={id ?? ""}
+                        name={name}
+                        server={server}
+                        onClickDisabled={true}
+                        style={{ margin: 0 }}
                     />
                 </View>
-            )}
-        </View>
-    );
-};
+
+                <Divider style={{ paddingHorizontal: 15 }} />
+
+                <KeyboardAwareScrollView
+                    style={styles.scrollContainer}
+                    bottomOffset={keyboardOffset}
+                    contentContainerStyle={{ paddingBottom: edit ? 90 : 16 }}>
+                    <Input
+                        error={nameError}
+                        value={name}
+                        setValue={setName}
+                        title="Name"
+                        placeholder="My Cloud Broker"
+                    />
+
+                    <Input
+                        error={serverError}
+                        value={server}
+                        setValue={setServer}
+                        title="Server"
+                        placeholder="example.com"
+                        trim={true}
+                    />
+
+                    <Input
+                        error={clientNameError}
+                        value={clientName}
+                        setValue={setClientName}
+                        title="Client Name"
+                        placeholder="Mobile App Client"
+                    />
+
+                    <View style={styles.inlineContainer}>
+                        <View
+                            style={{ width: "50%", padding: 5, paddingRight: 10, paddingLeft: 0 }}>
+                            <Dropdown
+                                title="Tls"
+                                selectedValue={tls}
+                                options={tlsOptions}
+                                onSelected={setTls}
+                            />
+                        </View>
+
+                        <View
+                            style={{ width: "50%", padding: 5, paddingLeft: 10, paddingRight: 0 }}>
+                            <Dropdown
+                                title="Mqtt Version"
+                                options={mqttVersionOptions}
+                                selectedValue={mqttVersion}
+                                onSelected={(value: string) => {
+                                    console.warn("Mqtt version selected: " + value);
+                                    return setMqttVersion(value as MqttVersion);
+                                }}
+                            />
+                        </View>
+                    </View>
+
+                    <View style={styles.inlineContainer}>
+                        <View style={{ width: "50%", padding: 5, paddingLeft: 0 }}>
+                            <Input
+                                title="Port"
+                                placeholder="1883"
+                                value={port.toString()}
+                                setValue={(value) => setPort(Number(value))}
+                                error={portError}
+                                keyboardType="numeric"
+                            />
+                        </View>
+                    </View>
+
+                    {isAuthVisible && (
+                        <>
+                            <UserNote
+                                text="Credentials are used only for verification purposes."
+                                style={{ paddingHorizontal: 0, paddingVertical: 10 }}
+                            />
+
+                            <Input
+                                style={{ marginTop: 5 }}
+                                error={usernameError}
+                                value={username}
+                                setValue={setUsername}
+                                title="Username"
+                                placeholder="Username"
+                            />
+                            <PasswordInput
+                                error={passwordError}
+                                value={password}
+                                setValue={setPassword}
+                                title="Password"
+                                placeholder="Password"
+                            />
+                        </>
+                    )}
+                </KeyboardAwareScrollView>
+            </View>
+        );
+    },
+);
 
 const styles = StyleSheet.create({
     container: {
@@ -351,12 +390,5 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         alignItems: "flex-start",
         paddingTop: 10,
-    },
-    buttonContainer: {
-        position: "absolute",
-        bottom: 25,
-        right: 15,
-        justifyContent: "flex-end",
-        alignItems: "center",
     },
 });

@@ -125,7 +125,7 @@ export default function Profile() {
         <View style={{ backgroundColor: theme.current.colors.background, flex: 1 }}>
             <View style={{ paddingTop: 25, paddingHorizontal: 10 }}>
                 <View style={styles.imageContainer}>
-                    <UserProfileImage size={128} enableNavigation={false} />
+                    <UserProfileImage size={96} enableNavigation={false} />
                     <Text style={{ marginTop: 6 }} size={"large"} color="onBackground">
                         {user.data?.email}
                     </Text>
@@ -138,7 +138,7 @@ export default function Profile() {
                     title={"Theme"}
                     onSelected={onThemeChange}
                     options={themeOptions}
-                    marginStyles={{ marginTop: 10 }}
+                    style={{ marginTop: 10 }}
                 />
 
                 <Dropdown
@@ -146,7 +146,7 @@ export default function Profile() {
                     title={"Language"}
                     onSelected={onLanguageChange}
                     options={languageOptions}
-                    marginStyles={{ marginTop: 10 }}
+                    style={{ marginTop: 10 }}
                 />
 
                 <Divider />

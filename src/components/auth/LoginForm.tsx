@@ -146,13 +146,16 @@ export const LoginForm: FC = () => {
     };
 
     return (
-        <KeyboardAwareScrollView bottomOffset={keyboardOffset} style={styles.container}>
+        <KeyboardAwareScrollView
+            bottomOffset={keyboardOffset}
+            style={styles.container}
+            contentContainerStyle={{ paddingHorizontal: 5 }}>
             <Input
                 error={emailError}
                 value={email}
                 setValue={setEmail}
                 title="Email"
-                placeholder="eaxmple@gmail.com"
+                placeholder="you@example.com"
                 trim={true}
             />
 
@@ -161,7 +164,7 @@ export const LoginForm: FC = () => {
                 value={password}
                 setValue={setPassword}
                 title="Password"
-                placeholder="MySecretPassword"
+                placeholder="Enter your password"
             />
 
             <View style={styles.textContainer}>
@@ -207,7 +210,7 @@ export const LoginForm: FC = () => {
                 type="alternative"
                 onPress={loginClicked}
                 loading={loading}
-                marginStyles={{ marginBottom: 15 }}
+                style={{ marginBottom: 15 }}
             />
 
             {confirmEmailButton && (

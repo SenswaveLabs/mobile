@@ -83,7 +83,7 @@ const ConsentsPage = () => {
                             justifyContent: "center",
                             paddingTop: 30,
                         }}>
-                        <ImageButton onPress={cancelleClicked} marginStyles={{ marginLeft: 15 }} />
+                        <ImageButton onPress={cancelleClicked} style={{ marginLeft: 15 }} />
                     </View>
                     <View style={{ height: "85%", paddingHorizontal: 15 }}>
                         <Text size={"large"} color={"onBackground"} bold={true}>

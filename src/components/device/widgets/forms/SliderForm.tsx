@@ -1,10 +1,13 @@
-import Input from "@/components/common/Input";
+import InputNumber from "@/components/common/InputNumber";
 import UserNote from "@/components/common/UserNote";
 import { OperationType } from "@/contexts/custom/DeviceListProvider";
 import { useWidgetDetails } from "@/contexts/custom/WidgetDetailsProvider";
 import { useFocusEffect } from "expo-router";
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { View } from "react-native";
+
+const INT32_MIN = -2147483648;
+const INT32_MAX = 2147483647;
 
 interface SliderFormProps {
     edit?: boolean;
@@ -15,78 +18,40 @@ export const SliderOperationTypes: OperationType[] = ["Number", "Integer"];
 const SliderForm = ({ edit }: SliderFormProps) => {
     const widgetDetails = useWidgetDetails();
 
-    const configurationMin = widgetDetails.operation?.configuration?.min ?? 0;
-    const configurationMax = widgetDetails.operation?.configuration?.max ?? 100;
+    const configurationMin = widgetDetails.operation?.configuration?.min;
+    const configurationMax = widgetDetails.operation?.configuration?.max;
 
-    const [step, setStep] = useState<string>(String(widgetDetails.widget?.configuration.step));
-    const [stepError, setStepError] = useState<string>("");
+    const hasNoRange =
+        configurationMin === undefined ||
+        configurationMax === undefined ||
+        (widgetDetails.operation?.type === "Integer" &&
+            configurationMin === INT32_MIN &&
+            configurationMax === INT32_MAX) ||
+        (widgetDetails.operation?.type === "Number" &&
+            configurationMin === -Number.MAX_VALUE &&
+            configurationMax === Number.MAX_VALUE);
 
-    const validate = (): boolean => {
-        const value = step;
-        if (widgetDetails.operation?.type === "Integer") {
-            const intValue = parseInt(value);
+    const rangeMin = configurationMin ?? 0;
+    const rangeMax = configurationMax ?? 100;
 
-            if (isNaN(intValue)) {
-                setStepError("Invalid step value. Must be an integer.");
-                return false;
-            }
+    const [step, setStep] = useState<number | undefined>(widgetDetails.widget?.configuration.step);
+    const stepValidRef = useRef<boolean>(step !== undefined);
 
-            if (intValue < 1) {
-                setStepError("Step value must be at least 1.");
-                return false;
-            } else if (intValue > configurationMax - configurationMin) {
-                setStepError(
-                    `Step value must be less than or equal to ${configurationMax - configurationMin}.`,
-                );
-                return false;
-            } else {
-                setStepError("");
-            }
-
+    const onStepChange = (value: number | undefined) => {
+        stepValidRef.current = value !== undefined;
+        setStep(value);
+        if (value !== undefined) {
             widgetDetails.setWidget({
                 ...widgetDetails.widget!,
                 configuration: {
                     ...widgetDetails.widget?.configuration,
-                    step: intValue,
+                    step: value,
                 },
             });
-
-            return true;
-        } else {
-            const floatValue = parseFloat(value);
-            if (isNaN(floatValue)) {
-                setStepError("Invalid step value. Must be a number.");
-                return false;
-            }
-
-            if (floatValue < 0.0001) {
-                setStepError("Step value must be at least 0.0001.");
-                return false;
-            } else if (floatValue > configurationMax - configurationMin) {
-                setStepError(
-                    `Step value must be less than or equal to ${configurationMax - configurationMin}.`,
-                );
-                return false;
-            } else {
-                setStepError("");
-            }
-
-            widgetDetails.setWidget({
-                ...widgetDetails.widget!,
-                configuration: {
-                    ...widgetDetails.widget?.configuration,
-                    step: floatValue,
-                },
-            });
-
-            return true;
         }
     };
 
-    useEffect(() => {
-        validate();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [step]);
+    const validate = (): boolean => stepValidRef.current;
 
     useFocusEffect(() => {
         widgetDetails.setAdditionalValidation(validate);
@@ -99,21 +64,32 @@ const SliderForm = ({ edit }: SliderFormProps) => {
                 alignItems: "center",
                 justifyContent: "space-between",
             }}>
-            <UserNote
-                text={
-                    "Verify if selected operation has values range. Otherwise, slider will fail to validate."
-                }
-                style={{ paddingHorizontal: 0, paddingTop: 5, paddingBottom: 10 }}
-            />
+            {hasNoRange ? (
+                <UserNote
+                    text="Selected operation has no range defined. Slider requires a valid min/max range to function correctly. Set the range in the operation configuration."
+                    style={{ paddingHorizontal: 0, paddingTop: 5, paddingBottom: 10 }}
+                />
+            ) : (
+                <UserNote
+                    text="Verify that the selected operation has a values range set. Otherwise the slider will fail to validate."
+                    style={{ paddingHorizontal: 0, paddingTop: 5, paddingBottom: 10 }}
+                />
+            )}
 
-            <Input
+            <InputNumber
                 title="Slider Step"
                 value={step}
-                keyboardType="numeric"
-                setValue={setStep}
-                error={stepError}
+                onChange={onStepChange}
+                integer={widgetDetails.operation?.type === "Integer"}
+                min={widgetDetails.operation?.type === "Integer" ? 1 : 0.0001}
+                max={rangeMax - rangeMin}
+                required
                 editable={!edit}
-                placeholder={`Value between lower than ${configurationMax - configurationMin}`}
+                placeholder={
+                    widgetDetails.operation?.type === "Integer"
+                        ? `e.g. 1 — max ${rangeMax - rangeMin}`
+                        : `e.g. 0.0001 — max ${rangeMax - rangeMin}`
+                }
             />
         </View>
     );

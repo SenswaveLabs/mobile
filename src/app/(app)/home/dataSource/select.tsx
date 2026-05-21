@@ -52,7 +52,7 @@ function SelectHomeDataSource() {
                 console.error(
                     `Failed to link data source to home. (One Broker per Home). ${errorText}`,
                 );
-                toast.error("Failed to link data source to home. (One Broker per Home)");
+                toast.error("Failed to link data source: only one broker per home is allowed.");
             }
         } catch (error) {
             console.error(error);

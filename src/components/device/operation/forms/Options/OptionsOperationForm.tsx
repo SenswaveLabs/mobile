@@ -37,7 +37,7 @@ const OptionOperationForm = ({ edit }: OptionOperationFormProps) => {
                         }
                         modal.open();
                     }}
-                    additionalStyles={{ opacity: edit ? 0 : 1 }}
+                    style={{ opacity: edit ? 0 : 1 }}
                 />
             </View>
 

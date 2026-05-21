@@ -118,13 +118,14 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
                 padding: 0,
                 margin: 0,
                 marginTop: 10,
-            }}>
+            }}
+            contentContainerStyle={{ paddingHorizontal: 5 }}>
             <Input
                 error={emailError}
                 value={email}
                 setValue={setEmail}
                 title="Email"
-                placeholder="example@mail.com"
+                placeholder="you@example.com"
                 trim={true}
             />
 
@@ -133,7 +134,7 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
                 value={password}
                 setValue={setPassword}
                 title="Password"
-                placeholder="MySecretPassword"
+                placeholder="Create a password"
             />
 
             <PasswordInput
@@ -141,7 +142,7 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
                 value={confirmPassword}
                 setValue={setConfirmPassword}
                 title="Confirm Password"
-                placeholder="MySecretPassword"
+                placeholder="Repeat your password"
             />
 
             <View
@@ -188,7 +189,7 @@ const RegisterForm: FC<RegisterFormProps> = ({ submitClicked }) => {
             </View>
 
             <Button
-                marginStyles={{ marginTop: 10 }}
+                style={{ marginTop: 10 }}
                 name="Register"
                 type="alternative"
                 onPress={onSubmit}

@@ -1,10 +1,9 @@
 import Divider from "@/components/common/Divider";
 import IconSelector from "@/components/common/IconSelector";
-import ImageButton from "@/components/common/ImageButton";
 import Input from "@/components/common/Input";
 import RoomTile from "@/components/room/tiles/RoomTile";
 import { keyboardOffset } from "@/styles/defaultStyles";
-import React, { useEffect, useState } from "react";
+import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
@@ -45,6 +44,13 @@ const DefaultIcons = [
     "construct",
 ] as string[];
 
+export interface DashboardFormHandle {
+    isDirty: boolean;
+    isValid: boolean;
+    triggerSave: () => void;
+    triggerReset: () => void;
+}
+
 interface DashboardFormProps {
     deviceId: string;
 
@@ -53,17 +59,24 @@ interface DashboardFormProps {
     initConfiguration?: any;
 
     onSubmit: (values: any) => Promise<void>;
+    onDirtyChange?: (dirty: boolean) => void;
+    onValidChange?: (valid: boolean) => void;
     edit?: boolean;
 }
 
-function DashboardForm({
-    deviceId,
-    initName,
-    initIcon,
-    initConfiguration,
-    onSubmit,
-    edit = false,
-}: DashboardFormProps) {
+const DashboardForm = forwardRef<DashboardFormHandle, DashboardFormProps>(function DashboardForm(
+    {
+        deviceId,
+        initName,
+        initIcon,
+        initConfiguration,
+        onSubmit,
+        onDirtyChange,
+        onValidChange,
+        edit = false,
+    },
+    ref,
+) {
     const [loading, setLoading] = useState(false);
     const [name, setName] = useState<string>(initName ?? "");
     const [nameError, setNameError] = useState<string>("");
@@ -74,38 +87,9 @@ function DashboardForm({
     const [columns, setColumns] = useState(initConfiguration?.columns ?? 4);
     const [columnsError, setColumnsError] = useState<string>("");
 
-    const buttonClicked = async () => {
-        if (loading) {
-            console.info("[DashboardForm] Form is processing");
-            return;
-        }
+    const isValid = name.length >= 3 && name.length <= 64;
 
-        if (!validateForm()) {
-            console.info("[DashboardForm] Form is invalid");
-            return;
-        }
-
-        setLoading(true);
-
-        const values: any = {};
-
-        if (name !== initName) {
-            values.name = name;
-        }
-
-        if (icon !== initIcon) {
-            values.icon = icon;
-        }
-
-        if (!edit) {
-            values.deviceId = deviceId;
-            values.configuration = { rows, columns };
-        }
-
-        await onSubmit(values);
-
-        setLoading(false);
-    };
+    const isDirty = name !== (initName ?? "") || icon !== (initIcon ?? DefaultHomeIcon) || !edit;
 
     const validateForm = (): boolean => {
         let valid: boolean = true;
@@ -146,13 +130,65 @@ function DashboardForm({
         return valid;
     };
 
-    const isButtonVisible = () => {
-        return name !== (initName ?? "") || icon !== (initIcon ?? DefaultHomeIcon) || !edit;
+    const triggerSave = async () => {
+        if (loading) {
+            console.info("[DashboardForm] Form is processing");
+            return;
+        }
+
+        if (!validateForm()) {
+            console.info("[DashboardForm] Form is invalid");
+            return;
+        }
+
+        setLoading(true);
+
+        const values: any = {};
+
+        if (name !== initName) {
+            values.name = name;
+        }
+
+        if (icon !== initIcon) {
+            values.icon = icon;
+        }
+
+        if (!edit) {
+            values.deviceId = deviceId;
+            values.configuration = { rows, columns };
+        }
+
+        await onSubmit(values);
+
+        setLoading(false);
     };
+
+    const triggerReset = () => {
+        setName(initName ?? "");
+        setIcon(initIcon ?? DefaultHomeIcon);
+    };
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useImperativeHandle(ref, () => ({ isDirty, isValid, triggerSave, triggerReset }), [
+        isDirty,
+        isValid,
+        loading,
+        name,
+        icon,
+    ]);
+
+    useEffect(() => {
+        onDirtyChange?.(isDirty);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isDirty]);
+
+    useEffect(() => {
+        onValidChange?.(isValid);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isValid]);
 
     useEffect(() => {
         validateForm();
-
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [name]);
 
@@ -167,7 +203,7 @@ function DashboardForm({
             <KeyboardAwareScrollView
                 bottomOffset={keyboardOffset}
                 style={styles.scrollContainer}
-                contentContainerStyle={{ paddingBottom: 80 }}>
+                contentContainerStyle={{ paddingBottom: edit ? 80 : 16 }}>
                 <Input
                     error={nameError}
                     value={name}
@@ -208,20 +244,9 @@ function DashboardForm({
                     </View>
                 </View>
             </KeyboardAwareScrollView>
-
-            {isButtonVisible() && (
-                <View style={styles.buttonContainer}>
-                    <ImageButton
-                        size={40}
-                        icon={edit ? "checkmark-outline" : "add-outline"}
-                        loading={loading}
-                        onPress={buttonClicked}
-                    />
-                </View>
-            )}
         </View>
     );
-}
+});
 
 const styles = StyleSheet.create({
     container: {
@@ -237,14 +262,6 @@ const styles = StyleSheet.create({
     scrollContainer: {
         paddingHorizontal: 15,
         margin: 0,
-    },
-    buttonContainer: {
-        position: "absolute",
-        bottom: 0,
-        right: 15,
-        justifyContent: "flex-end",
-        alignItems: "center",
-        marginBottom: 15,
     },
 });
 

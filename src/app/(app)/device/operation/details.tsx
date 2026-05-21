@@ -1,17 +1,16 @@
+import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
 import OperationForm from "@/components/device/operation/OperationForm";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
-import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { OperationDto } from "@/types/DeviceTypes";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
 
 function Details() {
     const toast = useToast();
     const router = useRouter();
-    const menu = useMenu();
     const httpClient = useHttpClient();
     const { operationId } = useLocalSearchParams();
     const [loading, setLoading] = useState(false);
@@ -21,7 +20,7 @@ function Details() {
         const response = await httpClient.delete(`v1/devices/operations/${operationId}`);
 
         if (response.isSuccess) {
-            toast.success("Operation deleted successfully.");
+            toast.success("Operation removed successfully.");
             router.back();
         } else {
             toast.httpError(response);
@@ -45,7 +44,7 @@ function Details() {
                 const content = (await response.response?.json()) as OperationDto;
                 setOperation(content);
             } else {
-                toast.error("Failed to get operation.");
+                toast.error("Failed to load operation details.");
                 const content = await response.response?.text();
                 console.error("[Operation Details] Error: " + content);
             }
@@ -57,17 +56,11 @@ function Details() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [operationId]);
 
-    useFocusEffect(() => {
-        menu.initialize([
-            {
-                id: "DeviceDelete",
-                name: "Delete",
-                onPress: deleteClicked,
-            },
-        ]);
-    });
-
     if (loading) return <Loading />;
+
+    const fabActions: FABAction[] = [
+        { icon: "trash-outline", label: "Delete", onPress: deleteClicked },
+    ];
 
     return (
         <View style={{ flex: 1 }}>
@@ -81,6 +74,8 @@ function Details() {
                 initType={operation?.type}
                 initConfiguration={operation?.configuration}
             />
+
+            <FAB actions={fabActions} />
         </View>
     );
 }

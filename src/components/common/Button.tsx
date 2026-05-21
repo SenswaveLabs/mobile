@@ -1,7 +1,7 @@
 import { useTheme } from "@/contexts/ThemeProvider";
 import { shadowStyles } from "@/styles/shadowStyles";
 import React, { FC } from "react";
-import { StyleSheet, Pressable, ActivityIndicator } from "react-native";
+import { StyleSheet, Pressable, ActivityIndicator, StyleProp, ViewStyle } from "react-native";
 import Text from "./Text";
 
 interface ButtonPropertiess {
@@ -9,33 +9,16 @@ interface ButtonPropertiess {
     loading: boolean;
     onPress: (e: any) => void;
     type?: "default" | "alternative" | "outlined";
-    marginStyles?: {
-        marginTop?: number;
-        marginBottom?: number;
-        marginkLeft?: number;
-        marginRight?: number;
-    };
+    style?: StyleProp<ViewStyle>;
 }
 
-const Button: FC<ButtonPropertiess> = ({
-    name,
-    loading,
-    onPress,
-    type = "default",
-    marginStyles = {
-        marginTop: 0,
-        marginBottom: 0,
-        marginkLeft: 0,
-        marginRight: 0,
-    },
-}) => {
+const Button: FC<ButtonPropertiess> = ({ name, loading, onPress, type = "default", style }) => {
     const theme = useTheme();
 
     const buttonStyles = {
         borderColor: type === "outlined" ? theme.current.colors.secondary : "transparent",
         backgroundColor:
             type === "alternative" ? theme.current.colors.secondary : theme.current.colors.primary,
-        ...marginStyles,
         ...styles.button,
     };
 
@@ -45,6 +28,7 @@ const Button: FC<ButtonPropertiess> = ({
                 buttonStyles,
                 pressed && styles.buttonPressed,
                 shadowStyles.default,
+                style,
             ]}
             onPress={!loading ? onPress : undefined}>
             {loading ? (
@@ -73,7 +57,6 @@ export default Button;
 const styles = StyleSheet.create({
     button: {
         width: "100%",
-        margin: 0,
         padding: 0,
         borderRadius: 12,
         borderWidth: 1.5,

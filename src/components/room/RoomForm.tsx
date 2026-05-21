@@ -1,45 +1,38 @@
-import React, { useEffect, useState } from "react";
+import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { View, StyleSheet } from "react-native";
-import ImageButton from "../common/ImageButton";
 import Input from "../common/Input";
 import RoomTile from "./tiles/RoomTile";
 import Divider from "../common/Divider";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { keyboardOffset } from "@/styles/defaultStyles";
 
+export interface RoomFormHandle {
+    isDirty: boolean;
+    isValid: boolean;
+    triggerSave: () => void;
+    triggerReset: () => void;
+}
+
 interface RoomFormProps {
     initName?: string;
 
     onSubmit: (values: any) => Promise<void>;
+    onDirtyChange?: (dirty: boolean) => void;
+    onValidChange?: (valid: boolean) => void;
     edit?: boolean;
 }
 
-function RoomForm({ initName, onSubmit, edit = false }: RoomFormProps) {
+const RoomForm = forwardRef<RoomFormHandle, RoomFormProps>(function RoomForm(
+    { initName, onSubmit, onDirtyChange, onValidChange, edit = false },
+    ref,
+) {
     const [loading, setLoading] = useState(false);
     const [name, setName] = useState<string>(initName ?? "");
     const [nameError, setNameError] = useState<string>("");
 
-    const buttonClicked = async () => {
-        if (loading) {
-            console.info("[RoomForm] Form is processing");
-            return;
-        }
+    const isValid = name.length >= 3 && name.length <= 64;
 
-        if (!validateForm()) {
-            console.info("[RoomForm] Form is invalid");
-            return;
-        }
-
-        setLoading(true);
-
-        const values = {
-            name,
-        };
-
-        await onSubmit(values);
-
-        setLoading(false);
-    };
+    const isDirty = name !== (initName ?? "") || !edit;
 
     const validateForm = (): boolean => {
         let valid: boolean = true;
@@ -60,13 +53,48 @@ function RoomForm({ initName, onSubmit, edit = false }: RoomFormProps) {
         return valid;
     };
 
-    const isButtonVisible = () => {
-        return name !== (initName ?? "") || !edit;
+    const triggerSave = async () => {
+        if (loading) {
+            console.info("[RoomForm] Form is processing");
+            return;
+        }
+
+        if (!validateForm()) {
+            console.info("[RoomForm] Form is invalid");
+            return;
+        }
+
+        setLoading(true);
+
+        await onSubmit({ name });
+
+        setLoading(false);
     };
+
+    const triggerReset = () => {
+        setName(initName ?? "");
+    };
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useImperativeHandle(ref, () => ({ isDirty, isValid, triggerSave, triggerReset }), [
+        isDirty,
+        isValid,
+        loading,
+        name,
+    ]);
+
+    useEffect(() => {
+        onDirtyChange?.(isDirty);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isDirty]);
+
+    useEffect(() => {
+        onValidChange?.(isValid);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isValid]);
 
     useEffect(() => {
         validateForm();
-
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [name]);
 
@@ -81,7 +109,7 @@ function RoomForm({ initName, onSubmit, edit = false }: RoomFormProps) {
             <KeyboardAwareScrollView
                 bottomOffset={keyboardOffset}
                 style={styles.scrollContainer}
-                contentContainerStyle={{ paddingBottom: 80 }}>
+                contentContainerStyle={{ paddingBottom: edit ? 80 : 16 }}>
                 <Input
                     error={nameError}
                     value={name}
@@ -90,20 +118,9 @@ function RoomForm({ initName, onSubmit, edit = false }: RoomFormProps) {
                     setValue={setName}
                 />
             </KeyboardAwareScrollView>
-
-            {isButtonVisible() && (
-                <View style={styles.buttonContainer}>
-                    <ImageButton
-                        size={40}
-                        icon={edit ? "checkmark-outline" : "add-outline"}
-                        loading={loading}
-                        onPress={buttonClicked}
-                    />
-                </View>
-            )}
         </View>
     );
-}
+});
 
 const styles = StyleSheet.create({
     container: {
@@ -119,14 +136,6 @@ const styles = StyleSheet.create({
     scrollContainer: {
         paddingHorizontal: 15,
         margin: 0,
-    },
-    buttonContainer: {
-        position: "absolute",
-        bottom: 0,
-        right: 15,
-        justifyContent: "flex-end",
-        alignItems: "center",
-        marginBottom: 15,
     },
 });
 

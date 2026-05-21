@@ -25,7 +25,7 @@ function HomeListItem({ home }: HomeListItemProps) {
     };
 
     const settingsClicked = () => {
-        toast.info("In order to update home, switch it first to current home.");
+        toast.info("Switch to this home first before updating it.");
     };
 
     return (

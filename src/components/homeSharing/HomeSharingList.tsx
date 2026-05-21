@@ -36,7 +36,7 @@ function HomeSharingList() {
             }
         } catch (error) {
             console.error(error);
-            toast.error("Failed to load home sharings");
+            toast.error("Failed to load home sharings.");
         } finally {
             setRefresh(false);
         }

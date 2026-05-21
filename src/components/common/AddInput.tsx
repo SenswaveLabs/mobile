@@ -2,7 +2,7 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import React from "react";
 import Text from "@/components/common/Text";
 import { FC } from "react";
-import { TextInput, View, StyleSheet } from "react-native";
+import { TextInput, View, StyleSheet, StyleProp, ViewStyle } from "react-native";
 import { shadowStyles } from "@/styles/shadowStyles";
 import ImageButton from "./ImageButton";
 
@@ -13,12 +13,7 @@ interface AddInputProps {
     title?: string;
     placeholder: string;
     onPressAdd: () => void;
-    marginStyles?: {
-        marginTop?: number;
-        marginBottom?: number;
-        marginkLeft?: number;
-        marginRight?: number;
-    };
+    style?: StyleProp<ViewStyle>;
     password?: boolean;
     numberOfLines?: number;
     keyboardType?: "numeric" | "default";
@@ -32,12 +27,7 @@ const AddInput: FC<AddInputProps> = ({
     title = "",
     placeholder,
     onPressAdd,
-    marginStyles = {
-        marginTop: 0,
-        marginBottom: 0,
-        marginkLeft: 0,
-        marginRight: 0,
-    },
+    style,
     password = false,
     numberOfLines = 1,
     keyboardType = "default",
@@ -46,7 +36,7 @@ const AddInput: FC<AddInputProps> = ({
     const theme = useTheme();
 
     return (
-        <View style={[styles.container, marginStyles]}>
+        <View style={[styles.container, style]}>
             {title !== "" && (
                 <Text size="medium" bold={true} color="onBackground" style={styles.text}>
                     {title}

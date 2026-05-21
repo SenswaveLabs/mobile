@@ -1,3 +1,4 @@
+import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
@@ -5,9 +6,15 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import { SubscriptionDto } from "@/types/DataSourcesTypes";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import React, { FC, useCallback, useEffect, useState } from "react";
-import { Alert, FlatList, StyleSheet, TouchableOpacity, View } from "react-native";
-import ImageButton from "@/components/common/ImageButton";
+import React, { FC, useCallback, useState } from "react";
+import {
+    Alert,
+    RefreshControl,
+    ScrollView,
+    StyleSheet,
+    TouchableOpacity,
+    View,
+} from "react-native";
 import Text from "@/components/common/Text";
 import Icon from "@/components/common/Icon";
 import { ListResponse } from "@/utils/httpClient";
@@ -20,36 +27,36 @@ const BrokerSubscriptions: FC = () => {
     const router = useRouter();
 
     const [loading, setLoading] = useState(false);
+    const [refreshing, setRefreshing] = useState(false);
     const [subscriptions, setSubscriptions] = useState<SubscriptionDto[]>([]);
-    const [refresh, setRefresh] = useState(0);
 
-    useEffect(() => {
-        const load = async () => {
-            setLoading(true);
+    const load = useCallback(
+        async (isRefresh = false) => {
+            if (isRefresh) setRefreshing(true);
+            else setLoading(true);
             try {
-                const result = await httpClient.get(`v1/datasources/brokers/${id}/subscriptions`);
+                const result = await httpClient.get(
+                    `v1/datasources/brokers/${id}/subscriptions?page=1&size=400`,
+                );
                 if (result.isSuccess) {
                     const content =
                         (await result.response?.json()) as ListResponse<SubscriptionDto>;
-                    setSubscriptions(content.items);
+                    setSubscriptions(content.items ?? []);
                 } else {
                     toast.httpError(result);
                 }
             } finally {
-                setLoading(false);
+                if (isRefresh) setRefreshing(false);
+                else setLoading(false);
             }
-        };
-
-        if (refresh > 0) {
-            load();
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [refresh]);
+        },
+        [id, httpClient, toast],
+    );
 
     useFocusEffect(
         useCallback(() => {
-            setRefresh((prev) => prev + 1);
-        }, []),
+            load();
+        }, [load]),
     );
 
     const confirmDelete = (subscriptionId: string) => {
@@ -67,7 +74,7 @@ const BrokerSubscriptions: FC = () => {
             );
             if (result.isSuccess) {
                 toast.success("Subscription removed.");
-                setRefresh((prev) => prev + 1);
+                load();
             } else {
                 toast.httpError(result);
             }
@@ -83,48 +90,54 @@ const BrokerSubscriptions: FC = () => {
         });
     };
 
-    if (loading) return <Loading size={64} />;
+    if (loading && !refreshing) return <Loading size={64} />;
+
+    const fabActions: FABAction[] = [
+        { icon: "add-outline", label: "Add Subscription", onPress: onAdd },
+    ];
 
     return (
         <View style={{ flex: 1 }}>
-            <FlatList
-                data={subscriptions}
-                keyExtractor={(item) => item.id}
+            <ScrollView
+                style={{ flex: 1 }}
                 contentContainerStyle={styles.content}
-                ListEmptyComponent={
+                refreshControl={
+                    <RefreshControl refreshing={refreshing} onRefresh={() => load(true)} />
+                }>
+                {subscriptions.length === 0 ? (
                     <View style={styles.empty}>
                         <Text size="medium" color="onBackground">
                             No subscriptions yet.
                         </Text>
                     </View>
-                }
-                renderItem={({ item }) => (
-                    <View
-                        style={[
-                            styles.tile,
-                            shadowStyles.default,
-                            { backgroundColor: theme.current.colors.primary },
-                        ]}>
-                        <View style={styles.tileIcon}>
-                            <Icon icon="git-merge-outline" size={24} color="onPrimary" />
+                ) : (
+                    subscriptions.map((item) => (
+                        <View
+                            key={item.id}
+                            style={[
+                                styles.tile,
+                                shadowStyles.default,
+                                { backgroundColor: theme.current.colors.primary },
+                            ]}>
+                            <View style={styles.tileIcon}>
+                                <Icon icon="git-merge-outline" size={24} color="onPrimary" />
+                            </View>
+                            <View style={styles.tileContent}>
+                                <Text size="medium" color="onPrimary" bold={true}>
+                                    {item.topic}
+                                </Text>
+                            </View>
+                            <TouchableOpacity
+                                style={styles.tileDelete}
+                                onPress={() => confirmDelete(item.id)}>
+                                <Icon icon="trash-outline" size={22} color="error" />
+                            </TouchableOpacity>
                         </View>
-                        <View style={styles.tileContent}>
-                            <Text size="medium" color="onPrimary" bold={true}>
-                                {item.topic}
-                            </Text>
-                        </View>
-                        <TouchableOpacity
-                            style={styles.tileDelete}
-                            onPress={() => confirmDelete(item.id)}>
-                            <Icon icon="trash-outline" size={22} color="error" />
-                        </TouchableOpacity>
-                    </View>
+                    ))
                 )}
-            />
+            </ScrollView>
 
-            <View style={styles.addButton}>
-                <ImageButton icon="add-outline" size={40} onPress={onAdd} />
-            </View>
+            <FAB actions={fabActions} />
         </View>
     );
 };
@@ -157,16 +170,5 @@ const styles = StyleSheet.create({
     },
     tileDelete: {
         paddingLeft: 12,
-    },
-    addButton: {
-        position: "absolute",
-        bottom: 0,
-        paddingHorizontal: 15,
-        marginBottom: 15,
-        alignItems: "center",
-        justifyContent: "flex-end",
-        width: "100%",
-        flexDirection: "row",
-        gap: 15,
     },
 });

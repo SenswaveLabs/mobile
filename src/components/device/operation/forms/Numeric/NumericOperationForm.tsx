@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import Dropdown, { Option } from "@/components/common/Dropdown";
-import Input from "@/components/common/Input";
+import InputNumber from "@/components/common/InputNumber";
 
 const NumericTypeCheckOptions: Option[] = [
     { name: "Enable Range Check", value: "check" },
@@ -18,13 +18,13 @@ interface NumericOperationFormProps {
     showSeparator: boolean;
     separator: string;
     typeCheck: string;
-    minValue: number;
-    maxValue: number;
+    minValue: number | undefined;
+    maxValue: number | undefined;
     minValueError: string;
     onSeparatorChange: (value: string) => void;
     onTypeCheckChange: (value: string) => void;
-    onMinValueChange: (value: number) => void;
-    onMaxValueChange: (value: number) => void;
+    onMinValueChange: (value: number | undefined) => void;
+    onMaxValueChange: (value: number | undefined) => void;
 }
 
 const NumericOperationForm = ({
@@ -49,7 +49,7 @@ const NumericOperationForm = ({
                     selectedValue={separator}
                     onSelected={onSeparatorChange}
                     disablePress={edit}
-                    marginStyles={{ marginBottom: 10 }}
+                    style={{ marginBottom: 10 }}
                 />
             )}
 
@@ -59,29 +59,28 @@ const NumericOperationForm = ({
                     options={NumericTypeCheckOptions}
                     selectedValue={typeCheck}
                     onSelected={onTypeCheckChange}
-                    marginStyles={{ marginBottom: 10 }}
+                    style={{ marginBottom: 10 }}
                 />
             )}
 
             {typeCheck === "check" && (
                 <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
                     <View style={{ width: "50%" }}>
-                        <Input
+                        <InputNumber
                             error={minValueError}
-                            value={minValue.toString()}
+                            value={minValue}
                             title="Min Value"
                             placeholder="0"
-                            setValue={(value: string) => onMinValueChange(Number(value))}
+                            onChange={onMinValueChange}
                             editable={!edit}
                         />
                     </View>
                     <View style={{ width: "50%" }}>
-                        <Input
-                            error={""}
-                            value={maxValue.toString()}
+                        <InputNumber
+                            value={maxValue}
                             title="Max Value"
                             placeholder="100"
-                            setValue={(value: string) => onMaxValueChange(Number(value))}
+                            onChange={onMaxValueChange}
                             editable={!edit}
                         />
                     </View>

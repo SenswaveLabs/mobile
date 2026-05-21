@@ -184,7 +184,7 @@ const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({
             </View>
 
             <Button
-                marginStyles={{ marginTop: 20 }}
+                style={{ marginTop: 20 }}
                 name="Start Broker Client"
                 onPress={submitClicked}
                 loading={loading}

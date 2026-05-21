@@ -1,16 +1,16 @@
 import AutomationList from "@/components/automations/AutomationList";
-import Button from "@/components/common/Button";
-import ImageButton from "@/components/common/ImageButton";
+import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
 import UserNote from "@/components/common/UserNote";
 import DeviceList from "@/components/device/DeviceList";
+import NoHomeScreen from "@/components/home/NoHomeScreen";
 import HomeWidgets from "@/components/home/widgets/HomeWidgets";
 import RoomsView from "@/components/room/RoomsView";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
-import { View, BackHandler, StyleSheet, Alert, ScrollView, RefreshControl } from "react-native";
+import { View, BackHandler, StyleSheet, Alert } from "react-native";
 import HorizontalSelector from "@/components/common/HorizontalSelector";
 
 const sections: string[] = ["Devices", "Automations"];
@@ -52,7 +52,7 @@ function Index() {
 
     const addClicked = () => {
         if (homes.current?.dataSource === undefined || homes.current.dataSource === null) {
-            toast.info("First assign data source to home to add devices or automations.");
+            toast.info("Assign a data source to this home before adding devices or automations.");
             return;
         }
 
@@ -83,32 +83,23 @@ function Index() {
 
     if (!homes.current) {
         return (
-            <ScrollView
-                contentContainerStyle={{ ...styles.container, padding: 15, alignItems: "center" }}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={refreshing}
-                        onRefresh={onRefresh}
-                        colors={["#000"]} // Optional: customize spinner color
-                    />
-                }>
-                <Button
-                    name="Create Home"
-                    onPress={addHomeClicked}
-                    marginStyles={{ marginTop: 20 }}
-                    loading={false}
-                />
-
-                <Button
-                    name="Join Home"
-                    type="alternative"
-                    onPress={joinHomeClicked}
-                    marginStyles={{ marginTop: 20 }}
-                    loading={false}
-                />
-            </ScrollView>
+            <NoHomeScreen
+                onCreateHome={addHomeClicked}
+                onJoinHome={joinHomeClicked}
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+            />
         );
     }
+
+    const fabActions: FABAction[] = [
+        { icon: "home-outline", label: "Home Details", onPress: homeClicked },
+        {
+            icon: "add-outline",
+            label: section === "Devices" ? "Add Device" : "Add Automation",
+            onPress: addClicked,
+        },
+    ];
 
     return (
         <View style={styles.container}>
@@ -139,21 +130,7 @@ function Index() {
                 {section === "Automations" && <AutomationList />}
             </View>
 
-            <View
-                style={{
-                    position: "absolute",
-                    bottom: 0,
-                    paddingHorizontal: 15,
-                    marginBottom: 15,
-                    alignItems: "center",
-                    justifyContent: "flex-end",
-                    width: "100%",
-                    flexDirection: "row",
-                    gap: 15,
-                }}>
-                <ImageButton icon="home-outline" size={40} onPress={homeClicked} />
-                <ImageButton icon="add-outline" size={40} onPress={addClicked} />
-            </View>
+            <FAB actions={fabActions} />
         </View>
     );
 }
