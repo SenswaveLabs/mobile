@@ -46,11 +46,17 @@ const Expander: React.FC<ExpanderProps> = ({ title, children, padding }) => {
                 {
                     paddingBottom: padding?.paddingBottom,
                     paddingTop: padding?.paddingTop,
-                    paddingLeft: padding?.paddingLeft,
-                    paddingRight: padding?.paddingRight,
                 },
             ]}>
-            <TouchableOpacity onPress={toggleExpand} style={[styles.header]}>
+            <TouchableOpacity
+                onPress={toggleExpand}
+                style={[
+                    styles.header,
+                    {
+                        paddingLeft: padding?.paddingLeft,
+                        paddingRight: padding?.paddingRight,
+                    },
+                ]}>
                 <Animated.View
                     style={[
                         styles.iconContainer,
@@ -72,9 +78,7 @@ const Expander: React.FC<ExpanderProps> = ({ title, children, padding }) => {
 export default Expander;
 
 const styles = StyleSheet.create({
-    container: {
-        overflow: "hidden",
-    },
+    container: {},
     header: {
         flexDirection: "row",
         alignItems: "center",
@@ -82,7 +86,6 @@ const styles = StyleSheet.create({
     },
     iconContainer: {
         width: 24,
-        marginLeft: 10,
         justifyContent: "center",
         alignItems: "center",
     },
@@ -95,7 +98,6 @@ const styles = StyleSheet.create({
         fontWeight: "bold",
     },
     content: {
-        padding: 0,
-        paddingTop: 10,
+        paddingBottom: 15,
     },
 });

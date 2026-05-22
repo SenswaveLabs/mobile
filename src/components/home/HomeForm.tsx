@@ -10,6 +10,20 @@ import { keyboardOffset } from "@/styles/defaultStyles";
 
 const DefaultHomeIcon: string = "home-outline";
 
+const HomeIcons = [
+    "home-outline",
+    "business-outline",
+    "storefront-outline",
+    "location-outline",
+    "pin-outline",
+    "map-outline",
+    "people-outline",
+    "heart-outline",
+    "leaf-outline",
+    "sunny-outline",
+    "globe-outline",
+] as string[];
+
 export interface HomeFormHandle {
     isDirty: boolean;
     isValid: boolean;
@@ -169,7 +183,7 @@ const HomeForm = forwardRef<HomeFormHandle, HomeFormProps>(function HomeForm(
                         setValue={setName}
                     />
 
-                    <IconSelector defaultIcon={DefaultHomeIcon} onIconSelected={setIcon} />
+                    <IconSelector defaultIcon={DefaultHomeIcon} onIconSelected={setIcon} iconList={HomeIcons} />
 
                     <LocalizationSelector
                         onSelectLocation={(latitude: number, longitude: number) => {
@@ -180,7 +194,7 @@ const HomeForm = forwardRef<HomeFormHandle, HomeFormProps>(function HomeForm(
                     />
                 </View>
 
-                <View style={{ paddingBottom: 20 }}>{children}</View>
+                <View>{children}</View>
             </KeyboardAwareScrollView>
         </View>
     );

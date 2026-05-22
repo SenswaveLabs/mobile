@@ -101,6 +101,8 @@ function Details() {
                 initRoomId={device?.roomId ?? undefined}
                 initTileType={device?.tile.type}
                 initTileOperationId={device?.tile.operationId}
+                initTileDisplayableOperationId={device?.tile.displayableOperationId}
+                initTileUnit={device?.tile.configuration?.unit}
             />
         </View>
     );

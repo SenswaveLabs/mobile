@@ -4,6 +4,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import ImageButton from "@/components/common/ImageButton";
 import Loading from "@/components/common/Loading";
 import Dropdown, { Option } from "@/components/common/Dropdown";
+import ButtonWithTextAndImage from "@/components/common/ButtonWithTextAndImage";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { ListResponse } from "@/utils/httpClient";
 import { useToast } from "@/contexts/ToastProvider";
@@ -58,19 +59,17 @@ function OperationSelector({
 
             const operations = content.items
                 .filter((item) => filterTypes.includes(item.type))
-                .map((item) => {
-                    return {
-                        name: `${item.type} - ${item.name}`,
-                        value: item.id,
-                    };
-                });
+                .map((item) => ({
+                    name: `${item.type} - ${item.name}`,
+                    value: item.id,
+                }));
 
             operations.unshift(EmptyOption);
             setOptions(operations);
-            setLoading(false);
+        } else if (result.statusCode === 404) {
+            setOptions([EmptyOption]);
         } else {
             toast.error("Failed to load operations.");
-            setLoading(false);
         }
 
         setLoading(false);
@@ -91,6 +90,19 @@ function OperationSelector({
 
     if (loading) {
         return <Loading size={32} />;
+    }
+
+    const hasOperations = options.length > 1;
+
+    if (!hasOperations) {
+        return (
+            <ButtonWithTextAndImage
+                title="Add Operation"
+                loading={false}
+                onPress={addClicked}
+                style={{ padding: 0 }}
+            />
+        );
     }
 
     return (

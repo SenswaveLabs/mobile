@@ -10,6 +10,7 @@ import OperationSelector from "./operation/OperationSelector";
 import RoomSelector from "../room/RoomSelector";
 import { useToast } from "@/contexts/ToastProvider";
 import Divider from "../common/Divider";
+import Expander from "../common/Expander";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { keyboardOffset } from "@/styles/defaultStyles";
 
@@ -20,51 +21,26 @@ const innerSpacing = 20;
 const itemWidth = (screenWidth - edgePadding * 2 - innerSpacing * (numColumns - 1)) / numColumns;
 
 const DefaultIcons = [
-    "rocket-outline",
-    "phone-portrait-outline",
-    "browsers-outline",
     "bulb-outline",
-    "cube-outline",
-    "file-tray-stacked-outline",
-    "hardware-chip-outline",
     "thermometer-outline",
-    "stopwatch-outline",
-    "scale-outline",
-    "print-outline",
-    "subway-outline",
-    "tablet-portrait-outline",
-    "watch-outline",
+    "lock-closed-outline",
+    "camera-outline",
+    "power-outline",
+    "hardware-chip-outline",
+    "wifi-outline",
+    "phone-portrait-outline",
     "laptop-outline",
     "desktop-outline",
     "tv-outline",
     "server-outline",
-    "cloud-outline",
-    "camera-outline",
-    "lock-closed-outline",
-    "wifi-outline",
     "battery-charging-outline",
-    "car-outline",
-    "home-outline",
-    "key-outline",
-    "chatbox-ellipses-outline",
     "alarm-outline",
-    "analytics-outline",
-    "barcode-outline",
-    "bluetooth-outline",
-    "finger-print-outline",
-    "game-controller-outline",
-    "headset-outline",
     "mic-outline",
-    "musical-notes-outline",
-    "podium-outline",
-    "radio-outline",
-    "shield-outline",
-    "snow-outline",
-    "timer-outline",
-    "videocam-outline",
-    "volume-high-outline",
+    "finger-print-outline",
     "water-outline",
     "leaf-outline",
+    "snow-outline",
+    "flame-outline",
 ] as string[];
 
 const DefaultDeviceIcon: string = "bulb-outline";
@@ -72,6 +48,7 @@ const DefaultDeviceIcon: string = "bulb-outline";
 const TileTypeOptions: Option[] = [
     { name: "Default", value: "Default" },
     { name: "Switch", value: "Switch" },
+    { name: "Display", value: "Display" },
 ];
 
 interface DeviceFormProps {
@@ -82,6 +59,8 @@ interface DeviceFormProps {
 
     initTileType?: string;
     initTileOperationId?: string;
+    initTileDisplayableOperationId?: string;
+    initTileUnit?: string;
 
     onSubmit: (values: any) => Promise<void>;
     edit?: boolean;
@@ -97,6 +76,8 @@ function DeviceForm({
 
     initTileType,
     initTileOperationId,
+    initTileDisplayableOperationId,
+    initTileUnit,
 
     onSubmit,
     edit = false,
@@ -113,9 +94,17 @@ function DeviceForm({
 
     const [tileType, setTileType] = useState<string>(initTileType ?? "Default");
     const [tileOperationId, setTileOperationId] = useState<string>(initTileOperationId ?? "None");
+    const [tileDisplayableOperationId, setTileDisplayableOperationId] = useState<string>(
+        initTileDisplayableOperationId ?? "None",
+    );
+    const [tileUnit, setTileUnit] = useState<string>(initTileUnit ?? "");
 
     const operationSelected = (value: string) => {
         setTileOperationId(value);
+    };
+
+    const displayableOperationSelected = (value: string) => {
+        setTileDisplayableOperationId(value);
     };
 
     const tileTypeSelected = (value: string) => {
@@ -153,9 +142,21 @@ function DeviceForm({
 
             if (tileType !== initTileType) values.type = tileType;
 
-            if (tileOperationId !== initTileOperationId && tileType !== "Default") {
+            if (tileOperationId !== initTileOperationId && tileType === "Switch") {
                 values.type = tileType;
                 values.operationId = tileOperationId === "None" ? null : tileOperationId;
+            }
+
+            if (tileType === "Display") {
+                if (tileDisplayableOperationId !== initTileDisplayableOperationId) {
+                    values.type = tileType;
+                    values.displayableOperationId =
+                        tileDisplayableOperationId === "None" ? null : tileDisplayableOperationId;
+                }
+                if (tileUnit !== (initTileUnit ?? "")) {
+                    values.type = tileType;
+                    values.configuration = { unit: tileUnit };
+                }
             }
         }
 
@@ -186,6 +187,14 @@ function DeviceForm({
             toast.info("Select operation for switch tile.");
         }
 
+        if (
+            tileType === "Display" &&
+            (tileDisplayableOperationId === "None" || tileDisplayableOperationId === "")
+        ) {
+            valid = false;
+            toast.info("Select operation for display tile.");
+        }
+
         return valid;
     };
 
@@ -196,6 +205,8 @@ function DeviceForm({
             roomId !== (initRoomId ?? "None") ||
             tileType !== (initTileType ?? "Default") ||
             tileOperationId !== (initTileOperationId ?? "") ||
+            tileDisplayableOperationId !== (initTileDisplayableOperationId ?? "None") ||
+            tileUnit !== (initTileUnit ?? "") ||
             !edit
         );
     };
@@ -234,7 +245,9 @@ function DeviceForm({
                         tile: {
                             type: tileType,
                             operationId: tileOperationId,
+                            displayableOperationId: tileDisplayableOperationId,
                             value: undefined,
+                            configuration: tileType === "Display" ? { unit: tileUnit } : undefined,
                         },
                         display: true,
                         createdAtUtc: new Date().toISOString(),
@@ -272,7 +285,7 @@ function DeviceForm({
                 )}
 
                 {edit && (
-                    <View style={{ paddingTop: 10 }}>
+                    <Expander title="Tile" padding={{ paddingTop: 10 }}>
                         <Dropdown
                             title={"Tile Type"}
                             options={TileTypeOptions}
@@ -290,7 +303,30 @@ function DeviceForm({
                                 />
                             </View>
                         )}
-                    </View>
+
+                        {tileType === "Display" && (
+                            <View style={{ paddingTop: 10 }}>
+                                <OperationSelector
+                                    initialOperationId={tileDisplayableOperationId}
+                                    deviceId={deviceId!}
+                                    filterTypes={["Number", "Integer"]}
+                                    onSelected={displayableOperationSelected}
+                                />
+                                {tileDisplayableOperationId !== "None" &&
+                                    tileDisplayableOperationId !== "" && (
+                                        <View style={{ paddingTop: 10, width: "50%" }}>
+                                            <Input
+                                                value={tileUnit}
+                                                title="Unit"
+                                                placeholder="e.g. °C"
+                                                setValue={setTileUnit}
+                                                error=""
+                                            />
+                                        </View>
+                                    )}
+                            </View>
+                        )}
+                    </Expander>
                 )}
             </KeyboardAwareScrollView>
 

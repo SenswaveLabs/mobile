@@ -9,14 +9,28 @@ import { RadioOption } from "./RadioForm";
 import { OptionInfo } from "@/contexts/custom/OperationFormProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import PressableText from "@/components/common/PressableText";
-import { AllIcons } from "@/components/common/Icon";
-
 interface RadioOptionFormModalProps {
     onAddOption: (option: RadioOption) => void;
     currentRadioOptions: RadioOption[];
 }
 
-const DefaultIcons = AllIcons;
+const DefaultIcons = [
+    "bulb-outline",
+    "flash-outline",
+    "power-outline",
+    "checkmark-outline",
+    "close-outline",
+    "play-outline",
+    "pause-outline",
+    "stop-outline",
+    "moon-outline",
+    "sunny-outline",
+    "snow-outline",
+    "flame-outline",
+    "thermometer-outline",
+    "water-outline",
+    "leaf-outline",
+] as string[];
 
 const RadioOptionFormModal = ({ onAddOption, currentRadioOptions }: RadioOptionFormModalProps) => {
     const modal = useModal();

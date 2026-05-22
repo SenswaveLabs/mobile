@@ -20,8 +20,10 @@ export interface OperationListDto {
 
 interface DeviceTile {
     type: string;
-    operationId: string;
+    operationId?: string;
+    displayableOperationId?: string;
     value: any;
+    configuration?: any;
 }
 
 interface Device {

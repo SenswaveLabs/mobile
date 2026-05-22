@@ -1,4 +1,4 @@
-import Button from "@/components/common/Button";
+import ButtonWithTextAndImage from "@/components/common/ButtonWithTextAndImage";
 import Expander from "@/components/common/Expander";
 import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
@@ -187,8 +187,8 @@ function DetailsPage() {
                 initIsOwner={homes.current?.isOwner}>
                 {homes.current?.isOwner && (
                     <View>
-                        <Expander title="Data Source">
-                            <View style={{ paddingHorizontal: 15, paddingBottom: 15 }}>
+                        <Expander title="Data Source" padding={{ paddingLeft: 15 }}>
+                            <View style={{ paddingHorizontal: 15,  }}>
                                 {dataSource?.id ? (
                                     <View>
                                         <DataSourceTile
@@ -197,27 +197,28 @@ function DetailsPage() {
                                             server={dataSource.url!}
                                         />
 
-                                        <View style={{ paddingTop: 15 }}>
-                                            <Button
-                                                name="Unlink Data Source"
-                                                type="alternative"
-                                                onPress={unlinkDataSource}
-                                                loading={unlinkLoading}
-                                            />
-                                        </View>
+                                        <ButtonWithTextAndImage
+                                            title="Unlink Data Source"
+                                            type="alternative"
+                                            icon="unlink-outline"
+                                            onPress={unlinkDataSource}
+                                            loading={unlinkLoading}
+                                            style={{ padding: 0, paddingTop: 10 }}
+                                        />
                                     </View>
                                 ) : (
-                                    <Button
-                                        name="Assign Data Source"
+                                    <ButtonWithTextAndImage
+                                        title="Assign Data Source"
                                         onPress={onSelectDataSource}
                                         loading={false}
+                                        style={{ padding: 0 }}
                                     />
                                 )}
                             </View>
                         </Expander>
 
-                        <Expander title="Sharing">
-                            <View style={{ paddingHorizontal: 13, paddingBottom: 15 }}>
+                        <Expander title="Sharing" padding={{ paddingLeft: 15 }}>
+                            <View style={{ paddingHorizontal: 15 }}>
                                 <HomeSharingList />
                             </View>
                         </Expander>
