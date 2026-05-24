@@ -103,6 +103,8 @@ function Details() {
                 initTileOperationId={device?.tile.operationId}
                 initTileDisplayableOperationId={device?.tile.displayableOperationId}
                 initTileUnit={device?.tile.configuration?.unit}
+                initPresenceType={device?.presence?.type}
+                initPresenceOperationId={device?.presence?.operationId}
             />
         </View>
     );

@@ -369,11 +369,12 @@ const Icon: FC<IconProps> = ({ icon, size, color = "textOnPrimary", style }) => 
     // TODO: When adding other icon sets, handle them here
     // but names returned and set should start with this set name like 'fontawersome-add-outline'
 
-    const outlineIcon = icon.endsWith("-outline")
-        ? icon
-        : icon.endsWith("-sharp")
-        ? icon.replace(/-sharp$/, "-outline")
-        : `${icon}-outline`;
+    const outlineIcon =
+        icon.startsWith("logo-") || icon.endsWith("-outline")
+            ? icon
+            : icon.endsWith("-sharp")
+            ? icon.replace(/-sharp$/, "-outline")
+            : `${icon}-outline`;
 
     return (
         <Ionicons

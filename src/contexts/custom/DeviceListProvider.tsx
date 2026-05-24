@@ -10,7 +10,7 @@ import { useHttpClient } from "../HttpClientProvider";
 import { useHomes } from "../domain/HomeProvider";
 import { ListResponse } from "@/utils/httpClient";
 import { useToast } from "../ToastProvider";
-import { OperationType } from "@/types/DeviceTypes";
+import { DevicePresenceType, OperationType } from "@/types/DeviceTypes";
 
 export interface OperationListDto {
     id: string;
@@ -26,6 +26,11 @@ interface DeviceTile {
     configuration?: any;
 }
 
+interface DevicePresence {
+    type: DevicePresenceType;
+    operationId?: string;
+}
+
 interface Device {
     id: string;
     roomId?: string;
@@ -33,6 +38,7 @@ interface Device {
     name: string;
     tile: DeviceTile;
     display: any;
+    presence?: DevicePresence;
     createdAtUtc: string;
     updatedAtUtc: string;
 }
@@ -158,4 +164,4 @@ const DeviceListProvider: FC<PropsWithChildren> = ({ children }) => {
     );
 };
 
-export { DeviceListProvider, DeviceListContext, Device };
+export { DeviceListProvider, DeviceListContext, Device, DevicePresence };
