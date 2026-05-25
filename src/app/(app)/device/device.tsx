@@ -1,5 +1,5 @@
-import Button from "@/components/common/Button";
 import Text from "@/components/common/Text";
+import FAB, { FABAction } from "@/components/common/FAB";
 import EnhancedHorizontalSelector, { Option } from "@/components/common/EnhancedHorizontalSelector";
 import Loading from "@/components/common/Loading";
 import DashboardView from "@/components/device/dashboards/DashboardView";
@@ -30,11 +30,6 @@ function Device() {
             pathname: "device/dashboard/details",
             params: { dashboardId: dashboards.currentDashboardId },
         });
-    };
-
-    const operationsClicked = () => {
-        console.info("[Device Page] Operations Clicked.");
-        router.push({ pathname: "device/operation/list" });
     };
 
     const widgetClicked = () => {
@@ -94,9 +89,15 @@ function Device() {
         return <Loading />;
     }
 
+    const baseFabActions: FABAction[] = [
+        { icon: "add-circle-outline", label: "Add Dashboard", onPress: addDashboardClicked },
+        { icon: "construct-outline", label: "Operations & Widgets", onPress: widgetClicked },
+        { icon: "hardware-chip-outline", label: "Device Details", onPress: deviceDetailsClicked },
+    ];
+
     if (dashboards.dashboards.length === 0) {
         return (
-            <View style={{ flex: 1, paddingHorizontal: 24, paddingBottom: 32 }}>
+            <View style={{ flex: 1 }}>
                 <View
                     style={{
                         flex: 1,
@@ -118,13 +119,7 @@ function Device() {
                         No dashboard created yet. Add one to organize and display your device data.
                     </Text>
                 </View>
-                <View style={{ width: "100%", paddingTop: 16 }}>
-                    <Button
-                        name="Create First Dashboard"
-                        onPress={addDashboardClicked}
-                        loading={false}
-                    />
-                </View>
+                <FAB actions={baseFabActions} />
             </View>
         );
     }
