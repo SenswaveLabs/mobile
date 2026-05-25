@@ -32,9 +32,15 @@ export default function GridDashboardView() {
     const router = useRouter();
     const { deviceId } = useLocalSearchParams<{ deviceId: string }>();
 
-    const deviceDetailsClicked = () => router.push({ pathname: "device/details", params: { deviceId } });
-    const addDashboardClicked = () => router.push({ pathname: "device/dashboard/add", params: { deviceId } });
-    const editDashboardClicked = () => router.push({ pathname: "device/dashboard/details", params: { dashboardId: device.currentDashboardId } });
+    const deviceDetailsClicked = () =>
+        router.push({ pathname: "device/details", params: { deviceId } });
+    const addDashboardClicked = () =>
+        router.push({ pathname: "device/dashboard/add", params: { deviceId } });
+    const editDashboardClicked = () =>
+        router.push({
+            pathname: "device/dashboard/details",
+            params: { dashboardId: device.currentDashboardId },
+        });
     const operationsClicked = () => router.push({ pathname: "device/widget/list" });
 
     const [toogleMode, setToogleMode] = useState(false);
@@ -552,7 +558,13 @@ export default function GridDashboardView() {
                     paddingRight: addMode() ? 15 : 80,
                 }}>
                 {addMode() ? (
-                    <View style={{ flex: 1, flexDirection: "row", justifyContent: "flex-end", gap: 12 }}>
+                    <View
+                        style={{
+                            flex: 1,
+                            flexDirection: "row",
+                            justifyContent: "flex-end",
+                            gap: 12,
+                        }}>
                         <ImageButton icon="checkmark-outline" size={40} onPress={addWidget} />
                         <ImageButton icon="close-outline" size={40} onPress={toogleModeClicked} />
                     </View>
@@ -578,13 +590,39 @@ export default function GridDashboardView() {
                 <FAB
                     actions={
                         toogleMode
-                            ? [{ icon: "arrow-undo-outline", label: "Cancel", onPress: toogleModeClicked }]
+                            ? [
+                                  {
+                                      icon: "arrow-undo-outline",
+                                      label: "Cancel",
+                                      onPress: toogleModeClicked,
+                                  },
+                              ]
                             : [
-                                  { icon: "hardware-chip-outline", label: "Device Details", onPress: deviceDetailsClicked },
-                                  { icon: "add-circle-outline", label: "Add Dashboard", onPress: addDashboardClicked },
-                                  { icon: "construct-outline", label: "Operations & Widgets", onPress: operationsClicked },
-                                  { icon: "create-outline", label: "Dashboard Details", onPress: editDashboardClicked },
-                                  { icon: "apps-outline", label: "Place Widget", onPress: toogleModeClicked },
+                                  {
+                                      icon: "hardware-chip-outline",
+                                      label: "Device Details",
+                                      onPress: deviceDetailsClicked,
+                                  },
+                                  {
+                                      icon: "add-circle-outline",
+                                      label: "Add Dashboard",
+                                      onPress: addDashboardClicked,
+                                  },
+                                  {
+                                      icon: "construct-outline",
+                                      label: "Operations & Widgets",
+                                      onPress: operationsClicked,
+                                  },
+                                  {
+                                      icon: "create-outline",
+                                      label: "Dashboard Details",
+                                      onPress: editDashboardClicked,
+                                  },
+                                  {
+                                      icon: "apps-outline",
+                                      label: "Place Widget",
+                                      onPress: toogleModeClicked,
+                                  },
                               ]
                     }
                 />

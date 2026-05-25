@@ -89,7 +89,13 @@ function Details() {
 
     const fabActions: FABAction[] = [
         ...(isFormDirty
-            ? [{ icon: "checkmark-outline", label: "Save", onPress: () => formRef.current?.triggerSave() }]
+            ? [
+                  {
+                      icon: "checkmark-outline",
+                      label: "Save",
+                      onPress: () => formRef.current?.triggerSave(),
+                  },
+              ]
             : []),
         { icon: "trash-outline", label: "Delete", onPress: deleteClicked },
     ];
