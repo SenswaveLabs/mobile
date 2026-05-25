@@ -2,18 +2,16 @@ import Button from "@/components/common/Button";
 import HomeForm, { HomeFormHandle } from "@/components/home/HomeForm";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
-import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { View } from "react-native";
 
 function Add() {
     const router = useRouter();
     const httpClient = useHttpClient();
     const toast = useToast();
-    const menu = useMenu();
     const homes = useHomes();
     const { firstHome } = useLocalSearchParams();
     const formRef = useRef<HomeFormHandle>(null);
@@ -40,11 +38,6 @@ function Add() {
 
         setLoading(false);
     };
-
-    useEffect(() => {
-        menu.reset();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     return (
         <View style={{ flex: 1 }}>

@@ -4,7 +4,6 @@ import Loading from "@/components/common/Loading";
 import RoomForm, { RoomFormHandle } from "@/components/room/RoomForm";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
-import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { Room } from "@/types/HomeTypes";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -17,7 +16,6 @@ function Details() {
     const homes = useHomes();
     const httpClient = useHttpClient();
     const toast = useToast();
-    const menu = useMenu();
     const formRef = useRef<RoomFormHandle>(null);
 
     const [loading, setLoading] = useState(false);
@@ -60,11 +58,6 @@ function Details() {
     const deleteAlert = () => {
         setShowDeleteDialog(true);
     };
-
-    useEffect(() => {
-        menu.initialize([]);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     useEffect(() => {
         const loadData = async () => {
@@ -110,9 +103,13 @@ function Details() {
         <View style={{ flex: 1 }}>
             <ConfirmDialog
                 visible={showDeleteDialog}
-                title="Remove Room"
-                content="Are you sure you want to remove this room?"
-                onConfirm={() => { setShowDeleteDialog(false); deleteRoom(); }}
+                title="Delete Room"
+                content="The room will be permanently deleted. Devices assigned to it will become unassigned. This action cannot be undone."
+                confirmLabel="Delete"
+                onConfirm={() => {
+                    setShowDeleteDialog(false);
+                    deleteRoom();
+                }}
                 onCancel={() => setShowDeleteDialog(false)}
             />
             <RoomForm

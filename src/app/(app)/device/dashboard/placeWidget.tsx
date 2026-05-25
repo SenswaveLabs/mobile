@@ -2,9 +2,8 @@ import ImageButton from "@/components/common/ImageButton";
 import WidgetList from "@/components/device/widgets/WidgetList";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
-import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
 import { View } from "react-native";
 
@@ -13,8 +12,6 @@ const PlaceWidget = () => {
     const httpClient = useHttpClient();
     const device = useDevice();
     const toast = useToast();
-    const menu = useMenu();
-
     const { row, column, rowSpan, columnSpan } = useLocalSearchParams();
 
     const onWidgetSelected = async (widgetId: string) => {
@@ -51,10 +48,6 @@ const PlaceWidget = () => {
         console.info("[Widget List Page] Add Operation Clicked.");
         router.push({ pathname: "device/operation/add" });
     };
-
-    useFocusEffect(() => {
-        menu.reset();
-    });
 
     return (
         <View style={{ flex: 1 }}>

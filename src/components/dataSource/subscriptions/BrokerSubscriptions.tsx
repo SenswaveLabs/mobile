@@ -8,13 +8,7 @@ import { SubscriptionDto } from "@/types/DataSourcesTypes";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { FC, useCallback, useState } from "react";
-import {
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import Text from "@/components/common/Text";
 import Icon from "@/components/common/Icon";
 import { ListResponse } from "@/utils/httpClient";
@@ -99,8 +93,12 @@ const BrokerSubscriptions: FC = () => {
             <ConfirmDialog
                 visible={pendingDeleteId !== null}
                 title="Remove Subscription"
-                content="Are you sure you want to remove this subscription?"
-                onConfirm={() => { const id = pendingDeleteId!; setPendingDeleteId(null); onDelete(id); }}
+                content="Broker will not register any events incoming to this topic. This action cannot be undone."
+                onConfirm={() => {
+                    const id = pendingDeleteId!;
+                    setPendingDeleteId(null);
+                    onDelete(id);
+                }}
                 onCancel={() => setPendingDeleteId(null)}
             />
             <ScrollView

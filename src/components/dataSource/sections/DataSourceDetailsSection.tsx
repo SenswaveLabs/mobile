@@ -104,7 +104,10 @@ function DataSourceDetailsSection() {
                 visible={showDeleteDialog}
                 title="Remove Data Source"
                 content="Are you sure you want to remove this data source?"
-                onConfirm={() => { setShowDeleteDialog(false); deleteDataSource(); }}
+                onConfirm={() => {
+                    setShowDeleteDialog(false);
+                    deleteDataSource();
+                }}
                 onCancel={() => setShowDeleteDialog(false)}
             />
             <DataSourceForm

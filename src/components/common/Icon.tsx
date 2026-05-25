@@ -366,9 +366,7 @@ const Icon: FC<IconProps> = ({ icon, size, color = "textOnPrimary", style }) => 
         }
     };
 
-    // TODO: When adding other icon sets, handle them here
-    // but names returned and set should start with this set name like 'fontawersome-add-outline'
-
+    // NOTE: IF you add another icon type like fontawesome - names must start with fontawesome-{something}
     return (
         <Ionicons
             size={size}

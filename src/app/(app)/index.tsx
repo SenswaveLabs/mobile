@@ -100,8 +100,10 @@ function Index() {
             <ConfirmDialog
                 visible={showExitDialog}
                 title="Exit App"
-                content="Are you sure you want to exit?"
+                content="Do you want to exit Senswave?"
                 confirmLabel="Exit"
+                destructive={false}
+                iconName="exit-outline"
                 onConfirm={() => BackHandler.exitApp()}
                 onCancel={() => setShowExitDialog(false)}
             />

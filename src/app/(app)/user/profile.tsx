@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { View, StyleSheet } from "react-native";
 import Text from "@/components/common/Text";
 import Button from "@/components/common/Button";
@@ -8,7 +8,6 @@ import { ThemeMode, useUser } from "@/contexts/domain/UserProvider";
 import { useSession } from "@/contexts/SessionProvider";
 import UserProfileImage from "@/components/user/UserProfileImage";
 import Dropdown from "@/components/common/Dropdown";
-import { useMenu } from "@/contexts/MenuProvider";
 import Divider from "@/components/common/Divider";
 import { ScrollView } from "react-native-gesture-handler";
 import Loading from "@/components/common/Loading";
@@ -25,8 +24,6 @@ export default function Profile() {
     const theme = useTheme();
     const user = useUser();
     const session = useSession();
-    const menu = useMenu();
-
     const [loading, setLoading] = useState<boolean>(false);
     const [showRemoveDialog, setShowRemoveDialog] = useState<boolean>(false);
 
@@ -96,11 +93,6 @@ export default function Profile() {
         console.info("[User profile] Starting removal account process.");
         setShowRemoveDialog(true);
     };
-
-    useEffect(() => {
-        menu.reset();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     if (loading) {
         return <Loading />;

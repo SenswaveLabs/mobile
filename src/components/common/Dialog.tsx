@@ -51,7 +51,15 @@ const DialogActionButton: FC<{ action: DialogAction }> = ({ action }) => {
     );
 };
 
-const Dialog: FC<DialogProps> = ({ visible, onDismiss, title, content, children, actions, icon }) => {
+const Dialog: FC<DialogProps> = ({
+    visible,
+    onDismiss,
+    title,
+    content,
+    children,
+    actions,
+    icon,
+}) => {
     const theme = useTheme();
 
     return (
@@ -63,9 +71,12 @@ const Dialog: FC<DialogProps> = ({ visible, onDismiss, title, content, children,
             accessibilityViewIsModal>
             <Pressable style={styles.scrim} onPress={onDismiss}>
                 <Pressable
-                    style={[styles.container, { backgroundColor: theme.current.colors.background }, dialogElevation]}
+                    style={[
+                        styles.container,
+                        { backgroundColor: theme.current.colors.background },
+                        dialogElevation,
+                    ]}
                     onPress={() => {}}>
-
                     {icon && <View style={styles.iconContainer}>{icon}</View>}
 
                     <Text

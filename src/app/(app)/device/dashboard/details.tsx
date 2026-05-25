@@ -5,9 +5,8 @@ import DashboardForm, { DashboardFormHandle } from "@/components/device/dashboar
 import { DashboardDto } from "@/components/device/dashboards/DashboardView";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
-import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
@@ -21,8 +20,6 @@ function Details() {
     const [isFormDirty, setIsFormDirty] = useState(false);
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const formRef = useRef<DashboardFormHandle>(null);
-    const menu = useMenu();
-
     const editClicked = async (values: any) => {
         const response = await httpClient.patch(
             `v1/devices/dashboards/${dashboards.currentDashboardId}`,
@@ -83,10 +80,6 @@ function Details() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [dashboards.currentDashboardId]);
 
-    useFocusEffect(() => {
-        menu.initialize([]);
-    });
-
     if (loading) return <Loading />;
 
     const fabActions: FABAction[] = [
@@ -111,9 +104,13 @@ function Details() {
         <View style={{ flex: 1 }}>
             <ConfirmDialog
                 visible={showDeleteDialog}
-                title="Remove Dashboard"
-                content="Are you sure you want to remove this dashboard?"
-                onConfirm={() => { setShowDeleteDialog(false); deleteDashboard(); }}
+                title="Delete Dashboard"
+                content="The dashboard layout will be permanently deleted. Widgets themselves are not removed. This action cannot be undone."
+                confirmLabel="Delete"
+                onConfirm={() => {
+                    setShowDeleteDialog(false);
+                    deleteDashboard();
+                }}
                 onCancel={() => setShowDeleteDialog(false)}
             />
             <DashboardForm

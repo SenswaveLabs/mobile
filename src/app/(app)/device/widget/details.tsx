@@ -4,9 +4,8 @@ import Loading from "@/components/common/Loading";
 import WidgetForm from "@/components/device/widgets/WidgetForm";
 import { useWidgetDetails, WidgetDetailsProvider } from "@/contexts/custom/WidgetDetailsProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
-import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 
@@ -37,7 +36,6 @@ function InternalDetails() {
 }
 
 function Details() {
-    const menu = useMenu();
     const toast = useToast();
     const router = useRouter();
     const httpClient = useHttpClient();
@@ -60,10 +58,6 @@ function Details() {
         setShowDeleteDialog(true);
     };
 
-    useFocusEffect(() => {
-        menu.reset();
-    });
-
     const fabActions: FABAction[] = [
         { icon: "trash-outline", label: "Delete Widget", onPress: deleteClicked },
     ];
@@ -73,9 +67,13 @@ function Details() {
             <View style={{ flex: 1 }}>
                 <ConfirmDialog
                     visible={showDeleteDialog}
-                    title="Remove Widget"
-                    content="Are you sure you want to remove this widget?"
-                    onConfirm={() => { setShowDeleteDialog(false); deleteWidget(); }}
+                    title="Delete Widget"
+                    content="The widget definition will be permanently deleted and removed from all dashboards. This action cannot be undone."
+                    confirmLabel="Delete"
+                    onConfirm={() => {
+                        setShowDeleteDialog(false);
+                        deleteWidget();
+                    }}
                     onCancel={() => setShowDeleteDialog(false)}
                 />
                 <InternalDetails />

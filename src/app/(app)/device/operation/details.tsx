@@ -65,9 +65,13 @@ function Details() {
         <View style={{ flex: 1 }}>
             <ConfirmDialog
                 visible={showDeleteDialog}
-                title="Remove Operation"
-                content="Are you sure you want to remove this operation?"
-                onConfirm={() => { setShowDeleteDialog(false); deleteOperation(); }}
+                title="Delete Operation"
+                content="The operation and all widgets linked to it will be permanently deleted. This may break widget placements on dashboards. Automations using it will stop working. This action cannot be undone."
+                confirmLabel="Delete"
+                onConfirm={() => {
+                    setShowDeleteDialog(false);
+                    deleteOperation();
+                }}
                 onCancel={() => setShowDeleteDialog(false)}
             />
             <OperationForm

@@ -1,4 +1,5 @@
 import Button from "@/components/common/Button";
+import Text from "@/components/common/Text";
 import EnhancedHorizontalSelector, { Option } from "@/components/common/EnhancedHorizontalSelector";
 import Loading from "@/components/common/Loading";
 import DashboardView from "@/components/device/dashboards/DashboardView";
@@ -62,13 +63,8 @@ function Device() {
 
         const menuOptions = [
             {
-                id: "DeviceOperations",
-                name: "Operations",
-                onPress: operationsClicked,
-            },
-            {
                 id: "DeviceWidgets",
-                name: "Widgets",
+                name: "Opertaions & Widgets",
                 onPress: widgetClicked,
             },
             {
@@ -100,12 +96,35 @@ function Device() {
 
     if (dashboards.dashboards.length === 0) {
         return (
-            <View style={{ flex: 1, paddingTop: 15, paddingHorizontal: 15 }}>
-                <Button
-                    name="Create First Dashboard"
-                    onPress={addDashboardClicked}
-                    loading={false}
-                />
+            <View style={{ flex: 1, paddingHorizontal: 24, paddingBottom: 32 }}>
+                <View
+                    style={{
+                        flex: 1,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        paddingHorizontal: 8,
+                    }}>
+                    <Text
+                        size="title"
+                        color="onBackground"
+                        bold
+                        style={{ textAlign: "center", marginBottom: 16 }}>
+                        No Dashboard
+                    </Text>
+                    <Text
+                        size="medium"
+                        color="onBackground"
+                        style={{ textAlign: "center", opacity: 0.7 }}>
+                        No dashboard created yet. Add one to organize and display your device data.
+                    </Text>
+                </View>
+                <View style={{ width: "100%", paddingTop: 16 }}>
+                    <Button
+                        name="Create First Dashboard"
+                        onPress={addDashboardClicked}
+                        loading={false}
+                    />
+                </View>
             </View>
         );
     }

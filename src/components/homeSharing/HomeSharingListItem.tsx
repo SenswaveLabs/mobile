@@ -45,9 +45,12 @@ function HomeSharingListItem({ id, email, type, onRemove }: HomeSharingListItemP
         <View style={styles.container}>
             <ConfirmDialog
                 visible={showRemoveDialog}
-                title="Remove Sharing"
-                content={`Are you sure you want to remove sharing with ${email}?`}
-                onConfirm={() => { setShowRemoveDialog(false); removeSharing(); }}
+                title="Remove Access"
+                content={`${email} will lose access to this home and all its devices. This action cannot be undone.`}
+                onConfirm={() => {
+                    setShowRemoveDialog(false);
+                    removeSharing();
+                }}
                 onCancel={() => setShowRemoveDialog(false)}
             />
             <View

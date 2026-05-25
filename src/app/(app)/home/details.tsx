@@ -167,17 +167,27 @@ function DetailsPage() {
         <View style={{ flex: 1 }}>
             <ConfirmDialog
                 visible={showDeleteDialog}
-                title="Remove Home"
-                content="Are you sure you want to remove this home?"
-                onConfirm={() => { setShowDeleteDialog(false); deleteHome(); }}
+                title="Delete Home"
+                content="All rooms, devices, automations, and settings in this home will be permanently deleted. This action cannot be undone."
+                confirmLabel="Delete"
+                iconName="home-outline"
+                onConfirm={() => {
+                    setShowDeleteDialog(false);
+                    deleteHome();
+                }}
                 onCancel={() => setShowDeleteDialog(false)}
             />
             <ConfirmDialog
                 visible={showLeaveDialog}
                 title="Leave Home"
-                content="Are you sure you want to leave this home?"
+                content="You will lose access to this home's devices and automations. The owner can re-invite you later."
                 confirmLabel="Leave"
-                onConfirm={() => { setShowLeaveDialog(false); leaveHome(); }}
+                destructive={false}
+                iconName="exit-outline"
+                onConfirm={() => {
+                    setShowLeaveDialog(false);
+                    leaveHome();
+                }}
                 onCancel={() => setShowLeaveDialog(false)}
             />
             <HomeForm

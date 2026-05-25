@@ -1,11 +1,11 @@
 import ConfirmDialog from "@/components/common/ConfirmDialog";
+import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
 import DeviceForm from "@/components/device/DeviceForm";
 import { Device, useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
-import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 
@@ -18,7 +18,6 @@ function Details() {
     const [device, setDevice] = useState<Device | undefined>(undefined);
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const devices = useDeviceList();
-    const menu = useMenu();
 
     const editClicked = async (values: any) => {
         const response = await httpClient.patch(`v1/devices/${deviceId}`, values);
@@ -55,15 +54,9 @@ function Details() {
         setShowDeleteDialog(true);
     };
 
-    useFocusEffect(() => {
-        menu.initialize([
-            {
-                id: "DeviceDelete",
-                name: "Delete",
-                onPress: deleteClicked,
-            },
-        ]);
-    });
+    const fabActions: FABAction[] = [
+        { icon: "trash-outline", label: "Delete", onPress: deleteClicked },
+    ];
 
     useEffect(() => {
         const getDevice = async () => {
@@ -93,9 +86,13 @@ function Details() {
         <View style={{ flex: 1 }}>
             <ConfirmDialog
                 visible={showDeleteDialog}
-                title="Remove Device"
-                content="Are you sure you want to remove this device?"
-                onConfirm={() => { setShowDeleteDialog(false); deleteDevice(); }}
+                title="Delete Device"
+                content="The device and all its dashboards, widgets, and operations will be permanently deleted. This action cannot be undone."
+                confirmLabel="Delete"
+                onConfirm={() => {
+                    setShowDeleteDialog(false);
+                    deleteDevice();
+                }}
                 onCancel={() => setShowDeleteDialog(false)}
             />
             <DeviceForm
@@ -108,6 +105,7 @@ function Details() {
                 initTileType={device?.tile.type}
                 initTileOperationId={device?.tile.operationId}
             />
+            <FAB actions={fabActions} />
         </View>
     );
 }

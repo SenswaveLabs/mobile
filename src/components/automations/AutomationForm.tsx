@@ -14,12 +14,16 @@ import AutomationConditions from "@/components/automations/conditions/Automation
 import AutomationResult from "@/components/automations/results/AutomationResults";
 import Input from "@/components/common/Input";
 import { shadowStyles } from "@/styles/shadowStyles";
-import { useEffect, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import AutomationTile from "@/components/automations/AutomationTile";
 import ImageButton from "@/components/common/ImageButton";
 import { ScrollView } from "react-native-gesture-handler";
 import Divider from "../common/Divider";
 import { useAutomation } from "@/contexts/custom/AutomationProvider";
+
+export interface AutomationFormHandle {
+    triggerSave: () => void;
+}
 
 const sections = ["Enabled", "Disabled"];
 
@@ -36,9 +40,11 @@ interface AutomationFormProps {
 
     onSubmit: (values: any) => Promise<void>;
     edit?: boolean;
+    onDirtyChange?: (isDirty: boolean) => void;
+    hideInternalButton?: boolean;
 }
 
-export default function AutomationForm({
+const AutomationForm = forwardRef<AutomationFormHandle, AutomationFormProps>(function AutomationForm({
     automationId,
     initName = "",
     initIcon = "flash-outline",
@@ -48,7 +54,9 @@ export default function AutomationForm({
     initResults = [],
     onSubmit,
     edit = false,
-}: AutomationFormProps) {
+    onDirtyChange,
+    hideInternalButton = false,
+}, ref) {
     const [automationName, setAutomationName] = useState<string>(initName ? initName : "");
     const [nameError, setNameError] = useState<string>("");
     const [automationIcon, setAutomationIcon] = useState<string>(
@@ -84,6 +92,11 @@ export default function AutomationForm({
     useEffect(() => {
         setAutomationConditions(automationDetails.conditions);
     }, [automationDetails.conditions]);
+
+    useEffect(() => {
+        onDirtyChange?.(buttonVisible());
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [automationName, automationIcon, automationIsEnabled, logicalConjuction]);
 
     const toggleLogicalConjunction = () => {
         setLogicalConjuction(logicalConjuction === "And" ? "Or" : "And");
@@ -151,6 +164,9 @@ export default function AutomationForm({
 
         setLoading(false);
     };
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useImperativeHandle(ref, () => ({ triggerSave: buttonClicked }), [loading]);
 
     return (
         <View style={styles.wrapper}>
@@ -231,7 +247,7 @@ export default function AutomationForm({
                     />
                 </View>
             </ScrollView>
-            {buttonVisible() && (
+            {!hideInternalButton && buttonVisible() && (
                 <View style={styles.buttonContainer}>
                     <ImageButton
                         size={40}
@@ -243,7 +259,9 @@ export default function AutomationForm({
             )}
         </View>
     );
-}
+});
+
+export default AutomationForm;
 
 const styles = StyleSheet.create({
     wrapper: {

@@ -1,13 +1,14 @@
 import ConfirmDialog from "@/components/common/ConfirmDialog";
+import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { AutomationDto } from "@/types/AutomationsTypes";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import AutomationForm from "@/components/automations/AutomationForm";
+import { useLocalSearchParams } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { View } from "react-native";
+import AutomationForm, { AutomationFormHandle } from "@/components/automations/AutomationForm";
 import { useAutomationList } from "@/contexts/custom/AutomationListProvider";
-import { useMenu } from "@/contexts/MenuProvider";
 
 const automationUrl: string = "v1/automations/";
 
@@ -16,11 +17,11 @@ function Details() {
     const [automation, setAutomation] = useState<AutomationDto | undefined>(undefined);
     const [loading, setLoading] = useState<boolean>(false);
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+    const [isFormDirty, setIsFormDirty] = useState(false);
     const httpClient = useHttpClient();
     const toast = useToast();
     const automations = useAutomationList();
-    const menu = useMenu();
-    const router = useRouter();
+    const formRef = useRef<AutomationFormHandle>(null);
 
     useEffect(() => {
         const getAutomation = async () => {
@@ -62,40 +63,6 @@ function Details() {
         setShowDeleteDialog(true);
     };
 
-    const addConditionClicked = () => {
-        router.push({
-            pathname: "automation/conditions/add",
-            params: { automationId: automationId },
-        });
-    };
-
-    const addResultClicked = () => {
-        router.push({
-            pathname: "automation/results/add",
-            params: { automationId: automationId },
-        });
-    };
-
-    useFocusEffect(() => {
-        menu.initialize([
-            {
-                id: "DashboardAutomation",
-                name: "Delete",
-                onPress: deleteClicked,
-            },
-            {
-                id: "AddCondition",
-                name: "Add Condition",
-                onPress: addConditionClicked,
-            },
-            {
-                id: "AddResult",
-                name: "Add Result",
-                onPress: addResultClicked,
-            },
-        ]);
-    });
-
     const editClicked = async (values: any) => {
         console.log("[Automation Details] Submitting values: ", values);
 
@@ -120,27 +87,42 @@ function Details() {
 
     if (loading) return <Loading />;
 
+    const fabActions: FABAction[] = [
+        ...(isFormDirty
+            ? [{ icon: "checkmark-outline", label: "Save", onPress: () => formRef.current?.triggerSave() }]
+            : []),
+        { icon: "trash-outline", label: "Delete", onPress: deleteClicked },
+    ];
+
     return (
-        <>
+        <View style={{ flex: 1 }}>
             <ConfirmDialog
                 visible={showDeleteDialog}
-                title="Remove Automation"
-                content="Are you sure you want to remove this automation?"
-                onConfirm={() => { setShowDeleteDialog(false); deleteAutomation(); }}
+                title="Delete Automation"
+                content="This automation and all its conditions and results will be permanently deleted. This action cannot be undone."
+                confirmLabel="Delete"
+                onConfirm={() => {
+                    setShowDeleteDialog(false);
+                    deleteAutomation();
+                }}
                 onCancel={() => setShowDeleteDialog(false)}
             />
             <AutomationForm
-            automationId={automation?.id}
-            initName={automation?.name}
-            initIcon={automation?.icon}
-            initIsEnabled={automation?.isEnabled}
-            initConditionConnector={automation?.conditionConnector}
-            initConditions={automation?.conditions}
-            initResults={automation?.results}
-            onSubmit={editClicked}
-            edit={true}
-        />
-        </>
+                ref={formRef}
+                automationId={automation?.id}
+                initName={automation?.name}
+                initIcon={automation?.icon}
+                initIsEnabled={automation?.isEnabled}
+                initConditionConnector={automation?.conditionConnector}
+                initConditions={automation?.conditions}
+                initResults={automation?.results}
+                onSubmit={editClicked}
+                edit={true}
+                onDirtyChange={setIsFormDirty}
+                hideInternalButton={true}
+            />
+            <FAB actions={fabActions} />
+        </View>
     );
 }
 

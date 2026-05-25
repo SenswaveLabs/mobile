@@ -99,35 +99,39 @@ export default function WidgetView({
 
     return (
         <>
-        <ConfirmDialog
-            visible={showUnlinkDialog}
-            title="Unlink Widget"
-            content="Do you really want to unlink this widget from the dashboard?"
-            confirmLabel="Unlink"
-            onConfirm={() => { setShowUnlinkDialog(false); unlinkWidgetFromDashboardRequest(); }}
-            onCancel={() => setShowUnlinkDialog(false)}
-        />
-        <View
-            style={{
-                position: "absolute",
-                justifyContent: "center",
-                alignItems: "center",
-                borderRadius: 8,
-                width:
-                    itemWidth * positionedWidget.columnSpan +
-                    gap * (positionedWidget.columnSpan - 1),
-                height:
-                    itemHeight * positionedWidget.rowSpan + gap * (positionedWidget.rowSpan - 1),
-                left: positionedWidget.column * (itemWidth + gap),
-                top: positionedWidget.row * (itemHeight + gap),
-            }}>
-            <RenderInternalWidget
-                widget={calculatedWidget}
-                positionedWidget={positionedWidget}
-                actions={actions}
-                disabled={disabled}
+            <ConfirmDialog
+                visible={showUnlinkDialog}
+                title="Remove from Dashboard"
+                content="The widget will be removed from this dashboard. The widget definition stays intact."
+                confirmLabel="Remove"
+                onConfirm={() => {
+                    setShowUnlinkDialog(false);
+                    unlinkWidgetFromDashboardRequest();
+                }}
+                onCancel={() => setShowUnlinkDialog(false)}
             />
-        </View>
+            <View
+                style={{
+                    position: "absolute",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    borderRadius: 8,
+                    width:
+                        itemWidth * positionedWidget.columnSpan +
+                        gap * (positionedWidget.columnSpan - 1),
+                    height:
+                        itemHeight * positionedWidget.rowSpan +
+                        gap * (positionedWidget.rowSpan - 1),
+                    left: positionedWidget.column * (itemWidth + gap),
+                    top: positionedWidget.row * (itemHeight + gap),
+                }}>
+                <RenderInternalWidget
+                    widget={calculatedWidget}
+                    positionedWidget={positionedWidget}
+                    actions={actions}
+                    disabled={disabled}
+                />
+            </View>
         </>
     );
 }
