@@ -1,4 +1,5 @@
-import Button from "@/components/common/Button";
+import Text from "@/components/common/Text";
+import FAB, { FABAction } from "@/components/common/FAB";
 import EnhancedHorizontalSelector, { Option } from "@/components/common/EnhancedHorizontalSelector";
 import Loading from "@/components/common/Loading";
 import DashboardView from "@/components/device/dashboards/DashboardView";
@@ -31,11 +32,6 @@ function Device() {
         });
     };
 
-    const operationsClicked = () => {
-        console.info("[Device Page] Operations Clicked.");
-        router.push({ pathname: "device/operation/list" });
-    };
-
     const widgetClicked = () => {
         console.info("[Device Page] Widget Clicked.");
         router.push({ pathname: "device/widget/list" });
@@ -62,13 +58,8 @@ function Device() {
 
         const menuOptions = [
             {
-                id: "DeviceOperations",
-                name: "Operations",
-                onPress: operationsClicked,
-            },
-            {
                 id: "DeviceWidgets",
-                name: "Widgets",
+                name: "Opertaions & Widgets",
                 onPress: widgetClicked,
             },
             {
@@ -98,14 +89,37 @@ function Device() {
         return <Loading />;
     }
 
+    const baseFabActions: FABAction[] = [
+        { icon: "add-circle-outline", label: "Add Dashboard", onPress: addDashboardClicked },
+        { icon: "construct-outline", label: "Operations & Widgets", onPress: widgetClicked },
+        { icon: "hardware-chip-outline", label: "Device Details", onPress: deviceDetailsClicked },
+    ];
+
     if (dashboards.dashboards.length === 0) {
         return (
-            <View style={{ flex: 1, paddingTop: 15, paddingHorizontal: 15 }}>
-                <Button
-                    name="Create First Dashboard"
-                    onPress={addDashboardClicked}
-                    loading={false}
-                />
+            <View style={{ flex: 1 }}>
+                <View
+                    style={{
+                        flex: 1,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        paddingHorizontal: 8,
+                    }}>
+                    <Text
+                        size="title"
+                        color="onBackground"
+                        bold
+                        style={{ textAlign: "center", marginBottom: 16 }}>
+                        No Dashboard
+                    </Text>
+                    <Text
+                        size="medium"
+                        color="onBackground"
+                        style={{ textAlign: "center", opacity: 0.7 }}>
+                        No dashboard created yet. Add one to organize and display your device data.
+                    </Text>
+                </View>
+                <FAB actions={baseFabActions} />
             </View>
         );
     }

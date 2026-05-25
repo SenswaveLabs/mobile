@@ -24,7 +24,7 @@ const SPRING_CONFIG = {
 
 const GAP = 8;
 const FAB_RIGHT = 15;
-const FAB_BOTTOM = 24;
+const FAB_BOTTOM = 15;
 const MAIN_SIZE = 56;
 const ACTION_SIZE = 44;
 // centers ACTION_SIZE button over MAIN_SIZE button, both anchored from right

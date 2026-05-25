@@ -6,30 +6,24 @@ import DeviceList from "@/components/device/DeviceList";
 import NoHomeScreen from "@/components/home/NoHomeScreen";
 import HomeWidgets from "@/components/home/widgets/HomeWidgets";
 import RoomsView from "@/components/room/RoomsView";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
-import { View, BackHandler, StyleSheet, Alert } from "react-native";
+import { View, BackHandler, StyleSheet } from "react-native";
 import HorizontalSelector from "@/components/common/HorizontalSelector";
 
 const sections: string[] = ["Devices", "Automations"];
 
 function Index() {
     const toast = useToast();
+    const [showExitDialog, setShowExitDialog] = useState(false);
 
     useFocusEffect(
         useCallback(() => {
             const onBackPress = () => {
-                Alert.alert(
-                    "Exit App",
-                    "Are you sure you want to exit?",
-                    [
-                        { text: "Cancel", style: "cancel", onPress: () => null },
-                        { text: "Yes", onPress: () => BackHandler.exitApp() },
-                    ],
-                    { cancelable: true },
-                );
+                setShowExitDialog(true);
                 return true; // Prevent default back behavior
             };
 
@@ -103,6 +97,16 @@ function Index() {
 
     return (
         <View style={styles.container}>
+            <ConfirmDialog
+                visible={showExitDialog}
+                title="Exit App"
+                content="Do you want to exit Senswave?"
+                confirmLabel="Exit"
+                destructive={false}
+                iconName="exit-outline"
+                onConfirm={() => BackHandler.exitApp()}
+                onCancel={() => setShowExitDialog(false)}
+            />
             <HorizontalSelector
                 options={sections}
                 selected={section}

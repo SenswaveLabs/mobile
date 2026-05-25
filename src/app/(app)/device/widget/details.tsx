@@ -1,13 +1,13 @@
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
 import WidgetForm from "@/components/device/widgets/WidgetForm";
 import { useWidgetDetails, WidgetDetailsProvider } from "@/contexts/custom/WidgetDetailsProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
-import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect } from "react";
-import { Alert, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useEffect, useState } from "react";
+import { View } from "react-native";
 
 function InternalDetails() {
     const toast = useToast();
@@ -36,11 +36,11 @@ function InternalDetails() {
 }
 
 function Details() {
-    const menu = useMenu();
     const toast = useToast();
     const router = useRouter();
     const httpClient = useHttpClient();
     const { widgetId } = useLocalSearchParams<{ widgetId: string }>();
+    const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
     const deleteWidget = async () => {
         const response = await httpClient.delete(`v1/devices/widgets/${widgetId}`);
@@ -55,15 +55,8 @@ function Details() {
     };
 
     const deleteClicked = () => {
-        Alert.alert("Confirm Removal", `Are you sure you want to remove widget?`, [
-            { text: "Cancel", style: "cancel" },
-            { text: "Remove", style: "destructive", onPress: deleteWidget },
-        ]);
+        setShowDeleteDialog(true);
     };
-
-    useFocusEffect(() => {
-        menu.reset();
-    });
 
     const fabActions: FABAction[] = [
         { icon: "trash-outline", label: "Delete Widget", onPress: deleteClicked },
@@ -72,6 +65,17 @@ function Details() {
     return (
         <WidgetDetailsProvider>
             <View style={{ flex: 1 }}>
+                <ConfirmDialog
+                    visible={showDeleteDialog}
+                    title="Delete Widget"
+                    content="The widget definition will be permanently deleted and removed from all dashboards. This action cannot be undone."
+                    confirmLabel="Delete"
+                    onConfirm={() => {
+                        setShowDeleteDialog(false);
+                        deleteWidget();
+                    }}
+                    onCancel={() => setShowDeleteDialog(false)}
+                />
                 <InternalDetails />
                 <FAB actions={fabActions} />
             </View>

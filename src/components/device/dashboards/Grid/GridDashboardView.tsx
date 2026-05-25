@@ -8,8 +8,9 @@ import { useToast } from "@/contexts/ToastProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import Icon from "@/components/common/Icon";
 import { shadowStyles } from "@/styles/shadowStyles";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import UserNote from "@/components/common/UserNote";
+import FAB from "@/components/common/FAB";
 
 const InvalidWidget = (id: string): CalculatedWidget => {
     return {
@@ -29,6 +30,18 @@ export default function GridDashboardView() {
     const toast = useToast();
     const device = useDevice();
     const router = useRouter();
+    const { deviceId } = useLocalSearchParams<{ deviceId: string }>();
+
+    const deviceDetailsClicked = () =>
+        router.push({ pathname: "device/details", params: { deviceId } });
+    const addDashboardClicked = () =>
+        router.push({ pathname: "device/dashboard/add", params: { deviceId } });
+    const editDashboardClicked = () =>
+        router.push({
+            pathname: "device/dashboard/details",
+            params: { dashboardId: device.currentDashboardId },
+        });
+    const operationsClicked = () => router.push({ pathname: "device/widget/list" });
 
     const [toogleMode, setToogleMode] = useState(false);
     const [rows, setRows] = useState(0);
@@ -542,40 +555,78 @@ export default function GridDashboardView() {
                     alignItems: "center",
                     width: "100%",
                     paddingHorizontal: 15,
+                    paddingRight: addMode() ? 15 : 80,
                 }}>
-                {/* Left Buttons */}
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
-                    <ImageButton
-                        icon={toogleMode ? "arrow-undo-outline" : "apps-outline"}
-                        size={40}
-                        onPress={toogleModeClicked}
-                    />
-                    {addMode() && (
-                        <ImageButton
-                            style={{ marginLeft: 15 }}
-                            icon={"checkmark-outline"}
-                            size={40}
-                            onPress={addWidget}
-                        />
-                    )}
-                </View>
+                {addMode() ? (
+                    <View
+                        style={{
+                            flex: 1,
+                            flexDirection: "row",
+                            justifyContent: "flex-end",
+                            gap: 12,
+                        }}>
+                        <ImageButton icon="checkmark-outline" size={40} onPress={addWidget} />
+                        <ImageButton icon="close-outline" size={40} onPress={toogleModeClicked} />
+                    </View>
+                ) : (
+                    <>
+                        <View style={{ flex: 1, alignItems: "center", paddingHorizontal: 0 }}>
+                            <UserNote text={"Visible values are only informational."} />
+                        </View>
 
-                <View style={{ flex: 1, alignItems: "center", paddingHorizontal: 0 }}>
-                    <UserNote text={"Visible values are only informational."} />
-                </View>
-
-                {/* Right Refresh Button */}
-                {isRefreshing() && (
-                    <ImageButton
-                        style={{ marginRight: 0 }}
-                        icon={"refresh-outline"}
-                        size={40}
-                        onPress={() => {
-                            device.refresh(true);
-                        }}
-                    />
+                        {isRefreshing() && (
+                            <ImageButton
+                                style={{ marginRight: 0 }}
+                                icon={"refresh-outline"}
+                                size={40}
+                                onPress={() => device.refresh(true)}
+                            />
+                        )}
+                    </>
                 )}
             </View>
+
+            {!addMode() && (
+                <FAB
+                    actions={
+                        toogleMode
+                            ? [
+                                  {
+                                      icon: "arrow-undo-outline",
+                                      label: "Cancel",
+                                      onPress: toogleModeClicked,
+                                  },
+                              ]
+                            : [
+                                  {
+                                      icon: "hardware-chip-outline",
+                                      label: "Device Details",
+                                      onPress: deviceDetailsClicked,
+                                  },
+                                  {
+                                      icon: "add-circle-outline",
+                                      label: "Add Dashboard",
+                                      onPress: addDashboardClicked,
+                                  },
+                                  {
+                                      icon: "construct-outline",
+                                      label: "Operations & Widgets",
+                                      onPress: operationsClicked,
+                                  },
+                                  {
+                                      icon: "create-outline",
+                                      label: "Dashboard Details",
+                                      onPress: editDashboardClicked,
+                                  },
+                                  {
+                                      icon: "apps-outline",
+                                      label: "Place Widget",
+                                      onPress: toogleModeClicked,
+                                  },
+                              ]
+                    }
+                />
+            )}
         </View>
     );
 }

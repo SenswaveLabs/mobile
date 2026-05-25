@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 import { useToast } from "@/contexts/ToastProvider";
@@ -6,13 +6,11 @@ import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import Loading from "@/components/common/Loading";
 import ImageButton from "@/components/common/ImageButton";
-import { useMenu } from "@/contexts/MenuProvider";
 import DataSourceList from "@/components/dataSource/DataSourceList";
 
 function SelectHomeDataSource() {
     const toast = useToast();
     const router = useRouter();
-    const menu = useMenu();
     const httpClient = useHttpClient();
     const homes = useHomes();
     const [loading, setLoading] = useState(false);
@@ -20,12 +18,6 @@ function SelectHomeDataSource() {
     const onAddDataSource = () => {
         router.push("dataSource/add");
     };
-
-    useEffect(() => {
-        menu.reset();
-
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     if (loading) {
         return <Loading />;

@@ -1,3 +1,4 @@
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
@@ -7,14 +8,7 @@ import { SubscriptionDto } from "@/types/DataSourcesTypes";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { FC, useCallback, useState } from "react";
-import {
-    Alert,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    TouchableOpacity,
-    View,
-} from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import Text from "@/components/common/Text";
 import Icon from "@/components/common/Icon";
 import { ListResponse } from "@/utils/httpClient";
@@ -29,6 +23,7 @@ const BrokerSubscriptions: FC = () => {
     const [loading, setLoading] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [subscriptions, setSubscriptions] = useState<SubscriptionDto[]>([]);
+    const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
     const load = useCallback(
         async (isRefresh = false) => {
@@ -60,10 +55,7 @@ const BrokerSubscriptions: FC = () => {
     );
 
     const confirmDelete = (subscriptionId: string) => {
-        Alert.alert("Remove Subscription", "Are you sure you want to remove this subscription?", [
-            { text: "Cancel", style: "cancel" },
-            { text: "Remove", style: "destructive", onPress: () => onDelete(subscriptionId) },
-        ]);
+        setPendingDeleteId(subscriptionId);
     };
 
     const onDelete = async (subscriptionId: string) => {
@@ -98,6 +90,17 @@ const BrokerSubscriptions: FC = () => {
 
     return (
         <View style={{ flex: 1 }}>
+            <ConfirmDialog
+                visible={pendingDeleteId !== null}
+                title="Remove Subscription"
+                content="Broker will not register any events incoming to this topic. This action cannot be undone."
+                onConfirm={() => {
+                    const id = pendingDeleteId!;
+                    setPendingDeleteId(null);
+                    onDelete(id);
+                }}
+                onCancel={() => setPendingDeleteId(null)}
+            />
             <ScrollView
                 style={{ flex: 1 }}
                 contentContainerStyle={styles.content}

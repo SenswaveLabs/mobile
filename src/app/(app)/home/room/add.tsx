@@ -2,10 +2,9 @@ import Button from "@/components/common/Button";
 import RoomForm, { RoomFormHandle } from "@/components/room/RoomForm";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
-import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useRouter } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { View } from "react-native";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 
@@ -14,7 +13,6 @@ function Add() {
     const homes = useHomes();
     const httpClient = useHttpClient();
     const toast = useToast();
-    const menu = useMenu();
     const formRef = useRef<RoomFormHandle>(null);
     const [loading, setLoading] = useState(false);
     const [isFormValid, setIsFormValid] = useState(false);
@@ -36,11 +34,6 @@ function Add() {
 
         setLoading(false);
     };
-
-    useEffect(() => {
-        menu.reset();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     return (
         <View style={{ flex: 1 }}>

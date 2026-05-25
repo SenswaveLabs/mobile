@@ -1,5 +1,6 @@
-import React from "react";
-import { Pressable, StyleSheet, View, Alert } from "react-native";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
+import React, { useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
 import Icon from "@/components/common/Icon";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
@@ -33,6 +34,7 @@ export default function AutomationTile({
     const toast = useToast();
     const automations = useAutomationList();
     const router = useRouter();
+    const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
     const deleteAutomation = async () => {
         console.log("[AutomationTile] Delete Automation trigger");
@@ -66,37 +68,47 @@ export default function AutomationTile({
         }
 
         console.log("[AutomationTile] Long Press Triggered");
-        Alert.alert("Automation Action", `Please select operation you want to make.`, [
-            { text: "Cancel", style: "cancel" },
-            { text: "Delete Automation", style: "destructive", onPress: deleteAutomation },
-        ]);
+        setShowDeleteDialog(true);
     };
 
     return (
-        <View
-            style={[
-                styles.wrapper,
-                { backgroundColor: theme.current.colors.primary },
-                shadowStyles.default,
-            ]}>
-            <Pressable onPress={onPress} onLongPress={longPress} style={styles.presable}>
-                <View style={styles.iconContainer}>
-                    <Icon icon={automationIcon} size={40} color={"onPrimary"} />
-                </View>
-                <View style={styles.textContainer}>
-                    <Text style={styles.textStyle} color={"onPrimary"} size={"large"}>
-                        {automationName}
-                    </Text>
-                </View>
-                <View
-                    style={{
-                        ...styles.enabledContainer,
-                        backgroundColor: automationIsEnabled
-                            ? theme.current.colors.success
-                            : theme.current.colors.error,
-                    }}></View>
-            </Pressable>
-        </View>
+        <>
+            <ConfirmDialog
+                visible={showDeleteDialog}
+                title="Delete Automation"
+                content="This automation and all its conditions and results will be permanently deleted. This action cannot be undone."
+                confirmLabel="Delete"
+                onConfirm={() => {
+                    setShowDeleteDialog(false);
+                    deleteAutomation();
+                }}
+                onCancel={() => setShowDeleteDialog(false)}
+            />
+            <View
+                style={[
+                    styles.wrapper,
+                    { backgroundColor: theme.current.colors.primary },
+                    shadowStyles.default,
+                ]}>
+                <Pressable onPress={onPress} onLongPress={longPress} style={styles.presable}>
+                    <View style={styles.iconContainer}>
+                        <Icon icon={automationIcon} size={40} color={"onPrimary"} />
+                    </View>
+                    <View style={styles.textContainer}>
+                        <Text style={styles.textStyle} color={"onPrimary"} size={"large"}>
+                            {automationName}
+                        </Text>
+                    </View>
+                    <View
+                        style={{
+                            ...styles.enabledContainer,
+                            backgroundColor: automationIsEnabled
+                                ? theme.current.colors.success
+                                : theme.current.colors.error,
+                        }}></View>
+                </Pressable>
+            </View>
+        </>
     );
 }
 

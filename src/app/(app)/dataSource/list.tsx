@@ -1,41 +1,24 @@
 import React from "react";
 import { View } from "react-native";
-import ImageButton from "@/components/common/ImageButton";
+import FAB, { FABAction } from "@/components/common/FAB";
 import DataSourceList from "@/components/dataSource/DataSourceList";
-import { useFocusEffect, useRouter } from "expo-router";
-import { useMenu } from "@/contexts/MenuProvider";
+import { useRouter } from "expo-router";
 
 function DataSources() {
     const router = useRouter();
-    const menu = useMenu();
-
     const addClicked = () => {
         console.info("[Data Sources] Add clicked");
         router.navigate("dataSource/add");
     };
 
-    useFocusEffect(() => {
-        menu.reset();
-    });
+    const fabActions: FABAction[] = [
+        { icon: "add-outline", label: "Add Data Source", onPress: addClicked },
+    ];
 
     return (
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
             <DataSourceList />
-
-            <View
-                style={{
-                    position: "absolute",
-                    bottom: 0,
-                    paddingHorizontal: 15,
-                    marginBottom: 15,
-                    alignItems: "center",
-                    justifyContent: "flex-end",
-                    width: "100%",
-                    flexDirection: "row",
-                    gap: 15,
-                }}>
-                <ImageButton icon="add-outline" size={40} onPress={addClicked} />
-            </View>
+            <FAB actions={fabActions} />
         </View>
     );
 }
