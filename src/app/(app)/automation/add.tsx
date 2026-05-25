@@ -5,8 +5,7 @@ import { useState } from "react";
 import AutomationForm from "@/components/automations/AutomationForm";
 import { useAutomationList } from "@/contexts/custom/AutomationListProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
-import { useMenu } from "@/contexts/MenuProvider";
-import { useFocusEffect, useRouter } from "expo-router";
+
 const automationUrl: string = "v1/automations/";
 
 function Add() {
@@ -15,37 +14,6 @@ function Add() {
     const automations = useAutomationList();
     const [loading, setLoading] = useState<boolean>(false);
     const homes = useHomes();
-    const menu = useMenu();
-    const router = useRouter();
-
-    const addConditionClicked = () => {
-        router.push({
-            pathname: "automation/conditions/add",
-            params: { automationId: undefined },
-        });
-    };
-
-    const addResultClicked = () => {
-        router.push({
-            pathname: "automation/results/add",
-            params: { automationId: undefined },
-        });
-    };
-
-    useFocusEffect(() => {
-        menu.initialize([
-            {
-                id: "AddCondition",
-                name: "Add Condition",
-                onPress: addConditionClicked,
-            },
-            {
-                id: "AddResult",
-                name: "Add Result",
-                onPress: addResultClicked,
-            },
-        ]);
-    });
 
     const addClicked = async (values: any) => {
         setLoading(true);

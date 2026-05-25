@@ -1,10 +1,9 @@
 import Button from "@/components/common/Button";
 import { DataSourceForm, DataSourceFormHandle } from "@/components/dataSource/DataSourceForm";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
-import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useRouter } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { View } from "react-native";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 
@@ -12,7 +11,6 @@ function AddPage() {
     const httpClient = useHttpClient();
     const toast = useToast();
     const router = useRouter();
-    const menu = useMenu();
     const formRef = useRef<DataSourceFormHandle>(null);
     const [loading, setLoading] = useState(false);
     const [isFormValid, setIsFormValid] = useState(false);
@@ -33,11 +31,6 @@ function AddPage() {
 
         setLoading(false);
     };
-
-    useEffect(() => {
-        menu.reset();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     return (
         <View style={{ flex: 1 }}>

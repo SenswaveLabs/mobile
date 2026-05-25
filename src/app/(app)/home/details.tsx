@@ -1,4 +1,5 @@
 import Button from "@/components/common/Button";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 import Expander from "@/components/common/Expander";
 import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
@@ -11,7 +12,7 @@ import { useToast } from "@/contexts/ToastProvider";
 import { DataSourceDto } from "@/types/DataSourcesTypes";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 
 function DetailsPage() {
     const router = useRouter();
@@ -20,6 +21,8 @@ function DetailsPage() {
     const homes = useHomes();
     const [loading, setLoading] = useState(false);
     const [unlinkLoading, setUnlinkLoading] = useState(false);
+    const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+    const [showLeaveDialog, setShowLeaveDialog] = useState(false);
     const formRef = useRef<HomeFormHandle>(null);
     const [isFormDirty, setIsFormDirty] = useState(false);
     const [dataSource, setDataSource] = useState<DataSourceDto | undefined>(undefined);
@@ -52,10 +55,7 @@ function DetailsPage() {
     };
 
     const deleteClicked = () => {
-        Alert.alert("Confirm Removal", `Are you sure you want to remove home?`, [
-            { text: "Cancel", style: "cancel" },
-            { text: "Remove", style: "destructive", onPress: deleteHome },
-        ]);
+        setShowDeleteDialog(true);
     };
 
     const leaveHome = async () => {
@@ -78,17 +78,7 @@ function DetailsPage() {
     };
 
     const leaveHomeAlert = () => {
-        Alert.alert("Confirm Leave", `Are you sure to leave this home?`, [
-            {
-                text: "Cancel",
-                style: "cancel",
-            },
-            {
-                text: "Leave",
-                style: "destructive",
-                onPress: leaveHome,
-            },
-        ]);
+        setShowLeaveDialog(true);
     };
 
     const loadDataSource = async () => {
@@ -175,6 +165,31 @@ function DetailsPage() {
 
     return (
         <View style={{ flex: 1 }}>
+            <ConfirmDialog
+                visible={showDeleteDialog}
+                title="Delete Home"
+                content="All rooms, devices, automations, and settings in this home will be permanently deleted. This action cannot be undone."
+                confirmLabel="Delete"
+                iconName="home-outline"
+                onConfirm={() => {
+                    setShowDeleteDialog(false);
+                    deleteHome();
+                }}
+                onCancel={() => setShowDeleteDialog(false)}
+            />
+            <ConfirmDialog
+                visible={showLeaveDialog}
+                title="Leave Home"
+                content="You will lose access to this home's devices and automations. The owner can re-invite you later."
+                confirmLabel="Leave"
+                destructive={false}
+                iconName="exit-outline"
+                onConfirm={() => {
+                    setShowLeaveDialog(false);
+                    leaveHome();
+                }}
+                onCancel={() => setShowLeaveDialog(false)}
+            />
             <HomeForm
                 ref={formRef}
                 edit={true}

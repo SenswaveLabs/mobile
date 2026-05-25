@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { View, StyleSheet, Alert } from "react-native";
+import React, { useState } from "react";
+import { View, StyleSheet } from "react-native";
 import Text from "@/components/common/Text";
 import Button from "@/components/common/Button";
 import { useRouter } from "expo-router";
@@ -8,10 +8,10 @@ import { ThemeMode, useUser } from "@/contexts/domain/UserProvider";
 import { useSession } from "@/contexts/SessionProvider";
 import UserProfileImage from "@/components/user/UserProfileImage";
 import Dropdown from "@/components/common/Dropdown";
-import { useMenu } from "@/contexts/MenuProvider";
 import Divider from "@/components/common/Divider";
 import { ScrollView } from "react-native-gesture-handler";
 import Loading from "@/components/common/Loading";
+import RemoveAccountDialog from "@/components/user/RemoveAccountDialog";
 
 const themeOptions = Object.keys(ThemeMode).map((k) => {
     return { name: k, value: ThemeMode[k as keyof typeof ThemeMode] };
@@ -24,9 +24,8 @@ export default function Profile() {
     const theme = useTheme();
     const user = useUser();
     const session = useSession();
-    const menu = useMenu();
-
     const [loading, setLoading] = useState<boolean>(false);
+    const [showRemoveDialog, setShowRemoveDialog] = useState<boolean>(false);
 
     const onThemeChange = (name: string) => {
         console.debug("[Dropdown] Theme change requested:", name);
@@ -92,30 +91,8 @@ export default function Profile() {
 
     const onRemoveAccount = () => {
         console.info("[User profile] Starting removal account process.");
-
-        Alert.alert(
-            "Confirm Removal",
-            `Are you sure you want to remove you account? All of your data will be removed!`,
-            [
-                {
-                    text: "Cancel",
-                    style: "cancel",
-                },
-                {
-                    text: "Remove",
-                    style: "destructive",
-                    onPress: () => {
-                        removeAccount();
-                    },
-                },
-            ],
-        );
+        setShowRemoveDialog(true);
     };
-
-    useEffect(() => {
-        menu.reset();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     if (loading) {
         return <Loading />;
@@ -123,6 +100,14 @@ export default function Profile() {
 
     return (
         <View style={{ backgroundColor: theme.current.colors.background, flex: 1 }}>
+            <RemoveAccountDialog
+                visible={showRemoveDialog}
+                onConfirm={() => {
+                    setShowRemoveDialog(false);
+                    removeAccount();
+                }}
+                onCancel={() => setShowRemoveDialog(false)}
+            />
             <View style={{ paddingTop: 25, paddingHorizontal: 10 }}>
                 <View style={styles.imageContainer}>
                     <UserProfileImage size={96} enableNavigation={false} />

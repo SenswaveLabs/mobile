@@ -2,10 +2,9 @@ import Button from "@/components/common/Button";
 import DashboardForm, { DashboardFormHandle } from "@/components/device/dashboards/DashboardForm";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
-import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { View } from "react-native";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 
@@ -15,7 +14,6 @@ function Add() {
     const httpClient = useHttpClient();
     const dashboards = useDevice();
     const { deviceId } = useLocalSearchParams();
-    const menu = useMenu();
     const formRef = useRef<DashboardFormHandle>(null);
     const [loading, setLoading] = useState(false);
     const [isFormValid, setIsFormValid] = useState(false);
@@ -35,11 +33,6 @@ function Add() {
 
         setLoading(false);
     };
-
-    useEffect(() => {
-        menu.reset();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     return (
         <View style={{ flex: 1 }}>

@@ -137,7 +137,6 @@ export default function WidgetList({ overrideOnClick, hideAddButtons = false }: 
                             id={(JSON.parse(section.title) as OperationGroupListDto).id}
                             name={(JSON.parse(section.title) as OperationGroupListDto).name}
                             type={(JSON.parse(section.title) as OperationGroupListDto).type}
-                            disablePress={true}
                         />
                     </View>
 

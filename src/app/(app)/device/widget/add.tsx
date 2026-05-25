@@ -1,7 +1,6 @@
 import Button from "@/components/common/Button";
 import Loading from "@/components/common/Loading";
-import { useMenu } from "@/contexts/MenuProvider";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
@@ -60,12 +59,6 @@ function InternalAdd() {
 }
 
 export default function Add() {
-    const menu = useMenu();
-
-    useFocusEffect(() => {
-        menu.reset();
-    });
-
     return (
         <WidgetDetailsProvider>
             <InternalAdd />

@@ -1,43 +1,24 @@
-import ImageButton from "@/components/common/ImageButton";
+import FAB, { FABAction } from "@/components/common/FAB";
 import OperationList from "@/components/device/operation/OperationList";
-import { useMenu } from "@/contexts/MenuProvider";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import React from "react";
 import { View } from "react-native";
 
 function List() {
     const router = useRouter();
-    const menu = useMenu();
-
     const addClicked = async () => {
         console.info("[AddOperation] Add Operation Clicked.");
-        router.push({
-            pathname: "device/operation/add",
-        });
+        router.push({ pathname: "device/operation/add" });
     };
 
-    useFocusEffect(() => {
-        menu.reset();
-    });
+    const fabActions: FABAction[] = [
+        { icon: "add-outline", label: "Add Operation", onPress: addClicked },
+    ];
 
     return (
         <View style={{ flex: 1 }}>
             <OperationList />
-
-            <View
-                style={{
-                    position: "absolute",
-                    bottom: 0,
-                    paddingHorizontal: 15,
-                    marginBottom: 15,
-                    alignItems: "center",
-                    justifyContent: "flex-end",
-                    width: "100%",
-                    flexDirection: "row",
-                    gap: 15,
-                }}>
-                <ImageButton icon="add-outline" size={40} onPress={addClicked} />
-            </View>
+            <FAB actions={fabActions} />
         </View>
     );
 }

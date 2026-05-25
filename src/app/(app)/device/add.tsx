@@ -1,10 +1,9 @@
 import DeviceForm from "@/components/device/DeviceForm";
 import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
-import { useMenu } from "@/contexts/MenuProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useRouter } from "expo-router";
-import React, { useEffect } from "react";
+import React from "react";
 import { View } from "react-native";
 
 function Add() {
@@ -12,8 +11,6 @@ function Add() {
     const router = useRouter();
     const httpClient = useHttpClient();
     const devices = useDeviceList();
-    const menu = useMenu();
-
     const addClicked = async (values: any) => {
         const response = await httpClient.post("v1/devices", values);
 
@@ -28,11 +25,6 @@ function Add() {
             console.error(data);
         }
     };
-
-    useEffect(() => {
-        menu.reset();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     return (
         <View style={{ flex: 1 }}>

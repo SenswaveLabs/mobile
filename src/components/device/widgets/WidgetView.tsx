@@ -1,5 +1,6 @@
-import React, { FC } from "react";
-import { Alert, View } from "react-native";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
+import React, { FC, useState } from "react";
+import { View } from "react-native";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
@@ -72,6 +73,7 @@ export default function WidgetView({
     const toast = useToast();
     const httpClient = useHttpClient();
     const device = useDevice();
+    const [showUnlinkDialog, setShowUnlinkDialog] = useState(false);
 
     const unlinkWidgetFromDashboardRequest = async () => {
         try {
@@ -92,33 +94,44 @@ export default function WidgetView({
     };
 
     const actions = () => {
-        Alert.alert("Unlink Widget", `Do you really want to unlink widget from this dashboard?`, [
-            { text: "Cancel", style: "cancel" },
-            { text: "Unlink", style: "destructive", onPress: unlinkWidgetFromDashboardRequest },
-        ]);
+        setShowUnlinkDialog(true);
     };
 
     return (
-        <View
-            style={{
-                position: "absolute",
-                justifyContent: "center",
-                alignItems: "center",
-                borderRadius: 8,
-                width:
-                    itemWidth * positionedWidget.columnSpan +
-                    gap * (positionedWidget.columnSpan - 1),
-                height:
-                    itemHeight * positionedWidget.rowSpan + gap * (positionedWidget.rowSpan - 1),
-                left: positionedWidget.column * (itemWidth + gap),
-                top: positionedWidget.row * (itemHeight + gap),
-            }}>
-            <RenderInternalWidget
-                widget={calculatedWidget}
-                positionedWidget={positionedWidget}
-                actions={actions}
-                disabled={disabled}
+        <>
+            <ConfirmDialog
+                visible={showUnlinkDialog}
+                title="Remove from Dashboard"
+                content="The widget will be removed from this dashboard. The widget definition stays intact."
+                confirmLabel="Remove"
+                onConfirm={() => {
+                    setShowUnlinkDialog(false);
+                    unlinkWidgetFromDashboardRequest();
+                }}
+                onCancel={() => setShowUnlinkDialog(false)}
             />
-        </View>
+            <View
+                style={{
+                    position: "absolute",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    borderRadius: 8,
+                    width:
+                        itemWidth * positionedWidget.columnSpan +
+                        gap * (positionedWidget.columnSpan - 1),
+                    height:
+                        itemHeight * positionedWidget.rowSpan +
+                        gap * (positionedWidget.rowSpan - 1),
+                    left: positionedWidget.column * (itemWidth + gap),
+                    top: positionedWidget.row * (itemHeight + gap),
+                }}>
+                <RenderInternalWidget
+                    widget={calculatedWidget}
+                    positionedWidget={positionedWidget}
+                    actions={actions}
+                    disabled={disabled}
+                />
+            </View>
+        </>
     );
 }

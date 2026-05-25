@@ -2,18 +2,12 @@ import CurrentHome from "@/components/home/lists/CurrentHome";
 import HomeList from "@/components/home/lists/HomeList";
 import FAB from "@/components/common/FAB";
 import { useHomes } from "@/contexts/domain/HomeProvider";
-import { useMenu } from "@/contexts/MenuProvider";
-import { useRouter, useFocusEffect } from "expo-router";
+import { useRouter } from "expo-router";
 import { View } from "react-native";
 
 function Homes() {
     const router = useRouter();
-    const menu = useMenu();
     const homes = useHomes();
-
-    useFocusEffect(() => {
-        menu.reset();
-    });
 
     if (!homes.current) {
         router.replace("/");

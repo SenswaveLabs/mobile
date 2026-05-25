@@ -2,8 +2,6 @@ import HorizontalSelector from "@/components/common/HorizontalSelector";
 import BrokerClient from "@/components/dataSource/brokers/BrokerClient";
 import DataSourceDetailsSection from "@/components/dataSource/sections/DataSourceDetailsSection";
 import BrokerSubscriptions from "@/components/dataSource/subscriptions/BrokerSubscriptions";
-import { useMenu } from "@/contexts/MenuProvider";
-import { useFocusEffect } from "expo-router";
 import React, { useState } from "react";
 import { View } from "react-native";
 
@@ -11,12 +9,6 @@ const sections: string[] = ["Details", "Client", "Subscriptions"];
 
 function DetailsPage() {
     const [section, setSection] = useState(sections[0]);
-    const menu = useMenu();
-
-    useFocusEffect(() => {
-        menu.initialize([]);
-    });
-
     return (
         <View style={{ flex: 1 }}>
             <HorizontalSelector
