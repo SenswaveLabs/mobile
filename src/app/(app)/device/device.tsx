@@ -4,8 +4,7 @@ import EnhancedHorizontalSelector, { Option } from "@/components/common/Enhanced
 import Loading from "@/components/common/Loading";
 import DashboardView from "@/components/device/dashboards/DashboardView";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
-import { useMenu } from "@/contexts/MenuProvider";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect } from "react";
 import { View, StyleSheet } from "react-native";
 
@@ -13,8 +12,6 @@ function Device() {
     const { deviceId } = useLocalSearchParams();
     const dashboards = useDevice();
     const router = useRouter();
-    const menu = useMenu();
-
     const setCurrentDashboard = (dashboard: Option) => {
         dashboards.setCurrentDashboardId(dashboard.id);
     };
@@ -22,14 +19,6 @@ function Device() {
     const addDashboardClicked = () => {
         console.info("[Device Page] Add Dashboard Clicked.");
         router.push({ pathname: "device/dashboard/add", params: { deviceId: deviceId } });
-    };
-
-    const editDashboardClicked = () => {
-        console.info("[Device] Edit dashboard clicked: " + dashboards.currentDashboardId);
-        router.push({
-            pathname: "device/dashboard/details",
-            params: { dashboardId: dashboards.currentDashboardId },
-        });
     };
 
     const widgetClicked = () => {
@@ -52,38 +41,6 @@ function Device() {
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
-
-    useFocusEffect(() => {
-        console.info("[Device Page] Focused.");
-
-        const menuOptions = [
-            {
-                id: "DeviceWidgets",
-                name: "Opertaions & Widgets",
-                onPress: widgetClicked,
-            },
-            {
-                id: "DeviceDetalis",
-                name: "Details",
-                onPress: deviceDetailsClicked,
-            },
-            {
-                id: "DeviceAddDash",
-                name: "Add Dashboard",
-                onPress: addDashboardClicked,
-            },
-        ];
-
-        if (dashboards.currentDashboardId !== "") {
-            menuOptions.push({
-                id: "DeviceEditDash",
-                name: "Edit Dashboard",
-                onPress: editDashboardClicked,
-            });
-        }
-
-        menu.initialize(menuOptions);
-    });
 
     if (dashboards.loading) {
         return <Loading />;
