@@ -2,7 +2,6 @@ import { View } from "react-native";
 import Dropdown from "@/components/common/Dropdown";
 import IconSelector from "@/components/common/IconSelector";
 import Input from "@/components/common/Input";
-import { useModal } from "@/contexts/ModalProvider";
 import { useWidgetDetails } from "@/contexts/custom/WidgetDetailsProvider";
 import { useState } from "react";
 import { RadioOption } from "./RadioForm";
@@ -12,6 +11,7 @@ import PressableText from "@/components/common/PressableText";
 interface RadioOptionFormModalProps {
     onAddOption: (option: RadioOption) => void;
     currentRadioOptions: RadioOption[];
+    onClose: () => void;
 }
 
 const DefaultIcons = [
@@ -32,8 +32,7 @@ const DefaultIcons = [
     "leaf-outline",
 ] as string[];
 
-const RadioOptionFormModal = ({ onAddOption, currentRadioOptions }: RadioOptionFormModalProps) => {
-    const modal = useModal();
+const RadioOptionFormModal = ({ onAddOption, currentRadioOptions, onClose }: RadioOptionFormModalProps) => {
     const toast = useToast();
     const widgetDetails = useWidgetDetails();
 
@@ -83,7 +82,7 @@ const RadioOptionFormModal = ({ onAddOption, currentRadioOptions }: RadioOptionF
         };
 
         onAddOption(option);
-        modal.close();
+        onClose();
     };
 
     return (
@@ -121,7 +120,7 @@ const RadioOptionFormModal = ({ onAddOption, currentRadioOptions }: RadioOptionF
                 }}>
                 <View style={{ width: "50%" }}>
                     <PressableText
-                        onPress={() => modal.close()}
+                        onPress={() => onClose()}
                         size={"medium"}
                         color={"error"}
                         bold>

@@ -21,6 +21,8 @@ function InternalAdd() {
     const addClicked = async (values: any) => {
         setLoading(true);
 
+        console.log("addWidget values:", JSON.stringify(values, null, 2));
+
         const response = await httpClient.post("v1/devices/widgets", values);
 
         if (response.isSuccess) {

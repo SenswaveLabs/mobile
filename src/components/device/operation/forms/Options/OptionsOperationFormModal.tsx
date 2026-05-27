@@ -5,7 +5,6 @@ import { useOperationForm } from "@/contexts/custom/OperationFormProvider";
 import React, { useRef, useState } from "react";
 import { View } from "react-native";
 import { Switch } from "@/components/common/Switch";
-import { useModal } from "@/contexts/ModalProvider";
 import PressableText from "@/components/common/PressableText";
 
 const TypeOptions: Option[] = [
@@ -14,8 +13,11 @@ const TypeOptions: Option[] = [
     { name: "Text Value", value: "Text" },
 ];
 
-const OptionsOperationFormModal = () => {
-    const modal = useModal();
+interface OptionsOperationFormModalProps {
+    onClose: () => void;
+}
+
+const OptionsOperationFormModal = ({ onClose }: OptionsOperationFormModalProps) => {
     const operationForm = useOperationForm();
 
     const [name, setName] = useState<string>("");
@@ -79,7 +81,7 @@ const OptionsOperationFormModal = () => {
         typeSelected(type);
         setInputValue("");
 
-        modal.close();
+        onClose();
     };
 
     const typeSelected = (type: string) => {
@@ -158,7 +160,7 @@ const OptionsOperationFormModal = () => {
                         }}>
                         <View style={{ width: "50%" }}>
                             <PressableText
-                                onPress={() => modal.close()}
+                                onPress={() => onClose()}
                                 size={"medium"}
                                 color={"error"}
                                 bold>

@@ -4,13 +4,12 @@ import { View } from "react-native";
 import Text from "@/components/common/Text";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useTheme } from "@/contexts/ThemeProvider";
-import { OperationType } from "@/contexts/custom/DeviceListProvider";
 import { useWidgetDetails } from "@/contexts/custom/WidgetDetailsProvider";
 import Icon from "@/components/common/Icon";
-import { useModal } from "@/contexts/ModalProvider";
 import RadioOptionFormModal from "./RadioOptionFormModal";
 import { useToast } from "@/contexts/ToastProvider";
-import SenswaveModal from "@/components/common/Modal";
+import Dialog from "@/components/common/Dialog";
+import { OperationType } from "@/types/DeviceTypes";
 
 interface RadioFormProps {
     edit?: boolean;
@@ -27,7 +26,7 @@ export const RadioOperationTypes: OperationType[] = ["Options"];
 const RadioForm = ({ edit }: RadioFormProps) => {
     const theme = useTheme();
     const toast = useToast();
-    const modal = useModal();
+    const [dialogOpen, setDialogOpen] = useState(false);
     const widgetDetails = useWidgetDetails();
 
     const options = (widgetDetails.widget?.configuration?.options as RadioOption[]) ?? [];
@@ -81,12 +80,17 @@ const RadioForm = ({ edit }: RadioFormProps) => {
 
     return (
         <View>
-            <SenswaveModal>
+            <Dialog
+                visible={dialogOpen}
+                onDismiss={() => setDialogOpen(false)}
+                title="Add Radio Option"
+                actions={[]}>
                 <RadioOptionFormModal
                     onAddOption={onAddOption}
                     currentRadioOptions={currentRadioOptions}
+                    onClose={() => setDialogOpen(false)}
                 />
-            </SenswaveModal>
+            </Dialog>
 
             <View>
                 <View style={{ flexDirection: "row", marginBottom: 10, alignItems: "center" }}>
@@ -100,7 +104,7 @@ const RadioForm = ({ edit }: RadioFormProps) => {
                             if (edit) {
                                 return;
                             }
-                            modal.open();
+                            setDialogOpen(true);
                         }}
                         style={{ opacity: edit ? 0 : 1 }}
                     />

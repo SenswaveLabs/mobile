@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { View, StyleSheet, Dimensions } from "react-native";
 import ImageButton from "../common/ImageButton";
 import Input from "../common/Input";
@@ -52,6 +52,11 @@ const TileTypeOptions: Option[] = [
     { name: "Display", value: "Display" },
 ];
 
+export interface DeviceFormRef {
+    save: () => void;
+    reset: () => void;
+}
+
 interface DeviceFormProps {
     deviceId?: string;
     initName?: string;
@@ -67,12 +72,13 @@ interface DeviceFormProps {
     initPresenceOperationId?: string;
 
     onSubmit: (values: any) => Promise<void>;
+    onHasChanges?: (hasChanges: boolean) => void;
     edit?: boolean;
 }
 
 const baseRooms: Option[] = [{ value: "None", name: "None" }];
 
-function DeviceForm({
+const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceForm({
     deviceId,
     initName,
     initIcon,
@@ -87,8 +93,9 @@ function DeviceForm({
     initPresenceOperationId,
 
     onSubmit,
+    onHasChanges,
     edit = false,
-}: DeviceFormProps) {
+}: DeviceFormProps, ref) {
     const homes = useHomes();
     const toast = useToast();
 
@@ -246,6 +253,25 @@ function DeviceForm({
         );
     };
 
+    const reset = () => {
+        setName(initName ?? "");
+        setIcon(initIcon ?? DefaultDeviceIcon);
+        setRoomId(initRoomId ?? "None");
+        setTileType(initTileType ?? "Default");
+        setTileOperationId(initTileOperationId ?? "None");
+        setTileDisplayableOperationId(initTileDisplayableOperationId ?? "None");
+        setTileUnit(initTileUnit ?? "");
+        setPresenceEnabled(initPresenceType === "BooleanOperation");
+        setPresenceOperationId(initPresenceOperationId ?? "None");
+    };
+
+    useImperativeHandle(ref, () => ({ save: buttonClicked, reset }));
+
+    useEffect(() => {
+        onHasChanges?.(isButtonVisible());
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [name, icon, roomId, tileType, tileOperationId, tileDisplayableOperationId, tileUnit, presenceEnabled, presenceOperationId]);
+
     useEffect(() => {
         const rooms = homes.current?.rooms;
 
@@ -386,11 +412,11 @@ function DeviceForm({
                 )}
             </KeyboardAwareScrollView>
 
-            {isButtonVisible() && (
+            {!edit && isButtonVisible() && (
                 <View style={styles.buttonContainer}>
                     <ImageButton
                         size={40}
-                        icon={edit ? "checkmark-outline" : "add-outline"}
+                        icon="add-outline"
                         loading={loading}
                         onPress={buttonClicked}
                     />
@@ -398,7 +424,7 @@ function DeviceForm({
             )}
         </View>
     );
-}
+});
 
 const styles = StyleSheet.create({
     container: {

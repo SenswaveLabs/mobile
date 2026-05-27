@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
     View,
     StyleSheet,
@@ -49,6 +49,10 @@ const IconSelector: React.FC<IconProps> = ({
     const theme = useTheme();
     const insets = useSafeAreaInsets();
     const [selectedIcon, setSelectedIcon] = useState<string>(defaultIcon);
+
+    useEffect(() => {
+        setSelectedIcon(defaultIcon);
+    }, [defaultIcon]);
     const [modalVisible, setModalVisible] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const scaleAnim = useRef(new Animated.Value(1)).current;

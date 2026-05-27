@@ -13,7 +13,7 @@ function List() {
     };
 
     const fabActions: FABAction[] = [
-        { icon: "construct-outline", label: "Add Function", onPress: addOperationClicked },
+        { icon: "construct-outline", label: "Add Operation", onPress: addOperationClicked },
     ];
 
     return (
