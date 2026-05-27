@@ -5,7 +5,7 @@ import { View } from "react-native";
 import Text from "@/components/common/Text";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useTheme } from "@/contexts/ThemeProvider";
-import Dialog from "@/components/common/Dialog";
+import SenswaveModal from "@/components/common/SenswaveModal";
 import OptionsOperationFormModal from "./OptionsOperationFormModal";
 
 interface OptionOperationFormProps {
@@ -19,13 +19,12 @@ const OptionOperationForm = ({ edit }: OptionOperationFormProps) => {
 
     return (
         <View style={{ paddingHorizontal: 15 }}>
-            <Dialog
+            <SenswaveModal
                 visible={dialogOpen}
-                onDismiss={() => setDialogOpen(false)}
-                title="Add Option"
-                actions={[]}>
+                onClose={() => setDialogOpen(false)}
+                title="Add Option">
                 <OptionsOperationFormModal onClose={() => setDialogOpen(false)} />
-            </Dialog>
+            </SenswaveModal>
 
             <View style={{ flexDirection: "row", marginBottom: 6, alignItems: "center" }}>
                 <Text size={"medium"} color={"onBackground"} bold={true} style={{ flex: 1 }}>

@@ -29,6 +29,7 @@ interface WidgetDetailsContextProps {
 
     toAddDto: () => AddWidgetDto;
     isValid: boolean;
+    setIsValid: (valid: boolean) => void;
     validateDto: () => boolean;
     setAdditionalValidation: (callback: () => boolean) => void;
 }
@@ -52,6 +53,7 @@ const WidgetDetailsContext = createContext<WidgetDetailsContextProps>({
         return { operationId: "", name: "", type: "Invalid", configuration: {} };
     },
     isValid: false,
+    setIsValid: () => {},
     validateDto: () => false,
     setAdditionalValidation: () => {
         console.warn("[WidgetDetailsProvider] Validation function set.");
@@ -204,6 +206,7 @@ export const WidgetDetailsProvider: React.FC<{ children: ReactNode }> = ({ child
                 initializeForDisplay,
                 toAddDto,
                 isValid,
+                setIsValid,
                 validateDto,
                 setAdditionalValidation,
             }}>

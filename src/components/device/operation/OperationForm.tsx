@@ -75,6 +75,7 @@ const OperationFormInternal = React.forwardRef<OperationFormHandle, OperationFor
     ) {
         const toast = useToast();
         const operationForm = useOperationForm();
+        const optionsCount = operationForm.getOptions().length;
 
         const [loading, setLoading] = useState(false);
         const [name, setName] = useState<string>(initName ?? "");
@@ -260,6 +261,10 @@ const OperationFormInternal = React.forwardRef<OperationFormHandle, OperationFor
                 toast.info("Please add json field.");
             }
 
+            if (type === "Options" && optionsCount < 2) {
+                valid = false;
+            }
+
             if (type === "Boolean" && booleanOverride === "custom") {
                 if (boolTrueType !== "boolean" && boolTrueValue.toString().trim() === "") {
                     valid = false;
@@ -290,6 +295,7 @@ const OperationFormInternal = React.forwardRef<OperationFormHandle, OperationFor
             boolTrueValue,
             boolFalseType,
             boolFalseValue,
+            optionsCount,
         ]);
 
         useEffect(() => {
