@@ -4,19 +4,15 @@ import {
     StyleSheet,
     FlatList,
     TouchableOpacity,
-    Modal,
     TextInput,
     Animated,
     Dimensions,
-    KeyboardAvoidingView,
-    Platform,
 } from "react-native";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Icon, { AllIcons } from "./Icon";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { shadowStyles } from "@/styles/shadowStyles";
 import Text from "./Text";
+import SenswaveModal from "./SenswaveModal";
 
 const ICON_SIZE = 24;
 
@@ -47,12 +43,12 @@ const IconSelector: React.FC<IconProps> = ({
     onIconSelected = () => {},
 }) => {
     const theme = useTheme();
-    const insets = useSafeAreaInsets();
     const [selectedIcon, setSelectedIcon] = useState<string>(defaultIcon);
 
     useEffect(() => {
         setSelectedIcon(defaultIcon);
     }, [defaultIcon]);
+
     const [modalVisible, setModalVisible] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
     const scaleAnim = useRef(new Animated.Value(1)).current;
@@ -102,7 +98,7 @@ const IconSelector: React.FC<IconProps> = ({
             </Text>
 
             <View style={styles.iconRow}>
-                {/* Selected icon preview with animation and name */}
+                {/* Selected icon preview with animation */}
                 <View style={styles.selectedWrapper}>
                     <Animated.View
                         style={[
@@ -126,7 +122,7 @@ const IconSelector: React.FC<IconProps> = ({
                     ]}
                 />
 
-                {/* Scrollable quick-access strip */}
+                {/* Quick-access strip */}
                 <FlatList
                     removeClippedSubviews={false}
                     data={iconList}
@@ -162,86 +158,66 @@ const IconSelector: React.FC<IconProps> = ({
                 </TouchableOpacity>
             </View>
 
-            {/* Full icon browser modal (bottom sheet) */}
-            <Modal
-                visible={modalVisible}
-                animationType="slide"
-                onRequestClose={closeModal}>
-                <GestureHandlerRootView style={{ flex: 1 }}>
-                    <KeyboardAvoidingView
-                        style={{ flex: 1 }}
-                        behavior={Platform.OS === "ios" ? "padding" : "height"}>
-                    <View
+            {/* Full icon browser */}
+            <SenswaveModal visible={modalVisible} onClose={closeModal} title="Select Icon">
+                {/* Search bar */}
+                <View
+                    style={[
+                        styles.searchContainer,
+                        shadowStyles.default,
+                        { backgroundColor: theme.current.colors.primary },
+                    ]}>
+                    <Icon icon="search-outline" size={18} color="onPrimary" />
+                    <TextInput
                         style={[
-                            styles.modalContainer,
-                            { backgroundColor: theme.current.colors.background, paddingTop: insets.top + 16 },
-                        ]}>
-                        {/* Header */}
-                        <View style={styles.modalHeader}>
-                            <TouchableOpacity onPress={closeModal} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                                <Icon icon="close-outline" size={24} color="onBackground" />
-                            </TouchableOpacity>
-                        </View>
+                            styles.searchInput,
+                            { color: theme.current.colors.textOnPrimary },
+                        ]}
+                        placeholder="Search icons..."
+                        placeholderTextColor={theme.current.colors.textOnPrimary + "99"}
+                        value={searchQuery}
+                        onChangeText={setSearchQuery}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                    />
+                    {searchQuery.length > 0 && (
+                        <TouchableOpacity
+                            onPress={() => setSearchQuery("")}
+                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                            <Icon icon="close-outline" size={18} color="onPrimary" />
+                        </TouchableOpacity>
+                    )}
+                </View>
 
-                        {/* Search bar */}
-                        <View
-                            style={[
-                                styles.searchContainer,
-                                shadowStyles.default,
-                                { backgroundColor: theme.current.colors.primary },
-                            ]}>
-                            <Icon icon="search-outline" size={18} color="onPrimary" />
-                            <TextInput
+                {/* Icon grid */}
+                <FlatList
+                    data={filteredIcons}
+                    keyExtractor={(item) => item}
+                    numColumns={NUM_COLUMNS}
+                    key={NUM_COLUMNS}
+                    renderItem={({ item }) => (
+                        <TouchableOpacity style={styles.gridCell} onPress={() => onModalSelect(item)}>
+                            <View
                                 style={[
-                                    styles.searchInput,
-                                    { color: theme.current.colors.textOnPrimary },
-                                ]}
-                                placeholder="Search icons..."
-                                placeholderTextColor={theme.current.colors.textOnPrimary + "99"}
-                                value={searchQuery}
-                                onChangeText={setSearchQuery}
-                                autoCapitalize="none"
-                                autoCorrect={false}
-                            />
-                            {searchQuery.length > 0 && (
-                                <TouchableOpacity onPress={() => setSearchQuery("")} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                                    <Icon icon="close-outline" size={18} color="onPrimary" />
-                                </TouchableOpacity>
-                            )}
-                        </View>
-
-                        {/* Icon grid */}
-                        <FlatList
-                            data={filteredIcons}
-                            keyExtractor={(item) => item}
-                            numColumns={NUM_COLUMNS}
-                            key={NUM_COLUMNS}
-                            renderItem={({ item }) => (
-                                <TouchableOpacity style={styles.gridCell} onPress={() => onModalSelect(item)}>
-                                    <View
-                                        style={[
-                                            styles.iconContainer,
-                                            item === selectedIcon && {
-                                                ...shadowStyles.default,
-                                                backgroundColor: theme.current.colors.primary,
-                                            },
-                                        ]}>
-                                        <Icon
-                                            icon={item}
-                                            size={ICON_SIZE}
-                                            color={item === selectedIcon ? "onPrimary" : "onBackground"}
-                                        />
-                                    </View>
-                                </TouchableOpacity>
-                            )}
-                            showsVerticalScrollIndicator={false}
-                            contentContainerStyle={styles.gridContainer}
-                            keyboardShouldPersistTaps="handled"
-                        />
-                    </View>
-                    </KeyboardAvoidingView>
-                </GestureHandlerRootView>
-            </Modal>
+                                    styles.iconContainer,
+                                    item === selectedIcon && {
+                                        ...shadowStyles.default,
+                                        backgroundColor: theme.current.colors.primary,
+                                    },
+                                ]}>
+                                <Icon
+                                    icon={item}
+                                    size={ICON_SIZE}
+                                    color={item === selectedIcon ? "onPrimary" : "onBackground"}
+                                />
+                            </View>
+                        </TouchableOpacity>
+                    )}
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={styles.gridContainer}
+                    keyboardShouldPersistTaps="handled"
+                />
+            </SenswaveModal>
         </View>
     );
 };
@@ -295,19 +271,7 @@ const styles = StyleSheet.create({
         borderStyle: "dashed",
         marginLeft: 4,
     },
-    // Modal
-    modalContainer: {
-        flex: 1,
-        paddingTop: 16,
-        paddingHorizontal: GRID_PADDING,
-        paddingBottom: 8,
-    },
-    modalHeader: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 12,
-    },
+    // Modal content
     searchContainer: {
         flexDirection: "row",
         alignItems: "center",
