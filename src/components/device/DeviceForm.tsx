@@ -78,28 +78,31 @@ interface DeviceFormProps {
 
 const baseRooms: Option[] = [{ value: "None", name: "None" }];
 
-const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceForm({
-    deviceId,
-    initName,
-    initIcon,
-    initRoomId,
+const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceForm(
+    {
+        deviceId,
+        initName,
+        initIcon,
+        initRoomId,
 
-    initTileType,
-    initTileOperationId,
-    initTileDisplayableOperationId,
-    initTileUnit,
+        initTileType,
+        initTileOperationId,
+        initTileDisplayableOperationId,
+        initTileUnit,
 
-    initPresenceType,
-    initPresenceOperationId,
+        initPresenceType,
+        initPresenceOperationId,
 
-    onSubmit,
-    onHasChanges,
-    edit = false,
-}: DeviceFormProps, ref) {
+        onSubmit,
+        onHasChanges,
+        edit = false,
+    }: DeviceFormProps,
+    ref,
+) {
     const homes = useHomes();
     const toast = useToast();
 
-    console.log("DeviceForm initialized with: ")
+    console.log("DeviceForm initialized with: ");
     console.warn(initPresenceType, initPresenceOperationId);
 
     const [loading, setLoading] = useState(false);
@@ -270,7 +273,17 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
     useEffect(() => {
         onHasChanges?.(isButtonVisible());
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [name, icon, roomId, tileType, tileOperationId, tileDisplayableOperationId, tileUnit, presenceEnabled, presenceOperationId]);
+    }, [
+        name,
+        icon,
+        roomId,
+        tileType,
+        tileOperationId,
+        tileDisplayableOperationId,
+        tileUnit,
+        presenceEnabled,
+        presenceOperationId,
+    ]);
 
     useEffect(() => {
         const rooms = homes.current?.rooms;

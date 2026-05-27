@@ -152,7 +152,10 @@ const IconSelector: React.FC<IconProps> = ({
 
                 {/* Browse all button */}
                 <TouchableOpacity
-                    style={[styles.browseButton, { borderColor: theme.current.colors.textOnBackground }]}
+                    style={[
+                        styles.browseButton,
+                        { borderColor: theme.current.colors.textOnBackground },
+                    ]}
                     onPress={() => setModalVisible(true)}>
                     <Icon icon="grid-outline" size={20} color="onBackground" />
                 </TouchableOpacity>
@@ -169,10 +172,7 @@ const IconSelector: React.FC<IconProps> = ({
                     ]}>
                     <Icon icon="search-outline" size={18} color="onPrimary" />
                     <TextInput
-                        style={[
-                            styles.searchInput,
-                            { color: theme.current.colors.textOnPrimary },
-                        ]}
+                        style={[styles.searchInput, { color: theme.current.colors.textOnPrimary }]}
                         placeholder="Search icons..."
                         placeholderTextColor={theme.current.colors.textOnPrimary + "99"}
                         value={searchQuery}
@@ -196,7 +196,9 @@ const IconSelector: React.FC<IconProps> = ({
                     numColumns={NUM_COLUMNS}
                     key={NUM_COLUMNS}
                     renderItem={({ item }) => (
-                        <TouchableOpacity style={styles.gridCell} onPress={() => onModalSelect(item)}>
+                        <TouchableOpacity
+                            style={styles.gridCell}
+                            onPress={() => onModalSelect(item)}>
                             <View
                                 style={[
                                     styles.iconContainer,

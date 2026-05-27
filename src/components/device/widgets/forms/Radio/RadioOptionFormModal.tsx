@@ -31,7 +31,11 @@ const DefaultIcons = [
     "leaf-outline",
 ] as string[];
 
-const RadioOptionFormModal = ({ onAddOption, currentRadioOptions, onClose }: RadioOptionFormModalProps) => {
+const RadioOptionFormModal = ({
+    onAddOption,
+    currentRadioOptions,
+    onClose,
+}: RadioOptionFormModalProps) => {
     const widgetDetails = useWidgetDetails();
 
     const options = (widgetDetails.operation?.configuration?.options as OptionInfo[]).map((x) => ({
@@ -91,7 +95,10 @@ const RadioOptionFormModal = ({ onAddOption, currentRadioOptions, onClose }: Rad
                 title={"Operation Option"}
                 options={options}
                 selectedValue={selectedOption}
-                onSelected={(v) => { setSelectedOption(v); setOptionError(""); }}
+                onSelected={(v) => {
+                    setSelectedOption(v);
+                    setOptionError("");
+                }}
                 error={optionError}
                 style={{ marginBottom: 10 }}
             />

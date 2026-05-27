@@ -60,8 +60,16 @@ function Details() {
     const fabActions: FABAction[] = [
         ...(hasChanges
             ? [
-                  { icon: "checkmark-outline", label: "Save", onPress: () => formRef.current?.save() },
-                  { icon: "refresh-outline", label: "Reset", onPress: () => formRef.current?.reset() },
+                  {
+                      icon: "checkmark-outline",
+                      label: "Save",
+                      onPress: () => formRef.current?.save(),
+                  },
+                  {
+                      icon: "refresh-outline",
+                      label: "Reset",
+                      onPress: () => formRef.current?.reset(),
+                  },
               ]
             : []),
         { icon: "trash-outline", label: "Delete", onPress: deleteClicked },

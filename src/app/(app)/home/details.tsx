@@ -203,7 +203,7 @@ function DetailsPage() {
                 {homes.current?.isOwner && (
                     <View>
                         <Expander title="Data Source" padding={{ paddingLeft: 15 }}>
-                            <View style={{ paddingHorizontal: 15,  }}>
+                            <View style={{ paddingHorizontal: 15 }}>
                                 {dataSource?.id ? (
                                     <View>
                                         <DataSourceTile

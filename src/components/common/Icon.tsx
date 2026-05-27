@@ -373,8 +373,8 @@ const Icon: FC<IconProps> = ({ icon, size, color = "textOnPrimary", style }) => 
         icon.startsWith("logo-") || icon.endsWith("-outline")
             ? icon
             : icon.endsWith("-sharp")
-            ? icon.replace(/-sharp$/, "-outline")
-            : `${icon}-outline`;
+              ? icon.replace(/-sharp$/, "-outline")
+              : `${icon}-outline`;
 
     return (
         <Ionicons

@@ -1,7 +1,14 @@
 import { useModal } from "@/contexts/ModalProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import React, { FC, ReactNode } from "react";
-import { KeyboardAvoidingView, Modal as NativeModal, Platform, Pressable, StyleSheet, View } from "react-native";
+import {
+    KeyboardAvoidingView,
+    Modal as NativeModal,
+    Platform,
+    Pressable,
+    StyleSheet,
+    View,
+} from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Icon from "./Icon";
@@ -24,10 +31,7 @@ const SenswaveModal: FC<SenswaveModalProps> = ({ children, title, visible, onClo
     const handleClose = onClose ?? modal.close;
 
     return (
-        <NativeModal
-            visible={isVisible}
-            animationType="slide"
-            onRequestClose={handleClose}>
+        <NativeModal visible={isVisible} animationType="slide" onRequestClose={handleClose}>
             <GestureHandlerRootView style={{ flex: 1 }}>
                 <KeyboardAvoidingView
                     style={{ flex: 1 }}
@@ -46,7 +50,10 @@ const SenswaveModal: FC<SenswaveModalProps> = ({ children, title, visible, onClo
                             <View style={styles.left}>
                                 <Pressable
                                     onPress={handleClose}
-                                    style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+                                    style={({ pressed }) => [
+                                        styles.iconButton,
+                                        pressed && styles.pressed,
+                                    ]}>
                                     <Icon icon="close-outline" size={28} color="onBackground" />
                                 </Pressable>
                             </View>
@@ -57,7 +64,7 @@ const SenswaveModal: FC<SenswaveModalProps> = ({ children, title, visible, onClo
                                         {title}
                                     </Text>
                                 ) : (
-                                    title ?? null
+                                    (title ?? null)
                                 )}
                             </View>
 

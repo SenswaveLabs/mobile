@@ -183,7 +183,11 @@ const HomeForm = forwardRef<HomeFormHandle, HomeFormProps>(function HomeForm(
                         setValue={setName}
                     />
 
-                    <IconSelector defaultIcon={DefaultHomeIcon} onIconSelected={setIcon} iconList={HomeIcons} />
+                    <IconSelector
+                        defaultIcon={DefaultHomeIcon}
+                        onIconSelected={setIcon}
+                        iconList={HomeIcons}
+                    />
 
                     <LocalizationSelector
                         onSelectLocation={(latitude: number, longitude: number) => {
