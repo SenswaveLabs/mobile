@@ -115,10 +115,10 @@ const FAB: FC<FABProps> = ({ actions, forceExpanded }) => {
         isExpanded.value = !isExpanded.value;
     };
 
-    const plusIconStyle = useAnimatedStyle(() => {
-        const rotateValue = isExpanded.value ? "45deg" : "0deg";
+    const mainIconStyle = useAnimatedStyle(() => {
         return {
-            transform: [{ rotate: withTiming(rotateValue, { duration: 200 }) }],
+            transform: [{ scale: withTiming(isExpanded.value ? 0.85 : 1, { duration: 200 }) }],
+            opacity: withTiming(isExpanded.value ? 0.7 : 1, { duration: 200 }),
         };
     });
 
@@ -147,8 +147,8 @@ const FAB: FC<FABProps> = ({ actions, forceExpanded }) => {
                     { backgroundColor: theme.current.colors.complementary },
                     shadowStyles.default,
                 ]}>
-                <Animated.View style={plusIconStyle}>
-                    <Icon icon="add-outline" size={28} color="onPrimary" />
+                <Animated.View style={mainIconStyle}>
+                    <Icon icon="ellipsis-vertical" size={28} color="onPrimary" />
                 </Animated.View>
             </AnimatedPressable>
         </Animated.View>

@@ -21,6 +21,23 @@ import { ScrollView } from "react-native-gesture-handler";
 import Divider from "../common/Divider";
 import { useAutomation } from "@/contexts/custom/AutomationProvider";
 
+const AutomationIcons = [
+    "flash-outline",
+    "timer-outline",
+    "time-outline",
+    "calendar-outline",
+    "alarm-outline",
+    "sync-outline",
+    "shuffle-outline",
+    "pulse-outline",
+    "swap-horizontal-outline",
+    "notifications-outline",
+    "cog-outline",
+    "moon-outline",
+    "sunny-outline",
+    "thermometer-outline",
+] as string[];
+
 export interface AutomationFormHandle {
     triggerSave: () => void;
 }
@@ -203,6 +220,7 @@ const AutomationForm = forwardRef<AutomationFormHandle, AutomationFormProps>(
                         <IconSelector
                             defaultIcon={automationIcon}
                             onIconSelected={setAutomationIcon}
+                            iconList={AutomationIcons}
                         />
                     </View>
 

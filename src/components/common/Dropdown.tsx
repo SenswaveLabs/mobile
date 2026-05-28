@@ -18,6 +18,7 @@ interface DropdownProps {
     options: Option[];
     style?: StyleProp<ViewStyle>;
     disablePress?: boolean;
+    error?: string;
 }
 
 function Dropdown({
@@ -27,6 +28,7 @@ function Dropdown({
     options,
     style,
     disablePress = false,
+    error,
 }: DropdownProps) {
     const [isOpen, setIsOpen] = useState(false);
     const dropdownHeight = useSharedValue(40);
@@ -115,6 +117,11 @@ function Dropdown({
                     .filter((option) => option.value !== selectedValue)
                     .map((option) => optionComponent(option, onSelected))}
             </Animated.View>
+            {error && (
+                <Text style={{ marginTop: 0, marginBottom: 5 }} size={"small"} color={"error"}>
+                    {error}
+                </Text>
+            )}
         </View>
     );
 }

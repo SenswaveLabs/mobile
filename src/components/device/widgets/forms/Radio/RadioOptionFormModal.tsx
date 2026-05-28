@@ -1,26 +1,41 @@
 import { View } from "react-native";
+import Button from "@/components/common/Button";
 import Dropdown from "@/components/common/Dropdown";
 import IconSelector from "@/components/common/IconSelector";
 import Input from "@/components/common/Input";
-import { useModal } from "@/contexts/ModalProvider";
 import { useWidgetDetails } from "@/contexts/custom/WidgetDetailsProvider";
 import { useState } from "react";
 import { RadioOption } from "./RadioForm";
 import { OptionInfo } from "@/contexts/custom/OperationFormProvider";
-import { useToast } from "@/contexts/ToastProvider";
-import PressableText from "@/components/common/PressableText";
-import { AllIcons } from "@/components/common/Icon";
-
 interface RadioOptionFormModalProps {
     onAddOption: (option: RadioOption) => void;
     currentRadioOptions: RadioOption[];
+    onClose: () => void;
 }
 
-const DefaultIcons = AllIcons;
+const DefaultIcons = [
+    "bulb-outline",
+    "flash-outline",
+    "power-outline",
+    "checkmark-outline",
+    "close-outline",
+    "play-outline",
+    "pause-outline",
+    "stop-outline",
+    "moon-outline",
+    "sunny-outline",
+    "snow-outline",
+    "flame-outline",
+    "thermometer-outline",
+    "water-outline",
+    "leaf-outline",
+] as string[];
 
-const RadioOptionFormModal = ({ onAddOption, currentRadioOptions }: RadioOptionFormModalProps) => {
-    const modal = useModal();
-    const toast = useToast();
+const RadioOptionFormModal = ({
+    onAddOption,
+    currentRadioOptions,
+    onClose,
+}: RadioOptionFormModalProps) => {
     const widgetDetails = useWidgetDetails();
 
     const options = (widgetDetails.operation?.configuration?.options as OptionInfo[]).map((x) => ({
@@ -30,6 +45,7 @@ const RadioOptionFormModal = ({ onAddOption, currentRadioOptions }: RadioOptionF
 
     const [name, setName] = useState<string>("");
     const [nameError, setNameError] = useState<string>("");
+    const [optionError, setOptionError] = useState<string>("");
     const [icon, setIcon] = useState<string>("bulb-outline");
     const [selectedOption, setSelectedOption] = useState<string>(options[0].value);
 
@@ -47,15 +63,16 @@ const RadioOptionFormModal = ({ onAddOption, currentRadioOptions }: RadioOptionF
         setNameError("");
 
         if (currentRadioOptions.some((option) => option.optionName === selectedOption)) {
-            toast.error("Option already used.");
+            setOptionError("Option already used.");
             return false;
         }
 
         if (currentRadioOptions.some((option) => option.displayName === name)) {
-            toast.error("Option display name already used.");
+            setNameError("Display name already used.");
             return false;
         }
 
+        setOptionError("");
         return true;
     };
 
@@ -69,16 +86,20 @@ const RadioOptionFormModal = ({ onAddOption, currentRadioOptions }: RadioOptionF
         };
 
         onAddOption(option);
-        modal.close();
+        onClose();
     };
 
     return (
-        <View>
+        <View style={{ flex: 1 }}>
             <Dropdown
                 title={"Operation Option"}
                 options={options}
                 selectedValue={selectedOption}
-                onSelected={setSelectedOption}
+                onSelected={(v) => {
+                    setSelectedOption(v);
+                    setOptionError("");
+                }}
+                error={optionError}
                 style={{ marginBottom: 10 }}
             />
 
@@ -98,32 +119,14 @@ const RadioOptionFormModal = ({ onAddOption, currentRadioOptions }: RadioOptionF
                 defaultIcon="bulb-outline"
             />
 
-            <View
-                style={{
-                    flexDirection: "row",
-                    marginTop: 16,
-                    justifyContent: "flex-end",
-                    width: "96%",
-                }}>
-                <View style={{ width: "50%" }}>
-                    <PressableText
-                        onPress={() => modal.close()}
-                        size={"medium"}
-                        color={"error"}
-                        bold>
-                        Cancel
-                    </PressableText>
-                </View>
-                <View style={{ width: "50%" }}>
-                    <PressableText
-                        onPress={addOptionPressed}
-                        size={"medium"}
-                        color={"onBackground"}
-                        bold>
-                        Add Option
-                    </PressableText>
-                </View>
-            </View>
+            <View style={{ flex: 1 }} />
+
+            <Button
+                name="Add Option"
+                loading={false}
+                onPress={addOptionPressed}
+                style={{ marginBottom: 16 }}
+            />
         </View>
     );
 };

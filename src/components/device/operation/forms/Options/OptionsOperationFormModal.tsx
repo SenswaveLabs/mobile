@@ -1,3 +1,4 @@
+import Button from "@/components/common/Button";
 import Dropdown, { Option } from "@/components/common/Dropdown";
 import Input from "@/components/common/Input";
 import InputNumber from "@/components/common/InputNumber";
@@ -5,8 +6,6 @@ import { useOperationForm } from "@/contexts/custom/OperationFormProvider";
 import React, { useRef, useState } from "react";
 import { View } from "react-native";
 import { Switch } from "@/components/common/Switch";
-import { useModal } from "@/contexts/ModalProvider";
-import PressableText from "@/components/common/PressableText";
 
 const TypeOptions: Option[] = [
     { name: "Boolean Value", value: "Boolean" },
@@ -14,8 +13,11 @@ const TypeOptions: Option[] = [
     { name: "Text Value", value: "Text" },
 ];
 
-const OptionsOperationFormModal = () => {
-    const modal = useModal();
+interface OptionsOperationFormModalProps {
+    onClose: () => void;
+}
+
+const OptionsOperationFormModal = ({ onClose }: OptionsOperationFormModalProps) => {
     const operationForm = useOperationForm();
 
     const [name, setName] = useState<string>("");
@@ -79,7 +81,7 @@ const OptionsOperationFormModal = () => {
         typeSelected(type);
         setInputValue("");
 
-        modal.close();
+        onClose();
     };
 
     const typeSelected = (type: string) => {
@@ -99,7 +101,7 @@ const OptionsOperationFormModal = () => {
     };
 
     return (
-        <View>
+        <View style={{ flex: 1 }}>
             <Input
                 value={name}
                 setValue={setName}
@@ -116,67 +118,45 @@ const OptionsOperationFormModal = () => {
                 style={{ marginBottom: 10 }}
             />
 
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <View style={{ flex: 1 }}>
-                    {type === "Boolean" ? (
-                        <View style={{ flexDirection: "row", width: "100%" }}>
-                            <Switch
-                                value={{ value: Boolean(inputValue) }}
-                                onPress={() => {
-                                    setInputValue(!inputValue);
-                                }}
-                                orientation={"horizontal"}
-                            />
-                        </View>
-                    ) : type === "Number" ? (
-                        <InputNumber
-                            value={typeof inputValue === "number" ? inputValue : undefined}
-                            onChange={(v) => {
-                                setError("");
-                                numberFieldValidRef.current = v !== undefined;
-                                if (v !== undefined) setInputValue(v);
-                            }}
-                            error={error}
-                            required
-                            placeholder="Enter a number"
-                        />
-                    ) : (
-                        <Input
-                            value={inputValue as string}
-                            setValue={(value: string) => setInputValue(value)}
-                            error={error}
-                            placeholder="Enter text"
-                        />
-                    )}
-
-                    <View
-                        style={{
-                            flexDirection: "row",
-                            marginTop: 16,
-                            justifyContent: "flex-end",
-                            width: "96%",
-                        }}>
-                        <View style={{ width: "50%" }}>
-                            <PressableText
-                                onPress={() => modal.close()}
-                                size={"medium"}
-                                color={"error"}
-                                bold>
-                                Cancel
-                            </PressableText>
-                        </View>
-                        <View style={{ width: "50%" }}>
-                            <PressableText
-                                onPress={addValuePressed}
-                                size={"medium"}
-                                color={"onBackground"}
-                                bold>
-                                Add Option
-                            </PressableText>
-                        </View>
-                    </View>
+            {type === "Boolean" ? (
+                <View style={{ flexDirection: "row", width: "100%" }}>
+                    <Switch
+                        value={{ value: Boolean(inputValue) }}
+                        onPress={() => {
+                            setInputValue(!inputValue);
+                        }}
+                        orientation={"horizontal"}
+                    />
                 </View>
-            </View>
+            ) : type === "Number" ? (
+                <InputNumber
+                    value={typeof inputValue === "number" ? inputValue : undefined}
+                    onChange={(v) => {
+                        setError("");
+                        numberFieldValidRef.current = v !== undefined;
+                        if (v !== undefined) setInputValue(v);
+                    }}
+                    error={error}
+                    required
+                    placeholder="Enter a number"
+                />
+            ) : (
+                <Input
+                    value={inputValue as string}
+                    setValue={(value: string) => setInputValue(value)}
+                    error={error}
+                    placeholder="Enter text"
+                />
+            )}
+
+            <View style={{ flex: 1 }} />
+
+            <Button
+                name="Add Option"
+                loading={false}
+                onPress={addValuePressed}
+                style={{ marginBottom: 16 }}
+            />
         </View>
     );
 };

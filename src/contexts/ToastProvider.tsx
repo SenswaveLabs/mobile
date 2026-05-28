@@ -68,14 +68,16 @@ export const ToastProvider: FC<PropsWithChildren> = ({ children }) => {
     };
 
     const httpError = async (httpResponse: HttpResponse) => {
-        try {
-            if (httpResponse.response === null) {
-                if (httpResponse.statusCode === 401) return;
-                error("Connection error. Please check your internet connection.");
-                return;
-            }
+        if (httpResponse.response === null) {
+            if (httpResponse.statusCode === 401) return;
+            error("Connection error. Please check your internet connection.");
+            return;
+        }
 
-            const response = (await httpResponse.response?.json()) as ResponseError;
+        let text: string | undefined;
+        try {
+            text = await httpResponse.response.text();
+            const response = JSON.parse(text) as ResponseError;
 
             if (response.errors && response.errors.length > 0) {
                 const errorDetails = response.errors
@@ -85,24 +87,17 @@ export const ToastProvider: FC<PropsWithChildren> = ({ children }) => {
                     )
                     .join("\n");
 
-                console.error(`[Http Error] Error type: ${response.type}, 
-                    Status code: ${response.statusCode}, 
+                console.error(`[Http Error] Error type: ${response.type},
+                    Status code: ${response.statusCode},
                     Title: ${response.title},
                     Details: ${errorDetails}`);
 
-                if (response.errors.length === 0) {
-                    error("An unexpected error occurred.");
-                    return;
-                }
-
                 const firstError = response.errors[0];
-
                 error(firstError.description ? firstError.description : firstError.code);
             } else {
                 error("An unexpected error occurred.");
             }
         } catch (e) {
-            const text = await httpResponse.response?.text();
             console.error(text);
             console.error(
                 `[Toast Http Error] Failed to parse error response to ${httpResponse.response?.url}`,

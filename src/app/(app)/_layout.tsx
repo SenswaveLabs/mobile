@@ -9,7 +9,6 @@ import { LiveUpdateProvider } from "@/contexts/domain/LiveUpdateProvider";
 import { DeviceListProvider } from "@/contexts/custom/DeviceListProvider";
 import DefaultHeader from "@/components/headers/DefaultHeader";
 import { DeviceProvider } from "@/contexts/custom/DeviceProvider";
-import { MenuProvider } from "@/contexts/MenuProvider";
 import Loading from "@/components/common/Loading";
 import { ModalProvider } from "@/contexts/ModalProvider";
 import { AutomationListProvider } from "@/contexts/custom/AutomationListProvider";
@@ -311,9 +310,7 @@ export default function RootLayout() {
                         <AutomationProvider>
                             <LiveUpdateProvider>
                                 <ModalProvider>
-                                    <MenuProvider>
-                                        <InternalLayout />
-                                    </MenuProvider>
+                                    <InternalLayout />
                                 </ModalProvider>
                             </LiveUpdateProvider>
                         </AutomationProvider>

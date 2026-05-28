@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { View, StyleSheet, Dimensions } from "react-native";
 import ImageButton from "../common/ImageButton";
 import Input from "../common/Input";
@@ -10,6 +10,8 @@ import OperationSelector from "./operation/OperationSelector";
 import RoomSelector from "../room/RoomSelector";
 import { useToast } from "@/contexts/ToastProvider";
 import Divider from "../common/Divider";
+import Expander from "../common/Expander";
+import HorizontalSelector from "../common/HorizontalSelector";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { keyboardOffset } from "@/styles/defaultStyles";
 
@@ -20,51 +22,26 @@ const innerSpacing = 20;
 const itemWidth = (screenWidth - edgePadding * 2 - innerSpacing * (numColumns - 1)) / numColumns;
 
 const DefaultIcons = [
-    "rocket-outline",
-    "phone-portrait-outline",
-    "browsers-outline",
     "bulb-outline",
-    "cube-outline",
-    "file-tray-stacked-outline",
-    "hardware-chip-outline",
     "thermometer-outline",
-    "stopwatch-outline",
-    "scale-outline",
-    "print-outline",
-    "subway-outline",
-    "tablet-portrait-outline",
-    "watch-outline",
+    "lock-closed-outline",
+    "camera-outline",
+    "power-outline",
+    "hardware-chip-outline",
+    "wifi-outline",
+    "phone-portrait-outline",
     "laptop-outline",
     "desktop-outline",
     "tv-outline",
     "server-outline",
-    "cloud-outline",
-    "camera-outline",
-    "lock-closed-outline",
-    "wifi-outline",
     "battery-charging-outline",
-    "car-outline",
-    "home-outline",
-    "key-outline",
-    "chatbox-ellipses-outline",
     "alarm-outline",
-    "analytics-outline",
-    "barcode-outline",
-    "bluetooth-outline",
-    "finger-print-outline",
-    "game-controller-outline",
-    "headset-outline",
     "mic-outline",
-    "musical-notes-outline",
-    "podium-outline",
-    "radio-outline",
-    "shield-outline",
-    "snow-outline",
-    "timer-outline",
-    "videocam-outline",
-    "volume-high-outline",
+    "finger-print-outline",
     "water-outline",
     "leaf-outline",
+    "snow-outline",
+    "flame-outline",
 ] as string[];
 
 const DefaultDeviceIcon: string = "bulb-outline";
@@ -72,7 +49,13 @@ const DefaultDeviceIcon: string = "bulb-outline";
 const TileTypeOptions: Option[] = [
     { name: "Default", value: "Default" },
     { name: "Switch", value: "Switch" },
+    { name: "Display", value: "Display" },
 ];
+
+export interface DeviceFormRef {
+    save: () => void;
+    reset: () => void;
+}
 
 interface DeviceFormProps {
     deviceId?: string;
@@ -82,27 +65,45 @@ interface DeviceFormProps {
 
     initTileType?: string;
     initTileOperationId?: string;
+    initTileDisplayableOperationId?: string;
+    initTileUnit?: string;
+
+    initPresenceType?: string;
+    initPresenceOperationId?: string;
 
     onSubmit: (values: any) => Promise<void>;
+    onHasChanges?: (hasChanges: boolean) => void;
     edit?: boolean;
 }
 
 const baseRooms: Option[] = [{ value: "None", name: "None" }];
 
-function DeviceForm({
-    deviceId,
-    initName,
-    initIcon,
-    initRoomId,
+const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceForm(
+    {
+        deviceId,
+        initName,
+        initIcon,
+        initRoomId,
 
-    initTileType,
-    initTileOperationId,
+        initTileType,
+        initTileOperationId,
+        initTileDisplayableOperationId,
+        initTileUnit,
 
-    onSubmit,
-    edit = false,
-}: DeviceFormProps) {
+        initPresenceType,
+        initPresenceOperationId,
+
+        onSubmit,
+        onHasChanges,
+        edit = false,
+    }: DeviceFormProps,
+    ref,
+) {
     const homes = useHomes();
     const toast = useToast();
+
+    console.log("DeviceForm initialized with: ");
+    console.warn(initPresenceType, initPresenceOperationId);
 
     const [loading, setLoading] = useState(false);
     const [name, setName] = useState<string>(initName ?? "");
@@ -113,9 +114,24 @@ function DeviceForm({
 
     const [tileType, setTileType] = useState<string>(initTileType ?? "Default");
     const [tileOperationId, setTileOperationId] = useState<string>(initTileOperationId ?? "None");
+    const [tileDisplayableOperationId, setTileDisplayableOperationId] = useState<string>(
+        initTileDisplayableOperationId ?? "None",
+    );
+    const [tileUnit, setTileUnit] = useState<string>(initTileUnit ?? "");
+
+    const [presenceEnabled, setPresenceEnabled] = useState<boolean>(
+        initPresenceType === "BooleanOperation",
+    );
+    const [presenceOperationId, setPresenceOperationId] = useState<string>(
+        initPresenceOperationId ?? "None",
+    );
 
     const operationSelected = (value: string) => {
         setTileOperationId(value);
+    };
+
+    const displayableOperationSelected = (value: string) => {
+        setTileDisplayableOperationId(value);
     };
 
     const tileTypeSelected = (value: string) => {
@@ -153,9 +169,36 @@ function DeviceForm({
 
             if (tileType !== initTileType) values.type = tileType;
 
-            if (tileOperationId !== initTileOperationId && tileType !== "Default") {
+            if (tileOperationId !== initTileOperationId && tileType === "Switch") {
                 values.type = tileType;
                 values.operationId = tileOperationId === "None" ? null : tileOperationId;
+            }
+
+            if (tileType === "Display") {
+                if (tileDisplayableOperationId !== initTileDisplayableOperationId) {
+                    values.type = tileType;
+                    values.displayableOperationId =
+                        tileDisplayableOperationId === "None" ? null : tileDisplayableOperationId;
+                }
+                if (tileUnit !== (initTileUnit ?? "")) {
+                    values.type = tileType;
+                    values.configuration = { unit: tileUnit };
+                }
+            }
+
+            const initPresenceEnabled = initPresenceType === "BooleanOperation";
+            if (
+                presenceEnabled !== initPresenceEnabled ||
+                presenceOperationId !== (initPresenceOperationId ?? "None")
+            ) {
+                if (!presenceEnabled) {
+                    values.presenceType = "";
+                } else if (presenceOperationId !== "None" && presenceOperationId !== "") {
+                    values.presenceType = "BooleanOperation";
+                    values.presenceOperationId = presenceOperationId;
+                } else {
+                    values.presenceType = "Default";
+                }
             }
         }
 
@@ -186,19 +229,61 @@ function DeviceForm({
             toast.info("Select operation for switch tile.");
         }
 
+        if (
+            tileType === "Display" &&
+            (tileDisplayableOperationId === "None" || tileDisplayableOperationId === "")
+        ) {
+            valid = false;
+            toast.info("Select operation for display tile.");
+        }
+
         return valid;
     };
 
     const isButtonVisible = () => {
+        const initPresenceEnabled = initPresenceType === "BooleanOperation";
         return (
             name !== (initName ?? "") ||
             icon !== (initIcon ?? DefaultDeviceIcon) ||
             roomId !== (initRoomId ?? "None") ||
             tileType !== (initTileType ?? "Default") ||
             tileOperationId !== (initTileOperationId ?? "") ||
+            tileDisplayableOperationId !== (initTileDisplayableOperationId ?? "None") ||
+            tileUnit !== (initTileUnit ?? "") ||
+            presenceEnabled !== initPresenceEnabled ||
+            presenceOperationId !== (initPresenceOperationId ?? "None") ||
             !edit
         );
     };
+
+    const reset = () => {
+        setName(initName ?? "");
+        setIcon(initIcon ?? DefaultDeviceIcon);
+        setRoomId(initRoomId ?? "None");
+        setTileType(initTileType ?? "Default");
+        setTileOperationId(initTileOperationId ?? "None");
+        setTileDisplayableOperationId(initTileDisplayableOperationId ?? "None");
+        setTileUnit(initTileUnit ?? "");
+        setPresenceEnabled(initPresenceType === "BooleanOperation");
+        setPresenceOperationId(initPresenceOperationId ?? "None");
+    };
+
+    useImperativeHandle(ref, () => ({ save: buttonClicked, reset }));
+
+    useEffect(() => {
+        onHasChanges?.(isButtonVisible());
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [
+        name,
+        icon,
+        roomId,
+        tileType,
+        tileOperationId,
+        tileDisplayableOperationId,
+        tileUnit,
+        presenceEnabled,
+        presenceOperationId,
+    ]);
 
     useEffect(() => {
         const rooms = homes.current?.rooms;
@@ -222,6 +307,8 @@ function DeviceForm({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [name]);
 
+    // TODO: Presence should be disabled by default -> check incoming json or informations because it is enabled.
+
     return (
         <View style={styles.container}>
             <View style={styles.displayContainer}>
@@ -234,7 +321,9 @@ function DeviceForm({
                         tile: {
                             type: tileType,
                             operationId: tileOperationId,
+                            displayableOperationId: tileDisplayableOperationId,
                             value: undefined,
+                            configuration: tileType === "Display" ? { unit: tileUnit } : undefined,
                         },
                         display: true,
                         createdAtUtc: new Date().toISOString(),
@@ -272,7 +361,7 @@ function DeviceForm({
                 )}
 
                 {edit && (
-                    <View style={{ paddingTop: 10 }}>
+                    <Expander title="Tile" padding={{ paddingTop: 10 }}>
                         <Dropdown
                             title={"Tile Type"}
                             options={TileTypeOptions}
@@ -290,15 +379,57 @@ function DeviceForm({
                                 />
                             </View>
                         )}
-                    </View>
+
+                        {tileType === "Display" && (
+                            <View style={{ paddingTop: 10 }}>
+                                <OperationSelector
+                                    initialOperationId={tileDisplayableOperationId}
+                                    deviceId={deviceId!}
+                                    filterTypes={["Number", "Integer"]}
+                                    onSelected={displayableOperationSelected}
+                                />
+                                {tileDisplayableOperationId !== "None" &&
+                                    tileDisplayableOperationId !== "" && (
+                                        <View style={{ paddingTop: 10, width: "50%" }}>
+                                            <Input
+                                                value={tileUnit}
+                                                title="Unit"
+                                                placeholder="e.g. °C"
+                                                setValue={setTileUnit}
+                                                error=""
+                                            />
+                                        </View>
+                                    )}
+                            </View>
+                        )}
+                    </Expander>
+                )}
+
+                {edit && (
+                    <Expander title="Presence" padding={{ paddingTop: 10 }}>
+                        <HorizontalSelector
+                            options={["Disabled", "Enabled"]}
+                            selected={presenceEnabled ? "Enabled" : "Disabled"}
+                            onSelect={(val) => setPresenceEnabled(val === "Enabled")}
+                            margin={{ top: 0, right: 0, bottom: 10, left: 0 }}
+                        />
+                        {presenceEnabled && (
+                            <OperationSelector
+                                deviceId={deviceId!}
+                                initialOperationId={presenceOperationId}
+                                filterTypes={["Boolean"]}
+                                onSelected={setPresenceOperationId}
+                            />
+                        )}
+                    </Expander>
                 )}
             </KeyboardAwareScrollView>
 
-            {isButtonVisible() && (
+            {!edit && isButtonVisible() && (
                 <View style={styles.buttonContainer}>
                     <ImageButton
                         size={40}
-                        icon={edit ? "checkmark-outline" : "add-outline"}
+                        icon="add-outline"
                         loading={loading}
                         onPress={buttonClicked}
                     />
@@ -306,7 +437,7 @@ function DeviceForm({
             )}
         </View>
     );
-}
+});
 
 const styles = StyleSheet.create({
     container: {

@@ -68,7 +68,7 @@ function Details() {
                 <ConfirmDialog
                     visible={showDeleteDialog}
                     title="Delete Widget"
-                    content="The widget definition will be permanently deleted and removed from all dashboards. This action cannot be undone."
+                    content="The widget definition will be permanently deleted and it may break widget placements on dashboards. This action cannot be undone."
                     confirmLabel="Delete"
                     onConfirm={() => {
                         setShowDeleteDialog(false);

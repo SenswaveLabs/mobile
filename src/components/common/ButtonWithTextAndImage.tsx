@@ -11,6 +11,7 @@ interface ButtonWithTextAndImagePropertiess {
     onPress: (e: any) => void;
     type?: "default" | "alternative" | "outlined";
     style?: StyleProp<ViewStyle>;
+    icon?: string;
 }
 
 const ButtonWithTextAndImage: FC<ButtonWithTextAndImagePropertiess> = ({
@@ -19,6 +20,7 @@ const ButtonWithTextAndImage: FC<ButtonWithTextAndImagePropertiess> = ({
     onPress,
     type = "default",
     style,
+    icon = "add-outline",
 }) => {
     const theme = useTheme();
 
@@ -54,7 +56,11 @@ const ButtonWithTextAndImage: FC<ButtonWithTextAndImagePropertiess> = ({
                             justifyContent: "center",
                             flexDirection: "column",
                         }}>
-                        <Icon icon="add-outline" size={28} />
+                        <Icon
+                            icon={icon}
+                            size={28}
+                            color={type === "alternative" ? "onSecondary" : "onPrimary"}
+                        />
 
                         <Text
                             bold={true}

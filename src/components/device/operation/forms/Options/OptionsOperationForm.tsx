@@ -1,12 +1,11 @@
 import ImageButton from "@/components/common/ImageButton";
 import { OptionInfo, useOperationForm } from "@/contexts/custom/OperationFormProvider";
-import React from "react";
+import React, { useState } from "react";
 import { View } from "react-native";
 import Text from "@/components/common/Text";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useTheme } from "@/contexts/ThemeProvider";
-import { useModal } from "@/contexts/ModalProvider";
-import SenswaveModal from "@/components/common/Modal";
+import SenswaveModal from "@/components/common/SenswaveModal";
 import OptionsOperationFormModal from "./OptionsOperationFormModal";
 
 interface OptionOperationFormProps {
@@ -15,13 +14,16 @@ interface OptionOperationFormProps {
 
 const OptionOperationForm = ({ edit }: OptionOperationFormProps) => {
     const theme = useTheme();
-    const modal = useModal();
+    const [dialogOpen, setDialogOpen] = useState(false);
     const operationForm = useOperationForm();
 
     return (
         <View style={{ paddingHorizontal: 15 }}>
-            <SenswaveModal>
-                <OptionsOperationFormModal />
+            <SenswaveModal
+                visible={dialogOpen}
+                onClose={() => setDialogOpen(false)}
+                title="Add Option">
+                <OptionsOperationFormModal onClose={() => setDialogOpen(false)} />
             </SenswaveModal>
 
             <View style={{ flexDirection: "row", marginBottom: 6, alignItems: "center" }}>
@@ -35,7 +37,7 @@ const OptionOperationForm = ({ edit }: OptionOperationFormProps) => {
                         if (edit) {
                             return;
                         }
-                        modal.open();
+                        setDialogOpen(true);
                     }}
                     style={{ opacity: edit ? 0 : 1 }}
                 />

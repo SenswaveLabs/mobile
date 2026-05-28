@@ -366,11 +366,20 @@ const Icon: FC<IconProps> = ({ icon, size, color = "textOnPrimary", style }) => 
         }
     };
 
-    // NOTE: IF you add another icon type like fontawesome - names must start with fontawesome-{something}
+    // NOTE: When adding other icon sets, handle them here
+    // but names returned and set should start with this set name like 'fontawersome-add-outline'
+
+    const outlineIcon =
+        icon.startsWith("logo-") || icon.endsWith("-outline")
+            ? icon
+            : icon.endsWith("-sharp")
+              ? icon.replace(/-sharp$/, "-outline")
+              : `${icon}-outline`;
+
     return (
         <Ionicons
             size={size}
-            name={icon as keyof typeof Ionicons.glyphMap}
+            name={outlineIcon as keyof typeof Ionicons.glyphMap}
             style={[styles.icon, style]}
             color={calculateIconColor(color)}
         />

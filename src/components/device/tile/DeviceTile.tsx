@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { StyleSheet, Pressable, View, Dimensions } from "react-native";
 import { useRouter } from "expo-router";
 import BaseDeviceTile from "./BaseDeviceTile";
+import DisplayDeviceTile from "./DisplayDeviceTile";
 import SwitchDeviceTile from "./SwitchDeviceTile";
 import { Device } from "@/contexts/custom/DeviceListProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
@@ -97,6 +98,13 @@ export default function DeviceTile({
                                 icon={device.icon}
                                 tile={device.tile}
                                 disablePress={disablePress}
+                            />
+                        )}
+                        {device.tile.type === "Display" && (
+                            <DisplayDeviceTile
+                                deviceId={device.id}
+                                icon={device.icon}
+                                tile={device.tile}
                             />
                         )}
                         {device.tile.type === "Default" && <BaseDeviceTile icon={device.icon} />}

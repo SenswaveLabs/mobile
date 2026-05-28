@@ -1,12 +1,12 @@
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
-import DeviceForm from "@/components/device/DeviceForm";
+import DeviceForm, { DeviceFormRef } from "@/components/device/DeviceForm";
 import { Device, useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
 function Details() {
@@ -14,9 +14,11 @@ function Details() {
     const router = useRouter();
     const httpClient = useHttpClient();
     const { deviceId } = useLocalSearchParams();
+    const formRef = useRef<DeviceFormRef>(null);
     const [loading, setLoading] = useState(false);
     const [device, setDevice] = useState<Device | undefined>(undefined);
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+    const [hasChanges, setHasChanges] = useState(false);
     const devices = useDeviceList();
 
     const editClicked = async (values: any) => {
@@ -24,6 +26,7 @@ function Details() {
 
         if (response.isSuccess) {
             toast.success("Device updated successfully.");
+            setHasChanges(false);
             await devices.refresh();
         } else {
             toast.error("Failed to update device.");
@@ -55,6 +58,20 @@ function Details() {
     };
 
     const fabActions: FABAction[] = [
+        ...(hasChanges
+            ? [
+                  {
+                      icon: "checkmark-outline",
+                      label: "Save",
+                      onPress: () => formRef.current?.save(),
+                  },
+                  {
+                      icon: "refresh-outline",
+                      label: "Reset",
+                      onPress: () => formRef.current?.reset(),
+                  },
+              ]
+            : []),
         { icon: "trash-outline", label: "Delete", onPress: deleteClicked },
     ];
 
@@ -96,16 +113,22 @@ function Details() {
                 onCancel={() => setShowDeleteDialog(false)}
             />
             <DeviceForm
+                ref={formRef}
                 deviceId={deviceId as string}
                 edit={true}
                 onSubmit={editClicked}
+                onHasChanges={setHasChanges}
                 initName={device?.name}
                 initIcon={device?.icon}
                 initRoomId={device?.roomId ?? undefined}
                 initTileType={device?.tile.type}
                 initTileOperationId={device?.tile.operationId}
+                initTileDisplayableOperationId={device?.tile.displayableOperationId}
+                initTileUnit={device?.tile.configuration?.unit}
+                initPresenceType={device?.presence?.type}
+                initPresenceOperationId={device?.presence?.operationId}
             />
-            <FAB actions={fabActions} />
+            <FAB actions={fabActions} forceExpanded={hasChanges} />
         </View>
     );
 }

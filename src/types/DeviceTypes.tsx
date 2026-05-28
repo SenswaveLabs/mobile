@@ -1,5 +1,7 @@
 export type OperationType = "Boolean" | "Number" | "Integer" | "Text" | "HexColor" | "Options";
 
+export type DevicePresenceType = "" | "Default" | "BooleanOperation";
+
 export type WidgetType =
     | "Invalid"
     | "Empty"

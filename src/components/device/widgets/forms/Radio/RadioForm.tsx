@@ -4,13 +4,12 @@ import { View } from "react-native";
 import Text from "@/components/common/Text";
 import { shadowStyles } from "@/styles/shadowStyles";
 import { useTheme } from "@/contexts/ThemeProvider";
-import { OperationType } from "@/contexts/custom/DeviceListProvider";
 import { useWidgetDetails } from "@/contexts/custom/WidgetDetailsProvider";
 import Icon from "@/components/common/Icon";
-import { useModal } from "@/contexts/ModalProvider";
 import RadioOptionFormModal from "./RadioOptionFormModal";
 import { useToast } from "@/contexts/ToastProvider";
-import SenswaveModal from "@/components/common/Modal";
+import SenswaveModal from "@/components/common/SenswaveModal";
+import { OperationType } from "@/types/DeviceTypes";
 
 interface RadioFormProps {
     edit?: boolean;
@@ -27,7 +26,7 @@ export const RadioOperationTypes: OperationType[] = ["Options"];
 const RadioForm = ({ edit }: RadioFormProps) => {
     const theme = useTheme();
     const toast = useToast();
-    const modal = useModal();
+    const [dialogOpen, setDialogOpen] = useState(false);
     const widgetDetails = useWidgetDetails();
 
     const options = (widgetDetails.widget?.configuration?.options as RadioOption[]) ?? [];
@@ -49,6 +48,7 @@ const RadioForm = ({ edit }: RadioFormProps) => {
 
     useEffect(() => {
         widgetDetails.setAdditionalValidation(validateOptions);
+        widgetDetails.setIsValid(options.length >= 2);
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -64,6 +64,8 @@ const RadioForm = ({ edit }: RadioFormProps) => {
                 options: updatedOptions,
             },
         });
+
+        widgetDetails.setIsValid(updatedOptions.length >= 2);
     };
 
     const onAddOption = (option: RadioOption) => {
@@ -77,14 +79,20 @@ const RadioForm = ({ edit }: RadioFormProps) => {
                 options: updatedOptions,
             },
         });
+
+        widgetDetails.setIsValid(updatedOptions.length >= 2);
     };
 
     return (
         <View>
-            <SenswaveModal>
+            <SenswaveModal
+                visible={dialogOpen}
+                onClose={() => setDialogOpen(false)}
+                title="Add Radio Option">
                 <RadioOptionFormModal
                     onAddOption={onAddOption}
                     currentRadioOptions={currentRadioOptions}
+                    onClose={() => setDialogOpen(false)}
                 />
             </SenswaveModal>
 
@@ -100,7 +108,7 @@ const RadioForm = ({ edit }: RadioFormProps) => {
                             if (edit) {
                                 return;
                             }
-                            modal.open();
+                            setDialogOpen(true);
                         }}
                         style={{ opacity: edit ? 0 : 1 }}
                     />
