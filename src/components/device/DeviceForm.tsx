@@ -302,9 +302,15 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
     };
 
     useEffect(() => {
-        validateForm();
-
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        if (name === "") {
+            setNameError("");
+        } else if (name.length > 64) {
+            setNameError("Name is too long.");
+        } else if (name.length < 3) {
+            setNameError("Name is too short.");
+        } else {
+            setNameError("");
+        }
     }, [name]);
 
     // TODO: Presence should be disabled by default -> check incoming json or informations because it is enabled.

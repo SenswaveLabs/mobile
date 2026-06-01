@@ -22,6 +22,42 @@ interface SenswaveModalProps {
     onClose?: () => void;
 }
 
+const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        paddingHorizontal: 15,
+    },
+    header: {
+        width: "100%",
+        height: 80,
+        paddingTop: 10,
+        flexDirection: "row",
+        alignItems: "center",
+    },
+    left: {
+        width: 48,
+        alignItems: "flex-start",
+        justifyContent: "center",
+    },
+    center: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        overflow: "hidden",
+    },
+    right: {
+        width: 48,
+    },
+    iconButton: {
+        padding: 4,
+    },
+    pressed: {
+        opacity: 0.7,
+        transform: [{ scale: 0.98 }],
+    },
+});
+
 const SenswaveModal: FC<SenswaveModalProps> = ({ children, title, visible, onClose }) => {
     const theme = useTheme();
     const modal = useModal();
@@ -81,39 +117,3 @@ const SenswaveModal: FC<SenswaveModalProps> = ({ children, title, visible, onClo
 };
 
 export default SenswaveModal;
-
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        paddingHorizontal: 15,
-    },
-    header: {
-        width: "100%",
-        height: 80,
-        paddingTop: 10,
-        flexDirection: "row",
-        alignItems: "center",
-    },
-    left: {
-        width: 48,
-        alignItems: "flex-start",
-        justifyContent: "center",
-    },
-    center: {
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        overflow: "hidden",
-    },
-    right: {
-        width: 48,
-    },
-    iconButton: {
-        padding: 4,
-    },
-    pressed: {
-        opacity: 0.7,
-        transform: [{ scale: 0.98 }],
-    },
-});
