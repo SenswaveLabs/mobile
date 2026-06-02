@@ -75,16 +75,11 @@ function SwitchDeviceTile({ deviceId, icon, tile, disablePress }: SwitchDeviceTi
                 console.debug("[Switch Device Tile] Device state updated.");
                 setIsOn(!isOn);
             } else {
-                const content = await result.response!.text();
-                console.error(
-                    "[Switch Device Tile] Failed to update device state. Status code: ",
-                    result.statusCode + " Error body: " + content,
-                );
-                toast.error("Failed to update device state.");
+                toast.httpError(result);
             }
         } catch {
             console.error("[Switch Device Tile] Failed to update device state.");
-            toast.error("Failed to update device state.");
+            toast.error("Unexpected error occurred while updating device state.");
         } finally {
             setProcessing(false);
         }
