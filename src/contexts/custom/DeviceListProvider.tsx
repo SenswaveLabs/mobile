@@ -29,6 +29,8 @@ interface DeviceTile {
 interface DevicePresence {
     type: DevicePresenceType;
     operationId?: string;
+    value?: boolean | null;
+    lastSeenAtUtc?: string | null;
 }
 
 interface Device {

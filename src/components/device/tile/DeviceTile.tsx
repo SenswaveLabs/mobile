@@ -91,6 +91,21 @@ export default function DeviceTile({
                         { backgroundColor: theme.current.colors.primary },
                         shadowStyles.default,
                     ]}>
+                    {device.presence?.type === "BooleanOperation" && (
+                        <View
+                            style={[
+                                styles.presenceDot,
+                                {
+                                    backgroundColor:
+                                        device.presence.value === true
+                                            ? theme.current.colors.success
+                                            : device.presence.value === false
+                                              ? theme.current.colors.error
+                                              : theme.current.colors.warning,
+                                },
+                            ]}
+                        />
+                    )}
                     <View style={styles.internalContainer}>
                         {device.tile.type === "Switch" && (
                             <SwitchDeviceTile
@@ -185,5 +200,14 @@ const styles = StyleSheet.create({
     switch: {
         width: 64,
         height: 34,
+    },
+    presenceDot: {
+        position: "absolute",
+        top: 12,
+        left: 12,
+        width: 8,
+        height: 8,
+        borderRadius: 4,
+        zIndex: 1,
     },
 });
