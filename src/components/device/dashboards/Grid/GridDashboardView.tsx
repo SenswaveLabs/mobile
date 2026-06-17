@@ -41,8 +41,6 @@ export default function GridDashboardView() {
             pathname: "device/dashboard/details",
             params: { dashboardId: device.currentDashboardId },
         });
-    const operationsClicked = () => router.push({ pathname: "device/widget/list" });
-
     const [toogleMode, setToogleMode] = useState(false);
     const [rows, setRows] = useState(0);
     const [columns, setColumns] = useState(0);
@@ -607,11 +605,6 @@ export default function GridDashboardView() {
                                       icon: "add-circle-outline",
                                       label: "Add Dashboard",
                                       onPress: addDashboardClicked,
-                                  },
-                                  {
-                                      icon: "construct-outline",
-                                      label: "Operations & Widgets",
-                                      onPress: operationsClicked,
                                   },
                                   {
                                       icon: "create-outline",

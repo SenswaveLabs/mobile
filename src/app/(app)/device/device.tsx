@@ -4,6 +4,7 @@ import EnhancedHorizontalSelector, { Option } from "@/components/common/Enhanced
 import Loading from "@/components/common/Loading";
 import DashboardView from "@/components/device/dashboards/DashboardView";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
+import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect } from "react";
 import { View, StyleSheet } from "react-native";
@@ -11,7 +12,11 @@ import { View, StyleSheet } from "react-native";
 function Device() {
     const { deviceId } = useLocalSearchParams();
     const dashboards = useDevice();
+    const deviceList = useDeviceList();
     const router = useRouter();
+
+    const currentDevice = deviceList.devices.find((d) => d.id === deviceId);
+    const isNotPresent = currentDevice?.presence?.value === false;
     const setCurrentDashboard = (dashboard: Option) => {
         dashboards.setCurrentDashboardId(dashboard.id);
     };
@@ -19,11 +24,6 @@ function Device() {
     const addDashboardClicked = () => {
         console.info("[Device Page] Add Dashboard Clicked.");
         router.push({ pathname: "device/dashboard/add", params: { deviceId: deviceId } });
-    };
-
-    const widgetClicked = () => {
-        console.info("[Device Page] Widget Clicked.");
-        router.push({ pathname: "device/widget/list" });
     };
 
     const deviceDetailsClicked = () => {
@@ -48,9 +48,37 @@ function Device() {
 
     const baseFabActions: FABAction[] = [
         { icon: "add-circle-outline", label: "Add Dashboard", onPress: addDashboardClicked },
-        { icon: "construct-outline", label: "Operations & Widgets", onPress: widgetClicked },
         { icon: "hardware-chip-outline", label: "Device Details", onPress: deviceDetailsClicked },
     ];
+
+    if (isNotPresent) {
+        return (
+            <View style={{ flex: 1 }}>
+                <View
+                    style={{
+                        flex: 1,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        paddingHorizontal: 8,
+                    }}>
+                    <Text
+                        size="title"
+                        color="onBackground"
+                        bold
+                        style={{ textAlign: "center", marginBottom: 16 }}>
+                        Device Offline
+                    </Text>
+                    <Text
+                        size="medium"
+                        color="onBackground"
+                        style={{ textAlign: "center", opacity: 0.7 }}>
+                        This device is currently not present. Dashboard is unavailable until it comes back online.
+                    </Text>
+                </View>
+                <FAB actions={baseFabActions} />
+            </View>
+        );
+    }
 
     if (dashboards.dashboards.length === 0) {
         return (

@@ -57,6 +57,10 @@ function Details() {
         setShowDeleteDialog(true);
     };
 
+    const widgetClicked = () => {
+        router.push({ pathname: "device/widget/list" });
+    };
+
     const fabActions: FABAction[] = [
         ...(hasChanges
             ? [
@@ -72,6 +76,7 @@ function Details() {
                   },
               ]
             : []),
+        { icon: "construct-outline", label: "Operations & Widgets", onPress: widgetClicked },
         { icon: "trash-outline", label: "Delete", onPress: deleteClicked },
     ];
 

@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef } from
 import { useSignalR } from "../SignalRProvider";
 import { useHomes } from "./HomeProvider";
 import { useDevice } from "../custom/DeviceProvider";
+import { useDeviceList } from "../custom/DeviceListProvider";
 
 interface LiveUpdateProperties {
     addDeviceTileCallback: (deviceId: string, callback: (message: string) => Promise<any>) => void;
@@ -19,6 +20,7 @@ export const LiveUpdateProvider = ({ children }: any) => {
     const signalR = useSignalR();
     const home = useHomes();
     const device = useDevice();
+    const deviceList = useDeviceList();
 
     const addDeviceTileCallback = useCallback(
         (deviceId: string, callback: (message: string) => Promise<any>) => {
@@ -80,6 +82,8 @@ export const LiveUpdateProvider = ({ children }: any) => {
                     widgetUpdate(data.deviceId);
                 } else if (updateType === "dataSourceStateUpdate") {
                     homeDataSourceUpdate(data.dataSourceId, data.state);
+                } else if (updateType === "devicePresenceUpdate") {
+                    deviceList.refreshDevice(data.deviceId);
                 } else {
                     console.info(`[Live Update] Unknown update type: ${updateType}`);
                 }

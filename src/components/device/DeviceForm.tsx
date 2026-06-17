@@ -239,7 +239,7 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
             icon !== (initIcon ?? DefaultDeviceIcon) ||
             roomId !== (initRoomId ?? "None") ||
             tileType !== (initTileType ?? "Default") ||
-            tileOperationId !== (initTileOperationId ?? "") ||
+            tileOperationId !== (initTileOperationId ?? "None") ||
             tileDisplayableOperationId !== (initTileDisplayableOperationId ?? "None") ||
             tileUnit !== (initTileUnit ?? "") ||
             presenceType !== (initPresenceType ?? "Default") ||
