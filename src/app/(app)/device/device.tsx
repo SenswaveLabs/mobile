@@ -72,7 +72,8 @@ function Device() {
                         size="medium"
                         color="onBackground"
                         style={{ textAlign: "center", opacity: 0.7 }}>
-                        This device is currently not present. Dashboard is unavailable until it comes back online.
+                        This device is currently not present. Dashboard is unavailable until it
+                        comes back online.
                     </Text>
                 </View>
                 <FAB actions={baseFabActions} />

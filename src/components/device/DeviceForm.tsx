@@ -190,7 +190,11 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
             }
 
             values.presenceType = presenceType;
-            if (presenceType === "BooleanOperation" && presenceOperationId !== "None" && presenceOperationId !== "") {
+            if (
+                presenceType === "BooleanOperation" &&
+                presenceOperationId !== "None" &&
+                presenceOperationId !== ""
+            ) {
                 values.presenceOperationId = presenceOperationId;
             }
         }
