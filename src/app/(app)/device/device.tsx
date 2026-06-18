@@ -6,8 +6,8 @@ import DashboardView from "@/components/device/dashboards/DashboardView";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useEffect } from "react";
-import { View, StyleSheet } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, StyleSheet, ScrollView, RefreshControl } from "react-native";
 
 function Device() {
     const { deviceId } = useLocalSearchParams();
@@ -17,6 +17,12 @@ function Device() {
 
     const currentDevice = deviceList.devices.find((d) => d.id === deviceId);
     const isNotPresent = currentDevice?.presence?.value === false;
+    const [refreshing, setRefreshing] = useState(false);
+    const onRefresh = async () => {
+        setRefreshing(true);
+        await dashboards.refresh(false);
+        setRefreshing(false);
+    };
     const setCurrentDashboard = (dashboard: Option) => {
         dashboards.setCurrentDashboardId(dashboard.id);
     };
@@ -53,7 +59,9 @@ function Device() {
 
     if (isNotPresent) {
         return (
-            <View style={{ flex: 1 }}>
+            <ScrollView
+                contentContainerStyle={{ flex: 1 }}
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
                 <View
                     style={{
                         flex: 1,
@@ -77,13 +85,15 @@ function Device() {
                     </Text>
                 </View>
                 <FAB actions={baseFabActions} />
-            </View>
+            </ScrollView>
         );
     }
 
     if (dashboards.dashboards.length === 0) {
         return (
-            <View style={{ flex: 1 }}>
+            <ScrollView
+                contentContainerStyle={{ flex: 1 }}
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
                 <View
                     style={{
                         flex: 1,
@@ -106,7 +116,7 @@ function Device() {
                     </Text>
                 </View>
                 <FAB actions={baseFabActions} />
-            </View>
+            </ScrollView>
         );
     }
 

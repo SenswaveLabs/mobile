@@ -14,6 +14,7 @@ import BooleanOperationForm, {
 } from "./forms/Boolean/BooleanOperationForm";
 import NumericOperationForm from "./forms/Numeric/NumericOperationForm";
 import { OperationFormProvider, useOperationForm } from "@/contexts/custom/OperationFormProvider";
+import SwitchDropdown from "@/components/common/SwitchDropdown";
 import Divider from "@/components/common/Divider";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { keyboardOffset } from "@/styles/defaultStyles";
@@ -37,11 +38,6 @@ const INT32_MIN = -2147483648;
 const INT32_MAX = 2147483647;
 const DOUBLE_MIN = -Number.MAX_VALUE;
 const DOUBLE_MAX = Number.MAX_VALUE;
-
-const SaveOnUserActionOptions: Option[] = [
-    { name: "Enabled — instantly synced to all users", value: "true" },
-    { name: "Disabled — device must retransmit to sync", value: "false" },
-];
 
 export interface OperationFormHandle {
     triggerSave: () => void;
@@ -346,11 +342,12 @@ const OperationFormInternal = React.forwardRef<OperationFormHandle, OperationFor
                             style={{ marginBottom: 10 }}
                         />
 
-                        <Dropdown
-                            title={"Save on User Action"}
-                            options={SaveOnUserActionOptions}
-                            selectedValue={saveOnUserAction ? "true" : "false"}
-                            onSelected={(value) => setSaveOnUserAction(value === "true")}
+                        <SwitchDropdown
+                            title="Save on User Action"
+                            value={saveOnUserAction}
+                            onSelected={setSaveOnUserAction}
+                            trueLabel="Enabled — instantly synced to all users"
+                            falseLabel="Disabled — device must retransmit to sync"
                             disablePress={edit}
                             style={{ marginBottom: 10 }}
                         />

@@ -1,6 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import Dropdown, { Option } from "@/components/common/Dropdown";
+import SwitchDropdown from "@/components/common/SwitchDropdown";
 import Input from "@/components/common/Input";
 import Text from "@/components/common/Text";
 
@@ -13,14 +14,9 @@ const BooleanOverrideOptions: Option[] = [
 ];
 
 const ValueTypeOptions: Option[] = [
-    { name: "Bool", value: "boolean" },
+    { name: "Boolean", value: "boolean" },
     { name: "Number", value: "number" },
     { name: "Text", value: "text" },
-];
-
-const BoolValueOptions: Option[] = [
-    { name: "True", value: "true" },
-    { name: "False", value: "false" },
 ];
 
 export function inferBoolValueType(val: any): BoolValueType {
@@ -78,11 +74,9 @@ const BoolValueInput: React.FC<BoolValueInputProps> = ({
                 </View>
                 <View style={{ flex: 1 }}>
                     {type === "boolean" ? (
-                        <Dropdown
-                            title=""
-                            options={BoolValueOptions}
-                            selectedValue={value.toString()}
-                            onSelected={(v) => onValueChange(v === "true")}
+                        <SwitchDropdown
+                            value={value as boolean}
+                            onSelected={onValueChange}
                             disablePress={!editable}
                         />
                     ) : (

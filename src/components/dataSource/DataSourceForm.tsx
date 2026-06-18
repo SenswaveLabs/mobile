@@ -4,16 +4,12 @@ import Input from "../common/Input";
 import PasswordInput from "../common/PasswordInput";
 import DataSourceTile from "./tile/DataSourceTile";
 import Dropdown, { Option } from "../common/Dropdown";
+import SwitchDropdown from "../common/SwitchDropdown";
 import { MqttVersion } from "@/types/DataSourcesTypes";
 import UserNote from "@/components/common/UserNote";
 import Divider from "../common/Divider";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { keyboardOffset } from "@/styles/defaultStyles";
-
-const tlsOptions: Option[] = [
-    { name: "Use tls", value: "true" },
-    { name: "Don't use tls", value: "false" },
-];
 
 const mqttVersionOptions: Option[] = [
     { name: "5.0.0", value: "MqttV5" },
@@ -77,7 +73,7 @@ export const DataSourceForm = forwardRef<DataSourceFormHandle, DataSourceFormPro
         const [mqttVersion, setMqttVersion] = useState(
             initMqttVersion ? initMqttVersion : "MqttV5",
         );
-        const [tls, setTls] = useState(initTls ? "true" : "false");
+        const [tls, setTls] = useState(initTls ?? true);
 
         const [username, setUsername] = useState("");
         const [usernameError, setUsernameError] = useState("");
@@ -91,7 +87,7 @@ export const DataSourceForm = forwardRef<DataSourceFormHandle, DataSourceFormPro
             clientName !== (initClientName ?? "") ||
             port !== (initPort ?? 8883) ||
             mqttVersion !== (initMqttVersion ?? "MqttV5") ||
-            (tls === "true") !== (initTls ?? true) ||
+            tls !== (initTls ?? true) ||
             (!edit && (username !== "" || password !== ""));
 
         const isValid =
@@ -205,7 +201,7 @@ export const DataSourceForm = forwardRef<DataSourceFormHandle, DataSourceFormPro
                 clientName,
                 port,
                 protocolVersion: mqttVersion,
-                useTls: tls === "true",
+                useTls: tls,
                 username,
                 password,
             };
@@ -221,7 +217,7 @@ export const DataSourceForm = forwardRef<DataSourceFormHandle, DataSourceFormPro
             setClientName(initClientName ?? "");
             setPort(initPort ?? 8883);
             setMqttVersion(initMqttVersion ?? "MqttV5");
-            setTls(initTls ? "true" : "false");
+            setTls(initTls ?? true);
             setUsername("");
             setPassword("");
         };
@@ -306,11 +302,12 @@ export const DataSourceForm = forwardRef<DataSourceFormHandle, DataSourceFormPro
                     <View style={styles.inlineContainer}>
                         <View
                             style={{ width: "50%", padding: 5, paddingRight: 10, paddingLeft: 0 }}>
-                            <Dropdown
+                            <SwitchDropdown
                                 title="Tls"
-                                selectedValue={tls}
-                                options={tlsOptions}
+                                value={tls}
                                 onSelected={setTls}
+                                trueLabel="Use tls"
+                                falseLabel="Don't use tls"
                             />
                         </View>
 

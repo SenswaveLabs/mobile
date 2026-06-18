@@ -1,4 +1,4 @@
-import AutomationList from "@/components/automations/AutomationList";
+//import AutomationList from "@/components/automations/AutomationList";
 import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
 import UserNote from "@/components/common/UserNote";
@@ -7,12 +7,13 @@ import NoHomeScreen from "@/components/home/NoHomeScreen";
 import HomeWidgets from "@/components/home/widgets/HomeWidgets";
 import RoomsView from "@/components/room/RoomsView";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
+import { WhatsNewModal } from "@/components/common/WhatsNewModal";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { View, BackHandler, StyleSheet } from "react-native";
-import HorizontalSelector from "@/components/common/HorizontalSelector";
+//import HorizontalSelector from "@/components/common/HorizontalSelector";
 
 const sections: string[] = ["Devices", "Automations"];
 
@@ -38,7 +39,9 @@ function Index() {
 
     //enable when autoimatiuons are added
 
-    const [section, setSection] = useState(sections[0]);
+    // eslint ignore @typescript-eslint/no-unused-vars
+    //const [section, setSection] = useState(sections[0]);
+    const [section] = useState(sections[0]);
 
     const homeClicked = () => {
         router.navigate("home/details");
@@ -97,6 +100,7 @@ function Index() {
 
     return (
         <View style={styles.container}>
+            <WhatsNewModal />
             <ConfirmDialog
                 visible={showExitDialog}
                 title="Exit App"
@@ -107,12 +111,12 @@ function Index() {
                 onConfirm={() => BackHandler.exitApp()}
                 onCancel={() => setShowExitDialog(false)}
             />
-            <HorizontalSelector
+            {/* <HorizontalSelector
                 options={sections}
                 selected={section}
                 onSelect={setSection}
                 margin={{ top: 15, left: 15, right: 15, bottom: 15 }}
-            />
+            /> */}
 
             <View>
                 <HomeWidgets padding={{ top: 0, bottom: 15, left: 15, right: 15 }} />
@@ -131,7 +135,7 @@ function Index() {
                     </View>
                 )}
 
-                {section === "Automations" && <AutomationList />}
+                {/* {section === "Automations" && <AutomationList />} */}
             </View>
 
             <FAB actions={fabActions} />

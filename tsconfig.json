@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "jsx":"react-native",
-    "lib": ["ES2015", "DOM"],
+    "lib": ["ES2017", "DOM"],
     "strict": true,
     "paths": {
       "@/*": [

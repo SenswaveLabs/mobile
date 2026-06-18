@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, Dimensions, TouchableOpacity } from "react-native";
+import {
+    View,
+    StyleSheet,
+    Dimensions,
+    TouchableOpacity,
+    ScrollView,
+    RefreshControl,
+} from "react-native";
 import WidgetView from "../../widgets/WidgetView";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { CalculatedWidget, GridDashboardConfiguration, PositionedWidget } from "../DashboardView";
@@ -54,6 +61,7 @@ export default function GridDashboardView() {
         rowSpan: 1,
         colSpan: 1,
     });
+    const [refreshing, setRefreshing] = useState(false);
 
     useEffect(() => {
         if (!device.currentDashboard) {
@@ -84,8 +92,10 @@ export default function GridDashboardView() {
         return toogleMode && newWidgetStart !== null && newWidgetStart !== undefined;
     };
 
-    const isRefreshing = (): boolean => {
-        return !device.loading;
+    const onRefresh = async () => {
+        setRefreshing(true);
+        await device.refresh(false);
+        setRefreshing(false);
     };
 
     const toogleModeClicked = () => {
@@ -223,404 +233,410 @@ export default function GridDashboardView() {
     const occupiedMap = getOccupiedMap();
 
     return (
-        <View
-            style={{ height: "100%", alignItems: "center", paddingBottom: BottomBarPadding }}
-            onLayout={handleLayout}>
-            <View style={{ height: "100%", width: "100%" }}>
-                <View style={styles.container}>
-                    {positionedWidgets.map((widget) => {
-                        const calculatedWidget =
-                            calculatedWidgets.find((w) => w.id === widget.widgetId) ||
-                            InvalidWidget(widget.widgetId);
+        <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={{ flex: 1 }}
+            scrollEnabled={false}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
+            <View
+                style={{ height: "100%", alignItems: "center", paddingBottom: BottomBarPadding }}
+                onLayout={handleLayout}>
+                <View style={{ height: "100%", width: "100%" }}>
+                    <View style={styles.container}>
+                        {positionedWidgets.map((widget) => {
+                            const calculatedWidget =
+                                calculatedWidgets.find((w) => w.id === widget.widgetId) ||
+                                InvalidWidget(widget.widgetId);
 
-                        return (
-                            <WidgetView
-                                key={`r${widget.row}c${widget.column}`}
-                                calculatedWidget={calculatedWidget}
-                                positionedWidget={widget}
-                                itemHeight={itemHeight}
-                                itemWidth={gridItemWidth}
-                                gap={gap}
-                                disabled={toogleMode}
-                            />
-                        );
-                    })}
+                            return (
+                                <WidgetView
+                                    key={`r${widget.row}c${widget.column}`}
+                                    calculatedWidget={calculatedWidget}
+                                    positionedWidget={widget}
+                                    itemHeight={itemHeight}
+                                    itemWidth={gridItemWidth}
+                                    gap={gap}
+                                    disabled={toogleMode}
+                                />
+                            );
+                        })}
 
-                    {toogleMode &&
-                        !newWidgetStart &&
-                        occupiedMap.map((rowArray, rIndex) =>
-                            rowArray.map((isOccupied, cIndex) => {
-                                if (!isOccupied) {
-                                    return (
-                                        <TouchableOpacity
-                                            key={`add-r${rIndex}-c${cIndex}`}
-                                            style={[
-                                                {
-                                                    position: "absolute",
-                                                    top: rIndex * (itemHeight + gap),
-                                                    left: cIndex * (gridItemWidth + gap),
-                                                    width: gridItemWidth,
-                                                    height: itemHeight,
-                                                    alignItems: "center",
-                                                    justifyContent: "center",
-                                                    borderRadius: 8,
-                                                    backgroundColor: theme.current.colors.primary,
-                                                    opacity: 0.7,
-                                                    borderWidth: 1,
-                                                    borderColor: "#ccc",
-                                                    zIndex: 0,
-                                                },
-                                                shadowStyles.default,
-                                            ]}
-                                            onPress={() => onAddWidgetPress(rIndex, cIndex)}>
-                                            <Icon icon="add-outline" size={30} color="onPrimary" />
-                                        </TouchableOpacity>
-                                    );
-                                }
-                            }),
-                        )}
+                        {toogleMode &&
+                            !newWidgetStart &&
+                            occupiedMap.map((rowArray, rIndex) =>
+                                rowArray.map((isOccupied, cIndex) => {
+                                    if (!isOccupied) {
+                                        return (
+                                            <TouchableOpacity
+                                                key={`add-r${rIndex}-c${cIndex}`}
+                                                style={[
+                                                    {
+                                                        position: "absolute",
+                                                        top: rIndex * (itemHeight + gap),
+                                                        left: cIndex * (gridItemWidth + gap),
+                                                        width: gridItemWidth,
+                                                        height: itemHeight,
+                                                        alignItems: "center",
+                                                        justifyContent: "center",
+                                                        borderRadius: 8,
+                                                        backgroundColor:
+                                                            theme.current.colors.primary,
+                                                        opacity: 0.7,
+                                                        borderWidth: 1,
+                                                        borderColor: "#ccc",
+                                                        zIndex: 0,
+                                                    },
+                                                    shadowStyles.default,
+                                                ]}
+                                                onPress={() => onAddWidgetPress(rIndex, cIndex)}>
+                                                <Icon
+                                                    icon="add-outline"
+                                                    size={30}
+                                                    color="onPrimary"
+                                                />
+                                            </TouchableOpacity>
+                                        );
+                                    }
+                                }),
+                            )}
 
-                    {toogleMode && newWidgetStart && (
-                        <>
-                            {/* Widget Preview Box */}
-                            <View
-                                style={{
-                                    position: "absolute",
-                                    top: newWidgetStart.row * (itemHeight + gap),
-                                    left: newWidgetStart.column * (gridItemWidth + gap),
-                                    width:
+                        {toogleMode && newWidgetStart && (
+                            <>
+                                {/* Widget Preview Box */}
+                                <View
+                                    style={{
+                                        position: "absolute",
+                                        top: newWidgetStart.row * (itemHeight + gap),
+                                        left: newWidgetStart.column * (gridItemWidth + gap),
+                                        width:
+                                            gridItemWidth * newWidgetSize.colSpan +
+                                            gap * (newWidgetSize.colSpan - 1),
+                                        height:
+                                            itemHeight * newWidgetSize.rowSpan +
+                                            gap * (newWidgetSize.rowSpan - 1),
+                                        backgroundColor: theme.current.colors.secondary,
+                                        opacity: 0.4,
+                                        borderColor: theme.current.colors.secondary,
+                                        borderRadius: 8,
+                                        borderWidth: 2,
+                                        zIndex: 10,
+                                    }}
+                                />
+
+                                {/* UP Controls */}
+                                {(() => {
+                                    const map = getOccupiedMap();
+                                    const canShrink = newWidgetSize.rowSpan > 1;
+
+                                    const nextRow = newWidgetStart.row - 1;
+                                    const canGrow =
+                                        nextRow >= 0 &&
+                                        (() => {
+                                            const { column } = newWidgetStart;
+                                            const { colSpan } = newWidgetSize;
+                                            return Array.from(
+                                                { length: colSpan },
+                                                (_, i) => !map[nextRow][column + i],
+                                            ).every(Boolean);
+                                        })();
+
+                                    if (!canShrink && !canGrow) return null;
+
+                                    const top = newWidgetStart.row * (itemHeight + gap) - 14;
+                                    const left = newWidgetStart.column * (gridItemWidth + gap);
+                                    const currentWidth =
                                         gridItemWidth * newWidgetSize.colSpan +
-                                        gap * (newWidgetSize.colSpan - 1),
-                                    height:
+                                        gap * (newWidgetSize.colSpan - 1);
+
+                                    return (
+                                        <View
+                                            style={{
+                                                position: "absolute",
+                                                top,
+                                                left,
+                                                zIndex: 11,
+                                                flexDirection: "row",
+                                                justifyContent: "center",
+                                                width: currentWidth,
+                                                gap: 5,
+                                            }}>
+                                            {canShrink && (
+                                                <ImageButton
+                                                    type="alternative"
+                                                    icon="remove-outline"
+                                                    size={16}
+                                                    onPress={() => adjustWidgetSize("up", false)}
+                                                />
+                                            )}
+
+                                            {canGrow && (
+                                                <ImageButton
+                                                    type="alternative"
+                                                    icon="add-outline"
+                                                    size={16}
+                                                    onPress={() => adjustWidgetSize("up", true)}
+                                                />
+                                            )}
+                                        </View>
+                                    );
+                                })()}
+
+                                {/* DOWN Controls */}
+                                {(() => {
+                                    const map = getOccupiedMap();
+                                    const canShrink = newWidgetSize.rowSpan > 1;
+
+                                    const nextRow = newWidgetStart.row + newWidgetSize.rowSpan;
+                                    const canGrow =
+                                        nextRow < rows &&
+                                        (() => {
+                                            const { column } = newWidgetStart;
+                                            const { colSpan } = newWidgetSize;
+                                            return Array.from(
+                                                { length: colSpan },
+                                                (_, i) => !map[nextRow][column + i],
+                                            ).every(Boolean);
+                                        })();
+
+                                    if (!canShrink && !canGrow) return null;
+
+                                    const top = nextRow * (itemHeight + gap) - 14;
+                                    const left = newWidgetStart.column * (gridItemWidth + gap);
+                                    const currentWidth =
+                                        gridItemWidth * newWidgetSize.colSpan +
+                                        gap * (newWidgetSize.colSpan - 1);
+
+                                    return (
+                                        <View
+                                            style={{
+                                                position: "absolute",
+                                                top,
+                                                left,
+                                                zIndex: 11,
+                                                flexDirection: "row",
+                                                justifyContent: "center",
+                                                width: currentWidth,
+                                                gap: 5,
+                                            }}>
+                                            {canShrink && (
+                                                <ImageButton
+                                                    type="alternative"
+                                                    icon="remove-outline"
+                                                    size={16}
+                                                    onPress={() => adjustWidgetSize("down", false)}
+                                                />
+                                            )}
+                                            {canGrow && (
+                                                <ImageButton
+                                                    type="alternative"
+                                                    icon="add-outline"
+                                                    size={16}
+                                                    onPress={() => adjustWidgetSize("down", true)}
+                                                />
+                                            )}
+                                        </View>
+                                    );
+                                })()}
+
+                                {/* LEFT Controls */}
+                                {(() => {
+                                    const map = getOccupiedMap();
+                                    const canShrink = newWidgetSize.colSpan > 1;
+
+                                    const nextCol = newWidgetStart.column - 1;
+                                    const canGrow =
+                                        nextCol >= 0 &&
+                                        (() => {
+                                            const { row } = newWidgetStart;
+                                            const { rowSpan } = newWidgetSize;
+                                            return Array.from(
+                                                { length: rowSpan },
+                                                (_, i) => !map[row + i][nextCol],
+                                            ).every(Boolean);
+                                        })();
+
+                                    if (!canShrink && !canGrow) return null;
+
+                                    const left = newWidgetStart.column * (gridItemWidth + gap) - 14;
+                                    const top = newWidgetStart.row * (itemHeight + gap);
+                                    const currentHeight =
                                         itemHeight * newWidgetSize.rowSpan +
-                                        gap * (newWidgetSize.rowSpan - 1),
-                                    backgroundColor: theme.current.colors.secondary,
-                                    opacity: 0.4,
-                                    borderColor: theme.current.colors.secondary,
-                                    borderRadius: 8,
-                                    borderWidth: 2,
-                                    zIndex: 10,
-                                }}
+                                        gap * (newWidgetSize.rowSpan - 1);
+
+                                    return (
+                                        <View
+                                            style={{
+                                                position: "absolute",
+                                                top,
+                                                left,
+                                                zIndex: 11,
+                                                flexDirection: "column",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                height: currentHeight,
+                                                gap: 5,
+                                            }}>
+                                            {canShrink && (
+                                                <ImageButton
+                                                    type="alternative"
+                                                    icon="remove-outline"
+                                                    size={16}
+                                                    onPress={() => adjustWidgetSize("left", false)}
+                                                />
+                                            )}
+                                            {canGrow && (
+                                                <ImageButton
+                                                    type="alternative"
+                                                    icon="add-outline"
+                                                    size={16}
+                                                    onPress={() => adjustWidgetSize("left", true)}
+                                                />
+                                            )}
+                                        </View>
+                                    );
+                                })()}
+
+                                {/* RIGHT Controls */}
+                                {(() => {
+                                    const map = getOccupiedMap();
+                                    const canShrink = newWidgetSize.colSpan > 1;
+
+                                    const nextCol = newWidgetStart.column + newWidgetSize.colSpan;
+                                    const canGrow =
+                                        nextCol < columns &&
+                                        (() => {
+                                            const { row } = newWidgetStart;
+                                            const { rowSpan } = newWidgetSize;
+                                            return Array.from(
+                                                { length: rowSpan },
+                                                (_, i) => !map[row + i][nextCol],
+                                            ).every(Boolean);
+                                        })();
+
+                                    if (!canShrink && !canGrow) return null;
+
+                                    const left =
+                                        newWidgetStart.column * (gridItemWidth + gap) +
+                                        gridItemWidth * newWidgetSize.colSpan +
+                                        gap * (newWidgetSize.colSpan - 1) -
+                                        14;
+
+                                    const top = newWidgetStart.row * (itemHeight + gap);
+                                    const currentHeight =
+                                        itemHeight * newWidgetSize.rowSpan +
+                                        gap * (newWidgetSize.rowSpan - 1);
+
+                                    return (
+                                        <View
+                                            style={{
+                                                position: "absolute",
+                                                top,
+                                                left,
+                                                zIndex: 11,
+                                                flexDirection: "column",
+                                                alignItems: "center",
+                                                justifyContent: "center",
+                                                height: currentHeight,
+                                                gap: 5,
+                                            }}>
+                                            {canShrink && (
+                                                <ImageButton
+                                                    type="alternative"
+                                                    icon="remove-outline"
+                                                    size={16}
+                                                    onPress={() => adjustWidgetSize("right", false)}
+                                                />
+                                            )}
+                                            {canGrow && (
+                                                <ImageButton
+                                                    type="alternative"
+                                                    icon="add-outline"
+                                                    size={16}
+                                                    onPress={() => adjustWidgetSize("right", true)}
+                                                />
+                                            )}
+                                        </View>
+                                    );
+                                })()}
+                            </>
+                        )}
+                    </View>
+                </View>
+
+                <View
+                    style={{
+                        position: "absolute",
+                        bottom: 0,
+                        marginBottom: 15,
+                        flexDirection: "row",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        width: "100%",
+                        paddingHorizontal: 15,
+                        paddingRight: addMode() ? 15 : 80,
+                    }}>
+                    {addMode() ? (
+                        <View
+                            style={{
+                                flex: 1,
+                                flexDirection: "row",
+                                justifyContent: "flex-end",
+                                gap: 12,
+                            }}>
+                            <ImageButton icon="checkmark-outline" size={40} onPress={addWidget} />
+                            <ImageButton
+                                icon="close-outline"
+                                size={40}
+                                onPress={toogleModeClicked}
                             />
-
-                            {/* UP Controls */}
-                            {(() => {
-                                const map = getOccupiedMap();
-                                const canShrink = newWidgetSize.rowSpan > 1;
-
-                                const nextRow = newWidgetStart.row - 1;
-                                const canGrow =
-                                    nextRow >= 0 &&
-                                    (() => {
-                                        const { column } = newWidgetStart;
-                                        const { colSpan } = newWidgetSize;
-                                        return Array.from(
-                                            { length: colSpan },
-                                            (_, i) => !map[nextRow][column + i],
-                                        ).every(Boolean);
-                                    })();
-
-                                if (!canShrink && !canGrow) return null;
-
-                                const top = newWidgetStart.row * (itemHeight + gap) - 14;
-                                const left = newWidgetStart.column * (gridItemWidth + gap);
-                                const currentWidth =
-                                    gridItemWidth * newWidgetSize.colSpan +
-                                    gap * (newWidgetSize.colSpan - 1);
-
-                                return (
-                                    <View
-                                        style={{
-                                            position: "absolute",
-                                            top,
-                                            left,
-                                            zIndex: 11,
-                                            flexDirection: "row",
-                                            justifyContent: "center",
-                                            width: currentWidth,
-                                            gap: 5,
-                                        }}>
-                                        {canShrink && (
-                                            <ImageButton
-                                                type="alternative"
-                                                icon="remove-outline"
-                                                size={16}
-                                                onPress={() => adjustWidgetSize("up", false)}
-                                            />
-                                        )}
-
-                                        {canGrow && (
-                                            <ImageButton
-                                                type="alternative"
-                                                icon="add-outline"
-                                                size={16}
-                                                onPress={() => adjustWidgetSize("up", true)}
-                                            />
-                                        )}
-                                    </View>
-                                );
-                            })()}
-
-                            {/* DOWN Controls */}
-                            {(() => {
-                                const map = getOccupiedMap();
-                                const canShrink = newWidgetSize.rowSpan > 1;
-
-                                const nextRow = newWidgetStart.row + newWidgetSize.rowSpan;
-                                const canGrow =
-                                    nextRow < rows &&
-                                    (() => {
-                                        const { column } = newWidgetStart;
-                                        const { colSpan } = newWidgetSize;
-                                        return Array.from(
-                                            { length: colSpan },
-                                            (_, i) => !map[nextRow][column + i],
-                                        ).every(Boolean);
-                                    })();
-
-                                if (!canShrink && !canGrow) return null;
-
-                                const top = nextRow * (itemHeight + gap) - 14;
-                                const left = newWidgetStart.column * (gridItemWidth + gap);
-                                const currentWidth =
-                                    gridItemWidth * newWidgetSize.colSpan +
-                                    gap * (newWidgetSize.colSpan - 1);
-
-                                return (
-                                    <View
-                                        style={{
-                                            position: "absolute",
-                                            top,
-                                            left,
-                                            zIndex: 11,
-                                            flexDirection: "row",
-                                            justifyContent: "center",
-                                            width: currentWidth,
-                                            gap: 5,
-                                        }}>
-                                        {canShrink && (
-                                            <ImageButton
-                                                type="alternative"
-                                                icon="remove-outline"
-                                                size={16}
-                                                onPress={() => adjustWidgetSize("down", false)}
-                                            />
-                                        )}
-                                        {canGrow && (
-                                            <ImageButton
-                                                type="alternative"
-                                                icon="add-outline"
-                                                size={16}
-                                                onPress={() => adjustWidgetSize("down", true)}
-                                            />
-                                        )}
-                                    </View>
-                                );
-                            })()}
-
-                            {/* LEFT Controls */}
-                            {(() => {
-                                const map = getOccupiedMap();
-                                const canShrink = newWidgetSize.colSpan > 1;
-
-                                const nextCol = newWidgetStart.column - 1;
-                                const canGrow =
-                                    nextCol >= 0 &&
-                                    (() => {
-                                        const { row } = newWidgetStart;
-                                        const { rowSpan } = newWidgetSize;
-                                        return Array.from(
-                                            { length: rowSpan },
-                                            (_, i) => !map[row + i][nextCol],
-                                        ).every(Boolean);
-                                    })();
-
-                                if (!canShrink && !canGrow) return null;
-
-                                const left = newWidgetStart.column * (gridItemWidth + gap) - 14;
-                                const top = newWidgetStart.row * (itemHeight + gap);
-                                const currentHeight =
-                                    itemHeight * newWidgetSize.rowSpan +
-                                    gap * (newWidgetSize.rowSpan - 1);
-
-                                return (
-                                    <View
-                                        style={{
-                                            position: "absolute",
-                                            top,
-                                            left,
-                                            zIndex: 11,
-                                            flexDirection: "column",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                            height: currentHeight,
-                                            gap: 5,
-                                        }}>
-                                        {canShrink && (
-                                            <ImageButton
-                                                type="alternative"
-                                                icon="remove-outline"
-                                                size={16}
-                                                onPress={() => adjustWidgetSize("left", false)}
-                                            />
-                                        )}
-                                        {canGrow && (
-                                            <ImageButton
-                                                type="alternative"
-                                                icon="add-outline"
-                                                size={16}
-                                                onPress={() => adjustWidgetSize("left", true)}
-                                            />
-                                        )}
-                                    </View>
-                                );
-                            })()}
-
-                            {/* RIGHT Controls */}
-                            {(() => {
-                                const map = getOccupiedMap();
-                                const canShrink = newWidgetSize.colSpan > 1;
-
-                                const nextCol = newWidgetStart.column + newWidgetSize.colSpan;
-                                const canGrow =
-                                    nextCol < columns &&
-                                    (() => {
-                                        const { row } = newWidgetStart;
-                                        const { rowSpan } = newWidgetSize;
-                                        return Array.from(
-                                            { length: rowSpan },
-                                            (_, i) => !map[row + i][nextCol],
-                                        ).every(Boolean);
-                                    })();
-
-                                if (!canShrink && !canGrow) return null;
-
-                                const left =
-                                    newWidgetStart.column * (gridItemWidth + gap) +
-                                    gridItemWidth * newWidgetSize.colSpan +
-                                    gap * (newWidgetSize.colSpan - 1) -
-                                    14;
-
-                                const top = newWidgetStart.row * (itemHeight + gap);
-                                const currentHeight =
-                                    itemHeight * newWidgetSize.rowSpan +
-                                    gap * (newWidgetSize.rowSpan - 1);
-
-                                return (
-                                    <View
-                                        style={{
-                                            position: "absolute",
-                                            top,
-                                            left,
-                                            zIndex: 11,
-                                            flexDirection: "column",
-                                            alignItems: "center",
-                                            justifyContent: "center",
-                                            height: currentHeight,
-                                            gap: 5,
-                                        }}>
-                                        {canShrink && (
-                                            <ImageButton
-                                                type="alternative"
-                                                icon="remove-outline"
-                                                size={16}
-                                                onPress={() => adjustWidgetSize("right", false)}
-                                            />
-                                        )}
-                                        {canGrow && (
-                                            <ImageButton
-                                                type="alternative"
-                                                icon="add-outline"
-                                                size={16}
-                                                onPress={() => adjustWidgetSize("right", true)}
-                                            />
-                                        )}
-                                    </View>
-                                );
-                            })()}
+                        </View>
+                    ) : (
+                        <>
+                            <View style={{ flex: 1, alignItems: "center", paddingHorizontal: 0 }}>
+                                <UserNote text={"Visible values are only informational."} />
+                            </View>
                         </>
                     )}
                 </View>
-            </View>
 
-            <View
-                style={{
-                    position: "absolute",
-                    bottom: 0,
-                    marginBottom: 15,
-                    flexDirection: "row",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    width: "100%",
-                    paddingHorizontal: 15,
-                    paddingRight: addMode() ? 15 : 80,
-                }}>
-                {addMode() ? (
-                    <View
-                        style={{
-                            flex: 1,
-                            flexDirection: "row",
-                            justifyContent: "flex-end",
-                            gap: 12,
-                        }}>
-                        <ImageButton icon="checkmark-outline" size={40} onPress={addWidget} />
-                        <ImageButton icon="close-outline" size={40} onPress={toogleModeClicked} />
-                    </View>
-                ) : (
-                    <>
-                        <View style={{ flex: 1, alignItems: "center", paddingHorizontal: 0 }}>
-                            <UserNote text={"Visible values are only informational."} />
-                        </View>
-
-                        {isRefreshing() && (
-                            <ImageButton
-                                style={{ marginRight: 0 }}
-                                icon={"refresh-outline"}
-                                size={40}
-                                onPress={() => device.refresh(true)}
-                            />
-                        )}
-                    </>
+                {!addMode() && (
+                    <FAB
+                        actions={
+                            toogleMode
+                                ? [
+                                      {
+                                          icon: "arrow-undo-outline",
+                                          label: "Cancel",
+                                          onPress: toogleModeClicked,
+                                      },
+                                  ]
+                                : [
+                                      {
+                                          icon: "hardware-chip-outline",
+                                          label: "Device Details",
+                                          onPress: deviceDetailsClicked,
+                                      },
+                                      {
+                                          icon: "add-circle-outline",
+                                          label: "Add Dashboard",
+                                          onPress: addDashboardClicked,
+                                      },
+                                      {
+                                          icon: "create-outline",
+                                          label: "Dashboard Details",
+                                          onPress: editDashboardClicked,
+                                      },
+                                      {
+                                          icon: "apps-outline",
+                                          label: "Place Widget",
+                                          onPress: toogleModeClicked,
+                                      },
+                                  ]
+                        }
+                    />
                 )}
             </View>
-
-            {!addMode() && (
-                <FAB
-                    actions={
-                        toogleMode
-                            ? [
-                                  {
-                                      icon: "arrow-undo-outline",
-                                      label: "Cancel",
-                                      onPress: toogleModeClicked,
-                                  },
-                              ]
-                            : [
-                                  {
-                                      icon: "hardware-chip-outline",
-                                      label: "Device Details",
-                                      onPress: deviceDetailsClicked,
-                                  },
-                                  {
-                                      icon: "add-circle-outline",
-                                      label: "Add Dashboard",
-                                      onPress: addDashboardClicked,
-                                  },
-                                  {
-                                      icon: "create-outline",
-                                      label: "Dashboard Details",
-                                      onPress: editDashboardClicked,
-                                  },
-                                  {
-                                      icon: "apps-outline",
-                                      label: "Place Widget",
-                                      onPress: toogleModeClicked,
-                                  },
-                              ]
-                    }
-                />
-            )}
-        </View>
+        </ScrollView>
     );
 }
 

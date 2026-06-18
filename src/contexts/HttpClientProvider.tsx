@@ -107,9 +107,9 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
             }
 
             if (response.statusCode === 401) {
-                const refreshResult = await s.refresh();
+                const newToken = await s.refresh();
 
-                if (!refreshResult) {
+                if (!newToken) {
                     console.error("[HttpClient] Failed to refresh auth token");
                     refreshFailureCountRef.current++;
                     if (refreshFailureCountRef.current >= 10) {
@@ -120,6 +120,17 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
                 }
 
                 refreshFailureCountRef.current = 0;
+
+                const retryOptions: RequestInit = {
+                    method,
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${newToken}`,
+                    },
+                    body: body ? JSON.stringify(body) : undefined,
+                };
+
+                return await executeTimeout(url, retryOptions, timeoutMs);
             }
 
             // valid only when LegalMiddleware returns 403 for missing consents
@@ -130,18 +141,7 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
                 return unauthorized;
             }
 
-            const retryHeaders = {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${sessionRef.current.session.accessToken}`,
-            };
-
-            const retryOptions: RequestInit = {
-                method,
-                headers: retryHeaders,
-                body: body ? JSON.stringify(body) : undefined,
-            };
-
-            return await executeTimeout(url, retryOptions, timeoutMs);
+            return response;
         },
         [],
     );

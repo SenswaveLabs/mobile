@@ -55,7 +55,7 @@ function Dropdown({
     function optionComponent(option: Option, setOption?: (o: string) => void) {
         const onPress = () => {
             if (setOption) {
-                console.info("[Dropdown] Option selected: ", option.name);
+                console.info(`[Dropdown] Option selected: ${option.name}. Value: ${option.value}.`);
                 setOption(option.value);
             }
             toggleDropdown();
