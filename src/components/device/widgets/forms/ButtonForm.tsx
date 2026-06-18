@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Input from "@/components/common/Input";
 import InputNumber from "@/components/common/InputNumber";
 import Text from "@/components/common/Text";
-import { Switch } from "@/components/common/Switch";
+import SwitchDropdown from "@/components/common/SwitchDropdown";
 import { useWidgetDetails } from "@/contexts/custom/WidgetDetailsProvider";
 import { View } from "react-native";
 import { OperationType } from "@/contexts/custom/DeviceListProvider";
@@ -350,39 +350,23 @@ const ButtonForm = ({ edit }: ButtonFormProps) => {
         );
     }
 
-    const onBooleanValueChange = () => {
-        const newValue = !booleanValue;
-
-        setBooleanValue(newValue);
-
-        widgetDetails.setWidget({
-            ...widgetDetails.widget!,
-            configuration: {
-                ...widgetDetails.widget?.configuration,
-                value: newValue,
-            },
-        });
-    };
-
     if (widgetDetails.operation!.type === "Boolean") {
         return (
-            <View
-                style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    paddingTop: 5,
-                }}>
-                <Text size="medium" color="onBackground" bold={true}>
-                    Value to send
-                </Text>
-                <Switch
-                    value={{ value: booleanValue }}
-                    onPress={onBooleanValueChange}
-                    orientation="horizontal"
-                    disabled={edit}
-                />
-            </View>
+            <SwitchDropdown
+                title="Value to send"
+                value={booleanValue}
+                onSelected={(v) => {
+                    setBooleanValue(v);
+                    widgetDetails.setWidget({
+                        ...widgetDetails.widget!,
+                        configuration: {
+                            ...widgetDetails.widget?.configuration,
+                            value: v,
+                        },
+                    });
+                }}
+                disablePress={edit}
+            />
         );
     }
 

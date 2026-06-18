@@ -2,10 +2,10 @@ import Button from "@/components/common/Button";
 import Dropdown, { Option } from "@/components/common/Dropdown";
 import Input from "@/components/common/Input";
 import InputNumber from "@/components/common/InputNumber";
+import SwitchDropdown from "@/components/common/SwitchDropdown";
 import { useOperationForm } from "@/contexts/custom/OperationFormProvider";
 import React, { useRef, useState } from "react";
 import { View } from "react-native";
-import { Switch } from "@/components/common/Switch";
 
 const TypeOptions: Option[] = [
     { name: "Boolean Value", value: "Boolean" },
@@ -119,15 +119,11 @@ const OptionsOperationFormModal = ({ onClose }: OptionsOperationFormModalProps) 
             />
 
             {type === "Boolean" ? (
-                <View style={{ flexDirection: "row", width: "100%" }}>
-                    <Switch
-                        value={{ value: Boolean(inputValue) }}
-                        onPress={() => {
-                            setInputValue(!inputValue);
-                        }}
-                        orientation={"horizontal"}
-                    />
-                </View>
+                <SwitchDropdown
+                    value={Boolean(inputValue)}
+                    onSelected={(v) => setInputValue(v)}
+                    style={{ marginBottom: 10 }}
+                />
             ) : type === "Number" ? (
                 <InputNumber
                     value={typeof inputValue === "number" ? inputValue : undefined}

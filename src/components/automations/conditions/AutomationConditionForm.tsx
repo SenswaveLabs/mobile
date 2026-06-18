@@ -7,12 +7,10 @@ import { useHttpClient } from "@/contexts/HttpClientProvider";
 import ImageButton from "@/components/common/ImageButton";
 import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import Dropdown, { Option } from "@/components/common/Dropdown";
+import SwitchDropdown from "@/components/common/SwitchDropdown";
 import { ListResponse } from "@/utils/httpClient";
 import { OperationListDto } from "@/contexts/custom/DeviceListProvider";
 import { useAutomation } from "@/contexts/custom/AutomationProvider";
-import { Switch } from "@/components/common/Switch";
-import { useTheme } from "@/contexts/ThemeProvider";
-import { shadowStyles } from "@/styles/shadowStyles";
 import { ConditionType, OperationToConditionMap } from "@/types/AutomationsTypes";
 import { useRouter } from "expo-router";
 
@@ -39,7 +37,6 @@ export default function AutomationConditionForm({
     conditionConfiguration: initialConditionConfiguration,
 }: AutomationConditionFormProps) {
     const router = useRouter();
-    const theme = useTheme();
     const toast = useToast();
     const httpClient = useHttpClient();
     const devices = useDeviceList();
@@ -260,23 +257,13 @@ export default function AutomationConditionForm({
                 )}
 
                 {conditionType === "BooleanCondition" && (
-                    <View
-                        style={{
-                            backgroundColor: theme.current.colors.primary,
-                            ...shadowStyles.default,
-                            ...styles.switchContainer,
-                        }}>
-                        <View style={{ flex: 1 }}>
-                            <Text size="medium">Condition Requirement</Text>
-                            <Text size="medium">Met when device is {isOn ? "ON" : "OFF"}</Text>
-                        </View>
-                        <Switch
-                            orientation="horizontal"
-                            value={{ value: isOn }}
-                            onPress={() => setIsOn(!isOn)}
-                            style={{ width: 60, height: 30 }}
-                        />
-                    </View>
+                    <SwitchDropdown
+                        title="Condition Requirement"
+                        value={isOn}
+                        onSelected={setIsOn}
+                        trueLabel="Met when device is ON"
+                        falseLabel="Met when device is OFF"
+                    />
                 )}
             </View>
 
@@ -341,17 +328,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         justifyContent: "space-between",
     },
-    switchContainer: {
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        paddingVertical: 15,
-        paddingHorizontal: 10,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: "#eee",
-    },
-    buttonContainer: {
+buttonContainer: {
         position: "absolute",
         bottom: 0,
         right: 15,
