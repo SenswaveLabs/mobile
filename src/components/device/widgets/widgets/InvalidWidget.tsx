@@ -19,7 +19,6 @@ export default function InvalidWidget({ operations, widget, disabled }: InvalidW
             style={{
                 backgroundColor: theme.current.colors.primary,
                 borderRadius: 8,
-                alignContent: "center",
                 width: "100%",
                 height: "100%",
                 justifyContent: "center",
@@ -28,7 +27,7 @@ export default function InvalidWidget({ operations, widget, disabled }: InvalidW
             }}
             disabled={disabled}
             onPress={() => operations(widget.id)}>
-            <Text size={"medium"} color={"error"}>
+            <Text size={"medium"} color={"error"} style={{ textAlign: "center" }}>
                 Invalid Widget
             </Text>
         </Pressable>

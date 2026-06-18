@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, Dimensions, TouchableOpacity } from "react-native";
+import { View, StyleSheet, Dimensions, TouchableOpacity, ScrollView, RefreshControl } from "react-native";
 import WidgetView from "../../widgets/WidgetView";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { CalculatedWidget, GridDashboardConfiguration, PositionedWidget } from "../DashboardView";
@@ -54,6 +54,7 @@ export default function GridDashboardView() {
         rowSpan: 1,
         colSpan: 1,
     });
+    const [refreshing, setRefreshing] = useState(false);
 
     useEffect(() => {
         if (!device.currentDashboard) {
@@ -84,8 +85,10 @@ export default function GridDashboardView() {
         return toogleMode && newWidgetStart !== null && newWidgetStart !== undefined;
     };
 
-    const isRefreshing = (): boolean => {
-        return !device.loading;
+    const onRefresh = async () => {
+        setRefreshing(true);
+        await device.refresh(false);
+        setRefreshing(false);
     };
 
     const toogleModeClicked = () => {
@@ -223,6 +226,11 @@ export default function GridDashboardView() {
     const occupiedMap = getOccupiedMap();
 
     return (
+        <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={{ flex: 1 }}
+            scrollEnabled={false}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
         <View
             style={{ height: "100%", alignItems: "center", paddingBottom: BottomBarPadding }}
             onLayout={handleLayout}>
@@ -572,14 +580,6 @@ export default function GridDashboardView() {
                             <UserNote text={"Visible values are only informational."} />
                         </View>
 
-                        {isRefreshing() && (
-                            <ImageButton
-                                style={{ marginRight: 0 }}
-                                icon={"refresh-outline"}
-                                size={40}
-                                onPress={() => device.refresh(true)}
-                            />
-                        )}
                     </>
                 )}
             </View>
@@ -621,6 +621,7 @@ export default function GridDashboardView() {
                 />
             )}
         </View>
+        </ScrollView>
     );
 }
 
