@@ -45,7 +45,7 @@ interface SessionProperties {
     toogleRememberMe: () => Promise<void>;
 
     confirmEmail: (userId: string, code: string) => Promise<SimpleResult>;
-    refresh: () => Promise<boolean>;
+    refresh: () => Promise<string | null>;
     login: (username: string, password: string) => Promise<Result<boolean>>;
     loginGoogle: (code: string) => Promise<SimpleResult>;
     logout: () => void;
@@ -66,7 +66,7 @@ const SessionContext = createContext<SessionProperties>({
 
     confirmEmail: async () => SimpleResult.failure("Context not initialized"),
 
-    refresh: async () => false,
+    refresh: async () => null,
     login: async () => Result.failure("Context not initialized"),
     loginGoogle: async () => SimpleResult.failure("Context not initialized"),
 
@@ -287,11 +287,11 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
         return SimpleResult.failure("Google login failed.");
     };
 
-    const refresh = async (): Promise<boolean> => {
+    const refresh = async (): Promise<string | null> => {
         try {
             if (!session.refreshToken) {
                 setSession(Unauthenticated);
-                return false;
+                return null;
             }
 
             const payload = { refreshToken: session.refreshToken };
@@ -321,24 +321,24 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
                     refreshToken: data.refreshToken,
                 });
 
-                return true;
+                return data.accessToken;
             }
 
             if (response.statusCode === 401) {
                 setSession(Unauthenticated);
                 router.replace("start");
                 console.error("[Session Provider] Refresh token invalid, logging out.");
-                return false;
+                return null;
             }
 
             // Network/server error — preserve session, let caller decide
             setSession({ ...session, loading: false });
             console.warn(`[Session Provider] Refresh network error: ${response.statusCode}`);
-            return false;
+            return null;
         } catch (error) {
             setSession({ ...session, loading: false });
             console.error(`[Session Provider] Unexpected error when refreshing tokens. ${error}`);
-            return false;
+            return null;
         }
     };
 

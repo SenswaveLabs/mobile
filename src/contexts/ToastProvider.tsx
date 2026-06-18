@@ -68,8 +68,9 @@ export const ToastProvider: FC<PropsWithChildren> = ({ children }) => {
     };
 
     const httpError = async (httpResponse: HttpResponse) => {
+        if (httpResponse.statusCode === 401) return;
+
         if (httpResponse.response === null) {
-            if (httpResponse.statusCode === 401) return;
             error("Connection error. Please check your internet connection.");
             return;
         }
