@@ -52,7 +52,9 @@ function OperationSelector({
         if (loading) return;
 
         setLoading(true);
-        const result = await httpClient.get(`v1/devices/operations/display?deviceId=${deviceId}`);
+        const result = await httpClient.get(
+            `v1/devices/operations/display?deviceId=${deviceId}&page=1&size=100`,
+        );
 
         if (result.isSuccess) {
             const content = (await result.response!.json()) as ListResponse<OperationListDto>;

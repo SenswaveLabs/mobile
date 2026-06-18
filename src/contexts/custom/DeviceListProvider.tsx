@@ -29,6 +29,8 @@ interface DeviceTile {
 interface DevicePresence {
     type: DevicePresenceType;
     operationId?: string;
+    value?: boolean | null;
+    lastSeenAtUtc?: string | null;
 }
 
 interface Device {
@@ -50,6 +52,7 @@ interface DevicesContextProps {
     filter: string;
 
     refresh(): Promise<boolean>;
+    refreshDevice(deviceId: string): Promise<void>;
     setFilter(roomId: string): void;
     updateDeviceOperation(device: Device): void;
 }
@@ -63,6 +66,9 @@ const DeviceListContext = createContext<DevicesContextProps>({
     refresh: async () => {
         console.warn("refresh not implemented.");
         return false;
+    },
+    refreshDevice: async () => {
+        console.warn("refreshDevice not implemented.");
     },
     setFilter: () => {
         console.warn("setFilter not implemented.");
@@ -102,6 +108,18 @@ const DeviceListProvider: FC<PropsWithChildren> = ({ children }) => {
         });
 
         setDevices(newDevices);
+    };
+
+    const refreshDevice = async (deviceId: string) => {
+        const result = await httpClient.get(`v1/devices/${deviceId}/display`);
+
+        if (result.isSuccess) {
+            const updated = (await result.response!.json()) as Device;
+            setDevices((prev) => prev.map((d) => (d.id === deviceId ? updated : d)));
+            console.info(`[DeviceListProvider] Refreshed device: ${deviceId}`);
+        } else {
+            console.error(`[DeviceListProvider] Failed to refresh device: ${deviceId}`, result);
+        }
     };
 
     useEffect(() => {
@@ -156,6 +174,7 @@ const DeviceListProvider: FC<PropsWithChildren> = ({ children }) => {
                 filter,
                 loading,
                 refresh,
+                refreshDevice,
                 setFilter: setFilterFunc,
                 updateDeviceOperation,
             }}>

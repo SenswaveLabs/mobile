@@ -5,13 +5,13 @@ import Input from "../common/Input";
 import IconSelector from "../common/IconSelector";
 import DeviceTile from "./tile/DeviceTile";
 import { useHomes } from "@/contexts/domain/HomeProvider";
+import { DevicePresenceType } from "@/types/DeviceTypes";
 import Dropdown, { Option } from "../common/Dropdown";
 import OperationSelector from "./operation/OperationSelector";
 import RoomSelector from "../room/RoomSelector";
 import { useToast } from "@/contexts/ToastProvider";
 import Divider from "../common/Divider";
 import Expander from "../common/Expander";
-import HorizontalSelector from "../common/HorizontalSelector";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { keyboardOffset } from "@/styles/defaultStyles";
 
@@ -50,6 +50,11 @@ const TileTypeOptions: Option[] = [
     { name: "Default", value: "Default" },
     { name: "Switch", value: "Switch" },
     { name: "Display", value: "Display" },
+];
+
+const PresenceTypeOptions: Option[] = [
+    { value: "Default", name: "No presence" },
+    { value: "BooleanOperation", name: "Boolean operation" },
 ];
 
 export interface DeviceFormRef {
@@ -119,9 +124,7 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
     );
     const [tileUnit, setTileUnit] = useState<string>(initTileUnit ?? "");
 
-    const [presenceEnabled, setPresenceEnabled] = useState<boolean>(
-        initPresenceType === "BooleanOperation",
-    );
+    const [presenceType, setPresenceType] = useState<string>(initPresenceType ?? "Default");
     const [presenceOperationId, setPresenceOperationId] = useState<string>(
         initPresenceOperationId ?? "None",
     );
@@ -186,19 +189,13 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
                 }
             }
 
-            const initPresenceEnabled = initPresenceType === "BooleanOperation";
+            values.presenceType = presenceType;
             if (
-                presenceEnabled !== initPresenceEnabled ||
-                presenceOperationId !== (initPresenceOperationId ?? "None")
+                presenceType === "BooleanOperation" &&
+                presenceOperationId !== "None" &&
+                presenceOperationId !== ""
             ) {
-                if (!presenceEnabled) {
-                    values.presenceType = "";
-                } else if (presenceOperationId !== "None" && presenceOperationId !== "") {
-                    values.presenceType = "BooleanOperation";
-                    values.presenceOperationId = presenceOperationId;
-                } else {
-                    values.presenceType = "Default";
-                }
+                values.presenceOperationId = presenceOperationId;
             }
         }
 
@@ -241,16 +238,15 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
     };
 
     const isButtonVisible = () => {
-        const initPresenceEnabled = initPresenceType === "BooleanOperation";
         return (
             name !== (initName ?? "") ||
             icon !== (initIcon ?? DefaultDeviceIcon) ||
             roomId !== (initRoomId ?? "None") ||
             tileType !== (initTileType ?? "Default") ||
-            tileOperationId !== (initTileOperationId ?? "") ||
+            tileOperationId !== (initTileOperationId ?? "None") ||
             tileDisplayableOperationId !== (initTileDisplayableOperationId ?? "None") ||
             tileUnit !== (initTileUnit ?? "") ||
-            presenceEnabled !== initPresenceEnabled ||
+            presenceType !== (initPresenceType ?? "Default") ||
             presenceOperationId !== (initPresenceOperationId ?? "None") ||
             !edit
         );
@@ -264,7 +260,7 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
         setTileOperationId(initTileOperationId ?? "None");
         setTileDisplayableOperationId(initTileDisplayableOperationId ?? "None");
         setTileUnit(initTileUnit ?? "");
-        setPresenceEnabled(initPresenceType === "BooleanOperation");
+        setPresenceType(initPresenceType ?? "Default");
         setPresenceOperationId(initPresenceOperationId ?? "None");
     };
 
@@ -281,7 +277,7 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
         tileOperationId,
         tileDisplayableOperationId,
         tileUnit,
-        presenceEnabled,
+        presenceType,
         presenceOperationId,
     ]);
 
@@ -302,9 +298,15 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
     };
 
     useEffect(() => {
-        validateForm();
-
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        if (name === "") {
+            setNameError("");
+        } else if (name.length > 64) {
+            setNameError("Name is too long.");
+        } else if (name.length < 3) {
+            setNameError("Name is too short.");
+        } else {
+            setNameError("");
+        }
     }, [name]);
 
     // TODO: Presence should be disabled by default -> check incoming json or informations because it is enabled.
@@ -325,6 +327,10 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
                             value: undefined,
                             configuration: tileType === "Display" ? { unit: tileUnit } : undefined,
                         },
+                        presence:
+                            presenceType !== "Default"
+                                ? { type: presenceType as DevicePresenceType, value: null }
+                                : undefined,
                         display: true,
                         createdAtUtc: new Date().toISOString(),
                         updatedAtUtc: new Date().toISOString(),
@@ -407,19 +413,21 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
 
                 {edit && (
                     <Expander title="Presence" padding={{ paddingTop: 10 }}>
-                        <HorizontalSelector
-                            options={["Disabled", "Enabled"]}
-                            selected={presenceEnabled ? "Enabled" : "Disabled"}
-                            onSelect={(val) => setPresenceEnabled(val === "Enabled")}
-                            margin={{ top: 0, right: 0, bottom: 10, left: 0 }}
+                        <Dropdown
+                            title={"Presence Type"}
+                            options={PresenceTypeOptions}
+                            selectedValue={presenceType}
+                            onSelected={setPresenceType}
                         />
-                        {presenceEnabled && (
-                            <OperationSelector
-                                deviceId={deviceId!}
-                                initialOperationId={presenceOperationId}
-                                filterTypes={["Boolean"]}
-                                onSelected={setPresenceOperationId}
-                            />
+                        {presenceType === "BooleanOperation" && (
+                            <View style={{ paddingTop: 10 }}>
+                                <OperationSelector
+                                    deviceId={deviceId!}
+                                    initialOperationId={presenceOperationId}
+                                    filterTypes={["Boolean"]}
+                                    onSelected={setPresenceOperationId}
+                                />
+                            </View>
                         )}
                     </Expander>
                 )}
