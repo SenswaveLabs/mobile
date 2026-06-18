@@ -72,7 +72,9 @@ function SwitchDeviceTile({ deviceId, icon, tile, disablePress }: SwitchDeviceTi
             const result = await httpClient.post(`v1/devices/${deviceId}/tile/action`, payload);
 
             if (result.isSuccess) {
-                console.debug("[Switch Device Tile] Device state updated on server. Event should arrive to refresh device status.");
+                console.debug(
+                    "[Switch Device Tile] Device state updated on server. Event should arrive to refresh device status.",
+                );
             } else {
                 toast.httpError(result);
             }

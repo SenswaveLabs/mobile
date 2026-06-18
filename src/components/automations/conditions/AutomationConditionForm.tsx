@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         justifyContent: "space-between",
     },
-buttonContainer: {
+    buttonContainer: {
         position: "absolute",
         bottom: 0,
         right: 15,

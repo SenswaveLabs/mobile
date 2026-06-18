@@ -1,4 +1,4 @@
-import AutomationList from "@/components/automations/AutomationList";
+//import AutomationList from "@/components/automations/AutomationList";
 import FAB, { FABAction } from "@/components/common/FAB";
 import Loading from "@/components/common/Loading";
 import UserNote from "@/components/common/UserNote";
@@ -12,7 +12,7 @@ import { useToast } from "@/contexts/ToastProvider";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import { View, BackHandler, StyleSheet } from "react-native";
-import HorizontalSelector from "@/components/common/HorizontalSelector";
+//import HorizontalSelector from "@/components/common/HorizontalSelector";
 
 const sections: string[] = ["Devices", "Automations"];
 
@@ -38,7 +38,9 @@ function Index() {
 
     //enable when autoimatiuons are added
 
-    const [section, setSection] = useState(sections[0]);
+    // eslint ignore @typescript-eslint/no-unused-vars
+    //const [section, setSection] = useState(sections[0]);
+    const [section] = useState(sections[0]);
 
     const homeClicked = () => {
         router.navigate("home/details");

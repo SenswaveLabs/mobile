@@ -19,7 +19,6 @@ const ValueTypeOptions: Option[] = [
     { name: "Text", value: "text" },
 ];
 
-
 export function inferBoolValueType(val: any): BoolValueType {
     if (typeof val === "boolean") return "boolean";
     if (typeof val === "number") return "number";

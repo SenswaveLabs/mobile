@@ -11,7 +11,6 @@ import Divider from "../common/Divider";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { keyboardOffset } from "@/styles/defaultStyles";
 
-
 const mqttVersionOptions: Option[] = [
     { name: "5.0.0", value: "MqttV5" },
     { name: "3.1.1", value: "MqttV311" },

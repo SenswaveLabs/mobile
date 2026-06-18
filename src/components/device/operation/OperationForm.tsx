@@ -39,7 +39,6 @@ const INT32_MAX = 2147483647;
 const DOUBLE_MIN = -Number.MAX_VALUE;
 const DOUBLE_MAX = Number.MAX_VALUE;
 
-
 export interface OperationFormHandle {
     triggerSave: () => void;
 }
