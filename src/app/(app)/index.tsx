@@ -7,6 +7,7 @@ import NoHomeScreen from "@/components/home/NoHomeScreen";
 import HomeWidgets from "@/components/home/widgets/HomeWidgets";
 import RoomsView from "@/components/room/RoomsView";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
+import { WhatsNewModal } from "@/components/common/WhatsNewModal";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useToast } from "@/contexts/ToastProvider";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -99,6 +100,7 @@ function Index() {
 
     return (
         <View style={styles.container}>
+            <WhatsNewModal />
             <ConfirmDialog
                 visible={showExitDialog}
                 title="Exit App"
