@@ -326,8 +326,6 @@ Context: `useLiveUpdate()` — exposes `addDeviceTileCallback(deviceId, cb)` and
 |----------|-------------|-------------------|
 | `EXPO_PUBLIC_ENVIRONMENT` | `Development` or production | `Development` |
 | `EXPO_PUBLIC_SENSWAVE__API__URL` | Backend base URL | `http://10.0.2.2:8080` (Android emulator) |
-| `EXPO_PUBLIC_APP_GOOGLE_CLIENT_ID_ANDROID` | Google OAuth Android client ID | — |
-| `EXPO_PUBLIC_APP_GOOGLE_CLIENT_ID_IOS` | Google OAuth iOS client ID | — |
 | `EXPO_PUBLIC_API_GOOGLE_CLIENT_ID` | Google OAuth API client ID | — |
 | `EXPO_PUBLIC_MINIMAL_API_VERSION` | Minimum compatible API version | `1.0.0` |
 | `EXPO_PUBLIC_CONTACT_EMAIL` | Support email shown in app | `contact@senswave.net` |
