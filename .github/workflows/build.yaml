@@ -2,48 +2,80 @@ name: Build Android
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
   pull_request:
     branches:
       - main
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CI: true
+
 jobs:
   quality:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 20
     steps:
       - name: 🏗 Setup repo
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
+
+      - name: 🏗 Setup pnpm
+        uses: pnpm/action-setup@v4
 
       - name: 🏗 Setup Node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
+          cache: pnpm
 
-      - name: 📦 Install Dependencies
-        run: npm install
+      - name: 📦 Install dependencies
+        run: pnpm install --frozen-lockfile
 
-      - name: 🚀 Run ESLint
-        run: npm run lint
+      - name: 🚀 Lint and format
+        run: pnpm lint
+
+      - name: 🚀 Typecheck
+        run: pnpm typecheck
+
+      - name: 🧪 Tests
+        run: pnpm test
 
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 45
     needs: quality
     steps:
       - name: 🏗 Setup repo
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
+
+      - name: 🏗 Setup pnpm
+        uses: pnpm/action-setup@v4
 
       - name: 🏗 Setup Node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: 22.x
+          node-version-file: .nvmrc
+          cache: pnpm
 
-      - name: 🧹 Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
-            /usr/local/share/boost /usr/share/swift /opt/hostedtoolcache/CodeQL
-          sudo docker image prune --all --force
-          df -h /
+      - name: 📦 Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: 🏗 Configure build environment
+        run: cp .env.template .env
+
+      - name: 🚀 Verify production Android JS bundle
+        run: pnpm exec expo export --platform android
+
+      - name: 🏗 Generate Android project
+        run: pnpm exec expo prebuild --platform android --no-install
 
       - name: 🏗 Setup Java
         uses: actions/setup-java@v4
@@ -51,14 +83,39 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: 🏗 Setup EAS
-        uses: expo/expo-github-action@v8
+      - name: ⚡ Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
+          cache-read-only: false
 
-      - name: 📦 Install dependencies
-        run: npm install
+      # PRs verify ARM64 debug compilation and the production JS bundle.
+      # Release bundles for all ABIs are built by EAS (build-expo-*.yaml).
+      - name: 🚀 Verify Android ARM64 compilation
+        working-directory: android
+        run: |
+          ./gradlew :app:assembleDebug \
+            -PreactNativeArchitectures=arm64-v8a \
+            --build-cache \
+            --parallel \
+            --no-daemon \
+            --profile \
+            --console=plain
 
-      - name: 🚀 Build app
-        run: eas build --local --non-interactive --platform android
+      - name: 📊 Upload Gradle profile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-profile
+          path: android/build/reports/profile/
+          if-no-files-found: ignore
+
+  notify-discord:
+    if: always()
+    needs: [quality, build]
+    permissions:
+      actions: read
+    uses: ./.github/workflows/notify-discord.yaml
+    with:
+      result: ${{ contains(needs.*.result, 'cancelled') && 'cancelled' || contains(needs.*.result, 'failure') && 'failure' || contains(needs.*.result, 'success') && 'success' || 'skipped' }}
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

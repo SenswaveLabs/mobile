@@ -10,6 +10,7 @@ pnpm typecheck                # TypeScript check
 pnpm lint                     # Oxlint and Oxfmt checks
 pnpm fix                      # Oxlint and Oxfmt fixes
 pnpm hooks:install            # enable local pre-commit formatting
+pnpm test                     # every tests/*.test.mjs suite (CI)
 pnpm test:poc                 # auth, consent gate, email confirmation, support screens and reset behavior
 pnpm test:data-sources        # source list/assignment, broker details, settings and subscriptions
 pnpm test:homes               # home selection, joining, creation, settings, maps and recovery
@@ -85,11 +86,11 @@ traffic beyond normal interactive use. Expo web shows a fallback and retains GPS
 
 | Workflow | Trigger |
 |----------|---------|
-| `build.yaml` | PRs to `next-dev`: lint, types, auth/build tests, production Android JS export and ARM64 debug compilation on GitHub-hosted runners. Pushes or manual runs on `next-dev`: quality checks, then the same Android build to seed cache and an independent infrastructure release PR request. |
+| `build.yaml` | PRs to `main`: lint, types, all `tests/*.test.mjs`, production Android JS export and ARM64 debug compilation on GitHub-hosted runners. Pushes or manual runs on `main`: the same checks and Android build to seed Gradle cache. |
 | `notify-discord.yaml` | Reusable notification job called after Mobile CI and Next Dev Proposal, including failures and cancellations. |
 
 Configure `DISCORD_WEBHOOK_URL` as a repository Actions secret. The notification
-workflow is called locally by `build.yaml` and works on `next-dev` and pull request
+workflow is called locally by `build.yaml` and works on `main` and pull request
 branches. It uses a GitHub-hosted runner with no checkout and only `actions: read`
 to fetch run metadata. Messages include status, branch, workflow commit, actor,
 duration, attempt and the original run link; mentions are disabled. The notification
@@ -105,7 +106,7 @@ from `.env.template`, verifies production JavaScript with
 Gradle cache. The native check runs `./gradlew :app:assembleDebug
 -PreactNativeArchitectures=arm64-v8a --build-cache --parallel --no-daemon --profile
 --console=plain` in `android`. `cache-read-only: false` saves reusable Gradle state.
-Pushes and manual runs on `next-dev` run the same `build` job, populating cache on
+Pushes and manual runs on `main` run the same `build` job, populating cache on
 the base branch so new PRs can restore it on their first run. Wait for that build
 to finish before measuring a new PR. Cache written by a PR remains isolated from
 sibling PRs; subsequent commits in that PR can reuse it. Gradle validates task
