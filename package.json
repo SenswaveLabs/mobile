@@ -11,6 +11,7 @@
         "fix": "oxfmt '**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}' && oxlint --fix .",
         "hooks:install": "git config core.hooksPath .githooks",
         "typecheck": "tsc --noEmit",
+        "test": "node --test tests/*.test.mjs",
         "test:poc": "node --test tests/authValidation.test.mjs tests/authPanel.test.mjs tests/resetPasswordForm.test.mjs tests/feedback.test.mjs tests/profile.test.mjs tests/consents.test.mjs tests/confirmEmail.test.mjs tests/legalDocuments.test.mjs tests/statusScreens.test.mjs tests/theme.test.mjs",
         "test:automations": "node --test tests/automationList.test.mjs tests/automationCreate.test.mjs tests/automationDetails.test.mjs tests/automationChildren.test.mjs tests/automationState.test.mjs",
         "test:data-sources": "node --test tests/dataSourceCreate.test.mjs tests/dataSourceDetails.test.mjs tests/dataSourceList.test.mjs tests/homeDataSourceSelect.test.mjs tests/bottomSheetSelect.test.mjs tests/startBrokerClient.test.mjs tests/addSubscription.test.mjs",

@@ -30,8 +30,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$DISCORD_WEBHOOK_URL" ]; then
-            echo "::error::Missing DISCORD_WEBHOOK_URL repository secret"
-            exit 1
+            echo "::notice::DISCORD_WEBHOOK_URL is not set; skipping Discord notification"
+            exit 0
           fi
 
           python3 - <<'PY' > "$RUNNER_TEMP/discord-notification.json"
