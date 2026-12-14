@@ -53,6 +53,21 @@ typography:
     fontSize: "24px"
     fontWeight: 500
     lineHeight: "32px"
+  page-title:
+    fontFamily: "Roboto"
+    fontSize: "24px"
+    fontWeight: 600
+    lineHeight: "32px"
+  section-title:
+    fontFamily: "Roboto"
+    fontSize: "20px"
+    fontWeight: 600
+    lineHeight: "28px"
+  header-title:
+    fontFamily: "Roboto"
+    fontSize: "18px"
+    fontWeight: 600
+    lineHeight: "24px"
 rounded:
   native-card: "8px"
   status: "5px"
@@ -209,6 +224,9 @@ selectable 16/24 values in full foreground, without disabled-control opacity.
 - **Support** (`typography.support`): wrapping helper and action-error copy.
 - **Metadata** (`typography.metadata`): room and secondary context.
 - **Readout** (`typography.readout`): prominent numeric device values.
+- **Page title** (`typography.page-title`): the heading of a standalone create or edit form (`FormSection`, default variant) and the Home app bar's home name.
+- **Section title** (`typography.section-title`): section headings in a 48 dp row (`ContentSection`, and `FormSection` with `variant="section"`). Devices, Automations and the Home tab's Details all use it, so switching Home tabs keeps the heading's size and position.
+- **Header title** (`typography.header-title`): the stack header title in `DefaultHeader` and `ResourceHeader`.
 
 ## Layout
 
@@ -247,7 +265,7 @@ One nonmodal snackbar reports failed device commands, owned by the surface that 
 Quiet, canvas-colored chrome that gets out of the way of devices and controls.
 
 - **Screen header (`DefaultHeader`):** 56 dp minimum, canvas background, 16 dp gutter. A 48 dp Back target with a 16 dp arrow, then the title (18/24 dp, 600, up to two lines) with an optional single-line 12/16 dp muted `subtitle` for status such as "Offline · Living room". An optional `trailing` slot holds one 48 dp action, such as the Device settings gear (22 dp). The device screen puts the device name, status and gear here so no title row sits above the dashboard.
-- **Resource header (`ResourceHeader`):** detail screens title the header with the resource being edited, not its type: the automation, operation, widget or dashboard name over a muted "<Kind> · <context>" line, such as "Operation · Number · Pico Controller", "Widget · Radio · <operation>", "Dashboard · <device>" or "Automation · Enabled". Until the name loads, and in recovery states, the title is just the kind. The content below drops the repeated "<Kind> details" heading and any helper that only restates it; create screens keep their "Create …" heading and helper.
+- **Resource header (`ResourceHeader`):** detail screens title the header with the resource being edited, not its type: the device (in Device settings, "Settings · <room>"), automation, operation, widget or dashboard name over a muted "<Kind> · <context>" line, such as "Operation · Number · Pico Controller", "Widget · Radio · <operation>", "Dashboard · <device>" or "Automation · Enabled". Until the name loads, and in recovery states, the title is just the kind. The content below drops the repeated "<Kind> details" heading and any helper that only restates it; create screens keep their "Create …" heading and helper.
 - **Home app bar (`ProfileHeader`):** growing 64 dp minimum with separate named 48 dp targets for the home picker (24/32 dp, 600 home name) and the profile avatar. A single muted 12/18 dp status line appears only for a connected data source.
 - **Bottom pill tabs (`BottomTabs`):** a floating, horizontally scrollable pill bar for switching sections in place: Devices / Automations / Home on the home screen, and dashboards on the device screen when there are two or more (hidden while the device is offline). The bar uses the subtle tile fill with 4 dp padding; each tab is a 48 dp pill with an optional 18 dp icon and a 14/20 dp label. The selected tab inverts to the foreground color with canvas text and 600 weight; others use foreground text at 500. Android Back returns to the first section before leaving the screen.
 - **Top tabs (`TabBar`):** underlined tabs for settings-style forms that stay mounted while switching: Device settings (Overview, Widgets & operations, Dashboards) and Automation details (Conditions & results, Details). Tabs are 48 dp, share the width (`grow` gives long labels more room), and sit on a hairline tile-border rule. The selected tab has a 2 dp foreground underline and 600 foreground text; others use muted text at 500.
@@ -269,7 +287,7 @@ Global RootToast and its keyboard dismissal are retired across next-dev, includi
 
 ### Automation Tiles
 
-Automations reuse the device-tile vocabulary so the Home sections read as one system. Devices and Automations share list geometry (`common/homeList`) and each offers the same list/grid toggle with its own stored choice. List rows are open 84 dp rows with a 22 dp icon, a 15/21 dp name and a 12/18 dp status dot and label; grid cards use the tile surface, outline, 12 dp corners and inset and a 112 dp minimum. Owners and managers get an amber state Switch beside the details target; a failed change rolls back and reports in the list-scoped Command Snackbar. Viewers see the status only.
+Automations reuse the device-tile vocabulary so the Home sections read as one system. Devices and Automations share list geometry (`common/homeList`) and each offers the same list/grid toggle with its own stored choice. List rows are open 84 dp rows with a 22 dp icon, a 15/21 dp name and a 12/18 dp status dot and label; grid cards use the tile surface, outline, 12 dp corners and inset and a 112 dp minimum. Owners and managers get an amber state Switch beside the details target; a failed change rolls back and reports in the list-scoped Command Snackbar. Viewers see the status only. Like Devices, a muted helper under the heading explains the row actions when the list has items ("Tap to edit. Use the switch to enable or disable it.").
 
 ### Dashboard Widgets
 
@@ -279,10 +297,12 @@ amber action role; Switch uses an amber/neutral indicator rather than a red/gree
 card. Display separates its muted name from its 24/32 dp readout and preserves zero
 and missing values. Names truncate within small cells while their accessible names
 remain complete. Narrow Sliders stack identity and value above the 48 dp control.
-Each Radio option shows its configured icon in a round badge (amber with a dark
-border when selected, the subtle tile fill otherwise) above a single-line 12/16 dp
-label; rows shorter than 64 dp place a 28 dp badge beside the label, and options
-keep 48 dp targets and scroll in the cell's long direction. Color tiles of at
+Radio tiles have no title row; the widget name stays the group's accessible label.
+Each option stacks its configured icon in a round badge (amber fill when selected,
+the subtle tile fill otherwise, with no outline) above a single-line 12/16 dp label.
+Options share the cell's long axis so every option fits by default; the cell
+scrolls, with an indicator, only when an option would drop below 48 dp wide or
+64 dp tall. Color tiles of at
 least 160 × 200 dp show an inline hue ring with a center preview and a brightness
 slider; releasing a drag sends the new HEX once, and a rejected send snaps the ring
 back to the kept color with the error on the tile label. Smaller Color tiles show a

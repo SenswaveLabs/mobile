@@ -39,8 +39,10 @@ using their resulting controls, with shared-home permissions.
 
 - Setup involves a Senswave backend, MQTT data sources and topic subscriptions,
   homes, rooms, devices, operations, widgets, and automation conditions/results.
-- Daily use involves selecting a home, finding a device, reading live values, and
-  using its dashboard controls. SignalR delivers live updates from the backend.
+- Daily use involves selecting a home, finding a device, reading live values,
+  using its dashboard controls, and turning automations on or off. The Home
+  screen switches between Devices, Automations and Home details. SignalR
+  delivers live updates from the backend.
 - The native mobile experience supports light and dark themes. Optional home
   location uses a map picker; current-location lookup is optional.
 
@@ -56,7 +58,11 @@ using their resulting controls, with shared-home permissions.
   and acting; `Manage` additionally permits home configuration. Owner-only
   actions and backend authorization must remain intact.
 - Devices expose typed operations and configurable per-device dashboards.
-  Automations combine conditions and execute configured operation results.
+  Automations combine conditions and execute configured operation results, and
+  owners/managers can enable or disable them directly from the Home list.
+- Using and configuring are separate: a device's dashboards are read-only, and
+  owners/managers configure the device, its operations, widgets and dashboard
+  layouts in Device settings.
 - Device communication depends on the configured Senswave backend and MQTT data
   source. Live status and recovery must reflect actual connection/request state.
 - Preserve API contracts, opaque backend Home/Device icon keys, permission

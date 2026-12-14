@@ -218,7 +218,9 @@ return recovery is scrollable and cannot repeat POST or list refresh.
   recovery the layout's kind-only header ("Automation", "Operation", "Widget",
   "Dashboard") stays. Their forms omit the repeated "<Kind> details" FormSection
   title and restating helper (`FormSection` title/helper are optional); create
-  screens keep "Create …" with its helper.
+  screens keep "Create …" with its helper. `FormSection variant="section"` renders the
+  20/28 dp `ContentSection` heading in a 48 dp row; the Home tab's Details uses it
+  so Devices, Automations and Home headings share size and position.
 - Widgets & operations shows each operation as a compact `OperationTile` header
   variant (48 dp, 28 dp dark type badge, name and "Operation · <type>", no surface)
   with a "+ Widget" text action; sections after the first get a hairline divider and
@@ -299,8 +301,8 @@ return recovery is scrollable and cannot repeat POST or list refresh.
   while pending. Color Cancel/Back discard its unsent draft; Radio options keep
   at least 48 dp targets and the correct scroll direction. Radio tiles have no
   title row (the widget name stays the radiogroup's accessible label). Each option
-  stacks its configured icon in a round badge (amber with a dark border when
-  selected, `deviceTileSubtle` otherwise) above a single-line 12 dp label. Options
+  stacks its configured icon in a round badge (amber fill when selected,
+  `deviceTileSubtle` otherwise, no outline) above a single-line 12 dp label. Options
   share the tile's main axis (width when `columnSpan >= rowSpan`, else height) so
   all of them fit without scrolling; the tile scrolls, with an indicator, only when
   an option would drop below 48 dp wide or 64 dp tall. Widget list status
