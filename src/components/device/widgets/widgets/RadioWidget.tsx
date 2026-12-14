@@ -75,7 +75,6 @@ const RadioDisplayOption: FC<RadioDisplayOptionProps> = ({
                         height: circle,
                         borderRadius: circle / 2,
                         backgroundColor: isSelected ? colors.authPrimary : colors.deviceTileSubtle,
-                        borderColor: isSelected ? colors.authForeground : "transparent",
                     },
                 ]}>
                 {pending && isSelected ? (
@@ -221,6 +220,6 @@ const styles = StyleSheet.create({
         gap: 4,
         paddingHorizontal: 2,
     },
-    circle: { borderWidth: 2, alignItems: "center", justifyContent: "center" },
+    circle: { alignItems: "center", justifyContent: "center" },
     optionLabel: { fontSize: 12, lineHeight: 16, textAlign: "center", maxWidth: "100%" },
 });
