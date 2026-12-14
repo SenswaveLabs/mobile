@@ -16,7 +16,7 @@ export const executeTimeout = async (
     const controller = new AbortController();
     const overrideOptions = { ...options, signal: controller.signal };
 
-    let timeoutId: NodeJS.Timeout;
+    let timeoutId: ReturnType<typeof setTimeout>;
 
     const timeoutPromise = new Promise<HttpResponse>((resolve) => {
         timeoutId = setTimeout(() => {
@@ -42,7 +42,7 @@ export const executeTimeout = async (
             };
         } catch (error) {
             clearTimeout(timeoutId!);
-            console.error(`[HttpClient] Failed to invoke request ${error}`);
+            console.error("[HttpClient] Failed to invoke request.");
             return {
                 isSuccess: false,
                 statusCode: error instanceof Error && error.name === "AbortError" ? 408 : 500,

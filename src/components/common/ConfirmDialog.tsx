@@ -1,7 +1,18 @@
-import React, { FC } from "react";
-import Dialog from "@/components/common/Dialog";
-import Icon from "@/components/common/Icon";
-import { IconColor } from "@/components/common/Icon";
+import React, { FC, useId } from "react";
+import { Modal as NativeModal, ScrollView, StyleSheet } from "react-native";
+import { PortalHost } from "@rn-primitives/portal";
+import Button from "./Button";
+import Icon from "./Icon";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface ConfirmDialogProps {
     visible: boolean;
@@ -24,21 +35,55 @@ const ConfirmDialog: FC<ConfirmDialogProps> = ({
     onConfirm,
     onCancel,
 }) => {
-    const iconColor: IconColor = destructive ? "error" : "info";
-
+    const host = useId();
     return (
-        <Dialog
-            visible={visible}
-            onDismiss={onCancel}
-            title={title}
-            content={content}
-            icon={<Icon icon={iconName} size={24} color={iconColor} />}
-            actions={[
-                { label: "Cancel", onPress: onCancel, variant: "text" },
-                { label: confirmLabel, onPress: onConfirm, variant: "filled", destructive },
-            ]}
-        />
+        <AlertDialog
+            open={visible}
+            onOpenChange={(open) => {
+                if (!open) onCancel();
+            }}>
+            <NativeModal
+                visible={visible}
+                transparent
+                statusBarTranslucent
+                navigationBarTranslucent
+                accessibilityViewIsModal
+                onRequestClose={onCancel}>
+                <PortalHost name={host} />
+            </NativeModal>
+            <AlertDialogContent portalHost={host} accessibilityViewIsModal className="max-w-md">
+                <ScrollView style={styles.body}>
+                    <AlertDialogHeader>
+                        <Icon icon={iconName} size={24} color={destructive ? "error" : "brand"} />
+                        <AlertDialogTitle>{title}</AlertDialogTitle>
+                        <AlertDialogDescription>{content}</AlertDialogDescription>
+                    </AlertDialogHeader>
+                </ScrollView>
+                <AlertDialogFooter>
+                    <AlertDialogCancel asChild>
+                        <Button
+                            name="Cancel"
+                            type="brand-outline"
+                            loading={false}
+                            onPress={onCancel}
+                        />
+                    </AlertDialogCancel>
+                    <AlertDialogAction asChild>
+                        <Button
+                            name={confirmLabel}
+                            type={destructive ? "brand-destructive" : "auth"}
+                            loading={false}
+                            onPress={onConfirm}
+                        />
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     );
 };
 
 export default ConfirmDialog;
+
+const styles = StyleSheet.create({
+    body: { flexShrink: 1 },
+});

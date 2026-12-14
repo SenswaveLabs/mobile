@@ -1,225 +1,152 @@
-import React, { useState, useRef, useEffect } from "react";
-import {
-    View,
-    StyleSheet,
-    FlatList,
-    TouchableOpacity,
-    TextInput,
-    Animated,
-    Dimensions,
-} from "react-native";
+import React, { FC, useEffect, useRef, useState } from "react";
+import { FlatList, StyleSheet, TouchableOpacity, View, useWindowDimensions } from "react-native";
 import Icon, { AllIcons } from "./Icon";
+import Button from "./Button";
+import BottomSheetSelect from "./BottomSheetSelect";
+import { Text } from "@/components/ui/text";
 import { useTheme } from "@/contexts/ThemeProvider";
-import { shadowStyles } from "@/styles/shadowStyles";
-import Text from "./Text";
-import SenswaveModal from "./SenswaveModal";
+import { IconCatalog } from "@/hooks/useIconCatalog";
+import { getEnglishIconLabel } from "@/utils/iconLabels";
+import { IconResource } from "@/utils/resourceIcons";
 
-const ICON_SIZE = 24;
-
-const DefaultIcons = [
-    "home-outline",
-    "planet-outline",
-    "globe-outline",
-    "business-outline",
-    "bag-outline",
-    "briefcase-outline",
-] as string[];
-
-const InitialIcon: string = DefaultIcons[0];
-const NUM_COLUMNS = 5;
-const SCREEN_WIDTH = Dimensions.get("window").width;
-const GRID_PADDING = 16;
-const ICON_CELL_SIZE = (SCREEN_WIDTH - GRID_PADDING * 2) / NUM_COLUMNS;
+const COLUMNS = 4;
+const GAP = 8;
 
 interface IconProps {
     defaultIcon?: string;
     iconList?: string[];
     onIconSelected?: (icon: string) => void;
+    variant?: "brand";
+    catalog?: IconCatalog;
+    resource?: IconResource;
+    disabled?: boolean;
 }
 
-const IconSelector: React.FC<IconProps> = ({
-    defaultIcon = InitialIcon,
-    iconList = DefaultIcons,
-    onIconSelected = () => {},
+const IconSelector: FC<IconProps> = ({
+    defaultIcon = "home-outline",
+    iconList = AllIcons,
+    onIconSelected,
+    catalog,
+    resource,
+    disabled = false,
 }) => {
-    const theme = useTheme();
-    const [selectedIcon, setSelectedIcon] = useState<string>(defaultIcon);
+    const { colors } = useTheme().current;
+    const { width } = useWindowDimensions();
+    const cellSize = Math.max(48, (width - 48 - (COLUMNS - 1) * GAP) / COLUMNS);
+    const [selectedIcon, setSelectedIcon] = useState(defaultIcon);
+    const selectedOptionRef = useRef<View>(null);
+    const availableIcons = catalog ? catalog.keys : iconList;
+    const unavailable =
+        disabled || !!(catalog && (catalog.loading || catalog.error || !catalog.keys.length));
+    const current = useRef({ availableIcons, unavailable, onIconSelected });
+    current.current = { availableIcons, unavailable, onIconSelected };
+    const virtualized = availableIcons.length > 40;
 
-    useEffect(() => {
-        setSelectedIcon(defaultIcon);
-    }, [defaultIcon]);
+    useEffect(() => setSelectedIcon(defaultIcon), [defaultIcon]);
 
-    const [modalVisible, setModalVisible] = useState(false);
-    const [searchQuery, setSearchQuery] = useState("");
-    const scaleAnim = useRef(new Animated.Value(1)).current;
-
-    const triggerPulse = () => {
-        Animated.sequence([
-            Animated.spring(scaleAnim, {
-                toValue: 1.25,
-                useNativeDriver: true,
-                bounciness: 0,
-                speed: 40,
-            }),
-            Animated.spring(scaleAnim, {
-                toValue: 1,
-                useNativeDriver: true,
-                bounciness: 12,
-                speed: 15,
-            }),
-        ]).start();
+    const iconLabel = (key: string) => {
+        if (resource) {
+            const labelKey = catalog?.entries?.find((entry) => entry.key === key)?.labelKey;
+            return labelKey ? getEnglishIconLabel(labelKey, key) : key;
+        }
+        const label = key.replace(/-outline$/, "").replace(/-/g, " ");
+        return label.charAt(0).toUpperCase() + label.slice(1);
     };
 
-    const onSelected = (icon: string) => {
-        setSelectedIcon(icon);
-        onIconSelected?.(icon);
-        triggerPulse();
-    };
-
-    const onModalSelect = (icon: string) => {
-        onSelected(icon);
-        setModalVisible(false);
-        setSearchQuery("");
-    };
-
-    const closeModal = () => {
-        setModalVisible(false);
-        setSearchQuery("");
-    };
-
-    const filteredIcons = searchQuery
-        ? AllIcons.filter((i) => i.includes(searchQuery.toLowerCase()))
-        : AllIcons;
+    const renderIcon = (item: string, close: () => boolean) => (
+        <TouchableOpacity
+            key={item}
+            ref={item === selectedIcon ? selectedOptionRef : undefined}
+            disabled={unavailable}
+            accessibilityRole="radio"
+            accessibilityLabel={`${iconLabel(item)} icon`}
+            accessibilityState={{
+                selected: item === selectedIcon,
+                checked: item === selectedIcon,
+                disabled: unavailable,
+            }}
+            style={[
+                styles.cell,
+                {
+                    width: cellSize,
+                    borderColor: item === selectedIcon ? colors.authFocus : "transparent",
+                },
+            ]}
+            activeOpacity={0.72}
+            onPress={() => {
+                const latest = current.current;
+                if (latest.unavailable || !latest.availableIcons.includes(item) || !close()) return;
+                if (item === selectedIcon) return;
+                setSelectedIcon(item);
+                latest.onIconSelected?.(item);
+            }}>
+            <Icon icon={item} resource={resource} size={24} color="brand" />
+            <Text
+                numberOfLines={2}
+                style={[styles.label, { color: colors.authForeground, width: cellSize - 8 }]}>
+                {iconLabel(item)}
+            </Text>
+        </TouchableOpacity>
+    );
 
     return (
-        <View style={styles.mainContainer}>
-            <Text style={{ marginBottom: 5 }} bold size="medium" color="onBackground">
-                Select icon
-            </Text>
-
-            <View style={styles.iconRow}>
-                {/* Selected icon preview with animation */}
-                <View style={styles.selectedWrapper}>
-                    <Animated.View
-                        style={[
-                            styles.iconContainer,
-                            shadowStyles.default,
-                            {
-                                backgroundColor: theme.current.colors.primary,
-                                borderColor: theme.current.colors.secondary,
-                                transform: [{ scale: scaleAnim }],
-                            },
-                        ]}>
-                        <Icon icon={selectedIcon} size={ICON_SIZE} color="onPrimary" />
-                    </Animated.View>
-                </View>
-
-                {/* Separator */}
-                <View
-                    style={[
-                        styles.separator,
-                        { backgroundColor: theme.current.colors.textOnBackground },
-                    ]}
-                />
-
-                {/* Quick-access strip */}
-                <FlatList
-                    removeClippedSubviews={false}
-                    data={iconList}
-                    renderItem={({ item }) => (
-                        <TouchableOpacity
-                            style={[
-                                styles.iconContainer,
-                                item === selectedIcon && {
-                                    ...shadowStyles.default,
-                                    backgroundColor: theme.current.colors.primary,
-                                },
-                            ]}
-                            onPress={() => onSelected(item)}>
-                            <Icon
-                                icon={item}
-                                size={ICON_SIZE}
-                                color={item === selectedIcon ? "onPrimary" : "onBackground"}
-                            />
-                        </TouchableOpacity>
-                    )}
-                    keyExtractor={(item) => item}
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.iconListContainer}
-                    style={styles.iconList}
-                />
-
-                {/* Browse all button */}
-                <TouchableOpacity
-                    style={[
-                        styles.browseButton,
-                        { borderColor: theme.current.colors.textOnBackground },
-                    ]}
-                    onPress={() => setModalVisible(true)}>
-                    <Icon icon="grid-outline" size={20} color="onBackground" />
-                </TouchableOpacity>
-            </View>
-
-            {/* Full icon browser */}
-            <SenswaveModal visible={modalVisible} onClose={closeModal} title="Select Icon">
-                {/* Search bar */}
-                <View
-                    style={[
-                        styles.searchContainer,
-                        shadowStyles.default,
-                        { backgroundColor: theme.current.colors.primary },
-                    ]}>
-                    <Icon icon="search-outline" size={18} color="onPrimary" />
-                    <TextInput
-                        style={[styles.searchInput, { color: theme.current.colors.textOnPrimary }]}
-                        placeholder="Search icons..."
-                        placeholderTextColor={theme.current.colors.textOnPrimary + "99"}
-                        value={searchQuery}
-                        onChangeText={setSearchQuery}
-                        autoCapitalize="none"
-                        autoCorrect={false}
+        <View>
+            <BottomSheetSelect
+                title="Icon"
+                sheetTitle="Select icon"
+                value={iconLabel(selectedIcon)}
+                options={[]}
+                disabled={unavailable}
+                initialFocusRef={selectedOptionRef}
+                scrollable={!virtualized}
+                leading={
+                    <View
+                        style={[styles.preview, { backgroundColor: colors.background }]}
+                        accessible={false}>
+                        <Icon icon={selectedIcon} resource={resource} size={24} color="brand" />
+                    </View>
+                }
+                renderOptions={(close) =>
+                    virtualized ? (
+                        <FlatList
+                            data={availableIcons}
+                            numColumns={COLUMNS}
+                            keyExtractor={(item) => item}
+                            renderItem={({ item }) => renderIcon(item, close)}
+                            initialNumToRender={24}
+                            maxToRenderPerBatch={24}
+                            windowSize={5}
+                            columnWrapperStyle={styles.row}
+                            contentContainerStyle={styles.rows}
+                            keyboardShouldPersistTaps="handled"
+                            extraData={{ selectedIcon, unavailable, cellSize }}
+                        />
+                    ) : (
+                        <View style={styles.grid}>
+                            {availableIcons.map((item) => renderIcon(item, close))}
+                        </View>
+                    )
+                }
+            />
+            {catalog?.loading && (
+                <Text accessibilityLiveRegion="polite" style={{ color: colors.authMuted }}>
+                    Loading icons…
+                </Text>
+            )}
+            {!!catalog?.error && (
+                <View style={styles.feedback}>
+                    <Text accessibilityRole="alert" style={{ color: colors.error }}>
+                        {catalog.error}
+                    </Text>
+                    <Button
+                        name="Retry icons"
+                        loading={false}
+                        type="brand-outline"
+                        disabled={disabled}
+                        onPress={catalog.retry}
                     />
-                    {searchQuery.length > 0 && (
-                        <TouchableOpacity
-                            onPress={() => setSearchQuery("")}
-                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                            <Icon icon="close-outline" size={18} color="onPrimary" />
-                        </TouchableOpacity>
-                    )}
                 </View>
-
-                {/* Icon grid */}
-                <FlatList
-                    data={filteredIcons}
-                    keyExtractor={(item) => item}
-                    numColumns={NUM_COLUMNS}
-                    key={NUM_COLUMNS}
-                    renderItem={({ item }) => (
-                        <TouchableOpacity
-                            style={styles.gridCell}
-                            onPress={() => onModalSelect(item)}>
-                            <View
-                                style={[
-                                    styles.iconContainer,
-                                    item === selectedIcon && {
-                                        ...shadowStyles.default,
-                                        backgroundColor: theme.current.colors.primary,
-                                    },
-                                ]}>
-                                <Icon
-                                    icon={item}
-                                    size={ICON_SIZE}
-                                    color={item === selectedIcon ? "onPrimary" : "onBackground"}
-                                />
-                            </View>
-                        </TouchableOpacity>
-                    )}
-                    showsVerticalScrollIndicator={false}
-                    contentContainerStyle={styles.gridContainer}
-                    keyboardShouldPersistTaps="handled"
-                />
-            </SenswaveModal>
+            )}
         </View>
     );
 };
@@ -227,73 +154,25 @@ const IconSelector: React.FC<IconProps> = ({
 export default IconSelector;
 
 const styles = StyleSheet.create({
-    mainContainer: {
-        marginTop: 6,
-    },
-    iconRow: {
-        flexDirection: "row",
+    preview: {
+        width: 32,
+        height: 32,
+        borderRadius: 8,
         alignItems: "center",
         justifyContent: "center",
     },
-    selectedWrapper: {
-        padding: 5,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    separator: {
-        width: 2,
-        height: 40,
-        marginHorizontal: 8,
-    },
-    iconListContainer: {
-        alignItems: "center",
-        justifyContent: "center",
-        paddingVertical: 8,
-        paddingHorizontal: 4,
-    },
-    iconList: {
-        alignSelf: "center",
-        flex: 1,
-    },
-    iconContainer: {
-        padding: 10,
-        borderColor: "transparent",
-        justifyContent: "center",
-        alignItems: "center",
-        borderRadius: 10,
-        marginHorizontal: 2,
-    },
-    browseButton: {
-        paddingVertical: 8,
-        paddingHorizontal: 10,
-        justifyContent: "center",
-        alignItems: "center",
-        borderRadius: 10,
+    grid: { flexDirection: "row", flexWrap: "wrap", gap: GAP },
+    row: { gap: GAP },
+    rows: { gap: GAP, paddingBottom: 8 },
+    cell: {
+        minHeight: 72,
         borderWidth: 1,
-        borderStyle: "dashed",
-        marginLeft: 4,
-    },
-    // Modal content
-    searchContainer: {
-        flexDirection: "row",
-        alignItems: "center",
         borderRadius: 12,
-        paddingHorizontal: 10,
-        marginBottom: 12,
-        gap: 8,
-    },
-    searchInput: {
-        flex: 1,
-        paddingVertical: 10,
-        fontSize: 16,
-    },
-    gridContainer: {
-        paddingBottom: 20,
-    },
-    gridCell: {
-        width: ICON_CELL_SIZE,
-        height: ICON_CELL_SIZE,
-        justifyContent: "center",
+        paddingVertical: 8,
         alignItems: "center",
+        justifyContent: "center",
+        gap: 4,
     },
+    label: { fontSize: 12, lineHeight: 16, textAlign: "center" },
+    feedback: { gap: 8, paddingVertical: 8 },
 });

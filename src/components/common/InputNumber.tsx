@@ -1,8 +1,6 @@
-import { useTheme } from "@/contexts/ThemeProvider";
 import React, { FC, useEffect, useRef, useState } from "react";
-import Text from "@/components/common/Text";
-import { TextInput, View, StyleSheet, StyleProp, ViewStyle } from "react-native";
-import { shadowStyles } from "@/styles/shadowStyles";
+import { StyleProp, ViewStyle } from "react-native";
+import Input from "./Input";
 
 interface InputNumberProps {
     value: number | undefined;
@@ -15,7 +13,9 @@ interface InputNumberProps {
     error?: string;
     required?: boolean;
     editable?: boolean;
+    disabled?: boolean;
     style?: StyleProp<ViewStyle>;
+    variant?: "auth";
 }
 
 const FLOAT_RE = /^-?\d+\.?\d*$|^-?\d*\.?\d+$/;
@@ -32,9 +32,10 @@ const InputNumber: FC<InputNumberProps> = ({
     error: externalError = "",
     required = false,
     editable = true,
+    disabled = false,
     style,
+    variant: _variant,
 }) => {
-    const theme = useTheme();
     const focused = useRef(false);
 
     const [text, setText] = useState<string>(value !== undefined ? String(value) : "");
@@ -47,6 +48,7 @@ const InputNumber: FC<InputNumberProps> = ({
     }, [value]);
 
     const onChangeText = (raw: string) => {
+        if (disabled || !editable) return;
         setText(raw);
 
         if (raw === "" || raw === "-") {
@@ -86,6 +88,7 @@ const InputNumber: FC<InputNumberProps> = ({
 
     const onBlur = () => {
         focused.current = false;
+        if (disabled || !editable) return;
         if (text === "-" || text === "") {
             setText("");
             if (required) setLocalError("Required");
@@ -100,55 +103,21 @@ const InputNumber: FC<InputNumberProps> = ({
     const displayError = localError || externalError;
 
     return (
-        <View style={[styles.container, style]}>
-            {title !== "" && (
-                <Text size="medium" bold={true} color="onBackground" style={styles.label}>
-                    {title}
-                </Text>
-            )}
-            <View
-                style={[
-                    {
-                        marginBottom: 5,
-                        borderRadius: 12,
-                        backgroundColor: theme.current.colors.primary,
-                    },
-                    shadowStyles.default,
-                ]}>
-                <TextInput
-                    keyboardType="numeric"
-                    style={{
-                        padding: 10,
-                        color: theme.current.colors.textOnPrimary,
-                    }}
-                    placeholder={placeholder}
-                    placeholderTextColor={theme.current.colors.textOnPrimary + "99"}
-                    onChangeText={onChangeText}
-                    onFocus={onFocus}
-                    onBlur={onBlur}
-                    value={text}
-                    editable={editable}
-                />
-            </View>
-            {displayError !== "" && (
-                <Text style={styles.error} size="small" color="error">
-                    {displayError}
-                </Text>
-            )}
-        </View>
+        <Input
+            variant="auth"
+            title={title}
+            value={text}
+            setValue={onChangeText}
+            error={displayError}
+            placeholder={placeholder}
+            keyboardType="numeric"
+            editable={editable}
+            accessibilityState={{ busy: disabled }}
+            onFocus={onFocus}
+            onBlur={onBlur}
+            style={style}
+        />
     );
 };
 
 export default InputNumber;
-
-const styles = StyleSheet.create({
-    container: {
-        width: "100%",
-    },
-    label: {
-        marginBottom: 5,
-    },
-    error: {
-        marginBottom: 5,
-    },
-});

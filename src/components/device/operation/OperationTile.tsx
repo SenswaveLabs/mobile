@@ -1,35 +1,41 @@
-import { View, Pressable } from "react-native";
-import React from "react";
-import Text from "@/components/common/Text";
+import { View, StyleSheet, Text } from "react-native";
+import React, { FC } from "react";
+import { useTheme } from "@/contexts/ThemeProvider";
 import { useRouter } from "expo-router";
 import { OperationType } from "@/contexts/custom/DeviceListProvider";
-import { useTheme } from "@/contexts/ThemeProvider";
-import { shadowStyles } from "@/styles/shadowStyles";
+import ListRow from "@/components/common/ListRow";
 
 interface OperationTileProps {
     id: string;
+    deviceId?: string;
     name: string;
     type: OperationType;
     disablePress?: boolean;
+    variant?: "list";
+    separator?: boolean;
 }
 
-function OperationTile({ id, name, type, disablePress = false }: OperationTileProps) {
+const OperationTile: FC<OperationTileProps> = ({
+    id,
+    deviceId,
+    name,
+    type,
+    disablePress = false,
+    separator = false,
+}: OperationTileProps) => {
     const router = useRouter();
-    const theme = useTheme();
+    const { colors } = useTheme().current;
 
     const icons = {
-        Boolean: { letter: "B", colour: "#f5d258" },
-        Number: { letter: "N", colour: "#5478d6" },
-        Integer: { letter: "I", colour: "#2a59d4" },
-        Text: { letter: "T", colour: "#64bd72" },
-        HexColor: { letter: "HC", colour: "#71a832" },
-        Options: { letter: "O", colour: "#32a887" },
+        Boolean: "B",
+        Number: "N",
+        Integer: "I",
+        Text: "T",
+        HexColor: "HC",
+        Options: "O",
     };
 
-    const icon =
-        type && icons[type as keyof typeof icons]
-            ? icons[type]
-            : { letter: "?", colour: "#33363F40" };
+    const letter = Object.prototype.hasOwnProperty.call(icons, type) ? icons[type] : "?";
 
     const onOperationClicked = () => {
         if (disablePress) {
@@ -42,53 +48,36 @@ function OperationTile({ id, name, type, disablePress = false }: OperationTilePr
             pathname: "device/operation/details",
             params: {
                 operationId: id,
+                ...(deviceId ? { deviceId } : {}),
             },
         });
     };
 
     return (
-        <Pressable
-            style={[
-                {
-                    height: 30,
-                    flexDirection: "row",
-                    alignItems: "center",
-                },
-            ]}
-            onPress={onOperationClicked}>
-            <View
-                style={[
-                    {
-                        backgroundColor: icon.colour,
-                        aspectRatio: 1,
-                        height: 40,
-                        marginRight: 10,
-                        borderRadius: 10,
-                        justifyContent: "center",
-                        alignItems: "center",
-                        ...shadowStyles.default,
-                    },
-                ]}>
-                <Text size={"large"} color={"onPrimary"}>
-                    {icon.letter}
-                </Text>
-            </View>
-            <View
-                style={{
-                    backgroundColor: theme.current.colors.primary,
-                    height: 40,
-                    flex: 1,
-                    borderRadius: 10,
-                    justifyContent: "center",
-                    paddingLeft: 10,
-                    ...shadowStyles.default,
-                }}>
-                <Text size={"medium"} color={"onPrimary"}>
-                    {name}
-                </Text>
-            </View>
-        </Pressable>
+        <ListRow
+            title={name}
+            separator={separator}
+            description={type}
+            leading={
+                <View style={[styles.typeIcon, { backgroundColor: colors.authFieldBackground }]}>
+                    <Text style={[styles.letter, { color: colors.authForeground }]}>{letter}</Text>
+                </View>
+            }
+            onPress={onOperationClicked}
+            disabled={disablePress}
+        />
     );
-}
+};
+
+const styles = StyleSheet.create({
+    letter: { fontSize: 14, lineHeight: 20 },
+    typeIcon: {
+        width: 40,
+        height: 40,
+        borderRadius: 8,
+        justifyContent: "center",
+        alignItems: "center",
+    },
+});
 
 export default OperationTile;

@@ -1,9 +1,9 @@
 import React, { FC } from "react";
-import { StyleProp, TouchableOpacity, View, ViewStyle } from "react-native";
+import { ActivityIndicator, StyleProp, useWindowDimensions, View, ViewStyle } from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
-import { shadowStyles } from "@/styles/shadowStyles";
 import { useRouter } from "expo-router";
 import Text from "@/components/common/Text";
+import ListRow from "@/components/common/ListRow";
 import DataSourceStateGet from "../state/DataSourceStateGet";
 
 export interface DataSourceTileProps {
@@ -12,6 +12,10 @@ export interface DataSourceTileProps {
     server: string;
     onClicked?: (id: string) => void;
     onClickDisabled?: boolean;
+    variant?: "list";
+    separator?: boolean;
+    selected?: boolean;
+    loading?: boolean;
     style?: StyleProp<ViewStyle>;
 }
 
@@ -21,10 +25,15 @@ const DataSourceTile: FC<DataSourceTileProps> = ({
     name,
     onClicked,
     onClickDisabled = false,
+    separator = false,
+    selected = false,
+    loading = false,
     style = null,
 }: DataSourceTileProps) => {
     const theme = useTheme();
     const router = useRouter();
+    const { fontScale } = useWindowDimensions();
+    const stacked = fontScale >= 1.3;
 
     const dataSourceClicked = () => {
         if (onClickDisabled) {
@@ -41,38 +50,41 @@ const DataSourceTile: FC<DataSourceTileProps> = ({
     };
 
     return (
-        <View
-            style={{
-                backgroundColor: theme.current.colors.primary,
-                borderRadius: 12,
-                marginTop: 5,
-                paddingHorizontal: 10,
-                paddingVertical: 6,
-                ...shadowStyles.default,
-                ...((style as ViewStyle) || {}),
-            }}>
-            <TouchableOpacity onPress={dataSourceClicked}>
-                <View
-                    style={{
-                        flexDirection: "row",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        padding: 5,
-                    }}>
-                    <View style={{ width: "70%", padding: 5 }}>
-                        <Text size={"large"} bold={true} color={"onPrimary"}>
-                            {name}
-                        </Text>
-
-                        <Text size={"small"} color={"onPrimary"}>
-                            Server: {server ? server : "?"}
-                        </Text>
+        <View style={[{ width: "100%" }, style]}>
+            <ListRow
+                title={name}
+                separator={separator}
+                description={`Server: ${server || "?"}`}
+                trailing={
+                    <View
+                        style={{
+                            maxWidth: stacked ? 168 : 120,
+                            flexDirection: "row",
+                            alignItems: "center",
+                            gap: 6,
+                        }}>
+                        {loading && (
+                            <ActivityIndicator
+                                accessible={false}
+                                size="small"
+                                color={theme.current.colors.authMuted}
+                            />
+                        )}
+                        <DataSourceStateGet id={id} inlineRecovery />
                     </View>
-                    <View style={{ width: "30%" }}>
-                        <DataSourceStateGet id={id} />
-                    </View>
-                </View>
-            </TouchableOpacity>
+                }
+                onPress={dataSourceClicked}
+                disabled={onClickDisabled}
+                selected={selected}
+                loading={loading}
+                stacked={stacked}
+                accessibilityLabel={loading ? `Linking ${name}` : undefined}>
+                {loading && (
+                    <Text size="small" color="onBackground">
+                        Linking {name}…
+                    </Text>
+                )}
+            </ListRow>
         </View>
     );
 };

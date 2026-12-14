@@ -1,54 +1,79 @@
 import { useTheme } from "@/contexts/ThemeProvider";
-import { shadowStyles } from "@/styles/shadowStyles";
 import React, { FC } from "react";
-import { StyleSheet, Pressable, ActivityIndicator, StyleProp, ViewStyle } from "react-native";
-import Text from "./Text";
+import { Button as ReusableButton } from "@/components/ui/button";
+import {
+    StyleSheet,
+    ActivityIndicator,
+    Text as NativeText,
+    StyleProp,
+    ViewStyle,
+    GestureResponderEvent,
+} from "react-native";
 
-interface ButtonPropertiess {
+interface ButtonProps {
+    ref?: React.ComponentProps<typeof ReusableButton>["ref"];
     name: string;
     loading: boolean;
-    onPress: (e: any) => void;
-    type?: "default" | "alternative" | "outlined";
+    onPress: (event: GestureResponderEvent) => void;
+    type?: "auth" | "brand-outline" | "brand-ghost" | "brand-destructive";
     style?: StyleProp<ViewStyle>;
+    disabled?: boolean;
+    accessibilityLabel?: string;
 }
 
-const Button: FC<ButtonPropertiess> = ({ name, loading, onPress, type = "default", style }) => {
-    const theme = useTheme();
-
-    const buttonStyles = {
-        borderColor: type === "outlined" ? theme.current.colors.secondary : "transparent",
-        backgroundColor:
-            type === "alternative" ? theme.current.colors.secondary : theme.current.colors.primary,
-        ...styles.button,
-    };
+const Button: FC<ButtonProps> = ({
+    ref,
+    name,
+    loading,
+    onPress,
+    type = "auth",
+    style,
+    disabled = false,
+    accessibilityLabel,
+}) => {
+    const { colors } = useTheme().current;
+    const destructiveBrand = type === "brand-destructive";
+    const outlinedBrand = type === "brand-outline" || destructiveBrand;
+    const ghostBrand = type === "brand-ghost";
+    const foreground = destructiveBrand
+        ? colors.error
+        : outlinedBrand || ghostBrand
+          ? colors.authForeground
+          : colors.authOnPrimary;
+    const unavailable = loading || disabled;
 
     return (
-        <Pressable
-            style={({ pressed }) => [
-                buttonStyles,
-                pressed && styles.buttonPressed,
-                shadowStyles.default,
+        <ReusableButton
+            ref={ref}
+            variant="ghost"
+            className={`h-auto rounded-none border-0 p-0 opacity-100 shadow-none ${destructiveBrand ? "active:opacity-90" : "active:opacity-80"}`}
+            accessibilityRole="button"
+            accessibilityLabel={accessibilityLabel ?? name}
+            accessibilityState={{ disabled: unavailable, busy: loading }}
+            disabled={unavailable}
+            style={[
+                styles.button,
+                {
+                    borderColor: destructiveBrand
+                        ? colors.error
+                        : outlinedBrand
+                          ? colors.authBorder
+                          : "transparent",
+                    backgroundColor: ghostBrand
+                        ? "transparent"
+                        : outlinedBrand
+                          ? colors.authBackground
+                          : colors.authPrimary,
+                },
+                disabled && styles.disabled,
                 style,
             ]}
-            onPress={!loading ? onPress : undefined}>
-            {loading ? (
-                <ActivityIndicator
-                    size={36}
-                    color={
-                        type === "alternative"
-                            ? theme.current.colors.textOnSecondary
-                            : theme.current.colors.textOnPrimary
-                    }
-                />
-            ) : (
-                <Text
-                    bold={true}
-                    size="large"
-                    color={type === "alternative" ? "onSecondary" : "onPrimary"}>
-                    {name}
-                </Text>
-            )}
-        </Pressable>
+            onPress={onPress}>
+            {loading && <ActivityIndicator accessible={false} size="small" color={foreground} />}
+            <NativeText allowFontScaling style={[styles.label, { color: foreground }]}>
+                {name}
+            </NativeText>
+        </ReusableButton>
     );
 };
 
@@ -57,15 +82,17 @@ export default Button;
 const styles = StyleSheet.create({
     button: {
         width: "100%",
-        padding: 0,
-        borderRadius: 12,
-        borderWidth: 1.5,
+        minHeight: 48,
+        paddingHorizontal: 16,
+        paddingVertical: 11,
+        borderRadius: 8,
+        borderWidth: 1,
         alignItems: "center",
         justifyContent: "center",
-        height: 54,
+        flexDirection: "row",
+        rowGap: 10,
+        columnGap: 10,
     },
-    buttonPressed: {
-        opacity: 0.8,
-        transform: [{ scale: 0.97 }],
-    },
+    label: { fontSize: 16, lineHeight: 24, fontWeight: "500", flexShrink: 1, textAlign: "center" },
+    disabled: { opacity: 0.6 },
 });

@@ -36,91 +36,102 @@ function InternalLayout() {
             <Stack.Screen
                 name="user/profile"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="My" titleSuffix="Profile" />,
+                    header: () => (
+                        <DefaultHeader titlePrefix="My" titleSuffix="Profile" variant="brand" />
+                    ),
                 }}
             />
 
             <Stack.Screen
                 name="user/privacy"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Privacy" titleSuffix="Policy" />,
+                    header: () => (
+                        <DefaultHeader titlePrefix="Privacy" titleSuffix="Policy" variant="brand" />
+                    ),
                 }}
             />
 
             <Stack.Screen
                 name="user/terms"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Terms" titleSuffix="" />,
+                    header: () => (
+                        <DefaultHeader titlePrefix="Terms" titleSuffix="" variant="brand" />
+                    ),
                 }}
             />
 
             <Stack.Screen
                 name="user/info"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="App" titleSuffix="Info" />,
+                    header: () => (
+                        <DefaultHeader titlePrefix="App" titleSuffix="Info" variant="brand" />
+                    ),
                 }}
             />
 
             <Stack.Screen
                 name="home/list"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="My" titleSuffix="Homes" />,
+                    header: () => <DefaultHeader titlePrefix="Homes" variant="brand" />,
+                    contentStyle: { backgroundColor: theme.current.colors.authBackground },
                 }}
             />
 
             <Stack.Screen
                 name="home/details"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Home" />,
+                    header: () => <DefaultHeader titlePrefix="Home" variant="brand" />,
                 }}
             />
 
             <Stack.Screen
                 name="home/add"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Home" />,
+                    header: () => <DefaultHeader titlePrefix="Homes" variant="brand" />,
                 }}
             />
 
             <Stack.Screen
                 name="home/share"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Share" titleSuffix="Home" />,
+                    header: () => <DefaultHeader titlePrefix="Home" variant="brand" />,
                 }}
             />
 
             <Stack.Screen
                 name="home/join"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Join" titleSuffix="Home" />,
+                    header: () => <DefaultHeader titlePrefix="Homes" variant="brand" />,
                 }}
             />
 
             <Stack.Screen
                 name="home/dataSource/select"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Data" titleSuffix="Sources" />,
+                    header: () => (
+                        <DefaultHeader titlePrefix="Data" titleSuffix="Sources" variant="brand" />
+                    ),
                 }}
             />
 
             <Stack.Screen
                 name="home/room/add"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Room" />,
+                    header: () => <DefaultHeader titlePrefix="Rooms" variant="brand" />,
                 }}
             />
 
             <Stack.Screen
                 name="home/room/details"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Room" />,
+                    header: () => <DefaultHeader titlePrefix="Room" variant="brand" />,
                 }}
             />
 
             <Stack.Screen
                 name="device/device"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Device" />,
+                    header: () => <DefaultHeader titlePrefix="Device" variant="brand" />,
                 }}
             />
 
@@ -128,7 +139,9 @@ function InternalLayout() {
                 name="device/add"
                 options={{
                     headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Device" />,
+                    header: () => (
+                        <DefaultHeader titlePrefix="Add" titleSuffix="Device" variant="brand" />
+                    ),
                 }}
             />
 
@@ -136,7 +149,7 @@ function InternalLayout() {
                 name="device/details"
                 options={{
                     headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Device" titleSuffix="Details" />,
+                    header: () => <DefaultHeader titlePrefix="Device" variant="brand" />,
                 }}
             />
 
@@ -144,7 +157,7 @@ function InternalLayout() {
                 name="device/widget/details"
                 options={{
                     headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Widget" titleSuffix="Details" />,
+                    header: () => <DefaultHeader titlePrefix="Widget" variant="brand" />,
                 }}
             />
 
@@ -152,7 +165,7 @@ function InternalLayout() {
                 name="device/widget/add"
                 options={{
                     headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Widget" />,
+                    header: () => <DefaultHeader titlePrefix="Widget" variant="brand" />,
                 }}
             />
 
@@ -160,7 +173,7 @@ function InternalLayout() {
                 name="device/widget/list"
                 options={{
                     headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Widgets" />,
+                    header: () => <DefaultHeader titlePrefix="Widgets" variant="brand" />,
                 }}
             />
 
@@ -168,7 +181,13 @@ function InternalLayout() {
                 name="device/operation/details"
                 options={{
                     headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Operation" titleSuffix="Details" />,
+                    header: () => (
+                        <DefaultHeader
+                            titlePrefix="Operation"
+                            titleSuffix="Details"
+                            variant="brand"
+                        />
+                    ),
                 }}
             />
 
@@ -176,23 +195,17 @@ function InternalLayout() {
                 name="device/operation/add"
                 options={{
                     headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Operation" />,
+                    header: () => <DefaultHeader titlePrefix="Operation" variant="brand" />,
                 }}
             />
 
-            <Stack.Screen
-                name="device/operation/list"
-                options={{
-                    headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Operations" />,
-                }}
-            />
+            <Stack.Screen name="device/operation/list" options={{ headerShown: false }} />
 
             <Stack.Screen
                 name="device/dashboard/details"
                 options={{
                     headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Dashboard" titleSuffix="Details" />,
+                    header: () => <DefaultHeader titlePrefix="Dashboard" variant="brand" />,
                 }}
             />
 
@@ -200,7 +213,7 @@ function InternalLayout() {
                 name="device/dashboard/add"
                 options={{
                     headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Dashboard" />,
+                    header: () => <DefaultHeader titlePrefix="Dashboard" variant="brand" />,
                 }}
             />
 
@@ -208,48 +221,75 @@ function InternalLayout() {
                 name="device/dashboard/placeWidget"
                 options={{
                     headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Select" titleSuffix="Widget" />,
+                    header: () => (
+                        <DefaultHeader titlePrefix="Add" titleSuffix="Widget" variant="brand" />
+                    ),
                 }}
             />
 
             <Stack.Screen
                 name="dataSource/list"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Data" titleSuffix="Sources" />,
+                    header: () => (
+                        <DefaultHeader titlePrefix="Data" titleSuffix="Sources" variant="brand" />
+                    ),
                 }}
             />
 
             <Stack.Screen
                 name="dataSource/add"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Add Data" titleSuffix="Source" />,
+                    header: () => (
+                        <DefaultHeader titlePrefix="Data" titleSuffix="Source" variant="brand" />
+                    ),
                 }}
             />
 
             <Stack.Screen
                 name="dataSource/details"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Data" titleSuffix="Source" />,
+                    header: () => (
+                        <DefaultHeader titlePrefix="Data" titleSuffix="Source" variant="brand" />
+                    ),
                 }}
             />
 
             <Stack.Screen
                 name="dataSource/brokers/startBrokerClient"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Data" titleSuffix="Source" />,
+                    header: () => (
+                        <DefaultHeader titlePrefix="Data" titleSuffix="Source" variant="brand" />
+                    ),
                 }}
             />
 
             <Stack.Screen
                 name="dataSource/brokers/addSubscription"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Subscription" />,
+                    header: () => (
+                        <DefaultHeader titlePrefix="Data" titleSuffix="Source" variant="brand" />
+                    ),
                 }}
             />
             <Stack.Screen
+                name="automation/list"
+                options={{
+                    headerShown: true,
+                    header: () => <DefaultHeader titlePrefix="Automations" variant="brand" />,
+                    contentStyle: { backgroundColor: theme.current.colors.background },
+                }}
+            />
+
+            <Stack.Screen
                 name="automation/details"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Automation" titleSuffix="Details" />,
+                    header: () => (
+                        <DefaultHeader
+                            titlePrefix="Automation"
+                            titleSuffix="Details"
+                            variant="brand"
+                        />
+                    ),
                 }}
             />
 
@@ -257,7 +297,13 @@ function InternalLayout() {
                 name="automation/results/add"
                 options={{
                     headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Automation" titleSuffix="Result" />,
+                    header: () => (
+                        <DefaultHeader
+                            titlePrefix="Automation"
+                            titleSuffix="Result"
+                            variant="brand"
+                        />
+                    ),
                 }}
             />
 
@@ -265,7 +311,9 @@ function InternalLayout() {
                 name="automation/add"
                 options={{
                     headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Automation" />,
+                    header: () => (
+                        <DefaultHeader titlePrefix="Add" titleSuffix="Automation" variant="brand" />
+                    ),
                 }}
             />
 
@@ -273,7 +321,9 @@ function InternalLayout() {
                 name="automation/conditions/add"
                 options={{
                     headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Add" titleSuffix="Condition" />,
+                    header: () => (
+                        <DefaultHeader titlePrefix="Add" titleSuffix="Condition" variant="brand" />
+                    ),
                 }}
             />
         </Stack>

@@ -1,87 +1,86 @@
-import Icon from "@/components/common/Icon";
+import Button from "../../common/Button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { useRouter } from "expo-router";
-import React from "react";
-import { View, StyleSheet, ActivityIndicator, TouchableOpacity } from "react-native";
-import Text from "@/components/common/Text";
-import { shadowStyles } from "@/styles/shadowStyles";
-import DataSourceState from "@/components/dataSource/state/DataSourceState";
-import { useToast } from "@/contexts/ToastProvider";
+import { CircleAlert, Info, Unplug } from "lucide-react-native";
+import React, { FC } from "react";
+import { StyleSheet, Text, View } from "react-native";
 
-function HomeStateWidget() {
-    const home = useHomes();
-    const theme = useTheme();
-    const toast = useToast();
+const HomeStateWidget: FC = () => {
+    const { current: home } = useHomes();
+    const { colors } = useTheme().current;
     const router = useRouter();
+    if (!home) return null;
 
-    const addDataSourceClicked = () => {
-        router.push({
-            pathname: "home/dataSource/select",
-            params: { homeId: home.current!.id },
-        });
-    };
+    const source = home.dataSource;
+    const sourceId = source?.id;
+    const hasSource = Boolean(sourceId);
+    const state = source?.state;
+    if (hasSource && (state === "Working" || state === "Connected")) return null;
 
-    const dataSourceClicked = () => {
-        if (!home.current?.isOwner) {
-            toast.error("You are not allowed to access home data source.");
-            return;
-        }
-
-        router.push({
-            pathname: "dataSource/details",
-            params: { id: home.current?.dataSource?.id ?? "" },
-        });
-    };
-
-    if (!home.current?.dataSource?.id) {
+    if (hasSource && (state === "Connecting" || state === "Restarting"))
         return (
-            <View style={{ ...styles.tile, backgroundColor: theme.current.colors.primary }}>
-                <TouchableOpacity onPress={addDataSourceClicked}>
-                    <View style={styles.internalContainer}>
-                        <Icon icon="add-outline" size={28} color={"onPrimary"} />
-                        <Text size={"medium"} color={"onPrimary"}>
-                            Select Data Source
-                        </Text>
-                    </View>
-                </TouchableOpacity>
-            </View>
+            <Text
+                accessible
+                accessibilityRole="text"
+                accessibilityLiveRegion="polite"
+                style={[styles.pending, { color: colors.authMuted }]}>
+                {state === "Connecting" ? "Connecting to data source…" : "Restarting data source…"}
+            </Text>
         );
-    }
+
+    const missing = !hasSource;
+    const disconnected =
+        hasSource && (state === "NotStarted" || state === "Stopped" || state === "Disconnected");
+    const error = hasSource && state === "Error";
+    const copy = missing
+        ? `No data source connected. ${home.isOwner ? "Connect a data source to add devices." : "Ask the home owner to connect a data source."}`
+        : error
+          ? "Data source error. Device values may be out of date."
+          : disconnected
+            ? "Data source disconnected. Device values may be out of date."
+            : "Connection status unavailable. Device values may be out of date.";
+    const needsOwner = !home.isOwner && (error || disconnected);
+    const message = needsOwner ? `${copy} Contact the home owner if this continues.` : copy;
+    const canAct = home.isOwner && (missing || disconnected || error);
 
     return (
-        <View style={{ ...styles.tile, backgroundColor: theme.current.colors.primary }}>
-            <TouchableOpacity onPress={dataSourceClicked}>
-                {home.loading ? (
-                    <>
-                        <ActivityIndicator size={28} color={theme.current.colors.textOnPrimary} />
-                        <Text size="medium" color="onPrimary">
-                            Loading...
-                        </Text>
-                    </>
-                ) : (
-                    <DataSourceState connectionStatus={home.current?.dataSource?.state} />
-                )}
-            </TouchableOpacity>
+        <View style={styles.feedback}>
+            <Alert
+                variant={error ? "destructive" : undefined}
+                icon={error ? CircleAlert : disconnected ? Unplug : Info}
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite">
+                <AlertDescription>{message}</AlertDescription>
+            </Alert>
+            {canAct && (
+                <Button
+                    name={missing ? "Connect data source" : "Connection details"}
+                    type="brand-outline"
+                    loading={false}
+                    onPress={() => {
+                        if (hasSource && sourceId) {
+                            router.push({
+                                pathname: "dataSource/details",
+                                params: { id: sourceId },
+                            });
+                            return;
+                        }
+                        router.push({
+                            pathname: "home/dataSource/select",
+                            params: { homeId: home.id },
+                        });
+                    }}
+                />
+            )}
         </View>
     );
-}
+};
 
 export default HomeStateWidget;
 
 const styles = StyleSheet.create({
-    internalContainer: {
-        width: "100%",
-        flexDirection: "column",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    tile: {
-        ...shadowStyles.default,
-        borderRadius: 12,
-        padding: 20,
-        marginRight: 10,
-        justifyContent: "center",
-        alignItems: "center",
-    },
+    feedback: { gap: 12 },
+    pending: { fontSize: 14, lineHeight: 20 },
 });

@@ -1,436 +1,73 @@
-# Overview
-
-Senswave is a Smart Home platform for DIY devices.
-
-- **DataSources** — MQTT brokers that send data to the system; system parses and stores it
-- **Devices** — hardware units with **Operations** (functions) and **Widgets** (UI controls on dashboards)
-- **Homes** — aggregate Devices in Rooms; can be shared with RBAC
-- **Automations** — trigger Operations automatically when conditions are met
-- **Dashboards** — configurable UI with widgets per device
-
-## Home Roles (RBAC)
-
-| Role | Permissions |
-|------|-------------|
-| Display | View and act in Home |
-| Manage | Display + manage Home settings |
-
----
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|------------|
-| Mobile | React Native 0.81.5 + Expo ~54 |
-| Routing | Expo Router (file-based) |
-| Language | TypeScript 5.9 (strict mode) |
-| State | Context API + custom hooks |
-| Real-time | SignalR (`@microsoft/signalr` 8.x) |
-| Auth storage | `expo-secure-store` |
-| Backend | .NET Minimal API — modular monolith (`Senswave.sln`) |
-
-Current app version: **1.1.0**
-
----
-
-## Project Structure
-
-```
-src/
-  app/                        # Expo Router file-based routes
-    (app)/                    # Authenticated routes
-      home/                   # list, add, details, join, share
-        room/                 # add, details
-      device/                 # add, details, device.tsx
-        dashboard/            # add, details, list, placeWidget
-        operation/            # add, details, list
-        widget/               # add, details, list
-      automation/             # add, details, list
-        conditions/
-        results/
-      dataSource/             # add, details, list
-        brokers/
-      user/                   # info, profile, privacy, terms
-    login.tsx
-    register.tsx
-    confirmEmail.tsx
-    forgotPassword.tsx
-    resetPassword.tsx
-    start.tsx
-    server.tsx
-    consents.tsx
-    maintenance.tsx
-    privacy.tsx / terms.tsx
-
-  components/
-    common/                   # Shared UI (Button, Text, Dropdown, Loading, Divider, ...)
-    auth/
-    automations/
-    dataSource/
-    device/
-    headers/
-    home/
-    homeSharing/
-    room/
-    user/
-
-  contexts/
-    ConfigurationProvider.tsx # API URL, SignalR URL, version check
-    SessionProvider.tsx       # Auth state + all auth flows
-    HttpClientProvider.tsx    # HTTP client with auto token refresh
-    SignalRProvider.tsx        # SignalR hub connection
-    ThemeProvider.tsx
-    MenuProvider.tsx
-    ModalProvider.tsx
-    ToastProvider.tsx
-    custom/                   # Feature-level providers
-      AutomationListProvider.tsx
-      AutomationProvider.tsx
-      DeviceListProvider.tsx
-      DeviceProvider.tsx
-      OperationFormProvider.tsx
-      WidgetDetailsProvider.tsx
-    domain/                   # Entity providers
-      HomeProvider.tsx
-      UserProvider.tsx
-      LiveUpdateProvider.tsx
-      LegalProvider.tsx
-
-  types/
-    DeviceTypes.tsx           # OperationType, WidgetType, OperationDto, WidgetDto, ...
-    HomeTypes.tsx             # Home, Room, Location, HomeSharingDto, HomeRolesToName
-    AutomationsTypes.tsx      # AutomationDto, ConditionType, ConditionConnector
-    DataSourcesTypes.tsx      # DataSourceDto, SubscriptionDto, MqttVersion
-
-  utils/
-    httpClient.tsx            # executeTimeout, HttpResponse
-    result.tsx                # Result<T>, SimpleResult
-    location.tsx
-```
-
----
-
-## Core Types
-
-### Device / Operations
-
-```ts
-type OperationType = "Boolean" | "Number" | "Integer" | "Text" | "HexColor" | "Options";
-```
-
-Operations define what a device can do. Each operation has a `topic` (MQTT topic) and a `type`.  
-Operations of type `Options` have a configurable list of allowed string values (edited via `OptionsOperationFormModal`).  
-`HexColor` stores color as hex string. `Number`/`Integer` support decimal separator config.
-
-### Widgets
-
-```ts
-type WidgetType = "Invalid" | "Empty" | "Button" | "Display" | "Switch" | "Radio" | "Slider" | "Color";
-```
-
-Each widget binds to an Operation. Widget behaviour per type:
-
-| Widget | OperationType | Behaviour |
-|--------|--------------|-----------|
-| Button | Any | Sends configured value on press |
-| Display | Any | Shows current value read-only |
-| Switch | Boolean | Toggle true/false |
-| Radio | Options | Select from option list (modal picker) |
-| Slider | Number / Integer | Range slider with configured min/max |
-| Color | HexColor | Full color picker (reanimated-color-picker) |
-| Empty | — | Placeholder slot on dashboard grid |
-| Invalid | — | Misconfigured widget fallback |
-
-### OperationType → ConditionType mapping (Automations)
-
-```ts
-const OperationToConditionMap: Record<OperationType, ConditionType> = {
-    Boolean: "BooleanCondition",
-    Number:  "NumberCondition",
-    Integer: "NumberCondition",
-    Text:    "TextCondition",
-    HexColor:"TextCondition",
-    Options: "TextCondition",
-};
-```
-
-### Automation
-
-```ts
-type ConditionType = "BooleanCondition" | "NumberCondition" | "TextCondition" | "InvalidCondition";
-type ConditionConnector = "And" | "Or";  // how conditions are joined
-```
-
-Automation has many `conditions` and many `results`. All conditions joined by one `conditionConnector`. Results define which operations fire and with what value.
-
-### DataSource / Subscriptions
-
-```ts
-type MqttVersion = "MqttV5" | "MqttV311" | "MqttV310";
-
-type DataSourceDto = { id, name, url, clientName, port, mqttVersion, tls };
-type SubscriptionDto = { id, topic };                // MQTT topic subscription on a broker
-type CreateSubscriptionRequest = { topic };
-```
-
-DataSources are MQTT brokers. Each has subscriptions (MQTT topics). Topic data is parsed using JSON path selectors (configured per Operation) to extract values.
-
-### Home
-
-```ts
-interface Home { id, name, icon, isOwner, dataSource: HomeDataSource, location: Location, rooms: Room[] }
-interface HomeDataSource { id, name, state }  // state updated via SignalR
-```
-
-Home roles: `Display` (view + act), `Manage` (view + act + configure).
-
-### User
-
-```ts
-enum ThemeMode { Light = "light", Dark = "dark", Default = "default" }
-interface UserData { language, theme, email, name, image?, hasActiveConsent? }
-```
-
-`name` derived from email: first char uppercased + rest before `@`. Theme `Default` = system theme.
-
-### Result pattern
-
-```ts
-// Simple success/failure
-SimpleResult.success() / SimpleResult.failure("message")
-
-// With typed data
-Result.success<T>(data) / Result.failure<T>("message") / Result.failureWithData<T>("message", data)
-```
-
----
-
-## API Layer
-
-- Hook: `useHttpClient()` — methods: `get`, `post`, `patch`, `put`, `delete`
-- Returns `HttpResponse`: `{ isSuccess, statusCode, response }`
-- 15s request timeout
-- Auto token refresh on 401 (retry once with new token)
-- **403** → logout (LegalMiddleware: missing user consents — user hasn't accepted latest Terms/Privacy)
-- **Never** call `fetch` directly outside of `httpClient.tsx`
-- API path prefix: `/api/v1/...` (built by `ConfigurationProvider.getApiUrl`)
-
-### Key API endpoints by feature
-
-| Feature | Endpoint | Method |
-|---------|----------|--------|
-| User data | `v1/users` | GET |
-| User settings | `v1/users/settings` | PATCH |
-| Delete account | `v1/users/account` | DELETE |
-| Make consents | `v1/users/consents` | POST |
-| Terms | `v1/legal/terms` | GET |
-| Privacy | `v1/legal/privacy` | GET |
-| API version | `v1/version` | GET |
-
-### Consent flow
-
-1. User logs in → redirected to `/consents`
-2. App fetches `v1/users` → checks `hasActiveConsent`
-3. If false → show Terms + Privacy → `POST v1/users/consents`
-4. If API returns 403 at any point → logout (consent expired/revoked)
-5. Legal docs served from API (versioned, with summary + full content in markdown)
-
----
-
-## Authentication
-
-- Email/password login
-- Google OAuth login (`v1/auth/login/google`) — always forces `rememberMe`
-- Register with email confirmation flow
-- Forgot password / reset password
-- Token storage: `expo-secure-store` (access + refresh tokens) when `rememberMe` enabled
-- Token type: Bearer JWT
-- On app start: checks API compatibility, then tries auto-login via stored refresh token
-- After any successful login → redirect to `/consents` (consent check gate)
-
-### Auth API endpoints
-
-| Endpoint | Method | Purpose |
-|----------|--------|---------|
-| `v1/auth/login` | POST | Email/password login |
-| `v1/auth/login/google` | POST | Google OAuth login |
-| `v1/auth/register` | POST | Register new account |
-| `v1/auth/refresh` | POST | Refresh access token |
-| `v1/auth/confirmEmail` | POST | Confirm email with userId + code |
-| `v1/auth/resendConfirmationEmail` | POST | Resend confirmation email |
-| `v1/auth/forgotPassword` | POST | Send reset email |
-| `v1/auth/resetPassword` | POST | Reset password with code |
-
-### Login status codes
-
-| Code | Meaning |
-|------|---------|
-| 401 `NotAllowed` | Email not confirmed — show resend button |
-| 401 other | Invalid credentials |
-| 500 | Server unavailable |
-
----
-
-## Real-time (SignalR)
-
-Hub endpoint: `signalr/liveupdates/live`
-
-- Connects when user is authenticated
-- Auth via `accessTokenFactory` returning current `accessToken`
-- On failure: refreshes token, retries after 15s
-- Context: `useSignalR()` → `{ data: { connection? } }`
-
-### Invoked methods (client → server)
-
-| Method | Args | When |
-|--------|------|------|
-| `Initialize` | `homeId: string` | On active home change — subscribes to that home's updates |
-
-### Received events (server → client)
-
-Listened on `"Update"` event with signature `(updateType: string, data: any)`:
-
-| `updateType` | `data` shape | Effect |
-|---|---|---|
-| `deviceTileActionUpdate` | `{ deviceId }` | Calls per-device registered callback (dashboard tile refresh) |
-| `widgetsActionUpdate` | `{ deviceId }` | Triggers `device.smartRefresh(deviceId)` |
-| `dataSourceStateUpdate` | `{ dataSourceId, state }` | Updates DataSource state in active home |
-
-Also: `"AccessNotGrantedToHome"` event `(homeId, message)` — logged, no redirect.
-
-Context: `useLiveUpdate()` — exposes `addDeviceTileCallback(deviceId, cb)` and `addHomeDataSourceCallback(cb)`.
-
----
-
-## Notable Common Components
-
-| Component | Purpose |
-|-----------|---------|
-| `JsonPathSelector` | Lets user define JSON field path list for parsing MQTT messages. Validates: no `"` or `\`, no control chars, max 64 chars per key |
-| `Icon` | Wrapper around `@expo/vector-icons` with a curated icon set |
-| `Modal` | Generic modal wrapper using `ModalProvider` |
-| `PasswordInput` | Secure text input with show/hide toggle, used in all auth forms |
-| `SafetyNote` | Info/warning callout shown in forms for user guidance |
-| `Expander` | Collapsible section used in Home details (sharing list, rooms, etc.) |
-| `Dropdown` | Selection component used in profile (theme, language) |
-| `HorizontalSelector` | Tab-style horizontal option picker |
-| `LocalizationSelector` | Language picker |
-| `SimpleItemList` | Generic list for simple key-value displays |
-| `UserProfileImage` | User avatar derived from email initial |
-
----
-
-## Environment Variables
-
-| Variable | Description | Default (template) |
-|----------|-------------|-------------------|
-| `EXPO_PUBLIC_ENVIRONMENT` | `Development` or production | `Development` |
-| `EXPO_PUBLIC_SENSWAVE__API__URL` | Backend base URL | `http://10.0.2.2:8080` (Android emulator) |
-| `EXPO_PUBLIC_APP_GOOGLE_CLIENT_ID_ANDROID` | Google OAuth Android client ID | — |
-| `EXPO_PUBLIC_APP_GOOGLE_CLIENT_ID_IOS` | Google OAuth iOS client ID | — |
-| `EXPO_PUBLIC_API_GOOGLE_CLIENT_ID` | Google OAuth API client ID | — |
-| `EXPO_PUBLIC_MINIMAL_API_VERSION` | Minimum compatible API version | `1.0.0` |
-| `EXPO_PUBLIC_CONTACT_EMAIL` | Support email shown in app | `contact@senswave.net` |
-
-Create `.env` from `.env.template` before first run.
-
----
-
-## Development
-
-### Prerequisites
-
-- Node.js + npm
-- Android Studio + Java 17
-- Expo CLI
-
-### Commands
-
-```bash
-npm i                       # install packages
-npx expo run:android        # first build (compiles native code)
-npm start                   # subsequent runs (after first build)
-npm run lint                # ESLint check
-npm run fix                 # ESLint auto-fix
-```
-
-- Always verify backend build at `Senswave.sln` level when touching shared contracts
-- URL override for dev: `ConfigurationProvider.overrideUrl(url)` — only works when `EXPO_PUBLIC_ENVIRONMENT=Development`
-
----
-
-## Naming Conventions
-
-| Artifact | Convention | Example |
-|----------|------------|---------|
-| Components | PascalCase | `DeviceForm.tsx` |
-| Context providers | PascalCase + "Provider" | `SessionProvider.tsx` |
-| Custom hooks | camelCase + "use" prefix | `useSession`, `useDeviceList` |
-| Routes / utils / styles | camelCase | `add.tsx`, `httpClient.tsx` |
-| Type files | PascalCase | `DeviceTypes.tsx` |
-| Props interfaces | PascalCase | `interface DeviceFormProps` |
-| Callbacks | `onPress`, `onSubmit`, `setValue` | — |
-
----
-
-## Component Conventions
-
-- All functional components typed with `FC` or `FC<Props>`
-- Props always typed with interfaces
-- Styling via `StyleSheet.create()` + theme colors from `useTheme()`
-- Path alias `@/*` → `./src/*`; Babel alias `@components` → `./src/components`
-- Local UI/form state: `useState`
-- Re-fetch trigger: increment a numeric state counter
-
----
-
-## EAS Build Profiles
-
-| Profile | Distribution | Android type | Notes |
-|---------|-------------|--------------|-------|
-| development | internal | APK | Dev client enabled |
-| localpreview | internal | APK | Extends preview |
-| preview | internal | — | Auto-increments version |
-| production | store | — | Auto-increments version; manual only |
-
-App version source: `remote` (EAS manages it).
-
----
-
-## CI / GitHub Workflows
-
-| Workflow | Trigger |
-|----------|---------|
-| `build.yaml` | Every pull request |
-| `build-expo-preview.yaml` | Preview build |
-| `build-expo-production.yaml` | Production build (manual) |
-
-### Pull Request Rules
-
-- Notify if tests fail; do **not** merge autonomously
-- Commit/PR title format:
-  - `fix: <description>` — bug fix
-  - `feat: <description>` — new feature
-  - `chore: <description>` — maintenance
-
----
-
-## Versioning
-
-Format: `{major}.{minor}.{patch}`
-
-| Change | Forces update |
-|--------|--------------|
-| major differs | Always |
-| minor differs | Always |
-| patch: `appPatch > apiPatch` | Yes |
-
-Env var controlling minimum API version: `EXPO_PUBLIC_MINIMAL_API_VERSION`.
-Forced update also possible via Play Store.
-
----
-
-## Production Updates
-
-- Created **manually only** with strict versioning
-- No automated production deploys
+# AGENTS.md
+
+Senswave mobile is a DIY Smart Home app built with React Native, Expo and TypeScript.
+Authentication, home selection, home/room/device creation and settings use local React Native Reusables components; the app renders native React Native UI.
+
+## Rules
+
+- Use the [caveman skill](.claude/skills/caveman/SKILL.md) for every chat response; code, commits and PR descriptions use normal prose.
+- New UI work belongs on `next-dev`. Keep it separate from `main` until integration is explicitly requested.
+- Never merge PRs autonomously. Notify on test failure and wait for human. Commit/PR titles start with `fix:`, `feat:` or `chore:`.
+- Production releases are manual only, with strict versioning. Public CI verifies PRs with an ARM64 Android build and requests a release PR in private `Next-Infra`; a human merges that PR before the VPS builds and hosts the next-dev APK. Never give public `Mobile` a self-hosted runner or infrastructure write token. See [Tooling](docs/agent-guide/tooling.md).
+- Build completion notifications call the local reusable `notify-discord.yaml` workflow with the repository `DISCORD_WEBHOOK_URL` Actions secret. See [Tooling](docs/agent-guide/tooling.md).
+- Android CI checks compile ARM64 debug, export production JavaScript and upload Gradle profiles. Pushes and manual runs on `next-dev` seed Gradle cache for PRs. Validate release tasks and all supported ABIs before releases.
+- Never call `fetch` outside `src/utils/httpClient.tsx`; use `useHttpClient()`.
+- Home and Device icon choices come from backend catalogs. Keep opaque keys unchanged; see [Domain and API contracts](docs/agent-guide/api-and-data.md).
+- Changes to shared API contracts require a backend build at `Senswave.sln` level.
+- Use pnpm only, Node from `.nvmrc`, and the frozen pnpm lockfile. Keep the Node minimum in `package.json` and EAS profile versions aligned with `.nvmrc`. Keep every dependency version in `package.json` exact and preserve build approvals in `pnpm-workspace.yaml`.
+- Run `pnpm hooks:install` once per clone to enable whole-repository formatting and lint before commits.
+- Create `.env` from `.env.template` before the first run.
+- Keep this index and the affected guide documents current in the same commit as changes to structure, stack, conventions, contracts, configuration or workflows.
+
+## Read only what the task needs
+
+Read the relevant guide before acting; do not load the whole guide for a small, known edit.
+
+| When the task involves… | Read |
+| --- | --- |
+| Product users, goals, priorities or platform scope | [Product context](PRODUCT.md) |
+| Structure, imports, types, components, naming or dependencies | [Repository and conventions](docs/agent-guide/repository.md) |
+| UI, home dashboard, MD3, React Native Reusables, navigation, forms, theming or accessibility | [Mobile UI design policy](docs/agent-guide/interface.md) |
+| Domain entities, API contracts, authentication, contexts or SignalR | [Domain and API contracts](docs/agent-guide/api-and-data.md) |
+| Node, pnpm, TypeScript configuration, environment variables, Android, CI or releases | [Tooling, builds and releases](docs/agent-guide/tooling.md) |
+| Tests, runtime checks or completion criteria | [Validation](docs/agent-guide/validation.md) |
+
+## UI direction
+
+All active next-dev screens, subforms, overlays and recovery states use the current native design system. Legacy render branches are retired; an existing wrapper/export never authorizes old UI. Every icon field uses the compact four-column BottomSheetSelect: Home/Device API catalogs, Dashboard16/Radio15 and the complete Automation318 palette. Preserve exact and historical keys and cancellation. Global RootToast/RootSiblingParent and automatic error-driven Keyboard.dismiss are retired on all routes, including unknown routes and delayed responses. Errors have a local Result/state/Alert/Retry owner; keep dashboard command snackbars and Home tile alerts. See [UI policy](docs/agent-guide/interface.md).
+
+Material Design 3 guides UX and interaction; Senswave's shadcn-based product defines the visual language.
+Shared dialog overlays own all safe-area insets and keep native actions vertical at every width. Option modals use one keyboard-aware scroll without a second keyboard-avoiding wrapper; see [UI policy](docs/agent-guide/interface.md).
+Use `next-frontend/apps/web` as a brand reference; choose hierarchy and behavior for mobile tasks. Use React Native Reusables primitives for auth, home selection, creation and settings.
+App components use `FC` and interface props; copied React Native Reusables primitives keep upstream signatures.
+Editable details forms use `common/FormSection` for headings, field spacing and save actions.
+Home's exit confirmation stays mounted during loading, no-home and read-error states; Android Back opens it and Cancel/Back dismisses it. Invitations require one routed home ID matching the current owned home. Capture the submitted home ID/name with the code, ignore stale visits and latch accepted POSTs before reading their code.
+Live tile and command responses validate the matching device before changing local values or cache. Tile previews and widget forms validate consumed operation/configuration fields before mounting; preview failures have local Retry. Broker details validate matching IDs and all consumed settings fields; subscription failures retain only that broker's validated rows with GET-only Retry.
+Broker details consume API `protocolVersion`/`useTls`, share one Save/Delete lock, and retire both tabs after accepted deletion; recovery returns only. Unknown list statuses stay unavailable with GET-only Retry. Failed initial Home reads offer Retry and Choose home. Create device requires the same ready managed home through submission and keeps accepted return recovery local. See the UI, API and validation guides.
+Secondary list actions use `ContentSection.headerAction` and `SectionHeaderAction` beside the heading, following Devices/Add device. Keep the title's natural width; wrap actions below it when space is insufficient, with action labels contained in their targets. When a section has a helper and header action, place the helper below the full title/action row; keep it under the title when there is no action. Creation actions grow to the bottom of the same keyboard-aware scroll on tall screens; do not detach them from the form or place them immediately after short field groups.
+On the home dashboard, only an assigned `Working` or `Connected` source gets a subtitle below the home name; Connecting/Restarting use neutral text and other states use persistent notices. Only known disconnected/Error or missing-source states can expose a separate source action, and only for owners. Settings and details retain their data-source state badges.
+Native styling uses `StyleSheet.create()` and `useTheme()` colors; all screens share the themed background. React Native Reusables primitives use NativeWind and tokens derived from the same theme.
+Data-source creation uses one keyboard-aware page with inline feedback; see the [mobile UI design policy](docs/agent-guide/interface.md) for its validation and navigation behavior.
+Account data-source lists load the full catalog once per focus and keep Add and read recovery in the list header. At 130% text and above, broker status/recovery stacks below the full-width identity, outside its navigation target. List-row broker status errors use a local Retry that rereads status without activating the row. Home source selection requires the routed/current home to match and belong to the owner; accepted links refresh in the background and Retry never repeats the PUT. See the [mobile UI design policy](docs/agent-guide/interface.md) and [domain/API contracts](docs/agent-guide/api-and-data.md).
+Broker client start uses one keyboard-aware `FormSection`, local credential restoration, inline feedback and accepted-once return navigation; see the [mobile UI design policy](docs/agent-guide/interface.md).
+Broker subscription creation uses one keyboard-aware `FormSection`, topic validation, inline feedback and accepted-once return navigation; see the [mobile UI design policy](docs/agent-guide/interface.md).
+Dashboard creation uses one keyboard-aware `FormSection`, preserved icon keys, strict string grid bounds, a bottom-aligned action on tall screens and accepted-once return; see the [mobile UI design policy](docs/agent-guide/interface.md).
+Dashboard details use a keyboard-aware edit form, read-only grid details, partial saves, confirmed deletion and the compact icon bottom sheet from Create Home. Dashboard choices use their historical 16 icons; Radio options use their historical 15. Preserve existing keys outside those palettes without exposing global search in these flows; see the [mobile UI design policy](docs/agent-guide/interface.md).
+Device reads validate consumed list/tile/configuration/readings/presence fields before replacing cache or mounting the editor; malformed entries preserve cached devices and local Retry. Device details use native Tile/Presence selectors and per-device operation fields with inline validation, preserve historical operation IDs through unrelated partial saves, and keep accepted-delete recovery local without repeating DELETE. Return only after the current-home device list refresh succeeds; failed reads keep local Retry, while later Retry/refocus may refresh or navigate only; see the [mobile UI design policy](docs/agent-guide/interface.md) and [validation guide](docs/agent-guide/validation.md).
+Operation details mount only a validated matching read, keep the operation form read-only, and expose deletion only after proving current-home device membership and full per-device operation membership for an owner/manager. Keep delete and read recovery local: after accepted DELETE, Retry repeats only the matching device read until it succeeds, and then retries navigation without repeating DELETE. `/device/operation/list` remains a headerless compatibility route to `/device/widget/list`, forwarding a valid device ID; see the [mobile UI design policy](docs/agent-guide/interface.md) and [validation guide](docs/agent-guide/validation.md).
+Device dashboards keep viewing and live widget controls available to all home roles; only owners/managers add, edit, place or unlink widgets. Bind reads, placement and unlink to the routed device/dashboard. Command errors use one dashboard-scoped snackbar with widget identity and guarded Retry; errors in an open color editor stay there. Errors must never resize grid rows or move other controls; see the [mobile UI design policy](docs/agent-guide/interface.md).
+Dashboard grids remain visible when empty. Managers tap a free cell to choose a widget, then drag its preview to move and drag its corner to resize; placement uses no numeric fields or +/- controls. Existing placements require removal before re-adding because the API rejects duplicate widget IDs; see the [mobile UI design policy](docs/agent-guide/interface.md).
+Dashboard identity, selection, management and the widget grid share one vertical scroll. Widget creation and read-only details use one keyboard-aware `FormSection`; type configuration uses native fields, inline validation and selection sheets. Widget definition deletion is a separate confirmed action from dashboard unlink; see the [mobile UI design policy](docs/agent-guide/interface.md).
+Placement previews use a quiet neutral surface, thin outline and subdued resize affordance with a separate 48 dp hit area. Color selection uses a swatch/HEX field and a themed bottom-sheet editor; gestures and cancellation do not send commands. Operation creation includes its conditional and nested forms in the same native design system, with inline validation and accepted-once return; see the [mobile UI design policy](docs/agent-guide/interface.md).
+Home location uses a native MapLibre picker with OpenStreetMap. See [Tooling](docs/agent-guide/tooling.md) for its development-client rebuild requirement.
+Profile settings use one native scroll, immediate Light/Dark/System theme selection, read-only English, inline recovery, and a confirmed native account-deletion dialog; see the [mobile UI design policy](docs/agent-guide/interface.md).
+Explicit Light/Dark overrides system appearance; only System follows it. Operation type markers use neutral theme foreground/surface pairs. Operation details show selectable configuration text, preserving values and the local deletion flow; genuine disabled controls retain their disabled styling.
+The consent gate uses one native auth-style scroll with local account feedback. Only a verified active consent enters the app; acceptance is latched before silent account verification, and retry never repeats the POST. UserProvider validates consumed account fields before applying account/theme state and resolves transport, JSON and malformed-response failures through `Result`; theme persistence rejections are handled. Cancel, header Back and Android Back log out; legal-document Back returns to the gate. See the [mobile UI design policy](docs/agent-guide/interface.md) and [domain/API contracts](docs/agent-guide/api-and-data.md).
+Email confirmation preserves opaque query values through native link entry and confirmation, rejects missing, empty or repeated route parameters, and offers local Retry and Sign in recovery. Retained retries recheck route identity and focus, then capture the current provider method before queueing; recreated context objects do not cancel same-link work. Legal pages share one growing scroll and accept only consumed server fields; public legal Back falls back to `/start`, while private Stack headers own their Back behavior. Maintenance recovery waits for initialization to settle before routing from current session state. App information keeps all metadata and legal links in one bounded scroll. See the [mobile UI design policy](docs/agent-guide/interface.md), [domain and API contracts](docs/agent-guide/api-and-data.md) and [validation guide](docs/agent-guide/validation.md).
+Automations use a home-scoped list and token-bound parent/child forms. Child forms load the full operation catalog, keep exact typed values, and own field validation; routes own permission checks, awaited saved-child PUTs, draft-only local append and accepted-once return. Only owners add children to saved automations. Keep errors inline and suppress legacy toasts; see the [mobile UI policy](docs/agent-guide/interface.md) and [domain/API contracts](docs/agent-guide/api-and-data.md).
+Automation rows expose Enabled/Disabled in their accessible names. Child operation selectors distinguish repeated names with type and a unique ID prefix, falling back to the full ID on prefix collisions; selected labels wrap and keep the same accessible identity. Drafts retain raw names and IDs. Required child selectors announce errors and scroll/accessibility-focus the first invalid field; shared expanders expose their button role and expanded state.
+
+## Finish the work
+
+Use the narrowest relevant checks. Before committing, run `pnpm typecheck`, `pnpm lint` and `pnpm test:poc`.
+Verify affected user flows on the relevant runtime when available; report failures and unverified behavior precisely.
