@@ -411,8 +411,19 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     tileValue: { fontSize: 17, lineHeight: 24, fontWeight: "500", textAlign: "right" },
-    tileLeadingValue: { fontSize: 12, lineHeight: 18, fontWeight: "400", flexShrink: 1 },
-    tileLeadingTrigger: { justifyContent: "center", gap: 4 },
+    tileLeadingValue: {
+        flex: 0,
+        fontSize: 12,
+        lineHeight: 18,
+        fontWeight: "400",
+        textAlign: "center",
+    },
+    tileLeadingTrigger: {
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 6,
+    },
     tileIcon: {
         width: 32,
         height: 32,

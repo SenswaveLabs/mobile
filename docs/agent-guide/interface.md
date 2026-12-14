@@ -277,12 +277,18 @@ return recovery is scrollable and cannot repeat POST or list refresh.
   locally, and live Confirm sends once. Failed sends preserve the chosen draft
   and show feedback beside Confirm; success updates the accepted value and closes
   once. Cancel/scrim/Back discard unsent drafts, and pending sends block duplicate
-  confirmation/dismissal. All live Color cell sizes use this editor; do not embed
-  a different picker based on a tile-size threshold.
+  confirmation/dismissal. Live Color tiles of at least 160 × 200 dp instead show an
+  inline hue ring with a center preview and a brightness slider; releasing a drag
+  sends the new HEX once (unchanged colors send nothing), a rejected send remounts
+  the wheel at the kept color and the tile label shows the error. Smaller tiles keep
+  a centered 44 dp round swatch above the HEX value that opens the sheet editor.
 - Live widgets reuse neutral device-tile surfaces, 12 dp corners, readable value
   hierarchy and amber controls. Keep action names and accepted values visible
   while pending. Color Cancel/Back discard its unsent draft; Radio options keep
-  at least 48 dp targets and the correct scroll direction. Widget list status
+  at least 48 dp targets and the correct scroll direction. Each Radio option shows
+  its configured icon in a round badge (amber with a dark border when selected,
+  `deviceTileSubtle` otherwise) with a single-line 12 dp label below; rows shorter
+  than 64 dp place a 28 dp badge beside the label instead. Widget list status
   changes use a separate 48 dp target and persistent local error feedback; picker
   rows remain selection-only.
 - Operation creation uses the brand header, one keyboard-aware FormSection page
@@ -588,6 +594,8 @@ hardware Back. Follow [Validation](validation.md) and report unverified behavior
 - `common/Text` adapts Reusables Text with current semantic foregrounds and a 14/20, 16/24, 20/28, 24/32, 30/36 dp scale. It has no implicit line clamp; meaningful list/compact limits belong to callers, while errors and legal content wrap. Explicit styles override defaults. `Divider` uses authBorder, `Loading` uses the native 32 dp progress indicator and authForeground by default, and `Markdown` keeps MarkdownDisplay with themed 16/24 dp body, underlined foreground links and themed separators.
 
 ## Automations
+
+Automation details use two `TabBar` tabs in one mounted form: Conditions & results (condition matching, conditions, results, Save) opens first; Details holds name, icon, state, Save and the owner Delete footer. A name validation failure switches to Details. Create keeps its single page.
 
 Details deletion uses the existing controlled native Modal and named PortalHost pattern, with a scrollable dialog body and stacked 48 dp actions. Cancel and Android Back dismiss without a write. Bind confirmation to the captured automation, home and session token; dismiss it on route, home, role or focus changes so a retained confirmation cannot delete another automation.
 

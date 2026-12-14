@@ -353,6 +353,18 @@ test("slider and radio handlers send the configured primitive values", async () 
     );
 });
 
+const colorModules = {
+    ...commonModules,
+    "@/components/common/ColorPickerField": "ColorPickerField",
+    "reanimated-color-picker": {
+        __esModule: true,
+        default: "ColorPicker",
+        BrightnessSlider: "BrightnessSlider",
+        HueCircular: "HueCircular",
+        Preview: "Preview",
+    },
+};
+
 test("Color confirms the exact hex value and retains dashboard unlink", async () => {
     const actions = [];
     let removed = 0;
@@ -364,7 +376,7 @@ test("Color confirms the exact hex value and retains dashboard unlink", async ()
             onAction: async (value) => (actions.push(value), true),
             operations: () => removed++,
         },
-        modules: { ...commonModules, "@/components/common/ColorPickerField": "ColorPickerField" },
+        modules: colorModules,
     });
     const editor = () => findElement(color, (element) => element.type === "ColorPickerField");
     assert.equal(editor().props.variant, "tile");
@@ -506,7 +518,7 @@ test("rejected Color confirmation keeps the reported color and forwards inline f
     };
     const color = mountNativeComponent("src/components/device/widgets/widgets/ColorWidget.tsx", {
         props,
-        modules: { ...commonModules, "@/components/common/ColorPickerField": "ColorPickerField" },
+        modules: colorModules,
     });
     const editor = () => findElement(color, (element) => element.type === "ColorPickerField");
     assert.equal(await editor().props.onConfirm("#aBcDeF"), false);
@@ -761,4 +773,50 @@ test("a rejected retry publishes a fresh retry and invalidates its previous clos
         false,
         false,
     ]);
+});
+
+test("large Color tiles show an inline wheel that sends on release and snaps back on rejection", async () => {
+    const actions = [];
+    let accept = true;
+    const color = mountNativeComponent("src/components/device/widgets/widgets/ColorWidget.tsx", {
+        props: {
+            widget: widget("Color", { runtime: { value: "#000000" } }),
+            disabled: false,
+            pending: false,
+            onAction: async (value) => (actions.push(value), accept),
+        },
+        modules: colorModules,
+    });
+    const root = color.output();
+    root.props.onLayout({ nativeEvent: { layout: { width: 180, height: 240 } } });
+    color.render();
+    const picker = () => findElement(color, (element) => element.type === "ColorPicker");
+    assert.ok(picker(), "inline wheel replaces the sheet trigger");
+    assert.equal(
+        findElement(color, (element) => element.type === "ColorPickerField"),
+        undefined,
+    );
+    assert.ok(findElement(color, (element) => element.type === "HueCircular"));
+    assert.ok(findElement(color, (element) => element.type === "BrightnessSlider"));
+
+    picker().props.onCompleteJS({ hex: "#000000" });
+    assert.deepEqual(actions, [], "Releasing on the current color sends nothing");
+    picker().props.onCompleteJS({ hex: "#12ab34ff" });
+    await new Promise((resolve) => setImmediate(resolve));
+    color.render();
+    assert.deepEqual(actions, ["#12ab34"]);
+    assert.equal(picker().props.value, "#12ab34");
+
+    accept = false;
+    picker().props.onCompleteJS({ hex: "#ff0000" });
+    await new Promise((resolve) => setImmediate(resolve));
+    color.render();
+    assert.equal(picker().props.value, "#12ab34", "Rejected colors roll back");
+
+    root.props.onLayout({ nativeEvent: { layout: { width: 120, height: 120 } } });
+    color.render();
+    assert.ok(
+        findElement(color, (element) => element.type === "ColorPickerField"),
+        "small tiles fall back to the swatch sheet",
+    );
 });

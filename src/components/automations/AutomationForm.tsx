@@ -3,6 +3,7 @@ import FormSection from "@/components/common/FormSection";
 import IconSelector from "@/components/common/IconSelector";
 import { AllIcons } from "@/components/common/Icon";
 import Input from "@/components/common/Input";
+import TabBar from "@/components/common/TabBar";
 import AutomationConditions from "@/components/automations/conditions/AutomationConditions";
 import AutomationResults from "@/components/automations/results/AutomationResults";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -51,6 +52,8 @@ const AutomationForm: FC<AutomationFormProps> = ({
     const [conditionConnector, setConditionConnector] = useState(initialValues.conditionConnector);
     const [isEnabled, setIsEnabled] = useState(initialValues.isEnabled);
     const [nameError, setNameError] = useState("");
+    // Details mode splits rules (matching, conditions, results) from name/state/delete.
+    const [tab, setTab] = useState<"rules" | "details">("rules");
     const [createAttempted, setCreateAttempted] = useState(false);
     const [localActionError, setLocalActionError] = useState("");
     const automationRef = useRef(automation);
@@ -135,6 +138,7 @@ const AutomationForm: FC<AutomationFormProps> = ({
             const nextName = latest().name.trim();
             if (nextName.length < 3 || nextName.length > 64) {
                 setNameError(nextName.length === 0 ? "Name is required." : "Use 3–64 characters.");
+                if (mode === "details") setTab("details");
                 inputRef.current?.focus();
                 return;
             }
@@ -171,8 +175,10 @@ const AutomationForm: FC<AutomationFormProps> = ({
         mode === "create"
             ? `Create an automation for ${homes.current?.name ?? "this home"}. New automations start enabled.`
             : readOnly
-              ? "Review this automation's name, icon, state, conditions and results."
-              : "Update this automation's name, icon, state and condition matching.";
+              ? "Review this automation's name, icon and state."
+              : "Update this automation's name, icon and state.";
+    const showRules = mode === "create" || tab === "rules";
+    const showDetails = mode === "create" || tab === "details";
     const viewOnly = readOnly || accepted;
     const formActions = !readOnly && (
         <>
@@ -210,7 +216,20 @@ const AutomationForm: FC<AutomationFormProps> = ({
         color: selected ? colors.authOnPrimary : colors.authForeground,
     });
 
-    return (
+    const tabs =
+        mode === "details" ? (
+            <TabBar
+                items={[
+                    { key: "rules", label: "Conditions & results", grow: 1.4 },
+                    { key: "details", label: "Details" },
+                ]}
+                value={tab}
+                onChange={setTab}
+                accessibilityLabel="Automation sections"
+            />
+        ) : null;
+
+    const scroll = (
         <KeyboardAwareScrollView
             bottomOffset={keyboardOffset}
             keyboardShouldPersistTaps="handled"
@@ -218,189 +237,232 @@ const AutomationForm: FC<AutomationFormProps> = ({
             contentContainerStyle={styles.content}>
             <View style={mode === "create" ? styles.createLayout : undefined}>
                 <FormSection
-                    title={mode === "create" ? "Create automation" : "Automation details"}
-                    helper={helper}
+                    title={
+                        mode === "create"
+                            ? "Create automation"
+                            : tab === "rules"
+                              ? "Conditions & results"
+                              : "Automation details"
+                    }
+                    helper={
+                        mode === "details" && tab === "rules"
+                            ? readOnly
+                                ? "Review when this automation runs and what it does."
+                                : "Choose when this automation runs and what it does."
+                            : helper
+                    }
                     actions={mode === "details" ? formActions : undefined}>
-                    <Input
-                        title="Name"
-                        placeholder="Automation name"
-                        value={name}
-                        setValue={(value) => change("name", value)}
-                        error={nameError}
-                        variant="auth"
-                        inputRef={inputRef}
-                        editable={!readOnly && !accepted}
-                        returnKeyType="done"
-                        submitBehavior="submit"
-                        onSubmitEditing={submit}
-                    />
-                    <IconSelector
-                        defaultIcon={icon}
-                        iconList={AllIcons}
-                        variant="brand"
-                        disabled={readOnly || pending || accepted}
-                        onIconSelected={(value) => change("icon", value)}
-                    />
-                    {mode === "details" && (
-                        <View style={styles.group}>
-                            <Text
-                                accessibilityRole="header"
-                                style={[styles.fieldTitle, { color: colors.authForeground }]}>
-                                State
-                            </Text>
-                            {viewOnly ? (
-                                <Text style={{ color: colors.authForeground }}>
-                                    {isEnabled ? "Enabled" : "Disabled"}
+                    {showDetails && (
+                        <>
+                            <Input
+                                title="Name"
+                                placeholder="Automation name"
+                                value={name}
+                                setValue={(value) => change("name", value)}
+                                error={nameError}
+                                variant="auth"
+                                inputRef={inputRef}
+                                editable={!readOnly && !accepted}
+                                returnKeyType="done"
+                                submitBehavior="submit"
+                                onSubmitEditing={submit}
+                            />
+                            <IconSelector
+                                defaultIcon={icon}
+                                iconList={AllIcons}
+                                variant="brand"
+                                disabled={readOnly || pending || accepted}
+                                onIconSelected={(value) => change("icon", value)}
+                            />
+                            {mode === "details" && (
+                                <View style={styles.group}>
+                                    <Text
+                                        accessibilityRole="header"
+                                        style={[
+                                            styles.fieldTitle,
+                                            { color: colors.authForeground },
+                                        ]}>
+                                        State
+                                    </Text>
+                                    {viewOnly ? (
+                                        <Text style={{ color: colors.authForeground }}>
+                                            {isEnabled ? "Enabled" : "Disabled"}
+                                        </Text>
+                                    ) : (
+                                        <ToggleGroup
+                                            type="single"
+                                            variant="outline"
+                                            value={isEnabled ? "Enabled" : "Disabled"}
+                                            accessibilityLabel="Automation state"
+                                            className="w-full rounded-lg"
+                                            onValueChange={(value) => {
+                                                if (value === "Enabled" || value === "Disabled")
+                                                    change("isEnabled", value === "Enabled");
+                                            }}>
+                                            {(["Enabled", "Disabled"] as const).map(
+                                                (value, index) => (
+                                                    <ToggleGroupItem
+                                                        key={value}
+                                                        value={value}
+                                                        isFirst={index === 0}
+                                                        isLast={index === 1}
+                                                        className="flex-1"
+                                                        accessibilityLabel={value}
+                                                        accessibilityState={{
+                                                            selected:
+                                                                isEnabled === (value === "Enabled"),
+                                                        }}
+                                                        disabled={pending || accepted}
+                                                        style={choiceStyle(
+                                                            isEnabled === (value === "Enabled"),
+                                                        )}>
+                                                        {isEnabled === (value === "Enabled") && (
+                                                            <Check
+                                                                size={16}
+                                                                color={colors.authOnPrimary}
+                                                            />
+                                                        )}
+                                                        <Text
+                                                            style={[
+                                                                styles.choiceLabel,
+                                                                choiceLabelStyle(
+                                                                    isEnabled ===
+                                                                        (value === "Enabled"),
+                                                                ),
+                                                            ]}>
+                                                            {value}
+                                                        </Text>
+                                                    </ToggleGroupItem>
+                                                ),
+                                            )}
+                                        </ToggleGroup>
+                                    )}
+                                </View>
+                            )}
+                        </>
+                    )}
+                    {showRules && (
+                        <>
+                            <View style={styles.group}>
+                                <Text
+                                    accessibilityRole="header"
+                                    style={[styles.fieldTitle, { color: colors.authForeground }]}>
+                                    Condition matching
                                 </Text>
-                            ) : (
-                                <ToggleGroup
-                                    type="single"
-                                    variant="outline"
-                                    value={isEnabled ? "Enabled" : "Disabled"}
-                                    accessibilityLabel="Automation state"
-                                    className="w-full rounded-lg"
-                                    onValueChange={(value) => {
-                                        if (value === "Enabled" || value === "Disabled")
-                                            change("isEnabled", value === "Enabled");
-                                    }}>
-                                    {(["Enabled", "Disabled"] as const).map((value, index) => (
+                                {viewOnly ? (
+                                    <Text style={{ color: colors.authForeground }}>
+                                        {conditionConnector === "And"
+                                            ? "All conditions"
+                                            : "Any condition"}
+                                    </Text>
+                                ) : (
+                                    <ToggleGroup
+                                        type="single"
+                                        variant="outline"
+                                        value={conditionConnector}
+                                        accessibilityLabel="Condition matching"
+                                        className="w-full rounded-lg"
+                                        onValueChange={(value) => {
+                                            if (value === "And" || value === "Or")
+                                                change("conditionConnector", value);
+                                        }}>
                                         <ToggleGroupItem
-                                            key={value}
-                                            value={value}
-                                            isFirst={index === 0}
-                                            isLast={index === 1}
+                                            value="And"
+                                            isFirst
                                             className="flex-1"
-                                            accessibilityLabel={value}
+                                            accessibilityLabel="All conditions"
                                             accessibilityState={{
-                                                selected: isEnabled === (value === "Enabled"),
+                                                selected: conditionConnector === "And",
                                             }}
                                             disabled={pending || accepted}
-                                            style={choiceStyle(
-                                                isEnabled === (value === "Enabled"),
-                                            )}>
-                                            {isEnabled === (value === "Enabled") && (
+                                            style={choiceStyle(conditionConnector === "And")}>
+                                            {conditionConnector === "And" && (
                                                 <Check size={16} color={colors.authOnPrimary} />
                                             )}
                                             <Text
                                                 style={[
                                                     styles.choiceLabel,
-                                                    choiceLabelStyle(
-                                                        isEnabled === (value === "Enabled"),
-                                                    ),
+                                                    choiceLabelStyle(conditionConnector === "And"),
                                                 ]}>
-                                                {value}
+                                                All conditions
                                             </Text>
                                         </ToggleGroupItem>
-                                    ))}
-                                </ToggleGroup>
+                                        <ToggleGroupItem
+                                            value="Or"
+                                            isLast
+                                            className="flex-1"
+                                            accessibilityLabel="Any condition"
+                                            accessibilityState={{
+                                                selected: conditionConnector === "Or",
+                                            }}
+                                            disabled={pending || accepted}
+                                            style={choiceStyle(conditionConnector === "Or")}>
+                                            {conditionConnector === "Or" && (
+                                                <Check size={16} color={colors.authOnPrimary} />
+                                            )}
+                                            <Text
+                                                style={[
+                                                    styles.choiceLabel,
+                                                    choiceLabelStyle(conditionConnector === "Or"),
+                                                ]}>
+                                                Any condition
+                                            </Text>
+                                        </ToggleGroupItem>
+                                    </ToggleGroup>
+                                )}
+                            </View>
+                            <AutomationConditions
+                                conditions={conditions}
+                                sessionToken={sessionToken}
+                                automationId={session?.automationId}
+                                mode={mode}
+                                canAdd={childAddAllowed}
+                                disabled={pending || accepted || readOnly}
+                            />
+                            {mode === "create" && createAttempted && conditions.length === 0 && (
+                                <Text style={{ color: colors.error }} accessibilityRole="alert">
+                                    Add at least one condition.
+                                </Text>
                             )}
-                        </View>
-                    )}
-                    <View style={styles.group}>
-                        <Text
-                            accessibilityRole="header"
-                            style={[styles.fieldTitle, { color: colors.authForeground }]}>
-                            Condition matching
-                        </Text>
-                        {viewOnly ? (
-                            <Text style={{ color: colors.authForeground }}>
-                                {conditionConnector === "And" ? "All conditions" : "Any condition"}
-                            </Text>
-                        ) : (
-                            <ToggleGroup
-                                type="single"
-                                variant="outline"
-                                value={conditionConnector}
-                                accessibilityLabel="Condition matching"
-                                className="w-full rounded-lg"
-                                onValueChange={(value) => {
-                                    if (value === "And" || value === "Or")
-                                        change("conditionConnector", value);
-                                }}>
-                                <ToggleGroupItem
-                                    value="And"
-                                    isFirst
-                                    className="flex-1"
-                                    accessibilityLabel="All conditions"
-                                    accessibilityState={{ selected: conditionConnector === "And" }}
-                                    disabled={pending || accepted}
-                                    style={choiceStyle(conditionConnector === "And")}>
-                                    {conditionConnector === "And" && (
-                                        <Check size={16} color={colors.authOnPrimary} />
-                                    )}
-                                    <Text
-                                        style={[
-                                            styles.choiceLabel,
-                                            choiceLabelStyle(conditionConnector === "And"),
-                                        ]}>
-                                        All conditions
-                                    </Text>
-                                </ToggleGroupItem>
-                                <ToggleGroupItem
-                                    value="Or"
-                                    isLast
-                                    className="flex-1"
-                                    accessibilityLabel="Any condition"
-                                    accessibilityState={{ selected: conditionConnector === "Or" }}
-                                    disabled={pending || accepted}
-                                    style={choiceStyle(conditionConnector === "Or")}>
-                                    {conditionConnector === "Or" && (
-                                        <Check size={16} color={colors.authOnPrimary} />
-                                    )}
-                                    <Text
-                                        style={[
-                                            styles.choiceLabel,
-                                            choiceLabelStyle(conditionConnector === "Or"),
-                                        ]}>
-                                        Any condition
-                                    </Text>
-                                </ToggleGroupItem>
-                            </ToggleGroup>
-                        )}
-                    </View>
-                    <AutomationConditions
-                        conditions={conditions}
-                        sessionToken={sessionToken}
-                        automationId={session?.automationId}
-                        mode={mode}
-                        canAdd={childAddAllowed}
-                        disabled={pending || accepted || readOnly}
-                    />
-                    {mode === "create" && createAttempted && conditions.length === 0 && (
-                        <Text style={{ color: colors.error }} accessibilityRole="alert">
-                            Add at least one condition.
-                        </Text>
-                    )}
-                    {mode === "create" && createAttempted && conditions.length > 7 && (
-                        <Text style={{ color: colors.error }} accessibilityRole="alert">
-                            Use no more than seven conditions.
-                        </Text>
-                    )}
-                    <AutomationResults
-                        results={results}
-                        sessionToken={sessionToken}
-                        automationId={session?.automationId}
-                        mode={mode}
-                        canAdd={childAddAllowed}
-                        disabled={pending || accepted || readOnly}
-                    />
-                    {mode === "create" && createAttempted && results.length === 0 && (
-                        <Text style={{ color: colors.error }} accessibilityRole="alert">
-                            Add at least one result.
-                        </Text>
-                    )}
-                    {mode === "create" && createAttempted && results.length > 7 && (
-                        <Text style={{ color: colors.error }} accessibilityRole="alert">
-                            Use no more than seven results.
-                        </Text>
+                            {mode === "create" && createAttempted && conditions.length > 7 && (
+                                <Text style={{ color: colors.error }} accessibilityRole="alert">
+                                    Use no more than seven conditions.
+                                </Text>
+                            )}
+                            <AutomationResults
+                                results={results}
+                                sessionToken={sessionToken}
+                                automationId={session?.automationId}
+                                mode={mode}
+                                canAdd={childAddAllowed}
+                                disabled={pending || accepted || readOnly}
+                            />
+                            {mode === "create" && createAttempted && results.length === 0 && (
+                                <Text style={{ color: colors.error }} accessibilityRole="alert">
+                                    Add at least one result.
+                                </Text>
+                            )}
+                            {mode === "create" && createAttempted && results.length > 7 && (
+                                <Text style={{ color: colors.error }} accessibilityRole="alert">
+                                    Use no more than seven results.
+                                </Text>
+                            )}
+                        </>
                     )}
                 </FormSection>
                 {mode === "create" && formActions && (
                     <View style={styles.createActions}>{formActions}</View>
                 )}
             </View>
-            {footer}
+            {showDetails && footer}
         </KeyboardAwareScrollView>
+    );
+    if (!tabs) return scroll;
+    return (
+        <View style={styles.screen}>
+            {tabs}
+            {scroll}
+        </View>
     );
 };
 

@@ -125,6 +125,7 @@ const ColorPickerField: FC<ColorPickerFieldProps> = ({
             accessible={false}
             style={[
                 styles.swatch,
+                variant === "tile" && styles.tileSwatch,
                 {
                     backgroundColor: validHex(value) ? value : "transparent",
                     borderColor: colors.authBorder,
@@ -281,6 +282,7 @@ const styles = StyleSheet.create({
     label: { fontSize: 14, lineHeight: 20, fontWeight: "500" },
     value: { fontSize: 16, lineHeight: 24 },
     swatch: { width: 32, height: 32, borderWidth: 1, borderRadius: 8 },
+    tileSwatch: { width: 44, height: 44, borderRadius: 22 },
     editor: { gap: 16, paddingBottom: 4 },
     previewRow: { flexDirection: "row", alignItems: "center", gap: 12 },
     preview: { width: 40, height: 40, borderWidth: 1, borderRadius: 8 },

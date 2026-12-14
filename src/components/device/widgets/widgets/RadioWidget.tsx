@@ -48,7 +48,10 @@ const RadioDisplayOption: FC<RadioDisplayOptionProps> = ({
 }) => {
     const { colors } = useTheme().current;
     const isDisabled = disabled || pending;
-    const foreground = isSelected ? colors.authOnPrimary : colors.authForeground;
+    // Icon above label when the row is tall enough, otherwise a compact icon + label pill.
+    const stacked = itemHeight >= 64;
+    const circle = stacked ? Math.max(28, Math.min(56, itemHeight - 30, itemWidth - 8)) : 28;
+    const iconSize = Math.round(circle * 0.5);
 
     return (
         <Pressable
@@ -66,27 +69,39 @@ const RadioDisplayOption: FC<RadioDisplayOptionProps> = ({
             onLongPress={operations}
             style={[
                 styles.option,
-                {
-                    width: itemWidth,
-                    height: itemHeight,
-                    backgroundColor: isSelected ? colors.authPrimary : colors.deviceTileSurface,
-                    borderColor: isSelected ? colors.authPrimary : colors.deviceTileBorder,
-                },
+                stacked ? styles.stacked : styles.inline,
+                { width: itemWidth, height: itemHeight },
             ]}>
-            {itemHeight >= 80 && (
-                <View style={[styles.optionIcon, { backgroundColor: colors.deviceTileSurface }]}>
-                    {pending ? (
-                        <ActivityIndicator size="small" color={colors.authForeground} />
-                    ) : (
-                        <Icon icon={option.icon} size={20} color="brand" />
-                    )}
-                </View>
-            )}
+            <View
+                style={[
+                    styles.circle,
+                    {
+                        width: circle,
+                        height: circle,
+                        borderRadius: circle / 2,
+                        backgroundColor: isSelected ? colors.authPrimary : colors.deviceTileSubtle,
+                        borderColor: isSelected ? colors.authForeground : "transparent",
+                    },
+                ]}>
+                {pending && isSelected ? (
+                    <ActivityIndicator size="small" color={colors.authOnPrimary} />
+                ) : (
+                    <Icon
+                        icon={option.icon}
+                        size={iconSize}
+                        color={isSelected ? "onPrimary" : "brand"}
+                    />
+                )}
+            </View>
             <Text
-                numberOfLines={itemHeight >= 80 ? 2 : 1}
+                numberOfLines={1}
                 style={[
                     styles.optionLabel,
-                    { color: disabled && !isSelected ? colors.authMuted : foreground },
+                    !stacked && styles.inlineLabel,
+                    {
+                        color: disabled && !isSelected ? colors.authMuted : colors.authForeground,
+                        fontWeight: isSelected ? "600" : "400",
+                    },
                 ]}>
                 {option.displayName}
             </Text>
@@ -195,22 +210,10 @@ export default RadioWidget;
 
 const styles = StyleSheet.create({
     scroll: { width: "100%", flex: 1 },
-    option: {
-        minWidth: 48,
-        minHeight: 48,
-        padding: 4,
-        borderWidth: 1,
-        borderRadius: 8,
-        gap: 4,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    optionIcon: {
-        width: 24,
-        height: 24,
-        borderRadius: 4,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    optionLabel: { fontSize: 14, lineHeight: 20, fontWeight: "500", textAlign: "center" },
+    option: { minWidth: 48, minHeight: 48, borderRadius: 8, alignItems: "center" },
+    stacked: { justifyContent: "center", gap: 4, paddingHorizontal: 2 },
+    inline: { flexDirection: "row", justifyContent: "center", gap: 6, paddingHorizontal: 6 },
+    circle: { borderWidth: 2, alignItems: "center", justifyContent: "center" },
+    optionLabel: { fontSize: 12, lineHeight: 16, textAlign: "center", maxWidth: "100%" },
+    inlineLabel: { fontSize: 14, lineHeight: 20, flexShrink: 1 },
 });
