@@ -527,7 +527,8 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
                                             { ...grid, positionedWidgets: positions },
                                             { row, column, rowSpan: 1, columnSpan: 1 },
                                         );
-                                        return available ? (
+                                        // Read-only dashboards hide free cells; only the editor shows them.
+                                        return available && canManage ? (
                                             <Pressable
                                                 key={`${row}:${column}`}
                                                 cssInterop={false}

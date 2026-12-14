@@ -208,11 +208,11 @@ test("occupied cells are never offered, and Display keeps a read-only grid", () 
     mounted.grid.render({ deviceId: "device-a", dashboardId: "dashboard-a", canManage: false });
     cell.props.onPress();
     assert.deepEqual(mounted.pushes, []);
-    const viewerCell = mounted.grid
-        .elements()
-        .find((node) => node.props.accessibilityLabel === "Row 2, column 1, empty");
-    assert.equal(viewerCell.props.disabled, true);
-    assert.equal(viewerCell.props.accessibilityRole, "text");
+    assert.equal(
+        mounted.grid.elements().some((node) => node.props.accessibilityLabel?.endsWith(", empty")),
+        false,
+        "read-only dashboards hide free cells",
+    );
 });
 
 test("grid uses measured width and every cell retains a 48 dp target at 320 dp", () => {

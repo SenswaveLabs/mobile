@@ -1,5 +1,5 @@
 import { useRouter, type Href } from "expo-router";
-import React, { FC } from "react";
+import React, { FC, ReactNode } from "react";
 import { Pressable, View, StyleSheet, Keyboard, Text } from "react-native";
 import Icon from "../common/Icon";
 import { useTheme } from "@/contexts/ThemeProvider";
@@ -10,6 +10,10 @@ interface DefaultHeaderProps {
     variant?: "brand";
     onBack?: () => void;
     backFallback?: Href;
+    /** Short status line under the title, e.g. a device's room. */
+    subtitle?: string;
+    /** Right-aligned action such as a settings button. */
+    trailing?: ReactNode;
 }
 
 const DefaultHeader: FC<DefaultHeaderProps> = ({
@@ -17,6 +21,8 @@ const DefaultHeader: FC<DefaultHeaderProps> = ({
     titleSuffix,
     onBack,
     backFallback = "/",
+    subtitle,
+    trailing,
 }) => {
     const router = useRouter();
     const { colors } = useTheme().current;
@@ -36,11 +42,18 @@ const DefaultHeader: FC<DefaultHeaderProps> = ({
                 style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
                 <Icon icon="arrow-back-outline" size={16} color="brand" />
             </Pressable>
-            <Text
-                accessibilityRole="header"
-                style={[styles.title, { color: colors.authForeground }]}>
-                {[titlePrefix, titleSuffix].filter(Boolean).join(" ")}
-            </Text>
+            <View style={styles.titles}>
+                <Text
+                    accessibilityRole="header"
+                    numberOfLines={2}
+                    style={[styles.title, { color: colors.authForeground }]}>
+                    {[titlePrefix, titleSuffix].filter(Boolean).join(" ")}
+                </Text>
+                {!!subtitle && (
+                    <Text style={[styles.subtitle, { color: colors.authMuted }]}>{subtitle}</Text>
+                )}
+            </View>
+            {trailing}
         </View>
     );
 };
@@ -48,10 +61,10 @@ export default DefaultHeader;
 const styles = StyleSheet.create({
     header: {
         width: "100%",
-        minHeight: 64,
-        paddingHorizontal: 24,
-        paddingVertical: 8,
-        gap: 12,
+        minHeight: 56,
+        paddingHorizontal: 16,
+        paddingVertical: 4,
+        gap: 8,
         flexDirection: "row",
         alignItems: "center",
     },
@@ -63,5 +76,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
     },
     pressed: { opacity: 0.7, transform: [{ scale: 0.98 }] },
-    title: { flex: 1, fontSize: 18, fontWeight: "600" },
+    titles: { flex: 1, minWidth: 0 },
+    title: { fontSize: 18, lineHeight: 24, fontWeight: "600" },
+    subtitle: { fontSize: 12, lineHeight: 16 },
 });

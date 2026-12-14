@@ -1,6 +1,7 @@
 import BottomTabs from "@/components/common/BottomTabs";
 import Button from "@/components/common/Button";
 import Icon from "@/components/common/Icon";
+import DefaultHeader from "@/components/headers/DefaultHeader";
 import Loading from "@/components/common/Loading";
 import DashboardView from "@/components/device/dashboards/DashboardView";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -9,7 +10,7 @@ import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { CircleAlert } from "lucide-react-native";
 import React, { FC, ReactNode, useEffect, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
@@ -62,16 +63,10 @@ const Device: FC = () => {
         }
     };
 
-    const showFallback = (
-        title: string,
-        message: string,
-        action?: ReactNode,
-        header?: ReactNode,
-    ) => (
+    const showFallback = (title: string, message: string, action?: ReactNode) => (
         <ScrollView
             contentContainerStyle={styles.fallbackScroll}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-            {header}
             <View style={styles.fallback}>
                 <Text style={[styles.fallbackTitle, { color: colors.authForeground }]}>
                     {title}
@@ -96,32 +91,33 @@ const Device: FC = () => {
         .filter(Boolean)
         .join(" · ");
 
-    const header = (
-        <View style={styles.header}>
-            <View style={styles.identity}>
-                <Text
-                    accessibilityRole="header"
-                    style={[styles.title, { color: colors.authForeground }]}>
-                    {currentDevice?.name || "Device dashboard"}
-                </Text>
-                {!!status && (
-                    <Text style={[styles.status, { color: colors.authMuted }]}>{status}</Text>
-                )}
-            </View>
-            {canManage && (
-                <Pressable
-                    cssInterop={false}
-                    accessibilityRole="button"
-                    accessibilityLabel="Device settings"
-                    disabled={home.loading}
-                    onPress={() => openSettings()}
-                    style={styles.settings}>
-                    <Icon icon="settings-outline" size={22} color="brand" />
-                </Pressable>
-            )}
-        </View>
+    // Name, status and settings live in the stack header so dashboards get the screen.
+    const screenHeader = (
+        <Stack.Screen
+            options={{
+                header: () => (
+                    <DefaultHeader
+                        titlePrefix={currentDevice?.name || "Device"}
+                        subtitle={status || undefined}
+                        variant="brand"
+                        trailing={
+                            canManage ? (
+                                <Pressable
+                                    cssInterop={false}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Device settings"
+                                    disabled={home.loading}
+                                    onPress={() => openSettings()}
+                                    style={styles.settings}>
+                                    <Icon icon="settings-outline" size={22} color="brand" />
+                                </Pressable>
+                            ) : null
+                        }
+                    />
+                ),
+            }}
+        />
     );
-
     const dashboardTabs =
         dashboards.dashboards.length > 1 ? (
             <BottomTabs
@@ -138,7 +134,6 @@ const Device: FC = () => {
 
     const loadingContent = () => (
         <ScrollView contentContainerStyle={styles.fallbackScroll}>
-            {header}
             <Loading />
         </ScrollView>
     );
@@ -148,15 +143,12 @@ const Device: FC = () => {
             return showFallback(
                 "Device offline.",
                 "The live dashboard is unavailable until this device comes back online.",
-                undefined,
-                header,
             );
         if (dashboards.loadError && !hasLoadedSelection)
             return (
                 <ScrollView
                     contentContainerStyle={styles.fallbackScroll}
                     refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-                    {header}
                     <View style={styles.fallback}>
                         <Alert
                             icon={CircleAlert}
@@ -192,7 +184,6 @@ const Device: FC = () => {
                         style={styles.retryButton}
                     />
                 ) : undefined,
-                header,
             );
         if (!hasLoadedSelection) return loadingContent();
         return (
@@ -200,13 +191,13 @@ const Device: FC = () => {
                 deviceId={deviceId}
                 dashboardId={dashboards.currentDashboardId}
                 canManage={false}
-                header={header}
             />
         );
     };
 
     return (
         <View style={[styles.screen, { backgroundColor: colors.background }]}>
+            {screenHeader}
             {dashboardContent()}
             {currentDevice?.presence?.value !== false && dashboardTabs}
         </View>
@@ -217,10 +208,6 @@ export default Device;
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
-    header: { flexDirection: "row", alignItems: "center", gap: 8 },
-    identity: { flex: 1, minWidth: 0 },
-    title: { fontSize: 20, lineHeight: 28, fontWeight: "600" },
-    status: { fontSize: 12, lineHeight: 18 },
     settings: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
     fallbackScroll: { flexGrow: 1, padding: 16, gap: 24 },
     fallback: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 8, gap: 12 },

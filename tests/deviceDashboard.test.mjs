@@ -77,6 +77,7 @@ function mountDeviceRoute({
     const route = mountNativeComponent("src/app/(app)/device/device.tsx", {
         modules: {
             "expo-router": {
+                Stack: { Screen: "StackScreen" },
                 useLocalSearchParams: () => routeParams,
                 useRouter: () => ({
                     push: (destination) => {
@@ -95,6 +96,7 @@ function mountDeviceRoute({
             },
             "@/components/common/Icon": "Icon",
             "@/components/common/BottomTabs": "BottomTabs",
+            "@/components/headers/DefaultHeader": "DefaultHeader",
             "@/contexts/custom/DeviceProvider": { useDevice: () => device },
             "@/contexts/custom/DeviceListProvider": {
                 useDeviceList: () => ({ devices }),
@@ -117,14 +119,14 @@ function mountDeviceRoute({
     return {
         ...route,
         navigation,
-        settings: () =>
-            route
-                .elements()
-                .find(
-                    (node) =>
-                        node.type === "Pressable" &&
-                        node.props.accessibilityLabel === "Device settings",
-                ),
+        header: () => {
+            const screen = route.elements().find((node) => node.type === "StackScreen");
+            return screen?.props.options.header();
+        },
+        settings() {
+            const trailing = this.header()?.props.trailing;
+            return trailing?.props.accessibilityLabel === "Device settings" ? trailing : undefined;
+        },
         tabs: () => {
             const bar = route.elements().find((node) => node.type === "BottomTabs");
             return bar
@@ -288,7 +290,13 @@ test("device route shows dashboards read-only with bottom tabs and a settings en
         JSON.parse(JSON.stringify(pushed.map(({ pathname, params }) => [pathname, params]))),
         [["device/details", { deviceId: "device-a" }]],
     );
+    assert.equal(
+        manager.header().props.titlePrefix,
+        "Desk lamp",
+        "device name moves into the top bar",
+    );
     const view = manager.elements().find((node) => node.type === "DashboardView");
+    assert.equal(view.props.header, undefined, "no second title row above the grid");
     assert.equal(view.props.deviceId, "device-a");
     assert.equal(view.props.dashboardId, "dashboard-b");
     assert.equal(view.props.canManage, false, "Layout editing lives in device settings");
@@ -349,6 +357,7 @@ test("device details route denies Display before its device read", () => {
     const route = mountNativeComponent("src/app/(app)/device/details.tsx", {
         modules: {
             "expo-router": {
+                Stack: { Screen: "StackScreen" },
                 useLocalSearchParams: () => ({ deviceId: "device-a" }),
                 useFocusEffect: () => {},
                 useRouter: () => ({ replace() {}, back() {} }),

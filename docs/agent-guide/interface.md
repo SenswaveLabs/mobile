@@ -194,9 +194,10 @@ return recovery is scrollable and cannot repeat POST or list refresh.
   It distinguishes loading, failed reads with Retry, empty dashboards and known
   offline devices; never render controls for a stale device/dashboard response.
   Every home role may choose and view dashboards and use permitted live widget
-  controls. The device screen is read-only: a header with name, Offline/room status
-  and (owners/managers only) a Device settings gear, the selected dashboard filling
-  the screen, and a bottom pill bar of 48 dp dashboard tabs when there are two or
+  controls. The device screen is read-only: its stack header (`DefaultHeader` with
+  `subtitle`/`trailing`) shows the device name, Offline/room status and (owners/managers
+  only) a Device settings gear, so no title row sits above the grid; the selected
+  dashboard fills the screen without free-cell placeholders, and a bottom pill bar of 48 dp dashboard tabs when there are two or
   more (hidden while offline). It never shows dashboard Add/details, placement or
   unlink; an empty device sends managers to Settings › Dashboards.
 - Device settings (`device/details`, opened by the gear or a home-tile long press)
@@ -208,9 +209,10 @@ return recovery is scrollable and cannot repeat POST or list refresh.
   `canManage` for widget placement and unlink, only for a listed dashboard and a
   manager. Direct configuration routes deny Display before reads/forms and recheck
   permission in retained callbacks.
-- Widgets & operations shows each operation as a section header on a
-  `deviceTileSubtle` band with a 32 dp dark type badge and "Operation · <type>";
-  its widgets are indented under it. Widget status uses `common/Switch` with a
+- Widgets & operations shows each operation as a compact `OperationTile` header
+  variant (48 dp, 28 dp dark type badge, name and "Operation · <type>", no surface)
+  with a "+ Widget" text action; sections after the first get a hairline divider and
+  20 dp spacing, and widgets are indented under their operation. Widget status uses `common/Switch` with a
   20 dp pending slot; descriptions show the type and only add "Disabled" when off.
 - Grid keeps its Widgets heading, geometry and inline recovery in one vertical
   scroll with device identity, dashboard selection and management actions.
