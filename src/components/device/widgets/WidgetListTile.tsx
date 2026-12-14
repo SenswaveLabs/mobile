@@ -1,11 +1,12 @@
 import React, { FC, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { CircleAlert, Power } from "lucide-react-native";
+import { CircleAlert } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import ListRow from "@/components/common/ListRow";
 import Icon from "@/components/common/Icon";
+import { Switch } from "@/components/common/Switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface WidgetListTileProps {
@@ -101,7 +102,7 @@ const WidgetListTile: FC<WidgetListTileProps> = ({
         <View>
             <ListRow
                 title={name}
-                description={`${type} · ${enabledState ? "Enabled" : "Disabled"}`}
+                description={enabledState ? type : `${type} · Disabled`}
                 separator={separator}
                 onPress={handleTileClick}
                 disabled={disablePress}
@@ -120,46 +121,29 @@ const WidgetListTile: FC<WidgetListTileProps> = ({
                             <Icon icon="checkmark-outline" size={24} color="complementary" />
                         ) : null
                     ) : canManage ? (
-                        <Pressable
-                            cssInterop={false}
-                            accessibilityRole="switch"
-                            accessibilityLabel={`${name} enabled`}
-                            accessibilityState={{
-                                checked: enabledState,
-                                disabled: disablePress || loading,
-                                busy: loading,
-                            }}
-                            disabled={disablePress || loading}
-                            onPress={() => void onStateClicked()}
-                            android_ripple={{ color: colors.authBorder }}
-                            style={[
-                                styles.toggle,
-                                {
-                                    borderColor: enabledState
-                                        ? colors.authPrimary
-                                        : colors.authBorder,
-                                    backgroundColor: enabledState
-                                        ? colors.authPrimary
-                                        : colors.deviceTileSurface,
-                                },
-                                disablePress && styles.dimmed,
-                            ]}>
-                            {loading ? (
-                                <ActivityIndicator
-                                    color={
-                                        enabledState ? colors.authOnPrimary : colors.authForeground
-                                    }
-                                    size="small"
-                                />
-                            ) : (
-                                <Power
-                                    size={22}
-                                    color={
-                                        enabledState ? colors.authOnPrimary : colors.authForeground
-                                    }
-                                />
-                            )}
-                        </Pressable>
+                        <View style={styles.toggle}>
+                            <View style={styles.pendingSlot}>
+                                {loading && (
+                                    <ActivityIndicator
+                                        size="small"
+                                        color={colors.authForeground}
+                                        accessibilityLabel={`Saving ${name} status`}
+                                    />
+                                )}
+                            </View>
+                            <Switch
+                                value={{ value: enabledState }}
+                                onPress={() => void onStateClicked()}
+                                orientation="horizontal"
+                                accessibilityLabel={`${name} enabled`}
+                                disabled={disablePress || loading}
+                                trackColors={{ on: colors.authPrimary, off: colors.authBorder }}
+                                thumbColor={
+                                    enabledState ? colors.authOnPrimary : colors.authFieldBackground
+                                }
+                                style={{ width: 52, height: 32 }}
+                            />
+                        </View>
                     ) : null
                 }
             />
@@ -181,14 +165,7 @@ const WidgetListTile: FC<WidgetListTileProps> = ({
 
 export default WidgetListTile;
 const styles = StyleSheet.create({
-    toggle: {
-        width: 48,
-        height: 48,
-        borderWidth: 1,
-        borderRadius: 8,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    dimmed: { opacity: 0.6 },
+    toggle: { flexDirection: "row", alignItems: "center", gap: 4 },
+    pendingSlot: { width: 20, height: 20, alignItems: "center", justifyContent: "center" },
     feedback: { paddingHorizontal: 12, paddingBottom: 12 },
 });

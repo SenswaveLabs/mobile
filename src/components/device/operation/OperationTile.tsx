@@ -57,10 +57,10 @@ const OperationTile: FC<OperationTileProps> = ({
         <ListRow
             title={name}
             separator={separator}
-            description={type}
+            description={`Operation · ${type}`}
             leading={
-                <View style={[styles.typeIcon, { backgroundColor: colors.authFieldBackground }]}>
-                    <Text style={[styles.letter, { color: colors.authForeground }]}>{letter}</Text>
+                <View style={[styles.typeIcon, { backgroundColor: colors.authForeground }]}>
+                    <Text style={[styles.letter, { color: colors.authBackground }]}>{letter}</Text>
                 </View>
             }
             onPress={onOperationClicked}
@@ -70,11 +70,11 @@ const OperationTile: FC<OperationTileProps> = ({
 };
 
 const styles = StyleSheet.create({
-    letter: { fontSize: 14, lineHeight: 20 },
+    letter: { fontSize: 13, lineHeight: 18, fontWeight: "700" },
     typeIcon: {
-        width: 40,
-        height: 40,
-        borderRadius: 8,
+        width: 32,
+        height: 32,
+        borderRadius: 16,
         justifyContent: "center",
         alignItems: "center",
     },

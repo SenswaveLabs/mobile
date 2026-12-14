@@ -149,7 +149,23 @@ function InternalLayout() {
                 name="device/details"
                 options={{
                     headerShown: true,
-                    header: () => <DefaultHeader titlePrefix="Device" variant="brand" />,
+                    header: () => (
+                        <DefaultHeader
+                            titlePrefix="Device"
+                            titleSuffix="Settings"
+                            variant="brand"
+                        />
+                    ),
+                }}
+            />
+
+            <Stack.Screen
+                name="device/dashboard/layout"
+                options={{
+                    headerShown: true,
+                    header: () => (
+                        <DefaultHeader titlePrefix="Edit" titleSuffix="Layout" variant="brand" />
+                    ),
                 }}
             />
 

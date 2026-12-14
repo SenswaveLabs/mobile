@@ -548,6 +548,7 @@ test("device dashboard selector uses the first option until its current ID resol
         modules: {
             "react-native": {
                 View: "View",
+                Pressable: "Pressable",
                 StyleSheet: { create: (styles) => styles },
                 ScrollView: "ScrollView",
                 RefreshControl: "RefreshControl",
@@ -578,21 +579,23 @@ test("device dashboard selector uses the first option until its current ID resol
             "@/components/device/dashboards/DashboardView": "DashboardView",
         },
     });
-    const selector = () => screen.elements().find((node) => node.type === "BottomSheetSelect");
+    const selected = () =>
+        screen
+            .elements()
+            .filter((node) => node.type === "Pressable" && node.props.accessibilityRole === "tab")
+            .map((tab) => tab.props.accessibilityState.selected);
 
-    assert.ok(selector());
-    assert.equal(selector().props.value, "Main");
-    assert.equal(
-        selector().props.options.find((option) => option.selected).label,
-        "Main",
-        "The unresolved provider ID falls back to the first option for the selector",
+    assert.deepEqual(
+        selected(),
+        [true, false],
+        "The unresolved provider ID falls back to the first dashboard tab",
     );
 
     dashboards.currentDashboardId = "stale-dashboard";
     screen.render();
-    assert.equal(selector().props.value, "Main");
+    assert.deepEqual(selected(), [true, false]);
 
     dashboards.currentDashboardId = "dashboard-b";
     screen.render();
-    assert.equal(selector().props.value, "Second");
+    assert.deepEqual(selected(), [false, true]);
 });

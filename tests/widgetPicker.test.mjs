@@ -43,6 +43,7 @@ function mountTile(props, { requests = [], navigation = [] } = {}) {
             },
             "@/components/common/Text": "Text",
             "@/components/common/ListRow": "ListRow",
+            "@/components/common/Switch": { Switch: "Switch" },
             "@/components/common/ImageButton": "ImageButton",
             "@/components/common/Icon": "Icon",
             "@/styles/shadowStyles": { shadowStyles: { default: {} } },
@@ -205,13 +206,14 @@ test("picker widget row selects without power mutation and exposes selected stat
     assert.deepEqual(tile.requests, []);
 });
 
-test("standalone widget list keeps its existing power control", () => {
+test("standalone widget list uses a standard switch for widget status", () => {
     const tile = mountTile({ variant: "list" });
     const row = tile.row();
+    const control = tile.route.elements(row.props.trailing).find((node) => node.type === "Switch");
 
-    assert.equal(row.props.trailing.type, "Pressable");
-    assert.equal(row.props.trailing.props.accessibilityRole, "switch");
-    assert.equal(row.props.trailing.props.accessibilityLabel, "Ceiling light enabled");
+    assert.equal(control.props.accessibilityLabel, "Ceiling light enabled");
+    assert.equal(typeof control.props.onPress, "function");
+    assert.equal(row.props.description.includes("Enabled"), false);
 });
 
 test("picker excludes already placed widgets and supplies the selected widget summary", async () => {
@@ -221,7 +223,9 @@ test("picker excludes already placed widgets and supplies the selected widget su
     });
     await list.load();
     const section = list.sectionList().props.sections[0];
-    const row = list.sectionList().props.renderItem({ item: section.data[0], index: 0, section });
+    const row = list.component
+        .elements(list.sectionList().props.renderItem({ item: section.data[0], index: 0, section }))
+        .find((node) => node.type === "WidgetListTile");
     await row.props.overrideOnClick("widget-a");
     assert.deepEqual(selected, [["widget-a", "Ceiling light"]]);
     const filtered = mountWidgetList({ excludedWidgetIds: ["widget-a"] });
@@ -238,7 +242,9 @@ test("picker reads the captured device and disables operation navigation", async
     const header = list.sectionList().props.renderSectionHeader({ section });
     const operation = list.component.elements(header).find((node) => node.type === "OperationTile");
     const addWidget = list.component.elements(header).find((node) => node.type === "Pressable");
-    const row = list.sectionList().props.renderItem({ item: section.data[0], index: 0, section });
+    const row = list.component
+        .elements(list.sectionList().props.renderItem({ item: section.data[0], index: 0, section }))
+        .find((node) => node.type === "WidgetListTile");
 
     assert.equal(operation.props.disablePress, true);
     assert.equal(operation.props.deviceId, "device-a");

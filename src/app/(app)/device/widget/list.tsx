@@ -3,11 +3,8 @@ import { StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { CircleAlert } from "lucide-react-native";
 import Button from "@/components/common/Button";
-import ContentSection from "@/components/common/ContentSection";
 import Loading from "@/components/common/Loading";
-import SectionHeaderAction from "@/components/common/SectionHeaderAction";
-import Icon from "@/components/common/Icon";
-import WidgetList from "@/components/device/widgets/WidgetList";
+import DeviceWidgetsPane from "@/components/device/settings/DeviceWidgetsPane";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
@@ -29,34 +26,11 @@ const List: FC = () => {
     return (
         <View style={[styles.screen, { backgroundColor: colors.background }]}>
             {canManage && deviceId ? (
-                <>
-                    <View style={styles.header}>
-                        <ContentSection
-                            title="Device widgets"
-                            helper="Add a widget to an operation, or open a widget to view its configuration."
-                            headerAction={
-                                <SectionHeaderAction
-                                    label="Add operation"
-                                    accessibilityLabel="Add operation"
-                                    icon={<Icon icon="add-outline" size={20} color="brand" />}
-                                    onPress={() => {
-                                        if (
-                                            !current.current.canManage ||
-                                            current.current.loading ||
-                                            current.current.deviceId !== deviceId
-                                        )
-                                            return;
-                                        router.push({
-                                            pathname: "device/operation/add",
-                                            params: { deviceId },
-                                        });
-                                    }}
-                                />
-                            }
-                        />
-                    </View>
-                    <WidgetList deviceId={deviceId} />
-                </>
+                <DeviceWidgetsPane
+                    deviceId={deviceId}
+                    canManage={canManage}
+                    loading={home.loading}
+                />
             ) : (
                 <View style={styles.recovery}>
                     <Alert icon={CircleAlert} variant="destructive" accessibilityRole="alert">
@@ -89,7 +63,6 @@ const List: FC = () => {
 export default List;
 const styles = StyleSheet.create({
     screen: { flex: 1 },
-    header: { padding: 16, paddingBottom: 8 },
     recovery: {
         flex: 1,
         justifyContent: "center",

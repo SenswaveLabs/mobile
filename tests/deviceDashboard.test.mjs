@@ -88,10 +88,12 @@ function mountDeviceRoute({
             },
             "react-native": {
                 View: "View",
+                Pressable: "Pressable",
                 ScrollView: "ScrollView",
                 RefreshControl: "RefreshControl",
                 StyleSheet: { create: (styles) => styles },
             },
+            "@/components/common/Icon": "Icon",
             "@/contexts/custom/DeviceProvider": { useDevice: () => device },
             "@/contexts/custom/DeviceListProvider": {
                 useDeviceList: () => ({ devices }),
@@ -114,8 +116,20 @@ function mountDeviceRoute({
     return {
         ...route,
         navigation,
-        actions: () => route.elements().filter((node) => node.type === "SectionHeaderAction"),
-        selector: () => route.elements().find((node) => node.type === "BottomSheetSelect"),
+        settings: () =>
+            route
+                .elements()
+                .find(
+                    (node) =>
+                        node.type === "Pressable" &&
+                        node.props.accessibilityLabel === "Device settings",
+                ),
+        tabs: () =>
+            route
+                .elements()
+                .filter(
+                    (node) => node.type === "Pressable" && node.props.accessibilityRole === "tab",
+                ),
     };
 }
 
@@ -232,7 +246,7 @@ test("device provider preserves valid selection and recovers empty or failed das
     assert.equal(mounted.value().loadError, "Couldn't load dashboards. Try again.");
 });
 
-test("device route normalizes identity, keeps display controls and hides configuration actions", () => {
+test("device route shows dashboards read-only with bottom tabs and a settings entry", () => {
     const selected = [];
     const pushed = [];
     const device = {
@@ -256,46 +270,39 @@ test("device route normalizes identity, keeps display controls and hides configu
         push: (route) => pushed.push(route),
     });
     manager.flushEffects();
-    assert.ok(manager.selector(), "Dashboard selection uses the native choice sheet");
-    assert.equal(manager.selector().props.value, "Second");
-    assert.equal(manager.selector().props.title, "Dashboard");
-    manager.selector().props.options[0].onPress();
+    const tabs = manager.tabs();
+    assert.deepEqual(
+        tabs.map((tab) => tab.props.accessibilityState.selected),
+        [false, true],
+    );
+    tabs[0].props.onPress();
     assert.deepEqual(selected, ["dashboard-a"]);
-    const labels = manager.actions().map((action) => action.props.label);
-    assert.ok(labels.includes("Add"));
-    manager
-        .actions()
-        .find((action) => action.props.label === "Add")
-        .props.onPress();
-    manager
-        .elements()
-        .find(
-            (node) =>
-                node.type === "SectionHeaderAction" &&
-                node.props.accessibilityLabel === "Dashboard details",
-        )
-        .props.onPress();
+    manager.settings().props.onPress();
     assert.deepEqual(
         JSON.parse(JSON.stringify(pushed.map(({ pathname, params }) => [pathname, params]))),
-        [
-            ["device/dashboard/add", { deviceId: "device-a" }],
-            ["device/dashboard/details", { deviceId: "device-a", dashboardId: "dashboard-b" }],
-        ],
+        [["device/details", { deviceId: "device-a" }]],
     );
     const view = manager.elements().find((node) => node.type === "DashboardView");
     assert.equal(view.props.deviceId, "device-a");
     assert.equal(view.props.dashboardId, "dashboard-b");
-    assert.equal(view.props.canManage, true);
+    assert.equal(view.props.canManage, false, "Layout editing lives in device settings");
 
     const display = mountDeviceRoute({
         device,
         home: { id: "home-a", isOwner: false, canManage: false },
         devices: [{ id: "device-a", name: "Desk lamp", presence: undefined }],
     });
-    assert.deepEqual(display.actions(), []);
+    assert.equal(display.settings(), undefined);
+    assert.equal(display.tabs().length, 2);
     const displayView = display.elements().find((node) => node.type === "DashboardView");
     assert.equal(displayView.props.canManage, false);
     assert.equal(display.text().includes("Device offline"), false);
+
+    const single = mountDeviceRoute({
+        device: { ...device, dashboards: [device.dashboards[1]] },
+        home: { id: "home-a", isOwner: true, canManage: false },
+    });
+    assert.equal(single.tabs().length, 0, "A single dashboard needs no tab bar");
 });
 
 test("dashboard add route denies non-managers before mounting the form", () => {
@@ -367,6 +374,13 @@ test("device details route denies Display before its device read", () => {
             "@/components/common/Loading": "Loading",
             "@/components/common/Button": "Button",
             "@/components/device/DeviceForm": "DeviceForm",
+            "@/components/device/settings/DeviceDashboardsPane": "DeviceDashboardsPane",
+            "@/components/device/settings/DeviceWidgetsPane": "DeviceWidgetsPane",
+            "@/components/device/settings/SettingsTabs": {
+                __esModule: true,
+                default: "SettingsTabs",
+                toDeviceSettingsTab: () => "overview",
+            },
             "@/components/ui/alert": { Alert: "Alert", AlertDescription: "AlertDescription" },
         },
     });
@@ -377,4 +391,154 @@ test("device details route denies Display before its device read", () => {
         false,
     );
     assert.ok(route.text().includes("You don't have permission to manage this device."));
+});
+
+function mountDashboardsPane({ canManage = true, disabled = false, device } = {}) {
+    const pushed = [];
+    const bound = [];
+    const pane = mountNativeComponent("src/components/device/settings/DeviceDashboardsPane.tsx", {
+        props: { deviceId: "device-a", canManage, disabled },
+        modules: {
+            "expo-router": {
+                useRouter: () => ({
+                    push: (route) => pushed.push(JSON.parse(JSON.stringify(route))),
+                }),
+            },
+            "react-native": {
+                StyleSheet: { create: (styles) => styles },
+                View: "View",
+                Text: "Text",
+                Pressable: "Pressable",
+                ScrollView: "ScrollView",
+                RefreshControl: "RefreshControl",
+            },
+            "@/contexts/custom/DeviceProvider": {
+                useDevice: () => ({ ...device, setDeviceId: (id) => bound.push(id) }),
+            },
+            "@/contexts/ThemeProvider": { useTheme: () => theme },
+            "@/components/common/Button": "Button",
+            "@/components/common/ContentSection": "ContentSection",
+            "@/components/common/ListRow": "ListRow",
+            "@/components/common/SectionHeaderAction": "SectionHeaderAction",
+            "@/components/common/Icon": "Icon",
+            "@/components/ui/alert": { Alert: "Alert", AlertDescription: "AlertDescription" },
+        },
+    });
+    pane.flushEffects();
+    return { pane, pushed, bound };
+}
+
+test("settings dashboards pane binds the device and opens add, details and layout", () => {
+    const device = {
+        deviceId: "device-a",
+        dashboards: [
+            { id: "dashboard-a", name: "Main" },
+            { id: "dashboard-b", name: "Night" },
+        ],
+        loading: false,
+        loadError: null,
+        refresh: async () => {},
+    };
+    const { pane, pushed, bound } = mountDashboardsPane({ device });
+    assert.deepEqual(bound, ["device-a"]);
+    const header = pane.elements().find((node) => node.type === "ContentSection");
+    header.props.headerAction.props.onPress();
+    const rows = pane.elements().filter((node) => node.type === "ListRow");
+    assert.deepEqual(
+        rows.map((row) => row.props.title),
+        ["Main", "Night"],
+    );
+    rows[1].props.onPress();
+    pane.elements(rows[1].props.trailing)[0].props.onPress();
+    assert.deepEqual(
+        pushed.map(({ pathname, params }) => [pathname, params]),
+        [
+            ["device/dashboard/add", { deviceId: "device-a" }],
+            ["device/dashboard/details", { deviceId: "device-a", dashboardId: "dashboard-b" }],
+            ["device/dashboard/layout", { deviceId: "device-a", dashboardId: "dashboard-b" }],
+        ],
+    );
+
+    const locked = mountDashboardsPane({ device, disabled: true });
+    locked.pane
+        .elements()
+        .find((node) => node.type === "ListRow")
+        .props.onPress();
+    assert.deepEqual(locked.pushed, [], "A pending device mutation blocks management");
+
+    const other = mountDashboardsPane({ device: { ...device, deviceId: "device-b" } });
+    assert.equal(
+        other.pane.elements().some((node) => node.type === "ListRow"),
+        false,
+        "Another device's dashboards are never listed",
+    );
+});
+
+function mountLayoutRoute({ params, home, device }) {
+    const selected = [];
+    const route = mountNativeComponent("src/app/(app)/device/dashboard/layout.tsx", {
+        modules: {
+            "expo-router": {
+                useLocalSearchParams: () => params,
+                useRouter: () => ({ canGoBack: () => true, back() {}, replace() {} }),
+            },
+            "react-native": { StyleSheet: { create: (styles) => styles }, View: "View" },
+            "@/contexts/custom/DeviceProvider": {
+                useDevice: () => ({
+                    ...device,
+                    setDeviceId: () => {},
+                    setCurrentDashboardId: (id) => selected.push(id),
+                }),
+            },
+            "@/contexts/domain/HomeProvider": {
+                useHomes: () => ({ loading: false, current: home }),
+            },
+            "@/contexts/ThemeProvider": { useTheme: () => theme },
+            "@/components/common/Button": "Button",
+            "@/components/common/Loading": "Loading",
+            "@/components/device/dashboards/DashboardView": "DashboardView",
+            "@/components/ui/alert": { Alert: "Alert", AlertDescription: "AlertDescription" },
+            "@/components/ui/text": { Text: "Text" },
+        },
+    });
+    route.flushEffects();
+    return { route, selected };
+}
+
+test("dashboard layout route edits only a listed dashboard for managers", () => {
+    const device = {
+        deviceId: "device-a",
+        dashboards: [{ id: "dashboard-a", name: "Main" }],
+        loading: false,
+        loadError: null,
+        refresh: async () => {},
+    };
+    const manager = mountLayoutRoute({
+        params: { deviceId: "device-a", dashboardId: ["dashboard-a", "ignored"] },
+        home: { isOwner: false, canManage: true },
+        device,
+    });
+    assert.deepEqual(manager.selected, ["dashboard-a"]);
+    const view = manager.route.elements().find((node) => node.type === "DashboardView");
+    assert.equal(view.props.canManage, true);
+    assert.equal(view.props.dashboardId, "dashboard-a");
+
+    const display = mountLayoutRoute({
+        params: { deviceId: "device-a", dashboardId: "dashboard-a" },
+        home: { isOwner: false, canManage: false },
+        device,
+    });
+    assert.equal(
+        display.route.elements().some((node) => node.type === "DashboardView"),
+        false,
+    );
+    assert.match(display.route.text(), /permission/);
+
+    const missing = mountLayoutRoute({
+        params: { deviceId: "device-a", dashboardId: "gone" },
+        home: { isOwner: true },
+        device,
+    });
+    assert.deepEqual(missing.selected, []);
+    assert.match(missing.route.text(), /no longer exists/);
 });

@@ -302,10 +302,10 @@ function mountDashboardDetailsNavigation() {
         setDeviceId: () => {},
         setCurrentDashboardId: () => {},
     };
-    const device = mountNativeComponent("src/app/(app)/device/device.tsx", {
+    const pane = mountNativeComponent("src/components/device/settings/DeviceDashboardsPane.tsx", {
+        props: { deviceId: "device-a", canManage: true },
         modules: {
             "expo-router": {
-                useLocalSearchParams: () => ({ deviceId: "device-a" }),
                 useRouter: () => ({
                     push: (route) => pushed.push(JSON.parse(JSON.stringify(route))),
                 }),
@@ -313,35 +313,25 @@ function mountDashboardDetailsNavigation() {
             "react-native": {
                 StyleSheet: { create: (styles) => styles },
                 View: "View",
+                Text: "Text",
+                Pressable: "Pressable",
                 ScrollView: "ScrollView",
                 RefreshControl: "RefreshControl",
             },
             "@/contexts/custom/DeviceProvider": { useDevice: () => dashboards },
-            "@/contexts/custom/DeviceListProvider": {
-                useDeviceList: () => ({ devices: [{ id: "device-a", name: "Device" }] }),
-            },
-            "@/contexts/domain/HomeProvider": {
-                useHomes: () => ({ loading: false, current: { isOwner: true } }),
-            },
             "@/contexts/ThemeProvider": { useTheme: () => theme },
-            "@/components/common/BottomSheetSelect": "BottomSheetSelect",
             "@/components/common/Button": "Button",
+            "@/components/common/ContentSection": "ContentSection",
+            "@/components/common/ListRow": "ListRow",
             "@/components/common/SectionHeaderAction": "SectionHeaderAction",
             "@/components/common/Icon": "Icon",
-            "@/components/common/Loading": "Loading",
-            "@/components/common/Text": "Text",
-            "@/components/device/dashboards/DashboardView": "DashboardView",
             "@/components/ui/alert": { Alert: "Alert", AlertDescription: "AlertDescription" },
             "lucide-react-native": { CircleAlert: "CircleAlert" },
         },
     });
-    const edit = device
+    const edit = pane
         .elements()
-        .find(
-            (node) =>
-                node.type === "SectionHeaderAction" &&
-                node.props.accessibilityLabel === "Dashboard details",
-        );
+        .find((node) => node.type === "ListRow" && node.props.title === "Controls");
     edit.props.onPress();
     return pushed;
 }

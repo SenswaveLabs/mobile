@@ -251,11 +251,13 @@ const WidgetList: FC<WidgetListProps> = ({
                 };
             })}
             keyExtractor={(item, index) => `${item.id}-${index}`}
-            renderItem={({ item, index, section }) =>
-                displayWidget(item, index < section.data.length - 1)
-            }
+            renderItem={({ item, index, section }) => (
+                <View style={styles.widgetRow}>
+                    {displayWidget(item, index < section.data.length - 1)}
+                </View>
+            )}
             renderSectionHeader={({ section }) => (
-                <View style={styles.sectionHeader}>
+                <View style={[styles.sectionHeader, { backgroundColor: colors.deviceTileSubtle }]}>
                     <View style={styles.operation}>
                         <OperationTile
                             id={section.operation.id}
@@ -300,10 +302,13 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "space-between",
         gap: 10,
-        marginTop: 12,
-        marginBottom: 8,
+        marginTop: 20,
+        marginBottom: 4,
+        paddingLeft: 4,
+        borderRadius: 10,
     },
     operation: { flex: 1, minWidth: 0 },
+    widgetRow: { paddingLeft: 16 },
     addWidgetButton: {
         width: 48,
         height: 48,

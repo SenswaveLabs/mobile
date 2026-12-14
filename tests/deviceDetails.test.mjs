@@ -181,6 +181,13 @@ function mountDeviceDetails(overrides = {}) {
                 "@/components/common/Loading": "Loading",
                 "@/components/common/Button": "Button",
                 "@/components/device/DeviceForm": "DeviceForm",
+                "@/components/device/settings/DeviceDashboardsPane": "DeviceDashboardsPane",
+                "@/components/device/settings/DeviceWidgetsPane": "DeviceWidgetsPane",
+                "@/components/device/settings/SettingsTabs": {
+                    __esModule: true,
+                    default: "SettingsTabs",
+                    toDeviceSettingsTab: () => "overview",
+                },
                 "@/contexts/custom/DeviceListProvider": {
                     useDeviceList: () =>
                         state.deviceList
@@ -801,6 +808,13 @@ function mountDeviceCreate(overrides = {}) {
             focus = makeFocusLifecycle(React);
             return {
                 "@/components/device/DeviceForm": "DeviceForm",
+                "@/components/device/settings/DeviceDashboardsPane": "DeviceDashboardsPane",
+                "@/components/device/settings/DeviceWidgetsPane": "DeviceWidgetsPane",
+                "@/components/device/settings/SettingsTabs": {
+                    __esModule: true,
+                    default: "SettingsTabs",
+                    toDeviceSettingsTab: () => "overview",
+                },
                 "@/contexts/domain/HomeProvider": { useHomes: () => state.homes },
                 "@/contexts/custom/DeviceListProvider": {
                     useDeviceList: () => ({
@@ -1026,6 +1040,13 @@ test("device details load failure shows retry and recovers on the same device ro
                 "@/components/common/Loading": "Loading",
                 "@/components/common/Button": "Button",
                 "@/components/device/DeviceForm": "DeviceForm",
+                "@/components/device/settings/DeviceDashboardsPane": "DeviceDashboardsPane",
+                "@/components/device/settings/DeviceWidgetsPane": "DeviceWidgetsPane",
+                "@/components/device/settings/SettingsTabs": {
+                    __esModule: true,
+                    default: "SettingsTabs",
+                    toDeviceSettingsTab: () => "overview",
+                },
                 "@/contexts/custom/DeviceListProvider": {
                     useDeviceList: () => ({
                         devices: [
@@ -1350,29 +1371,8 @@ test("accepted device deletion retries return only", async () => {
     assert.equal(mounted.state.toasts.length, 0);
 });
 
-test("device management rejects retained callbacks after context change or accepted delete", async () => {
-    let staleContextPushes = 0;
-    const stale = mountDeviceDetails({
-        router: {
-            canGoBack: () => true,
-            back() {},
-            replace() {},
-            push: () => staleContextPushes++,
-        },
-    });
-    await stale.ready();
-    const staleManagement = stale.route
-        .elements()
-        .find(
-            (node) =>
-                node.type === "ListRow" && node.props.title === "Manage operations and widgets",
-        );
-    stale.state.homes.current = { ...stale.state.homes.current, id: "home-2" };
-    stale.route.render();
-    staleManagement.props.onPress();
-
+test("device settings tabs lock dashboard management after accepted delete", async () => {
     let deletes = 0;
-    let acceptedContextPushes = 0;
     const accepted = mountDeviceDetails({
         delete: async () => (deletes++, { isSuccess: true }),
         refresh: async () => true,
@@ -1382,32 +1382,21 @@ test("device management rejects retained callbacks after context change or accep
                 throw new Error("navigation unavailable");
             },
             replace() {},
-            push: () => acceptedContextPushes++,
+            push() {},
         },
     });
     await accepted.ready();
-    const retainedManagement = accepted.route
-        .elements()
-        .find(
-            (node) =>
-                node.type === "ListRow" && node.props.title === "Manage operations and widgets",
-        );
+    const tabs = () => accepted.route.elements().find((node) => node.type === "SettingsTabs");
+    assert.equal(tabs().props.value, "overview");
     accepted.deleteButton().props.onPress();
     accepted.route.render();
     await accepted.dialog().props.onConfirm();
     accepted.route.render();
-    const acceptedRowDisabled = accepted.route
-        .elements()
-        .find(
-            (node) =>
-                node.type === "ListRow" && node.props.title === "Manage operations and widgets",
-        ).props.disabled;
-    retainedManagement.props.onPress();
-
-    assert.deepEqual(
-        { staleContextPushes, acceptedRowDisabled, acceptedContextPushes, deletes },
-        { staleContextPushes: 0, acceptedRowDisabled: true, acceptedContextPushes: 0, deletes: 1 },
-    );
+    tabs().props.onChange("dashboards");
+    accepted.route.render();
+    const pane = accepted.route.elements().find((node) => node.type === "DeviceDashboardsPane");
+    assert.equal(pane.props.disabled, true);
+    assert.equal(deletes, 1);
 });
 
 test("accepted device deletion refresh Retry cannot repeat DELETE", async () => {
@@ -1509,13 +1498,14 @@ test("real device list refresh failure keeps accepted delete local until Retry s
     assert.ok(mounted.retry());
     assert.match(mounted.route.text(), /Device deleted/);
     assert.equal(mounted.form().props.disabled, true);
+    mounted.route
+        .elements()
+        .find((node) => node.type === "SettingsTabs")
+        .props.onChange("dashboards");
+    mounted.route.render();
     assert.equal(
-        mounted.route
-            .elements()
-            .find(
-                (node) =>
-                    node.type === "ListRow" && node.props.title === "Manage operations and widgets",
-            ).props.disabled,
+        mounted.route.elements().find((node) => node.type === "DeviceDashboardsPane").props
+            .disabled,
         true,
     );
 

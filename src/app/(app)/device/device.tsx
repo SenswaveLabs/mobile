@@ -1,8 +1,6 @@
-import BottomSheetSelect from "@/components/common/BottomSheetSelect";
 import Button from "@/components/common/Button";
 import Icon from "@/components/common/Icon";
 import Loading from "@/components/common/Loading";
-import SectionHeaderAction from "@/components/common/SectionHeaderAction";
 import DashboardView from "@/components/device/dashboards/DashboardView";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Text } from "@/components/ui/text";
@@ -13,7 +11,8 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { CircleAlert } from "lucide-react-native";
 import React, { FC, ReactNode, useEffect, useRef, useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const firstRouteValue = (value?: string | string[]) => {
     const first = Array.isArray(value) ? value[0] : value;
@@ -28,6 +27,7 @@ const Device: FC = () => {
     const home = useHomes();
     const router = useRouter();
     const { colors } = useTheme().current;
+    const insets = useSafeAreaInsets();
     const [refreshing, setRefreshing] = useState(false);
     const canManage = home.current?.isOwner === true || home.current?.canManage === true;
     const canManageRef = useRef(canManage);
@@ -83,86 +83,97 @@ const Device: FC = () => {
         </ScrollView>
     );
 
-    const addDashboard = () => {
+    const openSettings = (tab?: "dashboards") => {
         if (!canManageRef.current || !deviceId || home.loading) return;
-        router.push({ pathname: "device/dashboard/add", params: { deviceId } });
-    };
-
-    const openDeviceDetails = () => {
-        if (!canManageRef.current || !deviceId || home.loading) return;
-        router.push({ pathname: "device/details", params: { deviceId } });
-    };
-
-    const openDashboardDetails = () => {
-        if (!canManageRef.current || !deviceId || !selected || home.loading) return;
-        router.push({
-            pathname: "device/dashboard/details",
-            params: { deviceId, dashboardId: selected.id },
-        });
+        router.push({ pathname: "device/details", params: { deviceId, ...(tab ? { tab } : {}) } });
     };
 
     if (!deviceId)
         return showFallback("Device not found", "Return to your home and choose a device.");
     if (home.loading || !screenMatchesDevice) return <Loading />;
 
-    const managerActions = canManage ? (
-        <View style={styles.managementActions}>
-            <SectionHeaderAction
-                label="Device"
-                accessibilityLabel="Device details"
-                icon={<Icon icon="settings-outline" size={20} color="brand" />}
-                onPress={openDeviceDetails}
-            />
-            {selected && (
-                <SectionHeaderAction
-                    label="Dashboard"
-                    accessibilityLabel="Dashboard details"
-                    icon={<Icon icon="settings-outline" size={20} color="brand" />}
-                    onPress={openDashboardDetails}
-                />
-            )}
-        </View>
-    ) : null;
+    const roomName = home.current?.rooms?.find((room) => room.id === currentDevice?.roomId)?.name;
+    const status = [currentDevice?.presence?.value === false ? "Offline" : undefined, roomName]
+        .filter(Boolean)
+        .join(" · ");
 
     const header = (
         <View style={styles.header}>
-            <Text
-                accessibilityRole="header"
-                style={[styles.title, { color: colors.authForeground }]}>
-                {currentDevice?.name || "Device dashboard"}
-            </Text>
-            <View style={styles.sectionHeader}>
+            <View style={styles.identity}>
                 <Text
                     accessibilityRole="header"
-                    style={[styles.sectionTitle, { color: colors.authForeground }]}>
-                    Dashboards
+                    style={[styles.title, { color: colors.authForeground }]}>
+                    {currentDevice?.name || "Device dashboard"}
                 </Text>
-                {canManage && (
-                    <SectionHeaderAction
-                        label="Add"
-                        accessibilityLabel="Add dashboard"
-                        icon={<Icon icon="add-outline" size={20} color="brand" />}
-                        disabled={home.loading}
-                        onPress={addDashboard}
-                    />
+                {!!status && (
+                    <Text style={[styles.status, { color: colors.authMuted }]}>{status}</Text>
                 )}
             </View>
-            {dashboards.dashboards.length > 0 && (
-                <BottomSheetSelect
-                    title="Dashboard"
-                    sheetTitle="Choose dashboard"
-                    value={selectorSelection?.name ?? "Choose dashboard"}
-                    options={dashboards.dashboards.map((dashboard) => ({
-                        label: dashboard.name,
-                        selected: dashboard.id === selectorSelection?.id,
-                        onPress: () => dashboards.setCurrentDashboardId(dashboard.id),
-                    }))}
-                    disabled={dashboards.loading || refreshing}
-                />
+            {canManage && (
+                <Pressable
+                    cssInterop={false}
+                    accessibilityRole="button"
+                    accessibilityLabel="Device settings"
+                    disabled={home.loading}
+                    onPress={() => openSettings()}
+                    style={styles.settings}>
+                    <Icon icon="settings-outline" size={22} color="brand" />
+                </Pressable>
             )}
-            {managerActions}
         </View>
     );
+
+    const dashboardTabs =
+        dashboards.dashboards.length > 1 ? (
+            <View
+                accessibilityRole="tablist"
+                style={[
+                    styles.tabs,
+                    {
+                        backgroundColor: colors.deviceTileSubtle,
+                        marginBottom: Math.max(16, insets.bottom + 8),
+                    },
+                ]}>
+                <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.tabsContent}>
+                    {dashboards.dashboards.map((dashboard) => {
+                        const isSelected = dashboard.id === selectorSelection?.id;
+                        return (
+                            <Pressable
+                                key={dashboard.id}
+                                cssInterop={false}
+                                accessibilityRole="tab"
+                                accessibilityState={{
+                                    selected: isSelected,
+                                    disabled: dashboards.loading || refreshing,
+                                }}
+                                disabled={dashboards.loading || refreshing}
+                                onPress={() => dashboards.setCurrentDashboardId(dashboard.id)}
+                                style={[
+                                    styles.tab,
+                                    isSelected && { backgroundColor: colors.authForeground },
+                                ]}>
+                                <Text
+                                    numberOfLines={1}
+                                    style={[
+                                        styles.tabLabel,
+                                        {
+                                            color: isSelected
+                                                ? colors.authBackground
+                                                : colors.authForeground,
+                                            fontWeight: isSelected ? "600" : "500",
+                                        },
+                                    ]}>
+                                    {dashboard.name}
+                                </Text>
+                            </Pressable>
+                        );
+                    })}
+                </ScrollView>
+            </View>
+        ) : null;
 
     const loadingContent = () => (
         <ScrollView contentContainerStyle={styles.fallbackScroll}>
@@ -209,14 +220,14 @@ const Device: FC = () => {
             return showFallback(
                 "No dashboards yet.",
                 canManage
-                    ? "Add a dashboard to organize this device's controls."
+                    ? "Add dashboards in device settings to show this device's widgets."
                     : "Ask a home manager to add a dashboard.",
                 canManage ? (
                     <Button
-                        name="Create dashboard"
+                        name="Manage dashboards"
                         type="auth"
                         loading={false}
-                        onPress={addDashboard}
+                        onPress={() => openSettings("dashboards")}
                         style={styles.retryButton}
                     />
                 ) : undefined,
@@ -227,7 +238,7 @@ const Device: FC = () => {
             <DashboardView
                 deviceId={deviceId}
                 dashboardId={dashboards.currentDashboardId}
-                canManage={canManage}
+                canManage={false}
                 header={header}
             />
         );
@@ -236,6 +247,7 @@ const Device: FC = () => {
     return (
         <View style={[styles.screen, { backgroundColor: colors.background }]}>
             {dashboardContent()}
+            {currentDevice?.presence?.value !== false && dashboardTabs}
         </View>
     );
 };
@@ -244,17 +256,22 @@ export default Device;
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
-    header: { gap: 12 },
+    header: { flexDirection: "row", alignItems: "center", gap: 8 },
+    identity: { flex: 1, minWidth: 0 },
     title: { fontSize: 20, lineHeight: 28, fontWeight: "600" },
-    sectionTitle: { fontSize: 16, lineHeight: 24, fontWeight: "600" },
-    sectionHeader: {
+    status: { fontSize: 12, lineHeight: 18 },
+    settings: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+    tabs: { marginHorizontal: 16, marginTop: 8, borderRadius: 28, padding: 4 },
+    tabsContent: { gap: 4, flexGrow: 1 },
+    tab: {
+        flexGrow: 1,
         minHeight: 48,
-        flexDirection: "row",
+        paddingHorizontal: 16,
+        borderRadius: 24,
         alignItems: "center",
-        justifyContent: "space-between",
-        gap: 8,
+        justifyContent: "center",
     },
-    managementActions: { flexDirection: "row", justifyContent: "flex-end", gap: 8 },
+    tabLabel: { fontSize: 14, lineHeight: 20 },
     fallbackScroll: { flexGrow: 1, padding: 16, gap: 24 },
     fallback: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 8, gap: 12 },
     fallbackTitle: { fontSize: 20, lineHeight: 28, fontWeight: "600", textAlign: "center" },

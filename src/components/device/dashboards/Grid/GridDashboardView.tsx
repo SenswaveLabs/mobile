@@ -463,20 +463,24 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
                         />
                     }>
                     {header}
-                    <View style={styles.heading}>
-                        <Text
-                            accessibilityRole="header"
-                            style={[styles.title, { color: colors.authForeground }]}>
-                            Widgets
-                        </Text>
-                        <Text style={[styles.helper, { color: colors.authMuted }]}>
-                            {canManage
-                                ? "Tap a free cell to add a widget. Hold a widget to remove it."
-                                : positions.length > 0
-                                  ? "Visible values are informational."
-                                  : "No widgets yet. A home manager can add them."}
-                        </Text>
-                    </View>
+                    {canManage ? (
+                        <View style={styles.heading}>
+                            <Text
+                                accessibilityRole="header"
+                                style={[styles.title, { color: colors.authForeground }]}>
+                                Widgets
+                            </Text>
+                            <Text style={[styles.helper, { color: colors.authMuted }]}>
+                                Tap a free cell to add a widget. Hold a widget to remove it.
+                            </Text>
+                        </View>
+                    ) : (
+                        positions.length === 0 && (
+                            <Text style={[styles.helper, { color: colors.authMuted }]}>
+                                No widgets on this dashboard yet.
+                            </Text>
+                        )
+                    )}
                     {!!failedUnlink && isCurrentUnlink(failedUnlink) && (
                         <View style={styles.unlinkError}>
                             <Alert

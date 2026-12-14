@@ -516,28 +516,34 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
                 returnKeyType={!edit ? "done" : undefined}
                 onSubmitEditing={!edit ? save : undefined}
             />
-            <IconSelector
-                defaultIcon={icon}
-                catalog={catalog}
-                resource="devices"
-                variant="brand"
-                onIconSelected={(value) => {
-                    if (!canMutate()) return;
-                    setIcon(value);
-                    setSubmitError("");
-                }}
-                disabled={formDisabled}
-            />
+            <View style={styles.pickerRow}>
+                <View style={styles.picker}>
+                    <IconSelector
+                        defaultIcon={icon}
+                        catalog={catalog}
+                        resource="devices"
+                        variant="brand"
+                        onIconSelected={(value) => {
+                            if (!canMutate()) return;
+                            setIcon(value);
+                            setSubmitError("");
+                        }}
+                        disabled={formDisabled}
+                    />
+                </View>
+                <View style={styles.picker}>
+                    <RoomSelector
+                        initialRoomId={roomId}
+                        onSelected={onRoomSelected}
+                        disabled={formDisabled}
+                    />
+                </View>
+            </View>
             {!catalog.loading && !catalog.error && !isIconValid && (
                 <Text color="error" accessibilityRole="alert">
                     Select an available icon.
                 </Text>
             )}
-            <RoomSelector
-                initialRoomId={roomId}
-                onSelected={onRoomSelected}
-                disabled={formDisabled}
-            />
 
             {edit && (
                 <Expander
@@ -890,6 +896,8 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
 
 const styles = StyleSheet.create({
     container: { flex: 1 },
+    pickerRow: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
+    picker: { flex: 1, minWidth: 0 },
     scrollContainer: { flex: 1 },
     content: {
         flexGrow: 1,
