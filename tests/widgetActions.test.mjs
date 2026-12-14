@@ -566,6 +566,51 @@ test("Radio keeps vertical options reachable and ignores the selected option", a
     assert.ok(style.minHeight >= 48);
 });
 
+test("Radio fits every option without a title row or scrolling", () => {
+    const options = ["White", "Color", "RGB", "Load"].map((name) => ({
+        optionName: name.toLowerCase(),
+        displayName: name,
+        icon: "bulb-outline",
+    }));
+    const radio = mountNativeComponent("src/components/device/widgets/widgets/RadioWidget.tsx", {
+        props: {
+            widget: widget("Radio", { options, runtime: { value: "white" } }),
+            positionedWidget: { ...positionedWidget, columnSpan: 4, rowSpan: 1 },
+            disabled: false,
+            pending: false,
+            onAction: async () => true,
+        },
+        modules: {
+            ...commonModules,
+            "react-native-gesture-handler": { ScrollView: "GestureScrollView" },
+        },
+    });
+    findElement(
+        radio,
+        (element) => element.type === "View" && element.props.onLayout,
+    ).props.onLayout({ nativeEvent: { layout: { width: 288, height: 96 } } });
+    radio.render();
+    const views = radio.elements().filter((element) => element.type?.name === "RadioDisplayOption");
+    assert.equal(views.length, 4);
+    const contentWidth = 288 - 18;
+    const used = views.reduce((sum, view) => sum + view.props.itemWidth, 0) + 3 * 8;
+    assert.ok(used <= contentWidth + 0.01, "all four options fit the tile width");
+    const scroller = findElement(radio, (element) => element.type === "GestureScrollView");
+    assert.equal(scroller.props.scrollEnabled, false);
+    assert.equal(scroller.props.showsHorizontalScrollIndicator, false);
+    assert.ok(
+        !radio
+            .elements()
+            .some((element) => element.type === "Text" && element.props.children === "Test widget"),
+        "the widget name is not rendered as a title",
+    );
+    const control = radio
+        .elements(views[0].type(views[0].props))
+        .find((element) => element.type === "Pressable");
+    const style = Object.assign({}, ...control.props.style);
+    assert.notEqual(style.flexDirection, "row", "icon sits above its name");
+});
+
 test("a pending Button keeps its action name visible", () => {
     const button = mountNativeComponent("src/components/device/widgets/widgets/ButtonWidget.tsx", {
         props: {

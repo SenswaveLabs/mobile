@@ -48,9 +48,8 @@ const RadioDisplayOption: FC<RadioDisplayOptionProps> = ({
 }) => {
     const { colors } = useTheme().current;
     const isDisabled = disabled || pending;
-    // Icon above label when the row is tall enough, otherwise a compact icon + label pill.
-    const stacked = itemHeight >= 64;
-    const circle = stacked ? Math.max(28, Math.min(56, itemHeight - 30, itemWidth - 8)) : 28;
+    // Icon badge always sits above its single-line name.
+    const circle = Math.max(24, Math.min(56, itemHeight - LABEL_SPACE, itemWidth - 8));
     const iconSize = Math.round(circle * 0.5);
 
     return (
@@ -67,11 +66,7 @@ const RadioDisplayOption: FC<RadioDisplayOptionProps> = ({
             disabled={isDisabled}
             onPress={() => onPress(option)}
             onLongPress={operations}
-            style={[
-                styles.option,
-                stacked ? styles.stacked : styles.inline,
-                { width: itemWidth, height: itemHeight },
-            ]}>
+            style={[styles.option, { width: itemWidth, height: itemHeight }]}>
             <View
                 style={[
                     styles.circle,
@@ -97,7 +92,6 @@ const RadioDisplayOption: FC<RadioDisplayOptionProps> = ({
                 numberOfLines={1}
                 style={[
                     styles.optionLabel,
-                    !stacked && styles.inlineLabel,
                     {
                         color: disabled && !isSelected ? colors.authMuted : colors.authForeground,
                         fontWeight: isSelected ? "600" : "400",
@@ -133,9 +127,20 @@ const RadioWidget: FC<RadioWidgetProps> = ({
     const [containerHeight, setContainerHeight] = useState(0);
     const [containerWidth, setContainerWidth] = useState(0);
     const horizontal = positionedWidget.columnSpan >= positionedWidget.rowSpan;
-    const contentHeight = containerHeight - 46;
     const narrow = containerWidth < 80;
+    // Tile border (2) plus padding (16, or none horizontally on narrow tiles).
+    const contentHeight = containerHeight - 18;
     const contentWidth = containerWidth - (narrow ? 2 : 18);
+    // Share the available length between every option so all of them fit by default;
+    // scroll only when an option would drop below its minimum target.
+    const count = Math.max(1, radioOptions.length);
+    const mainLength = horizontal ? contentWidth : contentHeight;
+    const minItem = horizontal ? MIN_ITEM_WIDTH : MIN_ITEM_HEIGHT;
+    const slot = (mainLength - OPTION_GAP * (count - 1)) / count;
+    const overflows = slot < minItem;
+    const itemLength = Math.max(minItem, slot);
+    const itemWidth = horizontal ? itemLength : Math.max(48, contentWidth);
+    const itemHeight = horizontal ? Math.max(48, contentHeight) : itemLength;
 
     useEffect(() => {
         setSelectedOption(reportedOption);
@@ -164,19 +169,20 @@ const RadioWidget: FC<RadioWidgetProps> = ({
                 narrow && widgetStyles.compactInsets,
                 { backgroundColor: colors.deviceTileSurface, borderColor: colors.deviceTileBorder },
             ]}>
-            <Text numberOfLines={1} style={[widgetStyles.label, { color: colors.authForeground }]}>
-                {widget.name}
-            </Text>
             {containerHeight <= 0 || containerWidth <= 0 ? (
                 <ActivityIndicator size="small" color={colors.authForeground} />
             ) : (
                 <ScrollView
                     horizontal={horizontal}
                     style={styles.scroll}
-                    contentContainerStyle={{ flexDirection: horizontal ? "row" : "column", gap: 8 }}
-                    persistentScrollbar
-                    showsHorizontalScrollIndicator={horizontal}
-                    showsVerticalScrollIndicator={!horizontal}>
+                    contentContainerStyle={{
+                        flexDirection: horizontal ? "row" : "column",
+                        gap: OPTION_GAP,
+                    }}
+                    scrollEnabled={overflows}
+                    persistentScrollbar={overflows}
+                    showsHorizontalScrollIndicator={horizontal && overflows}
+                    showsVerticalScrollIndicator={!horizontal && overflows}>
                     {radioOptions.map((option) => (
                         <RadioDisplayOption
                             key={option.optionName}
@@ -186,18 +192,8 @@ const RadioWidget: FC<RadioWidgetProps> = ({
                             operations={operations}
                             disabled={disabled}
                             pending={pending}
-                            itemWidth={Math.max(
-                                48,
-                                horizontal
-                                    ? contentWidth / positionedWidget.columnSpan
-                                    : contentWidth,
-                            )}
-                            itemHeight={Math.max(
-                                48,
-                                horizontal
-                                    ? contentHeight
-                                    : contentHeight / positionedWidget.rowSpan,
-                            )}
+                            itemWidth={itemWidth}
+                            itemHeight={itemHeight}
                         />
                     ))}
                 </ScrollView>
@@ -208,12 +204,23 @@ const RadioWidget: FC<RadioWidgetProps> = ({
 
 export default RadioWidget;
 
+const OPTION_GAP = 8;
+const MIN_ITEM_WIDTH = 48;
+const MIN_ITEM_HEIGHT = 64;
+// 12/16 dp label plus the 4 dp gap below the badge.
+const LABEL_SPACE = 20;
+
 const styles = StyleSheet.create({
     scroll: { width: "100%", flex: 1 },
-    option: { minWidth: 48, minHeight: 48, borderRadius: 8, alignItems: "center" },
-    stacked: { justifyContent: "center", gap: 4, paddingHorizontal: 2 },
-    inline: { flexDirection: "row", justifyContent: "center", gap: 6, paddingHorizontal: 6 },
+    option: {
+        minWidth: 48,
+        minHeight: 48,
+        borderRadius: 8,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 4,
+        paddingHorizontal: 2,
+    },
     circle: { borderWidth: 2, alignItems: "center", justifyContent: "center" },
     optionLabel: { fontSize: 12, lineHeight: 16, textAlign: "center", maxWidth: "100%" },
-    inlineLabel: { fontSize: 14, lineHeight: 20, flexShrink: 1 },
 });

@@ -297,10 +297,13 @@ return recovery is scrollable and cannot repeat POST or list refresh.
 - Live widgets reuse neutral device-tile surfaces, 12 dp corners, readable value
   hierarchy and amber controls. Keep action names and accepted values visible
   while pending. Color Cancel/Back discard its unsent draft; Radio options keep
-  at least 48 dp targets and the correct scroll direction. Each Radio option shows
-  its configured icon in a round badge (amber with a dark border when selected,
-  `deviceTileSubtle` otherwise) with a single-line 12 dp label below; rows shorter
-  than 64 dp place a 28 dp badge beside the label instead. Widget list status
+  at least 48 dp targets and the correct scroll direction. Radio tiles have no
+  title row (the widget name stays the radiogroup's accessible label). Each option
+  stacks its configured icon in a round badge (amber with a dark border when
+  selected, `deviceTileSubtle` otherwise) above a single-line 12 dp label. Options
+  share the tile's main axis (width when `columnSpan >= rowSpan`, else height) so
+  all of them fit without scrolling; the tile scrolls, with an indicator, only when
+  an option would drop below 48 dp wide or 64 dp tall. Widget list status
   changes use a separate 48 dp target and persistent local error feedback; picker
   rows remain selection-only.
 - Operation creation uses the brand header, one keyboard-aware FormSection page
