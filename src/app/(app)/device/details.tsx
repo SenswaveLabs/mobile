@@ -9,12 +9,13 @@ import SettingsTabs, {
     DeviceSettingsTab,
     toDeviceSettingsTab,
 } from "@/components/device/settings/SettingsTabs";
+import DefaultHeader from "@/components/headers/DefaultHeader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Device, useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { isConsumedDevice } from "@/utils/deviceReadings";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { CircleAlert } from "lucide-react-native";
@@ -457,8 +458,23 @@ function Details() {
         );
     }
 
+    // Same header shape as the device screen: device name with a quiet status line.
+    const roomName = home.current?.rooms?.find((room) => room.id === device.roomId)?.name;
+    const headerSubtitle = ["Settings", roomName].filter(Boolean).join(" · ");
+
     return (
         <View style={styles.screen}>
+            <Stack.Screen
+                options={{
+                    header: () => (
+                        <DefaultHeader
+                            titlePrefix={device.name || "Device"}
+                            subtitle={headerSubtitle}
+                            variant="brand"
+                        />
+                    ),
+                }}
+            />
             <SettingsTabs value={tab} onChange={setTab} />
             {tab === "widgets" && (
                 <DeviceWidgetsPane

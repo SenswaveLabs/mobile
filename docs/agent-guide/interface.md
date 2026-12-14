@@ -201,7 +201,9 @@ return recovery is scrollable and cannot repeat POST or list refresh.
   more (hidden while offline). It never shows dashboard Add/details, placement or
   unlink; an empty device sends managers to Settings › Dashboards.
 - Device settings (`device/details`, opened by the gear or a home-tile long press)
-  has three tabs: Overview (the device form and Delete), Widgets & operations
+  uses the same `DefaultHeader` shape as the device screen once the device loads:
+  the device name as title and "Settings · <room>" as subtitle (recovery states keep
+  the generic "Device Settings" header). It has three tabs: Overview (the device form and Delete), Widgets & operations
   (`DeviceWidgetsPane`, shared with `device/widget/list`) and Dashboards
   (`DeviceDashboardsPane`: Add dashboard, rows open dashboard details, Edit layout
   opens `device/dashboard/layout`). The form stays mounted while other tabs are
@@ -209,6 +211,12 @@ return recovery is scrollable and cannot repeat POST or list refresh.
   `canManage` for widget placement and unlink, only for a listed dashboard and a
   manager. Direct configuration routes deny Display before reads/forms and recheck
   permission in retained callbacks.
+- Automation, operation, widget and dashboard details render `ResourceHeader`: the
+  stack header title is the resource name and the subtitle is "<Kind> · <context>"
+  ("Automation · Enabled|Disabled", "Operation · <type> · <device>",
+  "Widget · <type> · <operation>", "Dashboard · <device>"). While loading and in
+  recovery the layout's kind-only header ("Automation", "Operation", "Widget",
+  "Dashboard") stays.
 - Widgets & operations shows each operation as a compact `OperationTile` header
   variant (48 dp, 28 dp dark type badge, name and "Operation · <type>", no surface)
   with a "+ Widget" text action; sections after the first get a hairline divider and

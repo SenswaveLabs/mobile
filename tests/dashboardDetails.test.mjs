@@ -181,6 +181,7 @@ function mountDetails({
             },
             "@rn-primitives/portal": { PortalHost: "PortalHost" },
             "@/contexts/custom/DeviceProvider": { useDevice: () => device },
+            "@/contexts/custom/DeviceListProvider": { useDeviceList: () => ({ devices: [] }) },
             "@/contexts/domain/HomeProvider": { useHomes: () => home },
             "@/contexts/HttpClientProvider": {
                 useHttpClient: () => ({
@@ -319,6 +320,7 @@ function mountDashboardDetailsNavigation() {
                 RefreshControl: "RefreshControl",
             },
             "@/contexts/custom/DeviceProvider": { useDevice: () => dashboards },
+            "@/contexts/custom/DeviceListProvider": { useDeviceList: () => ({ devices: [] }) },
             "@/contexts/ThemeProvider": { useTheme: () => theme },
             "@/components/common/Button": "Button",
             "@/components/common/ContentSection": "ContentSection",

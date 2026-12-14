@@ -142,6 +142,7 @@ test("Device details updates the saved icon baseline before list refresh, preser
             },
             "@/contexts/ToastProvider": { useToast: () => ({ success() {}, error() {} }) },
             "expo-router": {
+                Stack: { Screen: "StackScreen" },
                 useFocusEffect: (callback) => callback(),
                 useLocalSearchParams: () => ({ deviceId: "device" }),
                 useRouter: () => ({}),

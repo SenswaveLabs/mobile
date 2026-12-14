@@ -1,4 +1,5 @@
 import Button from "@/components/common/Button";
+import ResourceHeader from "@/components/headers/ResourceHeader";
 import ContentSection from "@/components/common/ContentSection";
 import Loading from "@/components/common/Loading";
 import Text from "@/components/common/Text";
@@ -778,6 +779,14 @@ const Details: FC = () => {
             }}
             asChild>
             <View collapsable={false} style={styles.screen}>
+                <ResourceHeader
+                    name={operation.name}
+                    kind="Operation"
+                    context={[
+                        operation.type,
+                        devices.devices.find((item) => item.id === deviceId)?.name,
+                    ]}
+                />
                 <NativeModal
                     visible={isConfirming}
                     transparent

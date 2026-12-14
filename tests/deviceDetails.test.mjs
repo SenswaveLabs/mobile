@@ -214,7 +214,9 @@ function mountDeviceDetails(overrides = {}) {
                         httpError: (response) => state.toasts.push(["http", response]),
                     }),
                 },
+                "@/components/headers/DefaultHeader": "DefaultHeader",
                 "expo-router": {
+                    Stack: { Screen: "StackScreen" },
                     useFocusEffect: (callback) => focusLifecycle.useFocusEffect(callback),
                     useLocalSearchParams: () => state.params,
                     useRouter: () => state.router,
@@ -1093,6 +1095,7 @@ test("device details load failure shows retry and recovers on the same device ro
                     useToast: () => ({ success() {}, error() {}, httpError() {} }),
                 },
                 "expo-router": {
+                    Stack: { Screen: "StackScreen" },
                     useFocusEffect: (callback) => focusLifecycle.useFocusEffect(callback),
                     useLocalSearchParams: () => ({ deviceId: "device-1" }),
                     useRouter: () => ({ back() {}, push() {} }),

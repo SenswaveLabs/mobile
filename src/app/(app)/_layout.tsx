@@ -197,13 +197,7 @@ function InternalLayout() {
                 name="device/operation/details"
                 options={{
                     headerShown: true,
-                    header: () => (
-                        <DefaultHeader
-                            titlePrefix="Operation"
-                            titleSuffix="Details"
-                            variant="brand"
-                        />
-                    ),
+                    header: () => <DefaultHeader titlePrefix="Operation" variant="brand" />,
                 }}
             />
 
@@ -299,13 +293,7 @@ function InternalLayout() {
             <Stack.Screen
                 name="automation/details"
                 options={{
-                    header: () => (
-                        <DefaultHeader
-                            titlePrefix="Automation"
-                            titleSuffix="Details"
-                            variant="brand"
-                        />
-                    ),
+                    header: () => <DefaultHeader titlePrefix="Automation" variant="brand" />,
                 }}
             />
 
