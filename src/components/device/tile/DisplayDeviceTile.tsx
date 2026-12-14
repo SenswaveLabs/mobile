@@ -6,11 +6,13 @@ import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useLiveUpdate } from "@/contexts/domain/LiveUpdateProvider";
 import { Device, useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
+import { useTileFeedback } from "@/contexts/custom/TileFeedbackContext";
 import { DeviceLayout } from "@/hooks/useDeviceLayout";
 import { getDeviceReadings, formatReadingValue, isConsumedDevice } from "@/utils/deviceReadings";
 
 interface DisplayDeviceTileProps {
     deviceId: string;
+    name?: string;
     tile: Device["tile"];
     inactive?: boolean;
     layout?: DeviceLayout;
@@ -18,6 +20,7 @@ interface DisplayDeviceTileProps {
 
 const DisplayDeviceTile: FC<DisplayDeviceTileProps> = ({
     deviceId,
+    name = "Device",
     tile,
     inactive = false,
     layout = "grid",
@@ -27,8 +30,15 @@ const DisplayDeviceTile: FC<DisplayDeviceTileProps> = ({
     const httpClient = useHttpClient();
     const liveUpdate = useLiveUpdate();
     const { colors } = useTheme().current;
+    const tileFeedback = useTileFeedback();
+    const read = useRef<(() => Promise<void>) | null>(null);
     const [reported, setReported] = useState(tile);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setErrorState] = useState<string | null>(null);
+    const errorRef = useRef<string | null>(null);
+    const setError = (message: string | null) => {
+        errorRef.current = message;
+        setErrorState(message);
+    };
     const identity = `${homes.current?.id}:${deviceId}`;
     const currentIdentity = useRef(identity);
     currentIdentity.current = identity;
@@ -40,7 +50,7 @@ const DisplayDeviceTile: FC<DisplayDeviceTileProps> = ({
     useEffect(() => {
         if (!deviceId) return;
         let active = true;
-        liveUpdate.addDeviceTileCallback(deviceId, async () => {
+        const refresh = async () => {
             if (!active || currentIdentity.current !== identity) return;
             try {
                 const result = await httpClient.get("v1/devices/" + deviceId + "/display");
@@ -53,14 +63,39 @@ const DisplayDeviceTile: FC<DisplayDeviceTileProps> = ({
                 setError(null);
             } catch {
                 if (active && currentIdentity.current === identity)
-                    setError("Couldn't update these readings. Pull to refresh.");
+                    setError("Couldn't update these readings.");
             }
-        });
+        };
+        read.current = refresh;
+        liveUpdate.addDeviceTileCallback(deviceId, refresh);
         return () => {
             active = false;
+            if (read.current === refresh) read.current = null;
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [identity]);
+
+    useEffect(() => {
+        if (!tileFeedback) return;
+        if (!error) {
+            tileFeedback.clear(identity);
+            return;
+        }
+        tileFeedback.report({
+            source: identity,
+            name,
+            message: error,
+            retry: async () => {
+                await read.current?.();
+                return read.current !== null && !errorRef.current;
+            },
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [error, identity]);
+    useEffect(() => {
+        if (!tileFeedback) return;
+        return () => tileFeedback.clear(identity);
+    }, [tileFeedback, identity]);
 
     const readings = getDeviceReadings(reported, inactive);
     const multiple = readings.length > 1;
@@ -124,7 +159,7 @@ const DisplayDeviceTile: FC<DisplayDeviceTileProps> = ({
                     <Text style={[styles.label, { color: colors.authMuted }]}>Read only</Text>
                 </View>
             )}
-            {error && (
+            {error && !tileFeedback && (
                 <Text accessibilityRole="alert" style={[styles.error, { color: colors.error }]}>
                     {error}
                 </Text>

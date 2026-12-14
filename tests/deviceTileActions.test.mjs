@@ -117,6 +117,12 @@ function mountAction(type, overrides = {}) {
     const callbacks = [];
     const updates = [];
     const actions = mountActions();
+    const reports = [];
+    const cleared = [];
+    const tileFeedback = {
+        report: (failure) => reports.push(failure),
+        clear: (source) => cleared.push(source),
+    };
     const props = { deviceId: "device-1", tile: tile(type), disabled: false, ...overrides };
     const response = () => ({
         id: props.deviceId,
@@ -143,6 +149,7 @@ function mountAction(type, overrides = {}) {
             "@/contexts/custom/DeviceListProvider": {
                 useDeviceList: () => ({ updateDeviceOperation: (value) => updates.push(value) }),
             },
+            "@/contexts/custom/TileFeedbackContext": { useTileFeedback: () => tileFeedback },
             "@/contexts/domain/LiveUpdateProvider": {
                 useLiveUpdate: () => ({
                     addDeviceTileCallback: (_id, callback) => callbacks.push(callback),
@@ -178,6 +185,8 @@ function mountAction(type, overrides = {}) {
         requests,
         callbacks,
         updates,
+        reports,
+        cleared,
         tasks,
         render,
         value: component.output,
@@ -222,7 +231,7 @@ test("malformed and mismatched live tile reads retain the value and cache with l
         action.render();
         assert.equal(action.value().value, false);
         assert.equal(action.updates.length, 0);
-        assert.match(action.value().error, /Pull to refresh/);
+        assert.match(action.value().error, /Couldn't update this device/);
         action.readSucceeds();
         await action.callbacks[0]();
         action.render();
@@ -243,7 +252,7 @@ test("malformed action responses cannot replace cached device data", async () =>
         action.render();
         assert.equal(action.value().value, false);
         assert.equal(action.updates.length, 0);
-        assert.match(action.value().error, /Try again/);
+        assert.match(action.value().error, /Previous value restored/);
     }
 });
 
@@ -273,11 +282,11 @@ for (const type of ["Switch", "Slider", "Options"]) {
             assert.equal(action.value().pending, false);
             assert.equal(action.value().value, initial[type]);
             assert.equal(action.value().feedback, "none");
-            assert.match(action.value().error, /Previous value restored.*Try again/);
+            assert.match(action.value().error, /Previous value restored/);
             assert.equal(action.tasks.size, 0);
             await action.callbacks[0]();
             action.render();
-            assert.match(action.value().error, /Pull to refresh/);
+            assert.match(action.value().error, /Couldn't update this device/);
             action.readSucceeds();
             await action.callbacks[0]();
             action.render();
@@ -316,7 +325,7 @@ for (const type of ["Switch", "Slider", "Options"]) {
         assert.equal(action.callbacks.length, 0);
     });
 
-    test(type + " control keeps layout slots and compact error feedback after rollback", () => {
+    test(type + " control keeps layout slots and no inline error after rollback", () => {
         const action = {
             value: initial[type],
             pending: false,
@@ -368,35 +377,16 @@ for (const type of ["Switch", "Slider", "Options"]) {
                 );
         }
         action.pending = false;
-        action.error = "Previous value restored. Try again.";
+        action.error = "Couldn't change this device. Previous value restored.";
         for (const layout of ["grid", "list"]) {
             props.layout = layout;
             component.render(props);
-            const alert = component.elements().find((node) => node.type === "Alert");
-            const description = component
-                .elements()
-                .find((node) => node.type === "AlertDescription");
-            const alertStyles = Array.isArray(alert.props.style)
-                ? alert.props.style
-                : [alert.props.style];
-
-            assert.equal(alert.props.variant, "destructive");
-            assert.equal(alert.props.compact, true, `${type} compact alert in ${layout}`);
             assert.equal(
-                description.props.compact,
-                true,
-                `${type} compact description in ${layout}`,
+                component.elements().some((node) => node.type === "Alert"),
+                false,
+                `${type} errors go to the home snackbar, not the tile, in ${layout}`,
             );
-            assert.ok(
-                alertStyles.some((style) => style?.marginTop === 12),
-                `${type} alert keeps 12 dp control separation in ${layout}`,
-            );
-            assert.equal(
-                alertStyles.some((style) => style?.marginHorizontal === 12),
-                type === "Slider",
-                `${type} alert keeps its 12 dp horizontal inset in ${layout}`,
-            );
-            assert.match(component.text(), /Previous value restored/);
+            assert.doesNotMatch(component.text(), /Previous value restored/);
         }
     });
 }
@@ -460,4 +450,50 @@ test("a read started before a command cannot overwrite optimistic state or its c
     action.render();
     assert.equal(action.updates.length, 1);
     assert.equal(action.updates[0].tile.value, true);
+});
+
+test("failed commands report to the home snackbar and Retry resends the failed value", async () => {
+    const action = mountAction("Switch", { name: "Movement Detector" });
+    const first = action.value().send(true);
+    action.resolve({ isSuccess: false });
+    await first;
+    action.render();
+    const report = action.reports.at(-1);
+    assert.equal(report.name, "Movement Detector");
+    assert.equal(report.source, "home-1:device-1:Switch");
+    assert.match(report.message, /Previous value restored/);
+
+    const retry = report.retry();
+    action.render();
+    assert.equal(action.requests.length, 2);
+    assert.equal(action.requests[1][1].value, true);
+    action.success();
+    assert.equal(await retry, true);
+    action.render();
+    assert.equal(action.value().error, "");
+    assert.ok(action.cleared.includes("home-1:device-1:Switch"));
+});
+
+test("snackbar Retry reports failure when the resend fails again", async () => {
+    const action = mountAction("Slider");
+    const first = action.value().send(25);
+    action.resolve({ isSuccess: false });
+    await first;
+    action.render();
+    const retry = action.reports.at(-1).retry();
+    action.render();
+    action.resolve({ isSuccess: false });
+    assert.equal(await retry, false);
+});
+
+test("failed live reads report to the home snackbar and Retry reads again", async () => {
+    const action = mountAction("Switch");
+    await action.callbacks[0]();
+    action.render();
+    const report = action.reports.at(-1);
+    assert.match(report.message, /Couldn't update this device/);
+    action.readSucceeds();
+    assert.equal(await report.retry(), true);
+    action.render();
+    assert.equal(action.value().error, "");
 });

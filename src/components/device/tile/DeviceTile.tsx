@@ -42,6 +42,7 @@ const DeviceTile: FC<DeviceTileProps> = ({
     const unknown = hasPresence && device.presence?.value == null;
     const action = useDeviceTileAction({
         deviceId: device.id,
+        name: device.name,
         tile: device.tile,
         disabled: disablePress || !hasControl,
         inactive,
@@ -155,6 +156,7 @@ const DeviceTile: FC<DeviceTileProps> = ({
                 <View style={[styles.body, horizontal && styles.listBody]}>
                     <DisplayDeviceTile
                         deviceId={device.id}
+                        name={device.name}
                         tile={device.tile}
                         inactive={inactive}
                         layout={horizontal ? "list" : "grid"}

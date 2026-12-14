@@ -165,15 +165,61 @@ test("Display live reads reject malformed data without losing readings or replac
         await callback();
         component.render();
         assert.match(component.text(), /21 °C/);
-        assert.match(component.text(), /Pull to refresh/);
+        assert.match(component.text(), /Couldn't update these readings/);
         assert.equal(updates.length, 0);
     }
     body = { ...device(), tile: { ...tile, value: 22 } };
     await callback();
     component.render();
     assert.match(component.text(), /22 °C/);
-    assert.doesNotMatch(component.text(), /Pull to refresh/);
+    assert.doesNotMatch(component.text(), /Couldn't update these readings/);
     assert.equal(updates.length, 1);
+});
+
+test("Display read failures go to the home snackbar instead of the tile", async () => {
+    let callback;
+    let fail = true;
+    const reports = [];
+    const tile = {
+        type: "Display",
+        value: 21,
+        configuration: { label: "Temperature", unit: "°C" },
+    };
+    const component = mountNativeComponent("src/components/device/tile/DisplayDeviceTile.tsx", {
+        props: { deviceId: "device-1", name: "Thermometer", tile },
+        modules: {
+            "@/contexts/domain/HomeProvider": { useHomes: () => ({ current: home() }) },
+            "@/contexts/HttpClientProvider": {
+                useHttpClient: () => ({
+                    get: async () => responseBody(fail ? null : { ...device(), tile }),
+                }),
+            },
+            "@/contexts/custom/DeviceListProvider": {
+                useDeviceList: () => ({ updateDeviceOperation: () => {} }),
+            },
+            "@/contexts/custom/TileFeedbackContext": {
+                useTileFeedback: () => ({
+                    report: (failure) => reports.push(failure),
+                    clear: () => {},
+                }),
+            },
+            "@/contexts/domain/LiveUpdateProvider": {
+                useLiveUpdate: () => ({
+                    addDeviceTileCallback: (_id, value) => {
+                        callback = value;
+                    },
+                }),
+            },
+        },
+    });
+    component.flushEffects();
+    await callback();
+    component.render();
+    component.flushEffects();
+    assert.doesNotMatch(component.text(), /Couldn't update these readings/);
+    assert.equal(reports.at(-1).name, "Thermometer");
+    fail = false;
+    assert.equal(await reports.at(-1).retry(), true);
 });
 
 test("room filters include devices beyond the API's default first ten results", async () => {
@@ -1605,7 +1651,7 @@ test("list layout retains every device and room filter without grid row packing"
             },
         },
     });
-    const list = component.output();
+    const list = component.elements().find((node) => node.type === "FlatList");
     assert.deepEqual(
         Array.from(list.props.data, (row) => Array.from(row, (d) => d.id)),
         [["first"], ["second"]],
@@ -1729,7 +1775,7 @@ test("Android fractional large-text scale uses one readable device column", () =
             "@/contexts/domain/HomeProvider": { useHomes: () => ({ current: home() }) },
         },
     });
-    const list = component.elements()[0];
+    const list = component.elements().find((node) => node.type === "FlatList");
     assert.equal(list.props.numColumns, 1);
     assert.equal(list.props.columnWrapperStyle, undefined);
     const row = list.props.renderItem({ item: list.props.data[0] });
@@ -1767,7 +1813,7 @@ test("mixed-width device rows preserve order with full-row sliders at every colu
                 },
             },
         });
-        const list = component.elements()[0];
+        const list = component.elements().find((node) => node.type === "FlatList");
         assert.deepEqual(
             JSON.parse(JSON.stringify(list.props.data.map((row) => row.map((d) => d.id)))),
             expected,
@@ -1818,7 +1864,9 @@ test("empty dashboard offers primary creation only to managers with a data sourc
                 },
             },
         });
-        const empty = component.elements()[0].props.ListEmptyComponent;
+        const empty = component
+            .elements()
+            .find((node) => node.props?.ListEmptyComponent !== undefined).props.ListEmptyComponent;
         const add = component
             .elements(empty)
             .find((node) => node.type === "Button" && node.props.name === "Add device");

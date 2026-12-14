@@ -4,19 +4,26 @@ import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useLiveUpdate } from "@/contexts/domain/LiveUpdateProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useOptimisticActions } from "@/contexts/OptimisticActionProvider";
+import { useTileFeedback } from "@/contexts/custom/TileFeedbackContext";
 import { isConsumedDevice } from "@/utils/deviceReadings";
 
 interface DeviceTileActionProps {
     deviceId: string;
+    name?: string;
     tile: Device["tile"];
     disabled: boolean;
     inactive?: boolean;
 }
 
 export type ActionFeedback = "none" | "spinner";
+type TileActionFailure =
+    | { kind: "command"; value: boolean | number | string }
+    | { kind: "read" }
+    | null;
 
 export const useDeviceTileAction = ({
     deviceId,
+    name = "Device",
     tile,
     disabled,
     inactive = false,
@@ -26,9 +33,19 @@ export const useDeviceTileAction = ({
     const httpClient = useHttpClient();
     const liveUpdate = useLiveUpdate();
     const actions = useOptimisticActions();
+    const tileFeedback = useTileFeedback();
     const [reported, setReported] = useState(tile.value);
     const [feedback, setFeedback] = useState<ActionFeedback>("none");
-    const [error, setError] = useState("");
+    const [error, setErrorState] = useState("");
+    // Last failure kind, kept in a ref so snackbar Retry can see the outcome synchronously.
+    const failure = useRef<TileActionFailure>(null);
+    const setError = (message: string, failed: TileActionFailure = null) => {
+        failure.current = message ? failed : null;
+        setErrorState(message);
+    };
+    const read = useRef<(() => Promise<void>) | null>(null);
+    const sendRef =
+        useRef<(next: boolean | number | string) => Promise<void> | undefined>(undefined);
     const submitting = useRef(false);
     const version = useRef(0);
     const identity = `${homeId}:${deviceId}:${tile.type}`;
@@ -57,7 +74,7 @@ export const useDeviceTileAction = ({
         currentIdentity.current = identity;
         if (disabled || !deviceId) return;
         let active = true;
-        liveUpdate.addDeviceTileCallback(deviceId, async () => {
+        const refresh = async () => {
             if (!active || currentIdentity.current !== identity) return;
             const requestedVersion = version.current;
             try {
@@ -80,11 +97,14 @@ export const useDeviceTileAction = ({
                     currentIdentity.current === identity &&
                     requestedVersion === version.current
                 )
-                    setError("Couldn't update this device. Pull to refresh.");
+                    setError("Couldn't update this device.", { kind: "read" });
             }
-        });
+        };
+        read.current = refresh;
+        liveUpdate.addDeviceTileCallback(deviceId, refresh);
         return () => {
             active = false;
+            if (read.current === refresh) read.current = null;
             if (currentIdentity.current === identity) currentIdentity.current = "";
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -100,7 +120,6 @@ export const useDeviceTileAction = ({
             return;
         submitting.current = true;
         version.current++;
-        setError("");
         return actions.run(identity, next, async () => {
             try {
                 const result = await httpClient.post(`v1/devices/${deviceId}/tile/action`, {
@@ -112,6 +131,7 @@ export const useDeviceTileAction = ({
                 if (result.response && !isConsumedDevice(response, deviceId))
                     throw new Error("Invalid device update");
                 setReported(next);
+                setError("");
                 if (isConsumedDevice(response, deviceId))
                     devices.updateDeviceOperation({
                         ...response,
@@ -119,13 +139,43 @@ export const useDeviceTileAction = ({
                     });
             } catch {
                 if (currentIdentity.current === identity)
-                    setError("Couldn't change this device. Previous value restored. Try again.");
+                    setError("Couldn't change this device. Previous value restored.", {
+                        kind: "command",
+                        value: next,
+                    });
             } finally {
                 version.current++;
                 submitting.current = false;
             }
         });
     };
+
+    sendRef.current = send;
+
+    useEffect(() => {
+        if (!tileFeedback) return;
+        if (!error) {
+            tileFeedback.clear(identity);
+            return;
+        }
+        tileFeedback.report({
+            source: identity,
+            name,
+            message: error,
+            retry: async () => {
+                const failed = failure.current;
+                if (failed?.kind === "command") await sendRef.current?.(failed.value);
+                else if (failed?.kind === "read") await read.current?.();
+                return failure.current === null;
+            },
+        });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [error, identity]);
+
+    useEffect(() => {
+        if (!tileFeedback) return;
+        return () => tileFeedback.clear(identity);
+    }, [tileFeedback, identity]);
 
     return {
         value,

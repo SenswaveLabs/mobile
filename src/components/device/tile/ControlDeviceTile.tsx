@@ -1,9 +1,7 @@
 import React, { FC, ReactNode, useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { CircleAlert } from "lucide-react-native";
 import Slider from "@/components/common/Slider";
 import BottomSheetSelect from "@/components/common/BottomSheetSelect";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Device } from "@/contexts/custom/DeviceListProvider";
 import { useDeviceTileAction } from "@/hooks/useDeviceTileAction";
 import { useTheme } from "@/contexts/ThemeProvider";
@@ -125,25 +123,12 @@ const ControlDeviceTile: FC<ControlDeviceTileProps> = ({
                     Options unavailable. Check this device's operation.
                 </Text>
             )}
-            {!!action.error && (
-                <Alert
-                    icon={CircleAlert}
-                    compact
-                    variant="destructive"
-                    style={[styles.actionError, slider && styles.sliderActionError]}
-                    accessibilityRole="alert"
-                    accessibilityLiveRegion="polite">
-                    <AlertDescription compact>{action.error}</AlertDescription>
-                </Alert>
-            )}
         </View>
     );
 };
 export default ControlDeviceTile;
 const styles = StyleSheet.create({
     content: { gap: 0 },
-    actionError: { marginTop: 12 },
-    sliderActionError: { marginHorizontal: 12 },
     sliderHeader: { flexDirection: "row", alignItems: "flex-end", gap: 12 },
     slider: { minWidth: 48, paddingHorizontal: 22 },
     listSlider: { paddingLeft: 32, paddingRight: 8 },
