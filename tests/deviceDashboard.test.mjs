@@ -94,6 +94,7 @@ function mountDeviceRoute({
                 StyleSheet: { create: (styles) => styles },
             },
             "@/components/common/Icon": "Icon",
+            "@/components/common/BottomTabs": "BottomTabs",
             "@/contexts/custom/DeviceProvider": { useDevice: () => device },
             "@/contexts/custom/DeviceListProvider": {
                 useDeviceList: () => ({ devices }),
@@ -124,12 +125,17 @@ function mountDeviceRoute({
                         node.type === "Pressable" &&
                         node.props.accessibilityLabel === "Device settings",
                 ),
-        tabs: () =>
-            route
-                .elements()
-                .filter(
-                    (node) => node.type === "Pressable" && node.props.accessibilityRole === "tab",
-                ),
+        tabs: () => {
+            const bar = route.elements().find((node) => node.type === "BottomTabs");
+            return bar
+                ? Array.from(bar.props.items, (item) => ({
+                      props: {
+                          accessibilityState: { selected: item.key === bar.props.value },
+                          onPress: () => bar.props.onChange(item.key),
+                      },
+                  }))
+                : [];
+        },
     };
 }
 

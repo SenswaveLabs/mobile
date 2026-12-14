@@ -574,16 +574,16 @@ test("device dashboard selector uses the first option until its current ID resol
             "@/components/common/SectionHeaderAction": "SectionHeaderAction",
             "@/components/common/BottomSheetSelect": "BottomSheetSelect",
             "@/components/common/Icon": "Icon",
+            "@/components/common/BottomTabs": "BottomTabs",
             "@/components/common/Loading": "Loading",
             "@/components/ui/alert": { Alert: "Alert", AlertDescription: "AlertDescription" },
             "@/components/device/dashboards/DashboardView": "DashboardView",
         },
     });
-    const selected = () =>
-        screen
-            .elements()
-            .filter((node) => node.type === "Pressable" && node.props.accessibilityRole === "tab")
-            .map((tab) => tab.props.accessibilityState.selected);
+    const selected = () => {
+        const bar = screen.elements().find((node) => node.type === "BottomTabs");
+        return Array.from(bar.props.items, (item) => item.key === bar.props.value);
+    };
 
     assert.deepEqual(
         selected(),

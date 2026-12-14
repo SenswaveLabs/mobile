@@ -1,3 +1,4 @@
+import BottomTabs from "@/components/common/BottomTabs";
 import Button from "@/components/common/Button";
 import Icon from "@/components/common/Icon";
 import Loading from "@/components/common/Loading";
@@ -12,7 +13,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { CircleAlert } from "lucide-react-native";
 import React, { FC, ReactNode, useEffect, useRef, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const firstRouteValue = (value?: string | string[]) => {
     const first = Array.isArray(value) ? value[0] : value;
@@ -27,7 +27,6 @@ const Device: FC = () => {
     const home = useHomes();
     const router = useRouter();
     const { colors } = useTheme().current;
-    const insets = useSafeAreaInsets();
     const [refreshing, setRefreshing] = useState(false);
     const canManage = home.current?.isOwner === true || home.current?.canManage === true;
     const canManageRef = useRef(canManage);
@@ -125,54 +124,16 @@ const Device: FC = () => {
 
     const dashboardTabs =
         dashboards.dashboards.length > 1 ? (
-            <View
-                accessibilityRole="tablist"
-                style={[
-                    styles.tabs,
-                    {
-                        backgroundColor: colors.deviceTileSubtle,
-                        marginBottom: Math.max(16, insets.bottom + 8),
-                    },
-                ]}>
-                <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.tabsContent}>
-                    {dashboards.dashboards.map((dashboard) => {
-                        const isSelected = dashboard.id === selectorSelection?.id;
-                        return (
-                            <Pressable
-                                key={dashboard.id}
-                                cssInterop={false}
-                                accessibilityRole="tab"
-                                accessibilityState={{
-                                    selected: isSelected,
-                                    disabled: dashboards.loading || refreshing,
-                                }}
-                                disabled={dashboards.loading || refreshing}
-                                onPress={() => dashboards.setCurrentDashboardId(dashboard.id)}
-                                style={[
-                                    styles.tab,
-                                    isSelected && { backgroundColor: colors.authForeground },
-                                ]}>
-                                <Text
-                                    numberOfLines={1}
-                                    style={[
-                                        styles.tabLabel,
-                                        {
-                                            color: isSelected
-                                                ? colors.authBackground
-                                                : colors.authForeground,
-                                            fontWeight: isSelected ? "600" : "500",
-                                        },
-                                    ]}>
-                                    {dashboard.name}
-                                </Text>
-                            </Pressable>
-                        );
-                    })}
-                </ScrollView>
-            </View>
+            <BottomTabs
+                accessibilityLabel="Dashboards"
+                items={dashboards.dashboards.map((dashboard) => ({
+                    key: dashboard.id,
+                    label: dashboard.name,
+                }))}
+                value={selectorSelection?.id}
+                disabled={dashboards.loading || refreshing}
+                onChange={(id) => dashboards.setCurrentDashboardId(id)}
+            />
         ) : null;
 
     const loadingContent = () => (
@@ -261,17 +222,6 @@ const styles = StyleSheet.create({
     title: { fontSize: 20, lineHeight: 28, fontWeight: "600" },
     status: { fontSize: 12, lineHeight: 18 },
     settings: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
-    tabs: { marginHorizontal: 16, marginTop: 8, borderRadius: 28, padding: 4 },
-    tabsContent: { gap: 4, flexGrow: 1 },
-    tab: {
-        flexGrow: 1,
-        minHeight: 48,
-        paddingHorizontal: 16,
-        borderRadius: 24,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    tabLabel: { fontSize: 14, lineHeight: 20 },
     fallbackScroll: { flexGrow: 1, padding: 16, gap: 24 },
     fallback: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 8, gap: 12 },
     fallbackTitle: { fontSize: 20, lineHeight: 28, fontWeight: "600", textAlign: "center" },

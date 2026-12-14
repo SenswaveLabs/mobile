@@ -1475,7 +1475,8 @@ test("home header keeps accessible navigation beside a wrapping connected subtit
     );
     assert.equal(
         header.elements().filter((node) => node.props?.accessibilityRole === "button").length,
-        2,
+        1,
+        "only the home picker is a header button; Home details moved to the bottom bar",
     );
 
     const identity = header
@@ -1500,13 +1501,10 @@ test("home header keeps accessible navigation beside a wrapping connected subtit
     assert.equal(identity.props.style.minWidth, 0);
 
     const pickerStyle = flatten(homePicker().props.style({ pressed: false }));
-    const detailsStyle = flatten(homeDetails().props.style({ pressed: false }));
     assert.equal(pickerStyle.minHeight, 48);
-    assert.equal(detailsStyle.minHeight, 48);
-    assert.equal(detailsStyle.minWidth, 48);
+    assert.equal(homeDetails(), undefined, "Home details moved to the bottom Home section");
     homePicker().props.onPress();
-    homeDetails().props.onPress();
-    assert.deepEqual(navigation, ["home/list", "home/details"]);
+    assert.deepEqual(navigation, ["home/list"]);
     const avatar = header.elements().find((node) => node.type === "UserProfileImage");
     assert.equal(avatar.props.size, 48);
     assert.equal(avatar.props.enableNavigation, true);
@@ -1934,6 +1932,9 @@ test("home entry exists for Display without a source", () => {
             "@/components/common/ConfirmDialog": "ConfirmDialog",
             "@/components/common/WhatsNewModal": { WhatsNewModal: "WhatsNewModal" },
             "@/components/device/DeviceList": "DeviceList",
+            "@/components/automations/AutomationList": "AutomationList",
+            "@/components/common/BottomTabs": "BottomTabs",
+            "./home/details": "HomeDetails",
             "@/components/device/DeviceLayoutToggle": "DeviceLayoutToggle",
             "@/components/home/NoHomeScreen": "NoHomeScreen",
             "@/components/home/widgets/HomeStateWidget": "HomeStateWidget",
@@ -1951,13 +1952,24 @@ test("home entry exists for Display without a source", () => {
         },
     });
 
-    const action = component
-        .elements()
-        .find((node) => node.type === "SectionHeaderAction" && node.props.label === "Automations");
-    assert.ok(action);
-    assert.equal(action.props.accessibilityLabel, "Automations");
-    action.props.onPress();
-    assert.deepEqual(navigation, ["automation/list"]);
+    const sections = () => component.elements().find((node) => node.type === "BottomTabs");
+    assert.deepEqual(
+        Array.from(sections().props.items, (item) => item.label),
+        ["Devices", "Automations", "Home"],
+    );
+    assert.equal(sections().props.value, "devices");
+    assert.ok(component.elements().some((node) => node.type === "DeviceList"));
+    sections().props.onChange("automations");
+    component.render();
+    assert.ok(component.elements().some((node) => node.type === "AutomationList"));
+    assert.equal(
+        component.elements().some((node) => node.type === "DeviceList"),
+        false,
+    );
+    sections().props.onChange("home");
+    component.render();
+    assert.ok(component.elements().some((node) => node.type === "HomeDetails"));
+    assert.deepEqual(navigation, [], "Sections switch in place without navigation");
     assert.equal(component.text().includes("Add device"), false);
 });
 

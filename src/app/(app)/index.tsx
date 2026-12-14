@@ -1,3 +1,5 @@
+import AutomationList from "@/components/automations/AutomationList";
+import BottomTabs from "@/components/common/BottomTabs";
 import Button from "@/components/common/Button";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import ContentSection from "@/components/common/ContentSection";
@@ -16,9 +18,17 @@ import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { useDeviceLayout } from "@/hooks/useDeviceLayout";
+import HomeDetails from "./home/details";
 import { useFocusEffect, useRouter } from "expo-router";
-import React, { FC, useCallback, useState } from "react";
+import React, { FC, useCallback, useRef, useState } from "react";
 import { BackHandler, StyleSheet, Text, View } from "react-native";
+
+type HomeSection = "devices" | "automations" | "home";
+const homeSections: { key: HomeSection; label: string; icon: string }[] = [
+    { key: "devices", label: "Devices", icon: "grid-outline" },
+    { key: "automations", label: "Automations", icon: "flash-outline" },
+    { key: "home", label: "Home", icon: "home-outline" },
+];
 
 const Index: FC = () => {
     const router = useRouter();
@@ -28,11 +38,16 @@ const Index: FC = () => {
     const { colors } = useTheme().current;
     const [showExitDialog, setShowExitDialog] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
+    const [section, setSection] = useState<HomeSection>("devices");
+    const sectionRef = useRef(section);
+    sectionRef.current = section;
 
     useFocusEffect(
         useCallback(() => {
             const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-                setShowExitDialog(true);
+                // Back from another section returns to Devices before offering to exit.
+                if (sectionRef.current !== "devices") setSection("devices");
+                else setShowExitDialog(true);
                 return true;
             });
             return () => {
@@ -105,72 +120,84 @@ const Index: FC = () => {
             ) : (
                 <>
                     <WhatsNewModal />
-                    <DeviceList
-                        layout={layout}
-                        header={
-                            <View style={styles.intro}>
-                                {homeError}
-                                <HomeStateWidget />
-                                <View style={styles.automationAction}>
-                                    <SectionHeaderAction
-                                        label="Automations"
-                                        accessibilityLabel="Automations"
-                                        icon={<Icon icon="flash-outline" size={18} color="brand" />}
-                                        onPress={() => router.navigate("automation/list")}
-                                    />
-                                </View>
-                                <View style={styles.heading}>
-                                    <ContentSection
-                                        title="Devices"
-                                        headerAction={
-                                            <View style={styles.headingActions}>
-                                                {canManage &&
-                                                hasDataSource &&
-                                                (devices.loading ||
-                                                    devices.error ||
-                                                    devices.devices.length > 0) ? (
-                                                    <SectionHeaderAction
-                                                        label="Add device"
-                                                        accessibilityLabel="Add device"
-                                                        icon={
-                                                            <Icon
-                                                                icon="add-outline"
-                                                                size={18}
-                                                                color="brand"
-                                                            />
-                                                        }
-                                                        onPress={() =>
-                                                            router.navigate("device/add")
-                                                        }
+                    {section === "automations" ? (
+                        <AutomationList />
+                    ) : section === "home" ? (
+                        <HomeDetails />
+                    ) : (
+                        <DeviceList
+                            layout={layout}
+                            header={
+                                <View style={styles.intro}>
+                                    {homeError}
+                                    <HomeStateWidget />
+                                    <View style={styles.heading}>
+                                        <ContentSection
+                                            title="Devices"
+                                            headerAction={
+                                                <View style={styles.headingActions}>
+                                                    {canManage &&
+                                                    hasDataSource &&
+                                                    (devices.loading ||
+                                                        devices.error ||
+                                                        devices.devices.length > 0) ? (
+                                                        <SectionHeaderAction
+                                                            label="Add device"
+                                                            accessibilityLabel="Add device"
+                                                            icon={
+                                                                <Icon
+                                                                    icon="add-outline"
+                                                                    size={18}
+                                                                    color="brand"
+                                                                />
+                                                            }
+                                                            onPress={() =>
+                                                                router.navigate("device/add")
+                                                            }
+                                                        />
+                                                    ) : null}
+                                                    <DeviceLayoutToggle
+                                                        layout={layout}
+                                                        onChange={setLayout}
                                                     />
-                                                ) : null}
-                                                <DeviceLayoutToggle
-                                                    layout={layout}
-                                                    onChange={setLayout}
-                                                />
-                                            </View>
-                                        }
-                                    />
-                                    {canManage && devices.devices.length > 0 && (
-                                        <Text style={[styles.helper, { color: colors.authMuted }]}>
-                                            {homes.current.rooms.length > 0
-                                                ? "Hold a room or device for settings."
-                                                : "Hold a device for settings."}
-                                        </Text>
-                                    )}
+                                                </View>
+                                            }
+                                        />
+                                        {canManage && devices.devices.length > 0 && (
+                                            <Text
+                                                style={[
+                                                    styles.helper,
+                                                    { color: colors.authMuted },
+                                                ]}>
+                                                {homes.current.rooms.length > 0
+                                                    ? "Hold a room or device for settings."
+                                                    : "Hold a device for settings."}
+                                            </Text>
+                                        )}
+                                    </View>
+                                    <RoomsView />
                                 </View>
-                                <RoomsView />
-                            </View>
-                        }
-                        footer={
-                            <View style={styles.note}>
-                                <Icon icon="information-circle-outline" size={18} color="brand" />
-                                <Text style={[styles.noteText, { color: colors.authMuted }]}>
-                                    Device state shown on all pages is informational only. It may
-                                    not reflect the actual device condition.
-                                </Text>
-                            </View>
-                        }
+                            }
+                            footer={
+                                <View style={styles.note}>
+                                    <Icon
+                                        icon="information-circle-outline"
+                                        size={18}
+                                        color="brand"
+                                    />
+                                    <Text style={[styles.noteText, { color: colors.authMuted }]}>
+                                        Device state shown on all pages is informational only. It
+                                        may not reflect the actual device condition.
+                                    </Text>
+                                </View>
+                            }
+                        />
+                    )}
+                    <BottomTabs
+                        accessibilityLabel="Home sections"
+                        items={homeSections}
+                        value={section}
+                        onChange={setSection}
                     />
                 </>
             )}
@@ -184,7 +211,6 @@ const styles = StyleSheet.create({
     homeError: { padding: 16, gap: 12, width: "100%", maxWidth: 448, alignSelf: "center" },
     container: { flex: 1 },
     intro: { gap: 16, marginBottom: 20 },
-    automationAction: { alignItems: "flex-end" },
     heading: { marginTop: 8, gap: 2 },
     helper: { fontSize: 14, lineHeight: 20 },
     headingActions: {
