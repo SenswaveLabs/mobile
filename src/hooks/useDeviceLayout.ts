@@ -2,10 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export type DeviceLayout = "grid" | "list";
-const storageKey = "senswave.deviceLayout";
+/** Home lists (devices, automations) share the same list/grid choice shape. */
+export type ListLayout = DeviceLayout;
 
-export const useDeviceLayout = () => {
-    const [layout, updateLayout] = useState<DeviceLayout>("grid");
+const deviceStorageKey = "senswave.deviceLayout";
+const automationStorageKey = "senswave.automationLayout";
+
+// Remembers one home list's list/grid choice across restarts.
+export const useListLayout = (storageKey: string) => {
+    const [layout, updateLayout] = useState<ListLayout>("grid");
     const changed = useRef(false);
     const writes = useRef(Promise.resolve());
 
@@ -20,9 +25,9 @@ export const useDeviceLayout = () => {
         return () => {
             active = false;
         };
-    }, []);
+    }, [storageKey]);
 
-    const setLayout = (next: DeviceLayout) => {
+    const setLayout = (next: ListLayout) => {
         changed.current = true;
         updateLayout(next);
         // Serialize writes so a slower previous choice cannot replace the latest one.
@@ -33,3 +38,6 @@ export const useDeviceLayout = () => {
 
     return { layout, setLayout };
 };
+
+export const useDeviceLayout = () => useListLayout(deviceStorageKey);
+export const useAutomationLayout = () => useListLayout(automationStorageKey);

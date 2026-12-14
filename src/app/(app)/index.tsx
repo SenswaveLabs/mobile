@@ -10,6 +10,7 @@ import { WhatsNewModal } from "@/components/common/WhatsNewModal";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CircleAlert } from "lucide-react-native";
 import DeviceList from "@/components/device/DeviceList";
+import { homeListStyles } from "@/components/common/homeList";
 import DeviceLayoutToggle from "@/components/device/DeviceLayoutToggle";
 import NoHomeScreen from "@/components/home/NoHomeScreen";
 import HomeStateWidget from "@/components/home/widgets/HomeStateWidget";
@@ -128,14 +129,14 @@ const Index: FC = () => {
                         <DeviceList
                             layout={layout}
                             header={
-                                <View style={styles.intro}>
+                                <View style={homeListStyles.header}>
                                     {homeError}
                                     <HomeStateWidget />
-                                    <View style={styles.heading}>
+                                    <View style={homeListStyles.heading}>
                                         <ContentSection
                                             title="Devices"
                                             headerAction={
-                                                <View style={styles.headingActions}>
+                                                <View style={homeListStyles.headingActions}>
                                                     {canManage &&
                                                     hasDataSource &&
                                                     (devices.loading ||
@@ -166,7 +167,7 @@ const Index: FC = () => {
                                         {canManage && devices.devices.length > 0 && (
                                             <Text
                                                 style={[
-                                                    styles.helper,
+                                                    homeListStyles.helper,
                                                     { color: colors.authMuted },
                                                 ]}>
                                                 {homes.current.rooms.length > 0
@@ -210,17 +211,6 @@ export default Index;
 const styles = StyleSheet.create({
     homeError: { padding: 16, gap: 12, width: "100%", maxWidth: 448, alignSelf: "center" },
     container: { flex: 1 },
-    intro: { gap: 16, marginBottom: 20 },
-    heading: { marginTop: 8, gap: 2 },
-    helper: { fontSize: 14, lineHeight: 20 },
-    headingActions: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        alignItems: "center",
-        justifyContent: "flex-end",
-        gap: 4,
-        maxWidth: "65%",
-    },
     note: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginTop: 24 },
     noteText: { flex: 1, fontSize: 14, lineHeight: 20 },
 });

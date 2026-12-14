@@ -18,6 +18,7 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import { CircleAlert } from "lucide-react-native";
 import { useRouter } from "expo-router";
 import { DeviceLayout } from "@/hooks/useDeviceLayout";
+import { homeListColumns, homeListItemWidth, homeListStyles } from "@/components/common/homeList";
 
 interface DeviceListProps {
     header: ReactElement;
@@ -31,9 +32,8 @@ const DeviceList: FC<DeviceListProps> = ({ header, footer, layout = "grid" }) =>
     const home = useHomes().current;
     const { colors } = useTheme().current;
     const { width, fontScale } = useWindowDimensions();
-    const columns =
-        layout === "list" || width < 360 || fontScale >= 1.25 ? 1 : width >= 840 ? 3 : 2;
-    const itemWidth = (Math.min(width, 960) - 32 - 8 * (columns - 1)) / columns;
+    const columns = homeListColumns(layout, width, fontScale);
+    const itemWidth = homeListItemWidth(columns, width);
     const filtered = devices.filter !== "all";
     const canManage = home?.isOwner || home?.canManage;
     const [snackbarHeight, setSnackbarHeight] = useState(0);
@@ -58,7 +58,7 @@ const DeviceList: FC<DeviceListProps> = ({ header, footer, layout = "grid" }) =>
         <TileFeedbackProvider onSnackbarHeight={setSnackbarHeight}>
             <FlatList
                 key={`${layout}:${columns}`}
-                style={styles.list}
+                style={homeListStyles.list}
                 data={rows}
                 renderItem={({ item }) => (
                     <View style={[styles.row, layout === "list" && styles.listRow]}>
@@ -69,7 +69,7 @@ const DeviceList: FC<DeviceListProps> = ({ header, footer, layout = "grid" }) =>
                                     {
                                         width:
                                             device.tile.type === "Slider"
-                                                ? Math.min(width, 960) - 32
+                                                ? homeListItemWidth(1, width)
                                                 : itemWidth,
                                     },
                                 ]}>
@@ -89,7 +89,7 @@ const DeviceList: FC<DeviceListProps> = ({ header, footer, layout = "grid" }) =>
                 keyExtractor={(item) => item.map((device) => device.id).join(":")}
                 numColumns={1}
                 contentContainerStyle={[
-                    styles.content,
+                    homeListStyles.content,
                     snackbarHeight > 0 && { paddingBottom: 24 + snackbarHeight },
                 ]}
                 ListHeaderComponent={
@@ -173,8 +173,6 @@ const DeviceList: FC<DeviceListProps> = ({ header, footer, layout = "grid" }) =>
 };
 export default DeviceList;
 const styles = StyleSheet.create({
-    list: { flex: 1, width: "100%", maxWidth: 960, alignSelf: "center" },
-    content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, flexGrow: 1 },
     row: { flexDirection: "row", gap: 8, marginBottom: 8 },
     listRow: { marginBottom: 0 },
     feedback: { gap: 12, marginBottom: 20 },

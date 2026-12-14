@@ -1,15 +1,41 @@
 import ContentSection from "@/components/common/ContentSection";
 import Icon from "@/components/common/Icon";
 import SectionHeaderAction from "@/components/common/SectionHeaderAction";
+import {
+    HOME_LIST_GAP,
+    homeListColumns,
+    homeListItemWidth,
+    homeListStyles,
+} from "@/components/common/homeList";
+import DeviceLayoutToggle from "@/components/device/DeviceLayoutToggle";
+import TileFeedbackProvider from "@/components/device/tile/TileFeedbackProvider";
 import { useAutomationList } from "@/contexts/custom/AutomationListProvider";
+import { useTileFeedback } from "@/contexts/custom/TileFeedbackContext";
 import { useHomes } from "@/contexts/domain/HomeProvider";
+import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
+import { useAutomationLayout } from "@/hooks/useDeviceLayout";
+import type { AutomationDto } from "@/types/AutomationsTypes";
 import { useRouter } from "expo-router";
-import React, { FC, useCallback } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
+import React, { FC, useCallback, useEffect, useRef, useState } from "react";
+import {
+    ActivityIndicator,
+    FlatList,
+    RefreshControl,
+    StyleSheet,
+    Text,
+    useWindowDimensions,
+    View,
+} from "react-native";
 import AutomationTile from "./AutomationTile";
 
-const AutomationList: FC = () => {
+const without = (record: Record<string, boolean>, id: string) => {
+    const next = { ...record };
+    delete next[id];
+    return next;
+};
+
+export const AutomationListContent: FC<{ snackbarHeight: number }> = ({ snackbarHeight }) => {
     const {
         homeId,
         automations: automationItems,
@@ -19,30 +45,98 @@ const AutomationList: FC = () => {
     } = useAutomationList();
     const homes = useHomes();
     const router = useRouter();
+    const httpClient = useHttpClient();
+    const feedback = useTileFeedback();
     const { colors } = useTheme().current;
+    const { width, fontScale } = useWindowDimensions();
+    const { layout, setLayout } = useAutomationLayout();
     const home = homes.current;
     const canManage = home?.isOwner === true || home?.canManage === true;
+    const columns = homeListColumns(layout, width, fontScale);
+    const itemWidth = homeListItemWidth(columns, width);
+
+    // Accepted or in-flight states shown before the next list read confirms them.
+    const [overrides, setOverrides] = useState<Record<string, boolean>>({});
+    const [pending, setPending] = useState<Record<string, boolean>>({});
+    const pendingIds = useRef(new Set<string>());
+    const homeRef = useRef(homeId);
+    homeRef.current = homeId;
+
+    useEffect(() => {
+        // A fresh read (or another home) is the new truth; keep only in-flight values.
+        setOverrides((current) => {
+            const kept: Record<string, boolean> = {};
+            for (const id of pendingIds.current) if (id in current) kept[id] = current[id];
+            return kept;
+        });
+    }, [automationItems, homeId]);
 
     const refresh = useCallback(() => {
         void refreshAutomations(homeId);
     }, [homeId, refreshAutomations]);
 
+    const toggle = async (item: AutomationDto, next: boolean): Promise<boolean> => {
+        if (!canManage || pendingIds.current.has(item.id)) return false;
+        const requestHome = homeId;
+        pendingIds.current.add(item.id);
+        setPending((current) => ({ ...current, [item.id]: true }));
+        setOverrides((current) => ({ ...current, [item.id]: next }));
+        feedback?.clear(item.id);
+        let accepted = false;
+        try {
+            const response = await httpClient.put(`v1/automations/${item.id}/state`, {
+                isEnabled: next,
+            });
+            accepted = response.isSuccess;
+        } catch {
+            accepted = false;
+        }
+        pendingIds.current.delete(item.id);
+        setPending((current) => without(current, item.id));
+        if (homeRef.current !== requestHome) return accepted;
+        if (!accepted) {
+            setOverrides((current) => without(current, item.id));
+            feedback?.report({
+                source: item.id,
+                name: item.name,
+                message: "Couldn't update automation state.",
+                retry: () => toggle(item, next),
+            });
+        }
+        return accepted;
+    };
+
     const header = (
-        <View>
-            <ContentSection
-                title="Automations"
-                helper={home?.name}
-                headerAction={
-                    canManage && homeId ? (
-                        <SectionHeaderAction
-                            label="Add automation"
-                            accessibilityLabel="Add automation"
-                            icon={<Icon icon="add-outline" size={18} color="brand" />}
-                            onPress={() => router.navigate("automation/add")}
-                        />
-                    ) : undefined
-                }
-            />
+        <View style={homeListStyles.header}>
+            <View style={homeListStyles.heading}>
+                <ContentSection
+                    title="Automations"
+                    headerAction={
+                        <View style={homeListStyles.headingActions}>
+                            {canManage && homeId ? (
+                                <SectionHeaderAction
+                                    label="Add automation"
+                                    accessibilityLabel="Add automation"
+                                    icon={<Icon icon="add-outline" size={18} color="brand" />}
+                                    onPress={() => router.navigate("automation/add")}
+                                />
+                            ) : null}
+                            <DeviceLayoutToggle
+                                layout={layout}
+                                onChange={setLayout}
+                                accessibilityLabel="Automation view"
+                            />
+                        </View>
+                    }
+                />
+                {automationItems.length > 0 && (
+                    <Text style={[homeListStyles.helper, { color: colors.authMuted }]}>
+                        {canManage
+                            ? "Tap to edit. Use the switch to turn it on or off."
+                            : "Tap to see its conditions and results."}
+                    </Text>
+                )}
+            </View>
             {error ? (
                 <View style={styles.error} accessibilityRole="alert">
                     <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
@@ -87,18 +181,25 @@ const AutomationList: FC = () => {
 
     return (
         <FlatList
-            style={[styles.list, { backgroundColor: colors.background }]}
+            key={`${layout}:${columns}`}
+            style={homeListStyles.list}
             data={automationItems}
+            numColumns={columns}
+            columnWrapperStyle={columns > 1 ? styles.gridRow : undefined}
             renderItem={({ item, index }) => (
-                <AutomationTile
-                    automationId={item.id}
-                    automationName={item.name}
-                    automationIcon={item.icon}
-                    automationIsEnabled={item.isEnabled}
-                    isPressDisabled={false}
-                    variant="list"
-                    separator={index < automationItems.length - 1}
-                />
+                <View style={columns > 1 ? { width: itemWidth, alignSelf: "stretch" } : undefined}>
+                    <AutomationTile
+                        automationId={item.id}
+                        automationName={item.name}
+                        automationIcon={item.icon}
+                        automationIsEnabled={overrides[item.id] ?? item.isEnabled}
+                        isPressDisabled={false}
+                        variant={layout}
+                        separator={layout === "list" && index < automationItems.length - 1}
+                        onToggle={canManage ? (next) => void toggle(item, next) : undefined}
+                        togglePending={pending[item.id] === true}
+                    />
+                </View>
             )}
             keyExtractor={(item) => item.id}
             ListHeaderComponent={header}
@@ -106,16 +207,30 @@ const AutomationList: FC = () => {
             refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} />}
             showsVerticalScrollIndicator={false}
             removeClippedSubviews={false}
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[
+                homeListStyles.content,
+                snackbarHeight > 0 && { paddingBottom: 24 + snackbarHeight },
+            ]}
         />
+    );
+};
+
+const AutomationList: FC = () => {
+    const [snackbarHeight, setSnackbarHeight] = useState(0);
+    return (
+        <TileFeedbackProvider
+            onSnackbarHeight={setSnackbarHeight}
+            retryLabel="Retry automation state change"
+            dismissLabel="Dismiss automation error">
+            <AutomationListContent snackbarHeight={snackbarHeight} />
+        </TileFeedbackProvider>
     );
 };
 
 export default AutomationList;
 
 const styles = StyleSheet.create({
-    list: { flex: 1 },
-    content: { paddingHorizontal: 16, flexGrow: 1 },
+    gridRow: { gap: HOME_LIST_GAP, marginBottom: HOME_LIST_GAP },
     error: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
     errorText: { flex: 1, fontSize: 14, lineHeight: 20 },
     empty: { minHeight: 96, alignItems: "center", justifyContent: "center" },

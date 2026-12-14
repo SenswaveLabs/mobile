@@ -57,10 +57,14 @@ rounded:
   native-card: "8px"
   status: "5px"
   device-tile: "12px"
+  pill-tab: "24px"
+  pill-bar: "28px"
 spacing:
   compact-alert-icon-gap: "8px"
   tile-action-feedback-gap: "12px"
   tile-content-inset: "12px"
+  screen-gutter: "16px"
+  touch-target: "48px"
 components:
   button-primary:
     backgroundColor: "{colors.accent-light}"
@@ -102,6 +106,42 @@ components:
     textColor: "{colors.foreground-dark}"
     rounded: "{rounded.device-tile}"
     padding: "{spacing.tile-content-inset}"
+  screen-header:
+    backgroundColor: "{colors.canvas-light}"
+    textColor: "{colors.foreground-light}"
+    padding: "4px 16px"
+    height: "56px"
+  bottom-tabs:
+    backgroundColor: "{colors.tile-subtle-light}"
+    rounded: "{rounded.pill-bar}"
+    padding: "4px"
+  bottom-tab-selected:
+    backgroundColor: "{colors.foreground-light}"
+    textColor: "{colors.canvas-light}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill-tab}"
+    padding: "0 16px"
+    height: "48px"
+  tab-bar-tab:
+    textColor: "{colors.muted-light}"
+    typography: "{typography.support}"
+    height: "48px"
+  tab-bar-tab-selected:
+    textColor: "{colors.foreground-light}"
+    typography: "{typography.label}"
+    height: "48px"
+  command-snackbar-light:
+    backgroundColor: "{colors.secondary-light}"
+    textColor: "{colors.on-secondary-light}"
+    typography: "{typography.support}"
+    rounded: "{rounded.native-card}"
+    padding: "12px 16px 4px"
+  command-snackbar-dark:
+    backgroundColor: "{colors.secondary-dark}"
+    textColor: "{colors.on-secondary-dark}"
+    typography: "{typography.support}"
+    rounded: "{rounded.native-card}"
+    padding: "12px 16px 4px"
   compact-alert-light:
     textColor: "{colors.destructive-light}"
     typography: "{typography.support}"
@@ -120,12 +160,14 @@ components:
 
 This record captures the incumbent Android interface. Material Design 3 guides interaction, hierarchy, adaptive behavior and accessibility; the existing Senswave web product supplies the visual language. Native screens use React Native, the shared `ThemeProvider` and local React Native Reusables components.
 
-Light and dark semantic roles set the app canvas, reusable surfaces, fields, focus and destructive feedback. Home device tiles keep controls on neutral surfaces, use the existing amber action role, and show command failures inside the affected tile. This document records the native system and its required corrections; the dashboard/widget follow-up is tracked in the implementation plan. It does not establish a new identity or visual direction.
+Light and dark semantic roles set the app canvas, reusable surfaces, fields, focus and destructive feedback. Home device tiles keep controls on neutral surfaces and use the existing amber action role; their command failures surface in one list-scoped snackbar instead of inside the tile. Everyday use and configuration are separated: the device screen is a read-only dashboard, and editing lives behind a settings gear. This document records the native system; it does not establish a new identity or visual direction.
 
 **Key Characteristics:**
 - Native system typography and controls.
 - Shared light/dark theme roles feed React Native Reusables semantic colors.
-- Device tiles use a quiet fill and outline; error feedback stays local and allows the tile to grow.
+- Device tiles use a quiet fill and outline; command feedback rides in a snackbar so tile geometry never changes.
+- Screen chrome stays quiet: a canvas-colored stack header, a floating pill tab bar at the bottom for in-place sections, and underlined top tabs for settings-style forms.
+- Viewing is read-only by default; configuration is one deliberate step away (gear, long press or Settings tab).
 
 ## Colors
 
@@ -172,26 +214,43 @@ selectable 16/24 values in full foreground, without disabled-control opacity.
 
 Metro sets NativeWind's `inlineRem` to 16, so rem-based utility sizes resolve from a 16 dp base; numeric React Native `StyleSheet` values are dp. Device tiles adapt between grid cards and open list rows: grid tiles have a 112 dp minimum height, while list rows have an 84 dp minimum and use a sibling boundary. Grid cards keep their inset and control spacing; Slider controls span the grid row and retain their content alignment. No fixed error height is used.
 
-The compact-alert tokens define its icon gap, the space after a control, and the tile content inset. They apply to the device-action feedback pattern, not as a new global spacing scale.
+The compact-alert tokens define its icon gap, the space after a control, and the tile content inset. They apply to dashboard-widget feedback, not as a new global spacing scale.
+
+Screens use a 16 dp gutter (`spacing.screen-gutter`) and 48 dp minimum touch targets (`spacing.touch-target`) for every header action, tab and row action. Form and settings content caps at 448 dp and centers on wide windows; recovery states center within the same cap. In-place section switchers float at the bottom: the pill bar keeps 16 dp side margins, 8 dp above, and at least 16 dp (or the bottom safe-area inset plus 8 dp) below. Content that a snackbar can cover reserves its measured height plus 16 dp as bottom padding while it is shown.
 
 ## Elevation & Depth
 
-Device tiles and compact action alerts are flat. Grid tiles use their theme surface and outline; list rows remain open with a quiet boundary between siblings. This is scoped to device tiles: other app components retain their existing shadow helpers.
+Device tiles, compact alerts, headers and both tab bars are flat. Grid tiles use their theme surface and outline; list rows remain open with a quiet boundary between siblings. Separation comes from tone, not shadow: the bottom pill bar sits on the subtle tile fill, the selected pill inverts to the foreground color, and command snackbars use the charcoal secondary surface so they read above content without elevation. Other app components retain their existing shadow helpers.
 
 ## Shapes
 
-Device grid tiles use gently rounded corners (`rounded.device-tile`); list rows remain square and open. Existing Reusables cards use the native card radius, while status chips keep a tighter corner. The compact error has no container shape because it has no separate card, border or background.
+Device grid tiles use gently rounded corners (`rounded.device-tile`); list rows remain square and open. Existing Reusables cards and snackbars use the native card radius, while status chips keep a tighter corner. Navigation pills are fully rounded: the bar uses `rounded.pill-bar` and each 48 dp tab `rounded.pill-tab`. Icon badges (operation type letters, Radio options, the small Color swatch) are circles. The compact error has no container shape because it has no separate card, border or background.
 
 ## Components
 
 ### Alerts
 
 - **Default Alert:** Keep the existing local Reusables card appearance and API for forms and other callers: themed card surface and border, rounded corners, and its current internal spacing. Compact mode is opt-in.
-- **Compact device action alert:** `compact` removes the card surface, border, absolute icon placement and internal padding. The `CircleAlert` icon stays in normal flow, aligns with the first text line and uses `spacing.compact-alert-icon-gap`; copy uses `typography.support` and wraps with native font scaling. Compact copy inherits the full semantic destructive color: in dark mode, `#FF5252` on `#211D16` measures 5.2562:1. Existing noncompact descriptions retain their established destructive/90 styling.
-- **Placement on Home tiles:** Put feedback below the affected control using `spacing.tile-action-feedback-gap`. Switch and Options stay within their existing tile gutter. Slider spans its control area, so its feedback uses `spacing.tile-content-inset` on both sides. Dashboard widgets follow the separate stable-grid rule below.
-- **Recovery on Home tiles:** Keep failure text local and persistent under existing action rules. The existing control remains the retry path; the alert adds no button, toast or dialog.
+- **Compact widget alert:** `compact` removes the card surface, border, absolute icon placement and internal padding. The `CircleAlert` icon stays in normal flow, aligns with the first text line and uses `spacing.compact-alert-icon-gap`; copy uses `typography.support` and wraps with native font scaling. Compact copy inherits the full semantic destructive color: in dark mode, `#FF5252` on `#211D16` measures 5.2562:1. Existing noncompact descriptions retain their established destructive/90 styling.
+- **Where compact applies:** dashboard widget cells, the widget list and widget placement use the compact variant for local, non-command errors. Home device tiles never render an inline alert; their failures go to the list snackbar described under Device Tiles.
 
-**The Opt-In Alert Rule.** Home tile errors use the compact variant; existing non-tile Alerts retain their bordered card treatment. Dashboard command feedback follows the separate rule below.
+**The Opt-In Alert Rule.** Compact alerts are opt-in for widget surfaces; every other Alert keeps its bordered card treatment.
+
+### Command Snackbar
+
+One nonmodal snackbar reports failed device commands, owned by the surface that sent them: the dashboard (`WidgetCommandSnackbar`) or the Home device list (`TileFeedbackProvider`). It sits 16 dp above the bottom safe area with 16 dp side margins and a 448 dp maximum width, on the charcoal secondary surface with its on-secondary text (`components.command-snackbar-*`). The message names the device or widget and wraps; actions sit right-aligned below it: an amber **Retry** text button (64 × 48 dp minimum) when the failed command can be retried, and a 48 dp close target. A newer failure replaces the current one; retry and close are guarded against stale identities.
+
+**The Stable Geometry Rule.** Command feedback never resizes tiles or grid rows, moves other content or changes scroll position; it overlays in the snackbar, and lists reserve its height as bottom padding.
+
+### Headers and Navigation
+
+Quiet, canvas-colored chrome that gets out of the way of devices and controls.
+
+- **Screen header (`DefaultHeader`):** 56 dp minimum, canvas background, 16 dp gutter. A 48 dp Back target with a 16 dp arrow, then the title (18/24 dp, 600, up to two lines) with an optional single-line 12/16 dp muted `subtitle` for status such as "Offline · Living room". An optional `trailing` slot holds one 48 dp action, such as the Device settings gear (22 dp). The device screen puts the device name, status and gear here so no title row sits above the dashboard.
+- **Resource header (`ResourceHeader`):** detail screens title the header with the resource being edited, not its type: the automation, operation, widget or dashboard name over a muted "<Kind> · <context>" line, such as "Operation · Number · Pico Controller", "Widget · Radio · <operation>", "Dashboard · <device>" or "Automation · Enabled". Until the name loads, and in recovery states, the title is just the kind. The content below drops the repeated "<Kind> details" heading and any helper that only restates it; create screens keep their "Create …" heading and helper.
+- **Home app bar (`ProfileHeader`):** growing 64 dp minimum with separate named 48 dp targets for the home picker (24/32 dp, 600 home name) and the profile avatar. A single muted 12/18 dp status line appears only for a connected data source.
+- **Bottom pill tabs (`BottomTabs`):** a floating, horizontally scrollable pill bar for switching sections in place: Devices / Automations / Home on the home screen, and dashboards on the device screen when there are two or more (hidden while the device is offline). The bar uses the subtle tile fill with 4 dp padding; each tab is a 48 dp pill with an optional 18 dp icon and a 14/20 dp label. The selected tab inverts to the foreground color with canvas text and 600 weight; others use foreground text at 500. Android Back returns to the first section before leaving the screen.
+- **Top tabs (`TabBar`):** underlined tabs for settings-style forms that stay mounted while switching: Device settings (Overview, Widgets & operations, Dashboards) and Automation details (Conditions & results, Details). Tabs are 48 dp, share the width (`grow` gives long labels more room), and sit on a hairline tile-border rule. The selected tab has a 2 dp foreground underline and 600 foreground text; others use muted text at 500.
 
 ### Shared Native Controls
 
@@ -199,13 +258,18 @@ Shared Button, Input, InputNumber, PasswordInput and DefaultHeader expose only t
 
 `ConfirmDialog` owns a native Modal and named PortalHost with Reusables AlertDialog, a scrollable body and stacked full-width brand actions. Cancel and Android Back preserve the caller's state without a mutation. `SenswaveModal` is the current full-screen native content shell with a growing header and a 48 dp Close target; What's New retains its version lifecycle within that shell. Icon selection always uses the compact four-column BottomSheetSelect, never that shell.
 
-Global RootToast and its keyboard dismissal are retired across next-dev, including initialization, unknown routes and late responses. Home read failures retain cached content and show local Alert/Retry; a confirmed empty account shows onboarding. Other failures stay with their form/list/Result. Dashboard command snackbars and Home tile alerts retain their separate ownership.
+Global RootToast and its keyboard dismissal are retired across next-dev, including initialization, unknown routes and late responses. Home read failures retain cached content and show local Alert/Retry; a confirmed empty account shows onboarding. Other failures stay with their form/list/Result. The dashboard and Home device-list Command Snackbars keep their separate ownership.
 
 ### Device Tiles
 
 - **Grid:** Themed tile fill and outline, a 12 dp content inset, rounded corners and a 112 dp minimum height.
 - **List:** Transparent, square rows with an 84 dp minimum height; keep the existing boundary only between siblings.
-- **Controls:** Keep controls within the tile's current layout. Errors wrap and expand the tile instead of overlaying or clipping its contents.
+- **Controls:** Keep controls within the tile's current layout. Tiles never show inline errors: Switch, Slider, Options and Display failures report to the list-scoped Command Snackbar, and the tile rolls back to its last reported value.
+- **Entry points:** Tapping a tile opens the read-only device screen; a long press opens Device settings for owners and managers.
+
+### Automation Tiles
+
+Automations reuse the device-tile vocabulary so the Home sections read as one system. Devices and Automations share list geometry (`common/homeList`) and each offers the same list/grid toggle with its own stored choice. List rows are open 84 dp rows with a 22 dp icon, a 15/21 dp name and a 12/18 dp status dot and label; grid cards use the tile surface, outline, 12 dp corners and inset and a 112 dp minimum. Owners and managers get an amber state Switch beside the details target; a failed change rolls back and reports in the list-scoped Command Snackbar. Viewers see the status only.
 
 ### Dashboard Widgets
 
@@ -214,10 +278,16 @@ Dashboard controls reuse the device-tile surface and border roles, 12 dp corners
 amber action role; Switch uses an amber/neutral indicator rather than a red/green
 card. Display separates its muted name from its 24/32 dp readout and preserves zero
 and missing values. Names truncate within small cells while their accessible names
-remain complete. Narrow Sliders stack identity and value above the 48 dp control;
-Radio adapts its scrolling and optional icon to the available cell height. Color
-shows a swatch, adds its HEX code where it fits and opens the same themed
-bottom-sheet editor at every cell size. Button/HexColor configuration uses that
+remain complete. Narrow Sliders stack identity and value above the 48 dp control.
+Each Radio option shows its configured icon in a round badge (amber with a dark
+border when selected, the subtle tile fill otherwise) above a single-line 12/16 dp
+label; rows shorter than 64 dp place a 28 dp badge beside the label, and options
+keep 48 dp targets and scroll in the cell's long direction. Color tiles of at
+least 160 × 200 dp show an inline hue ring with a center preview and a brightness
+slider; releasing a drag sends the new HEX once, and a rejected send snaps the ring
+back to the kept color with the error on the tile label. Smaller Color tiles show a
+centered 44 dp round swatch above the HEX value that opens the themed bottom-sheet
+editor. Button/HexColor configuration uses that
 same field/editor, with local configuration confirmation instead of a live send.
 Keep the rectangular color control, HEX input, preview and named Cancel/Confirm
 actions on the sheet; valid input, gesture drafts, failure recovery and keyboard
@@ -230,9 +300,12 @@ deletion stays below configuration; dashboard unlink has its separate confirmati
 Creation actions grow to the bottom of the same keyboard-aware scroll, including
 the Radio option form. Do not make shared FormSection defaults bottom aligned:
 details retain their natural configuration/save/delete sequence.
-The dashboard's identity, selector, management and widget grid share one scroll.
-The complete grid is visible even when empty, with quiet dashed free cells and
-neutral add icons for managers. Tapping a free cell opens widget choice immediately.
+The device screen is a read-only dashboard: the selected dashboard fills the
+screen with no title row, free-cell placeholders, Add/details, placement or unlink.
+An empty device points managers to Settings › Dashboards. Layout editing lives in
+`device/dashboard/layout`, opened from that tab: there the complete grid is visible
+even when empty, with quiet dashed free cells and neutral add icons, and tapping a
+free cell opens widget choice immediately.
 The placement editor uses a neutral selected preview with a 1 dp outline, reserving
 teal for active gesture/focus. Use a subdued move affordance and 16 dp diagonal
 icon on a subtle corner surface within a 48 dp resize hit target; avoid the large
@@ -240,12 +313,16 @@ inverse corner block. Geometry
 snaps to grid cells; no numeric size form or +/- toolbar appears on the dashboard.
 One amber Add widget action confirms the unsaved layout.
 
-Dashboard command failures never resize rows, move other widgets or change the
-user's scroll position. Use one nonmodal, dashboard-scoped snackbar above the
-bottom safe area with widget identity, guarded Retry and an accessible close
-target. Keep an open color editor's error beside Confirm, with its unsent draft
-retained. Do not duplicate that error on the dashboard. Source/read/unlink errors
-and Home tile feedback retain their distinct contextual treatment.
+Dashboard command failures use the dashboard-scoped Command Snackbar and follow
+the Stable Geometry Rule. Keep an open color editor's error beside Confirm, with
+its unsent draft retained. Do not duplicate that error on the dashboard. Source/read/unlink errors
+and Home device-list feedback retain their distinct contextual treatment.
+
+### Device Settings
+
+Device settings (`device/details`) is the single place to configure a device, behind the gear or a tile long press, and only for owners and managers. Three `TabBar` tabs share one mounted screen so drafts survive tab switches: **Overview** (the device form and the confirmed Delete in one keyboard-aware scroll, 448 dp cap, 40 dp between major sections), **Widgets & operations** and **Dashboards** (Add dashboard, rows that open dashboard details, and Edit layout).
+
+**Widgets & operations** groups widgets under their operation. Each operation is a compact 48 dp header row with no surface: a 28 dp circular type badge (13/18 dp, 700 letter, inverted foreground fill), the operation name (16/22 dp, 600) over a muted 12/16 dp "Operation · <type>" line, and a "+ Widget" text action. Groups after the first get a hairline divider and 20 dp spacing; widget rows are indented under their header and use the shared Switch with a 20 dp pending slot.
 
 ### Configuration Consistency
 
@@ -266,11 +343,17 @@ and Home tile feedback retain their distinct contextual treatment.
 
 ### Do:
 - **Do** derive shell and Reusables semantic colors from the existing light/dark `ThemeProvider` roles.
-- **Do** keep compact Home tile errors in normal flow, with the icon aligned to the first line and the tokenized gap, control spacing and Slider inset.
-- **Do** preserve the existing default Alert card for non-tile callers; compact mode is opt-in.
-- **Do** allow long Home tile error text to grow with system text scaling; dashboard command feedback must preserve grid geometry.
+- **Do** report device command failures in the owning surface's single Command Snackbar, with Retry and a 48 dp close target.
+- **Do** keep compact widget alerts in normal flow, with the icon aligned to the first line and the tokenized gap; preserve the default Alert card everywhere else.
+- **Do** put screen identity and status in `DefaultHeader` (`subtitle`, `trailing`) rather than a title row inside the content.
+- **Do** name the edited resource in the header on detail screens (`ResourceHeader`), with its kind and context in the subtitle.
+- **Do** use `BottomTabs` for switching sections in place and `TabBar` for tabs inside one settings-style form.
+- **Do** keep viewing screens read-only and route configuration through Device settings.
 
 ### Don't:
-- **Don't** add a nested border, colored rail, shadow, separate card or fixed height to the compact device error.
-- **Don't** clip or truncate Home tile recovery text, or add a retry button, toast or dialog to that compact alert.
+- **Don't** render inline errors inside Home device tiles, or let command feedback resize tiles, rows or the dashboard grid.
+- **Don't** add a nested border, colored rail, shadow, separate card or fixed height to the compact widget alert.
+- **Don't** add a title row above the device dashboard, or show free cells, placement or unlink outside `device/dashboard/layout`.
+- **Don't** give the header, tab bars or snackbar a shadow; they separate by tone.
+- **Don't** repeat the header as a "<Kind> details" heading or a helper that restates it inside the content.
 - **Don't** replace the incumbent Senswave palette with Material color values.

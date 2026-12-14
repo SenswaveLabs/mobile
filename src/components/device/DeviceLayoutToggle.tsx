@@ -8,16 +8,22 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 interface DeviceLayoutToggleProps {
     layout: DeviceLayout;
     onChange: (layout: DeviceLayout) => void;
+    /** Names the list whose view this switches, e.g. "Automation view". */
+    accessibilityLabel?: string;
 }
 
-const DeviceLayoutToggle: FC<DeviceLayoutToggleProps> = ({ layout, onChange }) => {
+const DeviceLayoutToggle: FC<DeviceLayoutToggleProps> = ({
+    layout,
+    onChange,
+    accessibilityLabel = "Device view",
+}) => {
     const { colors } = useTheme().current;
     const [focused, setFocused] = useState<DeviceLayout | null>(null);
     return (
         <ToggleGroup
             type="single"
             value={layout}
-            accessibilityLabel="Device view"
+            accessibilityLabel={accessibilityLabel}
             className="rounded-lg shadow-none"
             onValueChange={(choice) => {
                 if ((choice === "list" || choice === "grid") && choice !== layout) onChange(choice);

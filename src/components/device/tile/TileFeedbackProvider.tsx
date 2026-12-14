@@ -11,9 +11,16 @@ import {
 interface TileFeedbackProviderProps {
     children: ReactNode;
     onSnackbarHeight?: (height: number) => void;
+    retryLabel?: string;
+    dismissLabel?: string;
 }
 
-const TileFeedbackProvider: FC<TileFeedbackProviderProps> = ({ children, onSnackbarHeight }) => {
+const TileFeedbackProvider: FC<TileFeedbackProviderProps> = ({
+    children,
+    onSnackbarHeight,
+    retryLabel = "Retry device command",
+    dismissLabel = "Dismiss device error",
+}) => {
     const insets = useSafeAreaInsets();
     const [failure, setFailure] = useState<(TileFailure & { token: number }) | null>(null);
     const token = useRef(0);
@@ -50,8 +57,8 @@ const TileFeedbackProvider: FC<TileFeedbackProviderProps> = ({ children, onSnack
                             message={failure.message}
                             onRetry={failure.retry}
                             onDismiss={() => clearToken(failure.token)}
-                            retryLabel="Retry device command"
-                            dismissLabel="Dismiss device error"
+                            retryLabel={retryLabel}
+                            dismissLabel={dismissLabel}
                         />
                     </View>
                 )}

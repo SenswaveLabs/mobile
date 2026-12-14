@@ -70,9 +70,22 @@ function mountAutomationListProvider(get, current = home()) {
     return { component, homes, requests, toasts, value };
 }
 
-function mountAutomationList(provider, navigation = []) {
+function mountAutomationList(provider, navigation = [], extra = {}) {
     return mountNativeComponent("src/components/automations/AutomationList.tsx", {
+        exportName: "AutomationListContent",
+        props: { snackbarHeight: 0 },
         modules: {
+            "@/components/device/DeviceLayoutToggle": "DeviceLayoutToggle",
+            "@/components/device/tile/TileFeedbackProvider": "TileFeedbackProvider",
+            "@/contexts/custom/TileFeedbackContext": {
+                useTileFeedback: () => extra.feedback ?? null,
+            },
+            "@/contexts/HttpClientProvider": {
+                useHttpClient: () => extra.http ?? { put: async () => ({ isSuccess: true }) },
+            },
+            "@/hooks/useDeviceLayout": {
+                useAutomationLayout: () => ({ layout: extra.layout ?? "list", setLayout() {} }),
+            },
             "@/contexts/custom/AutomationListProvider": { useAutomationList: provider.value },
             "@/contexts/domain/HomeProvider": { useHomes: () => provider.homes },
             "@/contexts/ThemeProvider": {
@@ -267,31 +280,88 @@ test("automation rows name their visible status and keep one details target", ()
             },
             "@/components/common/Icon": "Icon",
             "@/components/common/Text": "Text",
-            "@/components/common/ListRow": "ListRow",
+            "@/components/common/Switch": { Switch: "Switch" },
             "@/styles/shadowStyles": { shadowStyles: { default: {} } },
             "expo-router": { useRouter: () => ({ push: (route) => navigation.push(route) }) },
         },
     });
-    const row = component.elements().find((node) => node.type === "ListRow");
-    assert.equal(row.props.accessibilityLabel, "Night lights, Disabled");
-    assert.equal(row.props.onLongPress, undefined);
-    const renderedRow = mountNativeComponent("src/components/common/ListRow.tsx", {
-        props: row.props,
-    });
-    assert.equal(renderedRow.elements().filter((node) => node.type === "Pressable").length, 1);
+    const target = () =>
+        component
+            .elements()
+            .find((node) => node.type === "Pressable" && node.props.accessibilityRole === "button");
+    assert.equal(target().props.accessibilityLabel, "Night lights, Disabled");
+    assert.equal(target().props.onLongPress, undefined);
+    assert.equal(
+        component.elements().filter((node) => node.type === "Pressable").length,
+        1,
+        "one details target",
+    );
     assert.ok(
         component
-            .elements(row.props.description)
+            .elements()
             .some((node) => node.type === "Text" && node.props.children[0] === "Disabled"),
     );
-    row.props.onPress();
+    assert.ok(
+        !component.elements().some((node) => node.type === "Switch"),
+        "viewers get no state switch",
+    );
+    target().props.onPress();
     assert.equal(navigation[0].pathname, "automation/details");
     assert.equal(navigation[0].params.automationId, "automation-1");
     component.render({ ...props, automationIsEnabled: true });
-    assert.equal(
-        component.elements().find((node) => node.type === "ListRow").props.accessibilityLabel,
-        "Night lights, Enabled",
+    assert.equal(target().props.accessibilityLabel, "Night lights, Enabled");
+
+    const toggles = [];
+    component.render({ ...props, variant: "grid", onToggle: (next) => toggles.push(next) });
+    const toggle = component.elements().find((node) => node.type === "Switch");
+    assert.equal(toggle.props.accessibilityLabel, "Night lights enabled");
+    toggle.props.onPress();
+    assert.deepEqual(toggles, [true]);
+});
+
+test("managers toggle automation state optimistically and failures go to the list snackbar", async () => {
+    const item = automation();
+    const provider = mountAutomationListProvider(
+        async () => response([item]),
+        home("home-1", "Manage"),
     );
+    provider.component.flushEffects();
+    await settle(provider.component);
+    const requests = [];
+    let accept = false;
+    const reports = [];
+    const list = mountAutomationList(provider, [], {
+        layout: "grid",
+        http: {
+            put: async (path, body) => {
+                requests.push([path, body]);
+                return { isSuccess: accept };
+            },
+        },
+        feedback: { report: (failure) => reports.push(failure), clear() {} },
+    });
+    const flatList = () => list.elements().find((node) => node.type === "FlatList");
+    const tile = () =>
+        list
+            .elements(flatList().props.renderItem({ item: flatList().props.data[0], index: 0 }))
+            .find((node) => node.type === "AutomationTile");
+    const initial = tile().props.automationIsEnabled;
+    tile().props.onToggle(!initial);
+    list.render();
+    assert.equal(tile().props.automationIsEnabled, !initial, "applies the new state immediately");
+    assert.equal(tile().props.togglePending, true);
+    await settle(list);
+    list.render();
+    assert.equal(requests[0][0], `v1/automations/${item.id}/state`);
+    assert.equal(requests[0][1].isEnabled, !initial);
+    assert.equal(tile().props.automationIsEnabled, initial, "rolls back after a rejection");
+    assert.equal(reports.length, 1);
+    assert.equal(reports[0].name, item.name);
+    accept = true;
+    assert.equal(await reports[0].retry(), true);
+    list.render();
+    assert.equal(tile().props.automationIsEnabled, !initial);
+    assert.equal(flatList().props.numColumns > 0, true);
 });
 
 test("refresh failure retains rows and exposes local recovery", async () => {
