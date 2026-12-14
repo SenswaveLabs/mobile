@@ -123,8 +123,6 @@ const DashboardForm: FC<DashboardFormProps> = ({
             style={styles.screen}
             contentContainerStyle={styles.content}>
             <FormSection
-                title="Dashboard details"
-                helper="Update the name and icon for this dashboard."
                 actions={
                     <>
                         {!!feedback && (

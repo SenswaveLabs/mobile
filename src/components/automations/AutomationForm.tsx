@@ -171,12 +171,7 @@ const AutomationForm: FC<AutomationFormProps> = ({
           : "Save changes";
     const actionFeedback = actionError || localActionError;
     const canSubmit = !!session && (!readOnly || accepted);
-    const helper =
-        mode === "create"
-            ? `Create an automation for ${homes.current?.name ?? "this home"}. New automations start enabled.`
-            : readOnly
-              ? "Review this automation's name, icon and state."
-              : "Update this automation's name, icon and state.";
+    const helper = `Create an automation for ${homes.current?.name ?? "this home"}. New automations start enabled.`;
     const showRules = mode === "create" || tab === "rules";
     const showDetails = mode === "create" || tab === "details";
     const viewOnly = readOnly || accepted;
@@ -237,20 +232,8 @@ const AutomationForm: FC<AutomationFormProps> = ({
             contentContainerStyle={styles.content}>
             <View style={mode === "create" ? styles.createLayout : undefined}>
                 <FormSection
-                    title={
-                        mode === "create"
-                            ? "Create automation"
-                            : tab === "rules"
-                              ? "Conditions & results"
-                              : "Automation details"
-                    }
-                    helper={
-                        mode === "details" && tab === "rules"
-                            ? readOnly
-                                ? "Review when this automation runs and what it does."
-                                : "Choose when this automation runs and what it does."
-                            : helper
-                    }
+                    title={mode === "create" ? "Create automation" : undefined}
+                    helper={mode === "create" ? helper : undefined}
                     actions={mode === "details" ? formActions : undefined}>
                     {showDetails && (
                         <>

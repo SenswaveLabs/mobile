@@ -279,9 +279,7 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                     keyboardShouldPersistTaps="handled"
                     style={styles.screen}
                     contentContainerStyle={styles.content}>
-                    <FormSection
-                        title="Operation details"
-                        helper="View this operation's configuration.">
+                    <FormSection>
                         {field("Name", name)}
                         {field("Topic", topic)}
                         {field(
@@ -363,11 +361,9 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                 style={styles.screen}
                 contentContainerStyle={styles.content}>
                 <FormSection
-                    title={edit ? "Operation details" : "Create operation"}
+                    title={edit ? undefined : "Create operation"}
                     helper={
-                        edit
-                            ? "View this operation's configuration."
-                            : "Define the topic and values for this device operation."
+                        edit ? undefined : "Define the topic and values for this device operation."
                     }>
                     <Input
                         variant="auth"

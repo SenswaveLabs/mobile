@@ -216,7 +216,9 @@ return recovery is scrollable and cannot repeat POST or list refresh.
   ("Automation · Enabled|Disabled", "Operation · <type> · <device>",
   "Widget · <type> · <operation>", "Dashboard · <device>"). While loading and in
   recovery the layout's kind-only header ("Automation", "Operation", "Widget",
-  "Dashboard") stays.
+  "Dashboard") stays. Their forms omit the repeated "<Kind> details" FormSection
+  title and restating helper (`FormSection` title/helper are optional); create
+  screens keep "Create …" with its helper.
 - Widgets & operations shows each operation as a compact `OperationTile` header
   variant (48 dp, 28 dp dark type badge, name and "Operation · <type>", no surface)
   with a "+ Widget" text action; sections after the first get a hairline divider and
