@@ -132,7 +132,7 @@ export const AutomationListContent: FC<{ snackbarHeight: number }> = ({ snackbar
                 {automationItems.length > 0 && (
                     <Text style={[homeListStyles.helper, { color: colors.authMuted }]}>
                         {canManage
-                            ? "Tap to edit. Use the switch to turn it on or off."
+                            ? "Tap to edit. Use the switch to enable or disable it."
                             : "Tap to see its conditions and results."}
                     </Text>
                 )}
