@@ -234,7 +234,7 @@ create/PATCH; `mqttVersion` and `tls` are not response aliases. Save updates thi
 same validated baseline. Accepted DELETE, including a 404, removes the entire
 Overview/Settings tree before return navigation. Retained overview callbacks
 cannot start actions after unmount; failed returns retry navigation only, with
-`/dataSource/list` as the direct-entry fallback. Subscription reads
+`/dataSource/list` (which redirects to the My profile Data sources tab) as the direct-entry fallback. Subscription reads
 require an array of string-ID/string-topic rows; failed reads retain the last valid
 collection for that broker and expose a GET-only Retry. Previous-broker rows stay
 hidden immediately after an ID change. These are client validation boundaries,

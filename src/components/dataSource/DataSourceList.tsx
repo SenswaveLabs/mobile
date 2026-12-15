@@ -23,6 +23,7 @@ export type DataSource = {
 export interface DataSourceListProps {
     onListItemSelected?: (id: string) => void;
     header?: ReactNode;
+    emptyMessage?: string;
     feedback?: ReactNode;
     disabled?: boolean;
     selectedSourceId?: string;
@@ -32,6 +33,7 @@ export interface DataSourceListProps {
 const DataSourceList: FC<DataSourceListProps> = ({
     onListItemSelected,
     header,
+    emptyMessage = "No data sources found.",
     feedback,
     disabled = false,
     selectedSourceId,
@@ -189,7 +191,7 @@ const DataSourceList: FC<DataSourceListProps> = ({
                     </View>
                 ) : error ? null : (
                     <Text size="medium" color="onBackground">
-                        No data sources found.
+                        {emptyMessage}
                     </Text>
                 )
             }

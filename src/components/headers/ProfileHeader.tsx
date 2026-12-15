@@ -62,7 +62,7 @@ const ProfileHeader: FC = () => {
                     <Icon icon="settings-outline" size={22} color="brand" />
                 </Pressable>
             )}
-            <UserProfileImage size={48} enableNavigation />
+            <UserProfileImage size={48} />
         </View>
     );
 };

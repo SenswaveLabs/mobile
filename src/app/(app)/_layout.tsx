@@ -54,12 +54,7 @@ function InternalLayout() {
                 }}
             />
 
-            <Stack.Screen
-                name="user/info"
-                options={{
-                    header: () => <DefaultHeader titlePrefix="App information" variant="brand" />,
-                }}
-            />
+            <Stack.Screen name="user/info" options={{ headerShown: false }} />
 
             <Stack.Screen
                 name="home/list"
@@ -215,12 +210,7 @@ function InternalLayout() {
                 }}
             />
 
-            <Stack.Screen
-                name="dataSource/list"
-                options={{
-                    header: () => <DefaultHeader titlePrefix="Data sources" variant="brand" />,
-                }}
-            />
+            <Stack.Screen name="dataSource/list" options={{ headerShown: false }} />
 
             <Stack.Screen
                 name="dataSource/add"

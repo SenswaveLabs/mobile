@@ -1,12 +1,15 @@
 import React, { type FC, useCallback, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text as NativeText, View } from "react-native";
-import { useFocusEffect, useRouter } from "expo-router";
-import { ChevronRight, CircleAlert } from "lucide-react-native";
+import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { CircleAlert } from "lucide-react-native";
 import Button from "@/components/common/Button";
 import BottomSheetSelect from "@/components/common/BottomSheetSelect";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
 import ContentSection from "@/components/common/ContentSection";
-import ListRow from "@/components/common/ListRow";
-import UserProfileImage from "@/components/user/UserProfileImage";
+import TabBar, { TabBarItem } from "@/components/common/TabBar";
+import DataSourcesPane from "@/components/dataSource/DataSourcesPane";
+import DefaultHeader from "@/components/headers/DefaultHeader";
+import AppInformation from "@/components/user/AppInformation";
 import RemoveAccountDialog from "@/components/user/RemoveAccountDialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertDialog, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -20,8 +23,24 @@ const themeOptions = [
     { label: "System", value: ThemeMode.Default },
 ];
 
+type ProfileTab = "account" | "sources" | "about";
+
+const profileTabs: TabBarItem<ProfileTab>[] = [
+    { key: "account", label: "Account" },
+    { key: "sources", label: "Data sources", grow: 1.3 },
+    { key: "about", label: "About" },
+];
+
+const toProfileTab = (value?: string | string[]): ProfileTab => {
+    const first = Array.isArray(value) ? value[0] : value;
+    return profileTabs.find((tab) => tab.key === first)?.key ?? "account";
+};
+
 const Profile: FC = () => {
-    const router = useRouter();
+    const { tab: tabParam } = useLocalSearchParams<{ tab?: string | string[] }>();
+    const [tab, setTab] = useState<ProfileTab>(() => toProfileTab(tabParam));
+    // Data sources read on first open, then stay mounted so returning does not reload them.
+    const [sourcesOpened, setSourcesOpened] = useState(tab === "sources");
     const theme = useTheme();
     const user = useUser();
     const session = useSession();
@@ -30,6 +49,7 @@ const Profile: FC = () => {
     const [deleteError, setDeleteError] = useState<string | null>(null);
     const [identityError, setIdentityError] = useState<string | null>(null);
     const [identityLoading, setIdentityLoading] = useState(false);
+    const [showSignOutDialog, setShowSignOutDialog] = useState(false);
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const mutationLock = useRef(false);
     const focusVersion = useRef(0);
@@ -133,8 +153,10 @@ const Profile: FC = () => {
         setShowDeleteDialog(true);
     };
 
-    const onManageDataSources = () => router.push("dataSource/list");
-    const onAppInformation = () => router.push("user/info");
+    const changeTab = (next: ProfileTab) => {
+        if (next === "sources") setSourcesOpened(true);
+        setTab(next);
+    };
 
     return (
         <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog} asChild>
@@ -144,20 +166,63 @@ const Profile: FC = () => {
                     onConfirm={removeAccount}
                     onCancel={() => setShowDeleteDialog(false)}
                 />
-                <ScrollView contentContainerStyle={styles.scrollContent}>
+                <ConfirmDialog
+                    visible={showSignOutDialog}
+                    title="Sign out?"
+                    content="You need to sign in again to use Senswave on this device. Your homes and devices stay as they are."
+                    confirmLabel="Sign out"
+                    destructive={false}
+                    iconName="log-out-outline"
+                    onConfirm={() => {
+                        setShowSignOutDialog(false);
+                        session.logout();
+                    }}
+                    onCancel={() => setShowSignOutDialog(false)}
+                />
+                <Stack.Screen
+                    options={{
+                        header: () => (
+                            <DefaultHeader
+                                titlePrefix="My profile"
+                                subtitle={email || undefined}
+                                variant="brand"
+                            />
+                        ),
+                    }}
+                />
+                <TabBar
+                    items={profileTabs}
+                    value={tab}
+                    onChange={changeTab}
+                    accessibilityLabel="My profile sections"
+                />
+                {sourcesOpened && (
+                    <View style={tab === "sources" ? styles.screen : styles.hidden}>
+                        <DataSourcesPane />
+                    </View>
+                )}
+                {tab === "about" && <AppInformation />}
+                <ScrollView
+                    style={tab === "account" ? styles.screen : styles.hidden}
+                    contentContainerStyle={styles.scrollContent}>
                     <View style={styles.column}>
-                        <View style={styles.identity}>
-                            <UserProfileImage size={56} enableNavigation={false} />
-                            <NativeText
-                                style={[
-                                    styles.email,
-                                    { color: theme.current.colors.authForeground },
-                                ]}>
-                                {hasIdentity ? email : "Account details unavailable"}
-                            </NativeText>
-                        </View>
                         {!hasIdentity && (
                             <View style={styles.identityRecovery}>
+                                <NativeText
+                                    style={[
+                                        styles.value,
+                                        { color: theme.current.colors.authForeground },
+                                    ]}>
+                                    Account details unavailable
+                                </NativeText>
+                                <NativeText
+                                    style={[
+                                        styles.helper,
+                                        { color: theme.current.colors.authMuted },
+                                    ]}>
+                                    You can change the theme or delete your account after the
+                                    details load.
+                                </NativeText>
                                 {identityError && (
                                     <Alert icon={CircleAlert} variant="destructive">
                                         <AlertDescription>{identityError}</AlertDescription>
@@ -197,53 +262,36 @@ const Profile: FC = () => {
                                         </Alert>
                                     )}
                                 </View>
-                                <ListRow title="Language" description="English" />
+                                <View accessible style={styles.readout}>
+                                    <NativeText
+                                        style={[
+                                            styles.label,
+                                            { color: theme.current.colors.authForeground },
+                                        ]}>
+                                        Language
+                                    </NativeText>
+                                    <NativeText
+                                        style={[
+                                            styles.value,
+                                            { color: theme.current.colors.authMuted },
+                                        ]}>
+                                        English
+                                    </NativeText>
+                                </View>
                             </View>
                         </ContentSection>
 
-                        <ContentSection title="Manage" separated>
-                            <ListRow
-                                title="Data sources"
-                                trailing={
-                                    <ChevronRight
-                                        size={20}
-                                        color={theme.current.colors.authMuted}
-                                    />
-                                }
-                                accessibilityHint="Open data sources"
-                                onPress={onManageDataSources}
-                                separator
-                            />
-                            <ListRow
-                                title="App information"
-                                trailing={
-                                    <ChevronRight
-                                        size={20}
-                                        color={theme.current.colors.authMuted}
-                                    />
-                                }
-                                accessibilityHint="Open app information"
-                                onPress={onAppInformation}
-                            />
-                        </ContentSection>
-
-                        <ContentSection
-                            title="Account"
-                            separated
-                            actions={
-                                <Button
-                                    name="Sign out"
-                                    type="brand-outline"
-                                    loading={false}
-                                    onPress={session.logout}
-                                    style={styles.actionButton}
-                                />
-                            }
+                        <Button
+                            name="Sign out"
+                            type="brand-outline"
+                            loading={false}
+                            onPress={() => setShowSignOutDialog(true)}
+                            style={styles.signOut}
                         />
 
                         <ContentSection
                             title="Delete account"
-                            helper="Permanently delete your account and all associated data."
+                            helper="Permanently deletes your account and the homes you own, with their devices, automations and data sources. People you share those homes with lose access."
                             separated
                             actions={
                                 <>
@@ -279,11 +327,15 @@ export default Profile;
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
-    scrollContent: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 16 },
+    scrollContent: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16 },
     column: { width: "100%", maxWidth: 448, alignSelf: "center" },
-    identity: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 24 },
-    email: { flex: 1, flexShrink: 1, lineHeight: 22 },
-    identityRecovery: { gap: 12, marginTop: -12, marginBottom: 24 },
+    hidden: { display: "none" },
+    identityRecovery: { gap: 12, marginBottom: 24 },
+    readout: { gap: 4 },
+    label: { fontSize: 14, lineHeight: 20, fontWeight: "500" },
+    helper: { fontSize: 14, lineHeight: 20 },
+    value: { fontSize: 16, lineHeight: 24 },
+    signOut: { width: "100%", marginTop: 32 },
     preferences: { gap: 24 },
     actionButton: { width: "100%" },
     themeError: { marginTop: 12 },

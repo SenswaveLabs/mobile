@@ -231,7 +231,8 @@ markdown and local Retry. For maintenance, confirm refresh waits for initializat
 and respects current authenticated/loading/maintenance state. For App information,
 check full value wrapping and legal navigation in the shared scroll.
 For Profile, open Theme and verify Light/Dark/System persistence, read-only English,
-Data sources and App information navigation, wrapping for long identity text at
+switching between Account, Data sources and About, Back from a data source to its tab,
+the `/dataSource/list` and `/user/info` redirects, wrapping tab labels at
 normal and 200% scale, the avatar initial at 200% scale, and fully visible scalable
 Cancel/Delete account labels in 48 dp minimum targets. Verify deletion cancellation
 with both Cancel and Android Back.

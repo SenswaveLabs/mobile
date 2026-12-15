@@ -149,6 +149,7 @@ test("Display live reads reject malformed data without losing readings or replac
                 useLiveUpdate: () => ({
                     addDeviceTileCallback: (_id, value) => {
                         callback = value;
+                        return () => {};
                     },
                 }),
             },
@@ -207,6 +208,7 @@ test("Display read failures go to the home snackbar instead of the tile", async 
                 useLiveUpdate: () => ({
                     addDeviceTileCallback: (_id, value) => {
                         callback = value;
+                        return () => {};
                     },
                 }),
             },
@@ -1518,7 +1520,6 @@ test("home header keeps accessible navigation beside a wrapping connected subtit
     assert.deepEqual(navigation, ["home/list", "home/details"]);
     const avatar = header.elements().find((node) => node.type === "UserProfileImage");
     assert.equal(avatar.props.size, 48);
-    assert.equal(avatar.props.enableNavigation, true);
 
     homes.current.name = "A very long home name that needs room to shrink and wrap";
     header.render();
@@ -2016,7 +2017,10 @@ for (const kind of ["Display"]) {
                         },
                         "@/contexts/domain/LiveUpdateProvider": {
                             useLiveUpdate: () => ({
-                                addDeviceTileCallback: (_id, callback) => callbacks.push(callback),
+                                addDeviceTileCallback: (_id, callback) => {
+                                    callbacks.push(callback);
+                                    return () => {};
+                                },
                             }),
                         },
                         "@/contexts/custom/DeviceListProvider": { useDeviceList: () => ({}) },

@@ -41,8 +41,9 @@ const RemoveAccountDialog: FC<RemoveAccountDialogProps> = ({ visible, onConfirm,
                     <AlertDialogHeader>
                         <AlertDialogTitle>Delete account?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            This action is permanent. All your data will be deleted and cannot be
-                            recovered.
+                            This deletes your account and the homes you own, with their devices,
+                            automations and data sources. People you share those homes with lose
+                            access. This cannot be undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                 </ScrollView>

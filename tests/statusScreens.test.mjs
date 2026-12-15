@@ -52,13 +52,20 @@ function mountMaintenance(initialSession, router = { replace: () => {} }) {
     };
 }
 
-function mountInfo() {
+function mountInfo({ openURL = async () => true } = {}) {
     const paths = [];
-    const screen = mountNativeComponent("src/app/(app)/user/info.tsx", {
+    const screen = mountNativeComponent("src/components/user/AppInformation.tsx", {
         modules: {
             "expo-constants": defaultExport({ expoConfig: { version: "9.8.7" } }),
             "expo-router": { useRouter: () => ({ push: (path) => paths.push(path) }) },
             "@/components/common/SimpleItemList": defaultExport("SimpleItemList"),
+            "@/components/common/Text": defaultExport("Text"),
+            "react-native": {
+                Linking: { openURL },
+                ScrollView: "ScrollView",
+                StyleSheet: { create: (styles) => styles },
+                View: "View",
+            },
         },
         timers: {
             process: {
@@ -286,11 +293,11 @@ test("App information retains metadata, legal destinations and a growing scroll"
     assert.deepEqual(
         Array.from(list.props.items, ({ name, value }) => [name, value]),
         [
-            ["App Version", "9.8.7"],
-            ["Min. Api Version", "4.5.6"],
-            ["Email", "contact@example.test"],
-            ["Terms And Conditions", undefined],
-            ["Privacy Policy", undefined],
+            ["App version", "9.8.7"],
+            ["Minimum API version", "4.5.6"],
+            ["Contact email", "contact@example.test"],
+            ["Terms and conditions", undefined],
+            ["Privacy policy", undefined],
         ],
     );
     list.props.items[3].onClick();
@@ -319,13 +326,34 @@ test("App information renders long row values without the shared Text cap", () =
     assert.equal(value?.props.numberOfLines, 0);
 });
 
-test("authenticated Stack gives private legal and info pages brand headers", () => {
+test("Contact email opens the mail app and explains the fallback when there is none", async () => {
+    const opened = [];
+    const contact = (screen) =>
+        screen.elements().find((node) => node.type === "SimpleItemList").props.items[2];
+    const working = mountInfo({ openURL: async (url) => opened.push(url) });
+    contact(working).onClick();
+    await flush();
+    working.render();
+    assert.deepEqual(opened, ["mailto:contact@example.test"]);
+    assert.doesNotMatch(working.text(), /No email app/);
+
+    const missing = mountInfo({
+        openURL: async () => {
+            throw new Error("no handler");
+        },
+    });
+    contact(missing).onClick();
+    await flush();
+    missing.render();
+    assert.match(missing.text(), /No email app found/);
+});
+
+test("authenticated Stack gives private legal pages brand headers", () => {
     const { screen, layout } = mountAppLayout();
     const entries = screen.elements(layout).filter((node) => node.type === "Screen");
     for (const [name, titlePrefix] of [
         ["user/privacy", "Privacy policy"],
         ["user/terms", "Terms"],
-        ["user/info", "App information"],
     ]) {
         const entry = entries.find((node) => node.props.name === name);
         const header = entry?.props.options.header();
