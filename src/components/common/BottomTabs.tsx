@@ -1,8 +1,9 @@
-import React from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/contexts/ThemeProvider";
+import { TabFrame, TabIcon, TabLabel, TabPill, useTabSelection } from "./tabMotion";
 
 export interface BottomTabItem<T extends string> {
     key: T;
@@ -28,6 +29,9 @@ function BottomTabs<T extends string>({
 }: BottomTabsProps<T>) {
     const { colors } = useTheme().current;
     const insets = useSafeAreaInsets();
+    const [shown, select] = useTabSelection(value, onChange);
+    const [frames, setFrames] = useState<Record<string, TabFrame>>({});
+    const shownFrame = shown === undefined ? undefined : frames[shown];
     return (
         <View
             accessibilityRole="tablist"
@@ -43,9 +47,10 @@ function BottomTabs<T extends string>({
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.content}>
+                {shownFrame && <TabPill frame={shownFrame} color={colors.authPrimary} />}
                 {items.map((item) => {
-                    const selected = item.key === value;
-                    const foreground = selected ? colors.authOnPrimary : colors.authForeground;
+                    const selected = item.key === shown;
+                    const glyph = item.icon as keyof typeof Ionicons.glyphMap;
                     return (
                         <Pressable
                             key={item.key}
@@ -55,28 +60,49 @@ function BottomTabs<T extends string>({
                             accessibilityState={{ selected, disabled }}
                             disabled={disabled}
                             onPress={() => {
-                                if (!selected) onChange(item.key);
+                                if (!selected) select(item.key);
+                            }}
+                            onLayout={({ nativeEvent }) => {
+                                const { x, width } = nativeEvent.layout;
+                                setFrames((current) =>
+                                    current[item.key]?.x === x && current[item.key]?.width === width
+                                        ? current
+                                        : { ...current, [item.key]: { x, width } },
+                                );
                             }}
                             style={[
                                 styles.tab,
                                 !!item.icon && styles.iconTab,
-                                selected && { backgroundColor: colors.authPrimary },
+                                // Until the tab is measured the fill sits on the tab itself.
+                                selected && !shownFrame && { backgroundColor: colors.authPrimary },
                             ]}>
                             {item.icon && (
-                                <Ionicons
-                                    name={item.icon as keyof typeof Ionicons.glyphMap}
-                                    size={18}
-                                    color={foreground}
+                                <TabIcon
+                                    selected={selected}
+                                    icon={
+                                        <Ionicons
+                                            name={glyph}
+                                            size={18}
+                                            color={colors.authForeground}
+                                        />
+                                    }
+                                    selectedIcon={
+                                        <Ionicons
+                                            name={glyph}
+                                            size={18}
+                                            color={colors.authOnPrimary}
+                                        />
+                                    }
                                 />
                             )}
-                            <Text
+                            <TabLabel
+                                selected={selected}
+                                color={colors.authForeground}
+                                selectedColor={colors.authOnPrimary}
                                 numberOfLines={1}
-                                style={[
-                                    styles.label,
-                                    { color: foreground, fontWeight: selected ? "600" : "500" },
-                                ]}>
+                                style={[styles.label, { fontWeight: selected ? "600" : "500" }]}>
                                 {item.label}
-                            </Text>
+                            </TabLabel>
                         </Pressable>
                     );
                 })}

@@ -3,6 +3,7 @@ import Loading from "@/components/common/Loading";
 import BrokerClient from "@/components/dataSource/brokers/BrokerClient";
 import DataSourceDetailsSection from "@/components/dataSource/sections/DataSourceDetailsSection";
 import BrokerSubscriptions from "@/components/dataSource/subscriptions/BrokerSubscriptions";
+import { TabLabel, TabUnderline } from "@/components/common/tabMotion";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text } from "@/components/ui/text";
@@ -13,6 +14,8 @@ import { CircleAlert, Info } from "lucide-react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { FC, useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
+
+const TAB_GAP = 24;
 
 type DetailsTab = "Overview" | "Settings";
 
@@ -154,22 +157,23 @@ const DetailsPage: FC = () => {
                         accessibilityLabel={item}
                         className="h-auto min-h-12 flex-1 rounded-none border-0 bg-transparent px-0 py-0 shadow-none active:opacity-70"
                         android_ripple={{ color: colors.authBorder }}
-                        style={[
-                            styles.tabTrigger,
-                            tab === item && {
-                                borderBottomWidth: 2,
-                                borderBottomColor: colors.authForeground,
-                            },
-                        ]}>
-                        <Text
-                            style={[
-                                styles.tabLabel,
-                                { color: tab === item ? colors.authForeground : colors.authMuted },
-                            ]}>
+                        style={styles.tabTrigger}>
+                        <TabLabel
+                            selected={tab === item}
+                            color={colors.authMuted}
+                            selectedColor={colors.authForeground}
+                            style={styles.tabLabel}>
                             {item}
-                        </Text>
+                        </TabLabel>
                     </TabsTrigger>
                 ))}
+                {/* Each panel keeps its own header; both underlines move together. */}
+                <TabUnderline
+                    grow={[1, 1]}
+                    index={tab === "Overview" ? 0 : 1}
+                    color={colors.authForeground}
+                    gap={TAB_GAP}
+                />
             </TabsList>
         </View>
     );
@@ -298,7 +302,7 @@ const styles = StyleSheet.create({
         alignItems: "stretch",
         justifyContent: "flex-start",
         minHeight: 48,
-        gap: 24,
+        gap: TAB_GAP,
         paddingHorizontal: 0,
     },
     tabTrigger: {

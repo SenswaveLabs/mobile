@@ -209,6 +209,20 @@ export function mountNativeComponent(
         AccessibilityInfo: { announceForAccessibility: () => {} },
         Keyboard: { dismiss: () => {} },
     };
+    // Entrance builders chain; animated values settle at once.
+    const entrance = new Proxy({}, { get: (_target, _name, self) => () => self });
+    const reanimated = {
+        __esModule: true,
+        default: { View: "Animated.View", Text: "Animated.Text" },
+        Easing: { bezier: () => (value) => value },
+        ReduceMotion: { System: "system" },
+        FadeInLeft: entrance,
+        FadeInRight: entrance,
+        interpolateColor: (value, _input, output) => output[value ? 1 : 0],
+        useSharedValue: (value) => react.useRef({ value }).current,
+        useAnimatedStyle: (style) => style(),
+        withTiming: (value) => value,
+    };
     const cache = new Map();
     function load(filePath) {
         const path = [filePath, filePath + ".ts", filePath + ".tsx"].find(existsSync);
@@ -239,6 +253,7 @@ export function mountNativeComponent(
                         "List",
                     ].map((name) => [name, name]),
                 );
+            if (name === "react-native-reanimated") return reanimated;
             if (name === "react-native-keyboard-controller")
                 return {
                     KeyboardAwareScrollView: "KeyboardAwareScrollView",
@@ -279,6 +294,7 @@ export function mountNativeComponent(
             React: react,
             Error,
             requestAnimationFrame: (callback) => callback(),
+            cancelAnimationFrame: () => {},
             ...timers,
         });
         cache.set(path, module.exports);

@@ -6,6 +6,7 @@ import ContentSection from "@/components/common/ContentSection";
 import Icon from "@/components/common/Icon";
 import Loading from "@/components/common/Loading";
 import SectionHeaderAction from "@/components/common/SectionHeaderAction";
+import { SectionTransition } from "@/components/common/tabMotion";
 import { WhatsNewModal } from "@/components/common/WhatsNewModal";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { CircleAlert } from "lucide-react-native";
@@ -119,80 +120,85 @@ const Index: FC = () => {
             ) : (
                 <>
                     <WhatsNewModal />
-                    {section === "automations" ? (
-                        <AutomationList
-                            notice={
-                                <>
-                                    {homeError}
-                                    <HomeStateWidget />
-                                </>
-                            }
-                        />
-                    ) : (
-                        <DeviceList
-                            layout={layout}
-                            header={
-                                <View style={homeListStyles.header}>
-                                    {homeError}
-                                    <HomeStateWidget />
-                                    <View style={homeListStyles.heading}>
-                                        <ContentSection
-                                            title="Devices"
-                                            helper={
-                                                canManage && devices.devices.length > 0
-                                                    ? homes.current.rooms.length > 0
-                                                        ? "Hold a room or device for settings."
-                                                        : "Hold a device for settings."
-                                                    : undefined
-                                            }
-                                            headerAction={
-                                                <View style={homeListStyles.headingActions}>
-                                                    {canManage &&
-                                                    hasDataSource &&
-                                                    (devices.loading ||
-                                                        devices.error ||
-                                                        devices.devices.length > 0) ? (
-                                                        <SectionHeaderAction
-                                                            label="Add device"
-                                                            accessibilityLabel="Add device"
-                                                            icon={
-                                                                <Icon
-                                                                    icon="add-outline"
-                                                                    size={18}
-                                                                    color="brand"
-                                                                />
-                                                            }
-                                                            onPress={() =>
-                                                                router.navigate("device/add")
-                                                            }
+                    <SectionTransition
+                        section={section}
+                        from={section === "automations" ? "right" : "left"}>
+                        {section === "automations" ? (
+                            <AutomationList
+                                notice={
+                                    <>
+                                        {homeError}
+                                        <HomeStateWidget />
+                                    </>
+                                }
+                            />
+                        ) : (
+                            <DeviceList
+                                layout={layout}
+                                header={
+                                    <View style={homeListStyles.header}>
+                                        {homeError}
+                                        <HomeStateWidget />
+                                        <View style={homeListStyles.heading}>
+                                            <ContentSection
+                                                title="Devices"
+                                                helper={
+                                                    canManage && devices.devices.length > 0
+                                                        ? homes.current.rooms.length > 0
+                                                            ? "Hold a room or device for settings."
+                                                            : "Hold a device for settings."
+                                                        : undefined
+                                                }
+                                                headerAction={
+                                                    <View style={homeListStyles.headingActions}>
+                                                        {canManage &&
+                                                        hasDataSource &&
+                                                        (devices.loading ||
+                                                            devices.error ||
+                                                            devices.devices.length > 0) ? (
+                                                            <SectionHeaderAction
+                                                                label="Add device"
+                                                                accessibilityLabel="Add device"
+                                                                icon={
+                                                                    <Icon
+                                                                        icon="add-outline"
+                                                                        size={18}
+                                                                        color="brand"
+                                                                    />
+                                                                }
+                                                                onPress={() =>
+                                                                    router.navigate("device/add")
+                                                                }
+                                                            />
+                                                        ) : null}
+                                                        <DeviceLayoutToggle
+                                                            layout={layout}
+                                                            onChange={setLayout}
                                                         />
-                                                    ) : null}
-                                                    <DeviceLayoutToggle
-                                                        layout={layout}
-                                                        onChange={setLayout}
-                                                    />
-                                                </View>
-                                            }
-                                        />
+                                                    </View>
+                                                }
+                                            />
+                                        </View>
+                                        <RoomsView />
                                     </View>
-                                    <RoomsView />
-                                </View>
-                            }
-                            footer={
-                                <View style={styles.note}>
-                                    <Icon
-                                        icon="information-circle-outline"
-                                        size={18}
-                                        color="brand"
-                                    />
-                                    <Text style={[styles.noteText, { color: colors.authMuted }]}>
-                                        Device state shown on all pages is informational only. It
-                                        may not reflect the actual device condition.
-                                    </Text>
-                                </View>
-                            }
-                        />
-                    )}
+                                }
+                                footer={
+                                    <View style={styles.note}>
+                                        <Icon
+                                            icon="information-circle-outline"
+                                            size={18}
+                                            color="brand"
+                                        />
+                                        <Text
+                                            style={[styles.noteText, { color: colors.authMuted }]}>
+                                            Device state shown on all pages is informational only.
+                                            It may not reflect the actual device condition.
+                                        </Text>
+                                    </View>
+                                }
+                            />
+                        )}
+                    </SectionTransition>
                     <BottomTabs
                         accessibilityLabel="Home sections"
                         items={homeSections}

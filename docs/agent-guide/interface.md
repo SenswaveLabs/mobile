@@ -393,6 +393,11 @@ repository guide rather than modifying installed Expo skills.
 - Motion explains cause/effect, spatial relationships or state changes. Keep it
   efficient; skip purely decorative animation. Respect native reduced-motion
   settings.
+- Tab changes use `common/tabMotion`: `TabPill` for content-sized tabs, `TabUnderline`
+  for tabs sharing a row, `TabLabel`/`TabIcon` for colors and `SectionTransition` for
+  the Home section. Reuse them with their shared timing; do not draw a static selected
+  marker. Controlled bars use `useTabSelection` so the marker starts before the section
+  renders.
 - Verify screen-reader and touch behavior on native screens.
 
 ## Visual tokens and component selection
