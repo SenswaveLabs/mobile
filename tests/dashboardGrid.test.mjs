@@ -6,6 +6,7 @@ import {
     readGridConfiguration,
     unlinkDashboardWidget,
     dragDashboardPlacement,
+    fitGridRows,
 } from "../src/utils/dashboardGrid.ts";
 
 const grid = {
@@ -14,6 +15,19 @@ const grid = {
     calculatedWidgets: [{ id: "widget-a", name: "Light", type: "Switch", configuration: {} }],
     positionedWidgets: [{ widgetId: "widget-a", row: 0, column: 1, rowSpan: 1, columnSpan: 1 }],
 };
+
+test("rows share the visible height and scroll only below a usable target", () => {
+    const dense = fitGridRows(10, 660);
+    assert.equal(dense.rowHeight, 58);
+    assert.ok(dense.gridHeight <= 660, "ten rows fit a phone without scrolling");
+    const tall = fitGridRows(2, 660);
+    assert.equal(tall.rowHeight, 326);
+    assert.ok(tall.gridHeight <= 660 && tall.gridHeight > 650, "few rows still fill the screen");
+    const landscape = fitGridRows(10, 250);
+    assert.equal(landscape.rowHeight, 48);
+    assert.equal(landscape.gridHeight, landscape.minHeight);
+    assert.equal(fitGridRows(10, 660, 1.5).rowHeight, 72, "large text keeps readable rows");
+});
 
 test("placement gestures snap from their starting rectangle and clamp to grid edges", () => {
     const empty = { ...grid, rows: 4, columns: 5, positionedWidgets: [] };

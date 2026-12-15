@@ -14,7 +14,7 @@ import {
     View,
 } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
-import { widgetStyles } from "./widgetStyles";
+import { isShortTile, widgetStyles, WidgetSize } from "./widgetStyles";
 import InvalidWidget from "./InvalidWidget";
 
 interface RadioWidgetProps {
@@ -35,6 +35,7 @@ interface RadioDisplayOptionProps {
     pending: boolean;
     itemWidth: number;
     itemHeight: number;
+    showLabel: boolean;
 }
 
 const RadioDisplayOption: FC<RadioDisplayOptionProps> = ({
@@ -46,14 +47,15 @@ const RadioDisplayOption: FC<RadioDisplayOptionProps> = ({
     pending,
     itemWidth,
     itemHeight,
+    showLabel,
 }) => {
     const { colors } = useTheme().current;
     const { fontScale } = useWindowDimensions();
     const isDisabled = disabled || pending;
-    // Icon badge always sits above its single-line name.
+    // The icon badge sits above its single-line name, or alone when labels do not fit.
     const circle = Math.max(
         MIN_BADGE,
-        Math.min(MAX_BADGE, itemHeight - labelSpace(fontScale), itemWidth - 8),
+        Math.min(MAX_BADGE, itemHeight - (showLabel ? labelSpace(fontScale) : 8), itemWidth - 8),
     );
     const iconSize = Math.round(circle * 0.5);
 
@@ -92,17 +94,20 @@ const RadioDisplayOption: FC<RadioDisplayOptionProps> = ({
                     />
                 )}
             </View>
-            <Text
-                numberOfLines={1}
-                style={[
-                    styles.optionLabel,
-                    {
-                        color: disabled && !isSelected ? colors.authMuted : colors.authForeground,
-                        fontWeight: isSelected ? "600" : "400",
-                    },
-                ]}>
-                {option.displayName}
-            </Text>
+            {showLabel && (
+                <Text
+                    numberOfLines={1}
+                    style={[
+                        styles.optionLabel,
+                        {
+                            color:
+                                disabled && !isSelected ? colors.authMuted : colors.authForeground,
+                            fontWeight: isSelected ? "600" : "400",
+                        },
+                    ]}>
+                    {option.displayName}
+                </Text>
+            )}
         </Pressable>
     );
 };
@@ -133,22 +138,33 @@ const RadioWidget: FC<RadioWidgetProps> = ({
     const [containerWidth, setContainerWidth] = useState(0);
     const horizontal = positionedWidget.columnSpan >= positionedWidget.rowSpan;
     const narrow = containerWidth < 80;
-    // Tile border (2) plus padding (16, or none horizontally on narrow tiles).
-    const contentHeight = containerHeight - 18;
+    const short =
+        containerHeight > 0 &&
+        isShortTile({ width: containerWidth, height: containerHeight } satisfies WidgetSize);
+    // Tile border (2) plus padding (16, or none on short tiles and beside narrow ones).
+    const contentHeight = containerHeight - (short ? 2 : 18);
     const contentWidth = containerWidth - (narrow ? 2 : 18);
     // Share the available length between every option so all of them fit by default;
     // scroll only when an option would drop below its minimum target.
     const count = Math.max(1, radioOptions.length);
-    const minItemHeight = MIN_BADGE + labelSpace(fontScale);
     const share = (length: number) => (length - OPTION_GAP * (count - 1)) / count;
-    // Smaller badges make room for the widget name. Drop the name only when it would
-    // squeeze the options; a list that scrolls either way keeps it.
+    const roomFor = (height: number, minimum: number) =>
+        (horizontal ? height : share(height)) >= minimum;
+    const labelledHeight = MIN_BADGE + labelSpace(fontScale);
+    // Give up text before shrinking targets or scrolling: the widget name goes first, then
+    // every option label together, which leaves only the icons. A column too long even for
+    // icons scrolls anyway, so it keeps its text.
+    const scrollsAnyway = !horizontal && share(contentHeight) < MIN_ITEM;
+    const showLabels =
+        (horizontal ? share(contentWidth) : contentWidth) >= MIN_LABEL_WIDTH &&
+        contentHeight >= labelledHeight &&
+        (scrollsAnyway || roomFor(contentHeight, labelledHeight));
+    const minItemHeight = showLabels ? labelledHeight : MIN_ITEM;
     const namedHeight = contentHeight - NAME_LINE_HEIGHT * fontScale - NAME_GAP;
     const showName =
-        namedHeight >= minItemHeight &&
-        (horizontal || share(namedHeight) >= minItemHeight || share(contentHeight) < minItemHeight);
+        namedHeight >= minItemHeight && (scrollsAnyway || roomFor(namedHeight, minItemHeight));
     const optionsHeight = showName ? namedHeight : contentHeight;
-    const minItem = horizontal ? MIN_ITEM_WIDTH : minItemHeight;
+    const minItem = horizontal ? MIN_ITEM : minItemHeight;
     const slot = share(horizontal ? contentWidth : optionsHeight);
     const overflows = slot < minItem;
     const itemLength = Math.max(minItem, slot);
@@ -180,6 +196,7 @@ const RadioWidget: FC<RadioWidgetProps> = ({
             style={[
                 widgetStyles.tile,
                 styles.tile,
+                short && styles.shortTile,
                 narrow && widgetStyles.compactInsets,
                 { backgroundColor: colors.deviceTileSurface, borderColor: colors.deviceTileBorder },
             ]}>
@@ -221,6 +238,7 @@ const RadioWidget: FC<RadioWidgetProps> = ({
                             pending={pending}
                             itemWidth={itemWidth}
                             itemHeight={itemHeight}
+                            showLabel={showLabels}
                         />
                     ))}
                 </ScrollView>
@@ -232,7 +250,9 @@ const RadioWidget: FC<RadioWidgetProps> = ({
 export default RadioWidget;
 
 const OPTION_GAP = 8;
-const MIN_ITEM_WIDTH = 48;
+const MIN_ITEM = 48;
+// Narrower options cut most 12 dp labels short.
+const MIN_LABEL_WIDTH = 56;
 const MIN_BADGE = 32;
 const MAX_BADGE = 48;
 const NAME_LINE_HEIGHT = 20;
@@ -242,6 +262,7 @@ const labelSpace = (fontScale: number) => 16 * fontScale + 4;
 
 const styles = StyleSheet.create({
     tile: { gap: NAME_GAP },
+    shortTile: { paddingVertical: 0 },
     scroll: { width: "100%", flex: 1 },
     option: {
         minWidth: 48,

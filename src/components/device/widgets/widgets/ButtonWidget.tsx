@@ -3,10 +3,11 @@ import { widgetRemovalAccessibility } from "../widgetAccessibility";
 import type { CalculatedWidget } from "../../dashboards/DashboardView";
 import React, { FC } from "react";
 import { ActivityIndicator, Pressable, Text } from "react-native";
-import { widgetStyles } from "./widgetStyles";
+import { isShortTile, widgetStyles, WidgetSize } from "./widgetStyles";
 
 interface ButtonWidgetProps {
     operations?: () => void;
+    size?: WidgetSize;
     widget: CalculatedWidget;
     disabled: boolean;
     pending: boolean;
@@ -15,12 +16,14 @@ interface ButtonWidgetProps {
 
 const ButtonWidget: FC<ButtonWidgetProps> = ({
     operations,
+    size,
     widget,
     disabled,
     pending,
     onAction,
 }) => {
     const { colors } = useTheme().current;
+    const short = isShortTile(size);
     const isDisabled = disabled || pending;
     const foreground = disabled ? colors.authMuted : colors.authOnPrimary;
     return (
@@ -33,6 +36,7 @@ const ButtonWidget: FC<ButtonWidgetProps> = ({
             android_ripple={{ color: colors.authBorder }}
             style={[
                 widgetStyles.tile,
+                short && widgetStyles.shortTile,
                 {
                     backgroundColor: disabled ? colors.deviceTileSubtle : colors.authPrimary,
                     borderColor: disabled ? colors.deviceTileBorder : colors.authPrimary,
@@ -42,7 +46,13 @@ const ButtonWidget: FC<ButtonWidgetProps> = ({
             onPress={() => void onAction("")}
             onLongPress={operations}>
             {pending && <ActivityIndicator size="small" color={foreground} accessible={false} />}
-            <Text numberOfLines={2} style={[widgetStyles.label, { color: foreground }]}>
+            <Text
+                numberOfLines={short && pending ? 1 : 2}
+                style={[
+                    widgetStyles.label,
+                    short && widgetStyles.shortLabel,
+                    { color: foreground },
+                ]}>
                 {widget.name}
             </Text>
         </Pressable>

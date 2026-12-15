@@ -10,6 +10,7 @@ import SwitchWidget from "./widgets/SwitchWidget";
 import SliderWidget from "./widgets/SliderWidget";
 import ColorWidget from "./widgets/ColorWidget";
 import RadioWidget from "./widgets/RadioWidget";
+import type { WidgetSize } from "./widgets/widgetStyles";
 
 interface WidgetViewProps {
     calculatedWidget: CalculatedWidget;
@@ -33,10 +34,12 @@ const RenderInternalWidget: FC<{
     pending: boolean;
     disabled: boolean;
     error?: string;
-}> = ({ positionedWidget, widget, actions, onAction, pending, disabled, error }) => {
+    size: WidgetSize;
+}> = ({ positionedWidget, widget, actions, onAction, pending, disabled, error, size }) => {
     if (widget.type === "Button") {
         return (
             <ButtonWidget
+                size={size}
                 widget={widget}
                 operations={actions}
                 disabled={disabled}
@@ -47,12 +50,15 @@ const RenderInternalWidget: FC<{
     }
 
     if (widget.type === "Display") {
-        return <DisplayWidget widget={widget} operations={actions} disabled={disabled} />;
+        return (
+            <DisplayWidget size={size} widget={widget} operations={actions} disabled={disabled} />
+        );
     }
 
     if (widget.type === "Switch") {
         return (
             <SwitchWidget
+                size={size}
                 operations={actions}
                 widget={widget}
                 disabled={disabled}
@@ -65,6 +71,7 @@ const RenderInternalWidget: FC<{
     if (widget.type === "Slider") {
         return (
             <SliderWidget
+                size={size}
                 widget={widget}
                 operations={actions}
                 disabled={disabled}
@@ -77,6 +84,7 @@ const RenderInternalWidget: FC<{
     if (widget.type === "Color") {
         return (
             <ColorWidget
+                size={size}
                 widget={widget}
                 operations={actions}
                 disabled={disabled}
@@ -100,7 +108,7 @@ const RenderInternalWidget: FC<{
         );
     }
 
-    return <InvalidWidget operations={actions} widget={widget} disabled={disabled} />;
+    return <InvalidWidget size={size} operations={actions} widget={widget} disabled={disabled} />;
 };
 
 const WidgetView: FC<WidgetViewProps> = ({
@@ -132,6 +140,7 @@ const WidgetView: FC<WidgetViewProps> = ({
                 top: positionedWidget.row * (itemHeight + gap),
             }}>
             <RenderInternalWidget
+                size={{ width, height }}
                 widget={calculatedWidget}
                 positionedWidget={positionedWidget}
                 actions={onRemove}

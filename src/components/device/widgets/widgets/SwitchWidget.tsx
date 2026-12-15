@@ -4,18 +4,27 @@ import { widgetRemovalAccessibility } from "../widgetAccessibility";
 import type { CalculatedWidget } from "../../dashboards/DashboardView";
 import React, { FC, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { widgetStyles } from "./widgetStyles";
+import { isShortTile, isWideTile, widgetStyles, WidgetSize } from "./widgetStyles";
 
 interface SwitchWidgetProps {
     operations?: () => void;
+    size?: WidgetSize;
     widget: CalculatedWidget;
     disabled: boolean;
     pending: boolean;
     onAction: (value: string | number | boolean) => Promise<boolean>;
 }
 
+/** The switch grows with its tile, from 40 × 24 dp up to 80 × 48 dp. */
+export const switchSize = (size?: WidgetSize) => {
+    const room = size ? Math.min((size.height - 66) * 0.35, (size.width - 18) * 0.25) : 0;
+    const height = Math.round(Math.max(24, Math.min(48, room)));
+    return { width: Math.round((height * 5) / 3), height, padding: Math.round(height / 8) };
+};
+
 const SwitchWidget: FC<SwitchWidgetProps> = ({
     operations,
+    size,
     widget,
     disabled,
     pending,
@@ -24,6 +33,10 @@ const SwitchWidget: FC<SwitchWidgetProps> = ({
     const { colors } = useTheme().current;
     const [isChecked, setIsChecked] = useState(widget.configuration?.runtime?.value ?? false);
     const [narrow, setNarrow] = useState(false);
+    const short = isShortTile(size);
+    const row = short && isWideTile(size);
+    const control = switchSize(size);
+    const large = control.height >= 36;
     const isDisabled = disabled || pending;
 
     const handleToggle = async () => {
@@ -45,6 +58,9 @@ const SwitchWidget: FC<SwitchWidgetProps> = ({
             {...widgetRemovalAccessibility(operations)}
             style={[
                 widgetStyles.tile,
+                short && widgetStyles.shortTile,
+                row && widgetStyles.shortRow,
+                large && styles.largeTile,
                 narrow && widgetStyles.compactInsets,
                 {
                     backgroundColor: colors.deviceTileSurface,
@@ -55,9 +71,12 @@ const SwitchWidget: FC<SwitchWidgetProps> = ({
             onPress={() => void handleToggle()}
             onLongPress={operations}>
             <Text
-                numberOfLines={2}
+                numberOfLines={short && !row ? 1 : 2}
                 style={[
                     widgetStyles.label,
+                    short && !row && widgetStyles.shortLabel,
+                    row && widgetStyles.rowLabel,
+                    large && styles.largeLabel,
                     { color: disabled ? colors.authMuted : colors.authForeground },
                 ]}>
                 {widget.name}
@@ -66,7 +85,10 @@ const SwitchWidget: FC<SwitchWidgetProps> = ({
                 pointerEvents="none"
                 accessibilityElementsHidden
                 importantForAccessibility="no-hide-descendants"
-                style={styles.indicator}>
+                style={[
+                    styles.indicator,
+                    { width: Math.max(48, control.width), height: control.height },
+                ]}>
                 {pending ? (
                     <ActivityIndicator size="small" color={colors.authForeground} />
                 ) : (
@@ -75,7 +97,7 @@ const SwitchWidget: FC<SwitchWidgetProps> = ({
                         onPress={() => void handleToggle()}
                         orientation="horizontal"
                         disabled={isDisabled}
-                        style={styles.switch}
+                        style={control}
                         trackColors={{ on: colors.authPrimary, off: colors.authBorder }}
                         thumbColor={isChecked ? colors.authOnPrimary : colors.authFieldBackground}
                     />
@@ -88,6 +110,7 @@ const SwitchWidget: FC<SwitchWidgetProps> = ({
 export default SwitchWidget;
 
 const styles = StyleSheet.create({
-    indicator: { width: 48, height: 24, alignItems: "center", justifyContent: "center" },
-    switch: { width: 40, height: 24, padding: 3 },
+    indicator: { alignItems: "center", justifyContent: "center" },
+    largeTile: { gap: 16 },
+    largeLabel: { fontSize: 16, lineHeight: 24 },
 });

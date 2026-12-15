@@ -20,7 +20,10 @@ import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import {
+    fitGridRows,
+    GRID_GAP as GAP,
     isPlacementAvailable,
+    MIN_GRID_CELL as MIN_CELL_WIDTH,
     readGridConfiguration,
     unlinkDashboardWidget,
 } from "@/utils/dashboardGrid";
@@ -41,9 +44,6 @@ import {
 } from "react-native";
 import type { CalculatedWidget, PositionedWidget } from "../DashboardView";
 
-const GAP = 8;
-const MIN_CELL_WIDTH = 48;
-const MIN_ROW_HEIGHT = 96;
 const invalidWidget = (id: string): CalculatedWidget => ({
     id,
     name: "Unknown",
@@ -86,7 +86,7 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
 }) => {
     const { colors } = useTheme().current;
     const insets = useSafeAreaInsets();
-    const { width: windowWidth } = useWindowDimensions();
+    const { width: windowWidth, fontScale } = useWindowDimensions();
     const device = useDevice();
     const home = useHomes();
     const httpClient = useHttpClient();
@@ -107,6 +107,7 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
         measuredLayout?.windowWidth === windowWidth
             ? measuredLayout.width
             : Math.max(0, windowWidth - 32);
+    const [sectionHeight, setSectionHeight] = useState(0);
     const [refreshing, setRefreshing] = useState(false);
     const [unlinkTarget, setUnlinkTarget] = useState<UnlinkTarget>();
     const [failedUnlink, setFailedUnlink] = useState<UnlinkTarget>();
@@ -201,8 +202,7 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
         ? Math.max(MIN_CELL_WIDTH, (layoutWidth - GAP * (columns - 1)) / columns)
         : MIN_CELL_WIDTH;
     const gridWidth = columns * cellWidth + GAP * (columns - 1);
-    const rowHeight = MIN_ROW_HEIGHT;
-    const gridHeight = rows * rowHeight + GAP * (rows - 1);
+    const { rowHeight, gridHeight, minHeight } = fitGridRows(rows, sectionHeight, fontScale);
     const placedWidgets = positions.map((position) => ({
         position,
         widget:
@@ -496,8 +496,15 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
                         </View>
                     )}
                     <View
-                        style={styles.gridSection}
+                        style={[
+                            styles.gridSection,
+                            // The snackbar's extra padding must scroll, not squeeze the rows.
+                            { minHeight: visibleFailure ? gridHeight : minHeight },
+                            sectionHeight === 0 && styles.unmeasured,
+                        ]}
                         onLayout={({ nativeEvent }) => {
+                            if (nativeEvent.layout.height > 0)
+                                setSectionHeight(nativeEvent.layout.height);
                             if (nativeEvent.layout.width > 0) {
                                 setMeasuredLayout((current) =>
                                     current?.windowWidth === windowWidth &&
@@ -638,7 +645,9 @@ const styles = StyleSheet.create({
     },
     recovery: { flexGrow: 1, justifyContent: "center", gap: 16 },
     unlinkError: { gap: 8 },
-    gridSection: { width: "100%" },
+    // Takes the height left by the header and messages; the grid inside never sets it.
+    gridSection: { width: "100%", flexGrow: 1, flexShrink: 0, flexBasis: 0 },
+    unmeasured: { opacity: 0 },
     horizontalGrid: { flexGrow: 1 },
     grid: { position: "relative", alignSelf: "flex-start", gap: GAP },
     horizontalViewport: { width: "100%" },

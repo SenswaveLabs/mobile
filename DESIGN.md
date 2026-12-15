@@ -293,10 +293,18 @@ Automations reuse the device-tile vocabulary so the Home sections read as one sy
 
 ### Dashboard Widgets
 
+A dashboard fills the screen: its rows share the height between the header and the
+tab bar, and it scrolls only when a row would drop below 48 dp (more with larger text).
+Tiles under 88 dp tall are compact: at least 140 dp wide, Switch, Slider and Color put
+the name beside the control; narrower ones use 12/16 dp names, and Slider and Color drop
+the visible name but keep it for screen readers. Radio options drop to icons when
+their names no longer fit.
+
 Dashboard controls reuse the device-tile surface and border roles, 12 dp corners,
 8 dp compact insets and 14/20 dp labels. Button and selected Radio options use the
 amber action role; Switch uses an amber/neutral indicator rather than a red/green
-card. Display separates its muted name from its 24/32 dp readout and preserves zero
+card. The Switch grows with its tile, from 40 × 24 dp
+up to 80 × 48 dp, with a 16/24 dp label on large tiles. Display separates its muted name from its 24/32 dp readout and preserves zero
 and missing values. Names truncate within small cells while their accessible names
 remain complete. Narrow Sliders stack identity and value above the 48 dp control.
 Radio tiles show the widget name on one line when height allows and drop it before
@@ -304,12 +312,13 @@ the options get squeezed; the name always stays the group's accessible label.
 Each option stacks its configured icon in a round 32–48 dp badge (amber fill when selected,
 the subtle tile fill otherwise, with no outline) above a single-line 12/16 dp label.
 Options share the cell's long axis so every option fits by default; the cell
-scrolls, with an indicator, only when an option would drop below 48 dp wide or
-52 dp tall, more with larger system text. Color tiles of at
+scrolls, with an indicator, only when an option would drop below 48 dp.
+When a labelled option would be under 56 dp wide or 52 dp tall (more with larger
+system text), all labels go and the icons stay; labels remain the accessible names. Color tiles of at
 least 160 × 200 dp show an inline hue ring with a center preview and a brightness
 slider, plus an edit button in the center that opens the sheet editor; releasing a drag sends the new HEX once, and a rejected send snaps the ring
 back to the kept color with the error on the tile label. Smaller Color tiles show a
-centered 44 dp round swatch above the HEX value that opens the themed bottom-sheet
+centered 44 dp round swatch that opens the themed bottom-sheet
 editor. Button/HexColor configuration uses that
 same field/editor, with local configuration confirmation instead of a live send.
 Keep the rectangular color control, HEX input, preview and named Cancel/Confirm

@@ -322,12 +322,22 @@ test("one current snackbar never changes grid geometry or lets A dismiss B", () 
         mounted.grid
             .elements()
             .find((node) => node.props?.accessibilityLabel === "Row 1, column 3, empty");
+    const section = () =>
+        mounted.grid
+            .elements()
+            .find((node) => node.type === "View" && typeof node.props.onLayout === "function");
+    const minHeight = () => Object.assign({}, ...section().props.style.filter(Boolean)).minHeight;
+    const gridHeight = twoWidgets.rows * 104 - 8;
+    section().props.onLayout({ nativeEvent: { layout: { width: 358, height: gridHeight } } });
+    mounted.grid.render();
+    assert.ok(minHeight() < gridHeight, "rows may shrink to fit a shorter screen");
     const bounds = JSON.stringify(cell().props.style);
     a.props.onFailure(failingCommand());
     mounted.grid.render();
     const old = mounted.snackbar().props;
     assert.equal(old.widgetName, "Light A");
     assert.equal(mounted.widgets()[0].props.itemHeight, 96);
+    assert.equal(minHeight(), gridHeight, "the snackbar scrolls the grid, never squeezes it");
     assert.equal(JSON.stringify(cell().props.style), bounds);
     b.props.onFailure(failingCommand());
     mounted.grid.render();

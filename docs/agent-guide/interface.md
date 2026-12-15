@@ -233,7 +233,11 @@ return recovery is scrollable and cannot repeat POST or list refresh.
   row on narrow screens, keeping the grid prominent. Render
   every grid row immediately, including an empty dashboard; managers tap a free
   48 dp cell to choose a widget. Read-only roles see the grid without add actions.
-  Use measured width, 8 dp gaps and at least 96 dp rows. Validate saved geometry
+  Use measured width and 8 dp gaps. Rows share the measured height left on screen
+  (`fitGridRows`), so a dashboard fills the window without vertical scrolling. Scroll
+  only when a row would drop below 48 dp times the font scale (short window or large
+  text). The placement canvas uses the same rows. A snackbar never changes them. New
+  dashboard types must follow the same fill-the-screen rule. Validate saved geometry
   before indexing; malformed geometry stays visible with local Retry. Do not add
   a separate placement mode, numeric size inputs or +/- controls to this page.
 - `/device/dashboard/placeWidget` reads the routed dashboard ID and validates
@@ -305,7 +309,8 @@ return recovery is scrollable and cannot repeat POST or list refresh.
   at least 48 dp targets and the correct scroll direction. Radio tiles show the
   widget name on one line when height allows, and drop it when it would squeeze or
   start scrolling the options; the name always stays the radiogroup's accessible
-  label. Each option stacks its configured icon in a round 32–48 dp badge (amber
+  label. Next, all option labels go together (under 56 dp wide, or 52 dp tall scaled
+  with text) and only icons stay, before anything scrolls. Otherwise each option stacks its configured icon in a round 32–48 dp badge (amber
   fill when selected, `deviceTileSubtle` otherwise, no outline) above a single-line
   12 dp label. Options
   share the tile's main axis (width when `columnSpan >= rowSpan`, else height) so

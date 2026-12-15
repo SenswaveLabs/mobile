@@ -652,6 +652,68 @@ test("Radio drops its name before squeezing or scrolling the options", () => {
     assert.equal(largeText.named, false, "large text leaves the row to the options");
 });
 
+test("Radio keeps only icons when there is very little room", () => {
+    const layout = ({ count, width, height, columnSpan, rowSpan }) => {
+        const options = Array.from({ length: count }, (_, index) => ({
+            optionName: `option-${index}`,
+            displayName: `Option ${index}`,
+            icon: "bulb-outline",
+        }));
+        const radio = mountNativeComponent(
+            "src/components/device/widgets/widgets/RadioWidget.tsx",
+            {
+                props: {
+                    widget: widget("Radio", { options, runtime: { value: "option-0" } }),
+                    positionedWidget: { ...positionedWidget, columnSpan, rowSpan },
+                    disabled: false,
+                    pending: false,
+                    onAction: async () => true,
+                },
+                modules: {
+                    ...commonModules,
+                    "react-native-gesture-handler": { ScrollView: "GestureScrollView" },
+                },
+            },
+        );
+        findElement(
+            radio,
+            (element) => element.type === "View" && element.props.onLayout,
+        ).props.onLayout({ nativeEvent: { layout: { width, height } } });
+        radio.render();
+        const [option] = radio
+            .elements()
+            .filter((element) => element.type?.name === "RadioDisplayOption");
+        const nodes = radio.elements(option.type(option.props));
+        return {
+            labelled: nodes.some((node) => node.type === "Text"),
+            name: nodes.find((node) => node.type === "Pressable").props.accessibilityLabel,
+            scrolls: findElement(radio, (node) => node.type === "GestureScrollView").props
+                .scrollEnabled,
+        };
+    };
+    const iconsOnly = { labelled: false, name: "Option 0", scrolls: false };
+    assert.deepEqual(
+        layout({ count: 4, width: 288, height: 50, columnSpan: 4, rowSpan: 1 }),
+        iconsOnly,
+        "too short for labels",
+    );
+    assert.deepEqual(
+        layout({ count: 4, width: 240, height: 96, columnSpan: 3, rowSpan: 1 }),
+        iconsOnly,
+        "too narrow for labels",
+    );
+    assert.deepEqual(
+        layout({ count: 3, width: 66, height: 180, columnSpan: 1, rowSpan: 2 }),
+        iconsOnly,
+        "a column drops labels instead of scrolling",
+    );
+    assert.equal(
+        layout({ count: 4, width: 360, height: 58, columnSpan: 5, rowSpan: 1 }).labelled,
+        true,
+        "a dense full-width row still fits labels",
+    );
+});
+
 test("Radio fits every option without scrolling", () => {
     const options = ["White", "Color", "RGB", "Load"].map((name) => ({
         optionName: name.toLowerCase(),
@@ -979,4 +1041,30 @@ test("picking a hue from black, white or grey sends a vivid color", async () => 
         await settleHandler();
         assert.deepEqual(actions, [expected]);
     }
+});
+
+test("switch widget grows with its tile and keeps the standard size in small cells", () => {
+    const control = (size) => {
+        const component = mountNativeComponent(
+            "src/components/device/widgets/widgets/SwitchWidget.tsx",
+            {
+                props: {
+                    size,
+                    widget: widget("Switch", { runtime: { value: true } }),
+                    disabled: false,
+                    pending: false,
+                    onAction: async () => true,
+                },
+                modules: commonModules,
+            },
+        );
+        return findElement(component, (node) => node.type === "Switch").props.style;
+    };
+    const standard = { width: 40, height: 24, padding: 3 };
+    for (const size of [undefined, { width: 66, height: 58 }, { width: 86, height: 104 }])
+        assert.deepEqual({ ...control(size) }, standard);
+    assert.deepEqual(
+        { ...control({ width: 225, height: 300 }) },
+        { width: 80, height: 48, padding: 6 },
+    );
 });

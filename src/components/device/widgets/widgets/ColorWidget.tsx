@@ -11,10 +11,11 @@ import ColorPickerField from "@/components/common/ColorPickerField";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { widgetRemovalAccessibility } from "../widgetAccessibility";
 import type { CalculatedWidget } from "../../dashboards/DashboardView";
-import { widgetStyles } from "./widgetStyles";
+import { isShortTile, isWideTile, widgetStyles, WidgetSize } from "./widgetStyles";
 
 interface ColorWidgetProps {
     operations?: () => void;
+    size?: WidgetSize;
     widget: CalculatedWidget;
     disabled: boolean;
     pending: boolean;
@@ -50,6 +51,7 @@ const vividFromGrey = (hsv?: string) => {
 const ColorWidget: FC<ColorWidgetProps> = ({
     widget,
     operations,
+    size: tileSize,
     disabled,
     pending,
     onAction,
@@ -95,12 +97,15 @@ const ColorWidget: FC<ColorWidgetProps> = ({
         size.width - 24,
         size.height - 16 - LABEL_HEIGHT - SLIDER_HEIGHT - GAP * 3,
     );
+    const short = isShortTile(tileSize);
+    const row = short && isWideTile(tileSize);
     const ring = Math.max(14, Math.round(wheel * 0.12));
     const label = (
         <Text
             numberOfLines={1}
             style={[
                 widgetStyles.label,
+                row && widgetStyles.rowLabel,
                 {
                     color: error
                         ? colors.error
@@ -119,7 +124,13 @@ const ColorWidget: FC<ColorWidgetProps> = ({
             style={[
                 widgetStyles.tile,
                 styles.container,
-                { backgroundColor: colors.deviceTileSurface, borderColor: colors.deviceTileBorder },
+                short && widgetStyles.shortTile,
+                row && widgetStyles.shortRow,
+                {
+                    backgroundColor: colors.deviceTileSurface,
+                    // A one-cell short tile has no room for the error text.
+                    borderColor: short && !row && error ? colors.error : colors.deviceTileBorder,
+                },
             ]}>
             {inline ? (
                 <View style={styles.inline}>
@@ -203,7 +214,7 @@ const ColorWidget: FC<ColorWidgetProps> = ({
                 </View>
             ) : (
                 <>
-                    {label}
+                    {(!short || row) && label}
                     <ColorPickerField
                         title={widget.name}
                         variant="tile"

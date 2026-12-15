@@ -11,6 +11,22 @@ export interface DashboardPlacement {
     columnSpan: number;
 }
 
+export const GRID_GAP = 8;
+/** Smallest touch target; a cell never gets smaller than this. */
+export const MIN_GRID_CELL = 48;
+
+/**
+ * Rows share the visible height, so a dashboard fills the screen instead of scrolling.
+ * Only a grid whose rows would drop below a usable target (short window, large text)
+ * keeps `minHeight` and scrolls.
+ */
+export const fitGridRows = (rows: number, height: number, fontScale = 1) => {
+    const gaps = GRID_GAP * (rows - 1);
+    const minRow = Math.ceil(MIN_GRID_CELL * Math.max(1, fontScale));
+    const rowHeight = Math.max(minRow, Math.floor((height - gaps) / rows));
+    return { rowHeight, gridHeight: rowHeight * rows + gaps, minHeight: minRow * rows + gaps };
+};
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
