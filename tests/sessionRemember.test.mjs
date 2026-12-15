@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { mountNativeComponent } from "./nativeComponentHarness.mjs";
+
+const settle = async () => {
+    for (let index = 0; index < 5; index++) await new Promise((resolve) => setImmediate(resolve));
+};
+
+const LIFETIME_DAYS = 14;
+
+// One device (secure storage) and one server whose refresh tokens expire, as in ASP.NET Identity.
+function makeDevice(initial = {}) {
+    const store = new Map(Object.entries(initial));
+    let issued = 0;
+    let today = 0;
+    let latest = initial.refreshToken;
+    const expires = new Map([[latest, LIFETIME_DAYS]]);
+    const issue = () => {
+        latest = `refresh-${++issued}`;
+        expires.set(latest, today + LIFETIME_DAYS);
+        return { tokenType: "Bearer", accessToken: `access-${issued}`, refreshToken: latest };
+    };
+    const reply = (status, body) => ({
+        ok: status === 200,
+        status,
+        json: async () => body,
+        text: async () => JSON.stringify(body),
+    });
+    const fetch = async (url, options) => {
+        if (String(url).includes("auth/login")) return reply(200, issue());
+        const { refreshToken } = JSON.parse(options.body);
+        return expires.get(refreshToken) > today ? reply(200, issue()) : reply(401, {});
+    };
+    const start = async () => {
+        const provider = mountNativeComponent("src/contexts/SessionProvider.tsx", {
+            exportName: "SessionProvider",
+            props: { children: "session" },
+            modules: {
+                "expo-router": { useRouter: () => ({ replace: () => {} }) },
+                "expo-secure-store": {
+                    getItemAsync: async (key) => store.get(key) ?? null,
+                    setItemAsync: async (key, value) => void store.set(key, value),
+                    deleteItemAsync: async (key) => void store.delete(key),
+                },
+                "./ConfigurationProvider": {
+                    useConfiguration: () => ({
+                        getApiUrl: (path) => new URL(path, "https://api.example/"),
+                        isAppCompatibleWithApi: async () => true,
+                    }),
+                },
+            },
+            timers: {
+                setTimeout,
+                clearTimeout,
+                URL,
+                AbortController,
+                fetch,
+                console: { debug() {}, info() {}, warn() {}, error() {} },
+            },
+        });
+        provider.flushEffects();
+        await settle();
+        provider.render();
+        return {
+            session: () => provider.output().props.value,
+            settle: async () => {
+                await settle();
+                provider.render();
+            },
+        };
+    };
+    return { store, start, latest: () => latest, wait: (days) => (today += days) };
+}
+
+const remembered = { rememberMe: "remembered", refreshToken: "refresh-0" };
+
+test("a remembered user who opens the app regularly stays signed in", async () => {
+    const device = makeDevice(remembered);
+    for (let restart = 1; restart <= 3; restart++) {
+        device.wait(10);
+        const app = await device.start();
+        assert.equal(app.session().session.authenticated, true, `restart ${restart}`);
+        assert.equal(app.session().rememberMe, true);
+        assert.equal(device.store.get("refreshToken"), device.latest());
+    }
+});
+
+test("the saved choice is restored when no token is stored", async () => {
+    const device = makeDevice({ ...remembered, refreshToken: undefined });
+    const app = await device.start();
+    assert.equal(app.session().session.authenticated, false);
+    assert.equal(app.session().rememberMe, true, "the checkbox shows the saved choice");
+    await app.session().login("user@example.com", "password");
+    await app.settle();
+    assert.equal(device.store.get("refreshToken"), device.latest());
+});
+
+test("Google sign-in marks the running session as remembered", async () => {
+    const device = makeDevice();
+    const app = await device.start();
+    await app.session().loginGoogle("code");
+    await app.settle();
+    assert.equal(app.session().rememberMe, true);
+    assert.equal((await device.start()).session().session.authenticated, true);
+});
+
+test("a user who did not choose Remember me is not stored or signed in again", async () => {
+    const device = makeDevice();
+    const app = await device.start();
+    await app.session().login("user@example.com", "password");
+    await app.settle();
+    assert.equal(app.session().session.authenticated, true);
+    assert.equal(device.store.size, 0);
+    assert.equal((await device.start()).session().session.authenticated, false);
+});

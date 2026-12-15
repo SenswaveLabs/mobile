@@ -312,7 +312,7 @@ clients expect string arrays and reject the object catalogs.
 
 - Email/password, Google OAuth, register + email confirmation, forgot/reset password.
 - Token type: Bearer JWT. Access + refresh tokens stored in `expo-secure-store` when `rememberMe` is on.
-- App start: check API compatibility → auto-login via stored refresh token.
+- App start: check API compatibility → auto-login via stored refresh token. Restore `rememberMe` from storage first and store the returned tokens, otherwise the saved refresh token expires (14 days by default in ASP.NET Identity) despite regular use.
 - After any successful login → redirect to `/consents` (consent gate).
 
 **Consent flow**

@@ -175,6 +175,7 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
         if (forceRememberMe) {
             await SecureStore.setItemAsync(RememberMeName, RememberedValue);
+            setRememberMe(true);
         }
 
         if (rememberMe || forceRememberMe) {
@@ -527,6 +528,8 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
                 return;
             }
 
+            setRememberMe(true);
+
             const refreshToken = await SecureStore.getItemAsync(RefreshTokenName);
 
             if (!refreshToken) {
@@ -553,7 +556,9 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
                 console.debug("[Session Provider] Token refreshed successfully");
 
                 const data: Tokens = await response.response!.json();
-                await successfulLogin(data);
+                // This closure still has the initial rememberMe. Store the new tokens, or the
+                // saved refresh token expires even when the app is used every day.
+                await successfulLogin(data, true);
                 return;
             }
 
