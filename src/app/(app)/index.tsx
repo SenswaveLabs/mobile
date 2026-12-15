@@ -19,16 +19,14 @@ import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { useDeviceLayout } from "@/hooks/useDeviceLayout";
-import HomeDetails from "./home/details";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { FC, useCallback, useRef, useState } from "react";
-import { BackHandler, Keyboard, StyleSheet, Text, View } from "react-native";
+import { BackHandler, StyleSheet, Text, View } from "react-native";
 
-type HomeSection = "devices" | "automations" | "home";
+type HomeSection = "devices" | "automations";
 const homeSections: { key: HomeSection; label: string; icon: string }[] = [
     { key: "devices", label: "Devices", icon: "grid-outline" },
     { key: "automations", label: "Automations", icon: "flash-outline" },
-    { key: "home", label: "Home", icon: "home-outline" },
 ];
 
 const Index: FC = () => {
@@ -40,7 +38,6 @@ const Index: FC = () => {
     const [showExitDialog, setShowExitDialog] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [section, setSection] = useState<HomeSection>("devices");
-    const [homeVisited, setHomeVisited] = useState(false);
     const sectionRef = useRef(section);
     sectionRef.current = section;
 
@@ -58,12 +55,6 @@ const Index: FC = () => {
             };
         }, []),
     );
-
-    const changeSection = (next: HomeSection) => {
-        Keyboard.dismiss();
-        if (next === "home") setHomeVisited(true);
-        setSection(next);
-    };
 
     const onRefresh = async () => {
         setRefreshing(true);
@@ -137,7 +128,7 @@ const Index: FC = () => {
                                 </>
                             }
                         />
-                    ) : section === "devices" ? (
+                    ) : (
                         <DeviceList
                             layout={layout}
                             header={
@@ -147,6 +138,13 @@ const Index: FC = () => {
                                     <View style={homeListStyles.heading}>
                                         <ContentSection
                                             title="Devices"
+                                            helper={
+                                                canManage && devices.devices.length > 0
+                                                    ? homes.current.rooms.length > 0
+                                                        ? "Hold a room or device for settings."
+                                                        : "Hold a device for settings."
+                                                    : undefined
+                                            }
                                             headerAction={
                                                 <View style={homeListStyles.headingActions}>
                                                     {canManage &&
@@ -176,17 +174,6 @@ const Index: FC = () => {
                                                 </View>
                                             }
                                         />
-                                        {canManage && devices.devices.length > 0 && (
-                                            <Text
-                                                style={[
-                                                    homeListStyles.helper,
-                                                    { color: colors.authMuted },
-                                                ]}>
-                                                {homes.current.rooms.length > 0
-                                                    ? "Hold a room or device for settings."
-                                                    : "Hold a device for settings."}
-                                            </Text>
-                                        )}
                                     </View>
                                     <RoomsView />
                                 </View>
@@ -205,18 +192,12 @@ const Index: FC = () => {
                                 </View>
                             }
                         />
-                    ) : null}
-                    {/* Stays mounted after the first visit so a draft survives switching sections. */}
-                    {homeVisited && (
-                        <View style={section === "home" ? styles.section : styles.hidden}>
-                            <HomeDetails key={homes.current.id} />
-                        </View>
                     )}
                     <BottomTabs
                         accessibilityLabel="Home sections"
                         items={homeSections}
                         value={section}
-                        onChange={changeSection}
+                        onChange={setSection}
                     />
                 </>
             )}
@@ -229,8 +210,6 @@ export default Index;
 const styles = StyleSheet.create({
     homeError: { padding: 16, gap: 12, width: "100%", maxWidth: 448, alignSelf: "center" },
     container: { flex: 1 },
-    section: { flex: 1 },
-    hidden: { display: "none" },
     note: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginTop: 24 },
     noteText: { flex: 1, fontSize: 14, lineHeight: 20 },
 });

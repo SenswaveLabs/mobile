@@ -80,7 +80,7 @@ function InternalLayout() {
             <Stack.Screen
                 name="home/details"
                 options={{
-                    header: () => <DefaultHeader titlePrefix="Home" variant="brand" />,
+                    header: () => <DefaultHeader titlePrefix="Home settings" variant="brand" />,
                 }}
             />
 

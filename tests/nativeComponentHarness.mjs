@@ -207,6 +207,7 @@ export function mountNativeComponent(
         Platform: { select: (values) => values.default },
         useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }),
         AccessibilityInfo: { announceForAccessibility: () => {} },
+        Keyboard: { dismiss: () => {} },
     };
     const cache = new Map();
     function load(filePath) {

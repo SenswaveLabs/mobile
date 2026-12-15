@@ -120,6 +120,13 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
             <View style={homeListStyles.heading}>
                 <ContentSection
                     title="Automations"
+                    helper={
+                        automationItems.length === 0
+                            ? undefined
+                            : canManage
+                              ? "Tap to edit. Use the switch to enable or disable it."
+                              : "Tap to see its conditions and results."
+                    }
                     headerAction={
                         <View style={homeListStyles.headingActions}>
                             {canManage && homeId ? (
@@ -138,13 +145,6 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
                         </View>
                     }
                 />
-                {automationItems.length > 0 && (
-                    <Text style={[homeListStyles.helper, { color: colors.authMuted }]}>
-                        {canManage
-                            ? "Tap to edit. Use the switch to enable or disable it."
-                            : "Tap to see its conditions and results."}
-                    </Text>
-                )}
             </View>
             {error ? (
                 <View style={styles.error} accessibilityRole="alert">

@@ -31,3 +31,29 @@ test("resource headers fall back to the kind without a subtitle until the name i
         assert.equal(props.subtitle, undefined);
     }
 });
+
+test("section titles and helpers keep one position with or without a header action", () => {
+    const mount = (props) =>
+        mountNativeComponent("src/components/common/ContentSection.tsx", {
+            props: { title: "Rooms", helper: "Organize devices by room.", ...props },
+            modules: (react) => {
+                const Children = { toArray: (nodes) => [nodes].flat().filter(Boolean) };
+                return { react: { ...react, Children } };
+            },
+        });
+    const flat = (style) => Object.assign({}, ...[style].flat().filter(Boolean));
+    const geometry = (section) => {
+        const [header, helper] = section.output().props.children;
+        const [heading, action] = header.props.children;
+        const title = flat(heading.props.style).paddingTop + 28;
+        // A 48 dp action must not make the header taller than the title.
+        const actionHeight = action ? 48 + flat(action.props.style).marginBottom : 0;
+        return {
+            title,
+            header: Math.max(title, actionHeight, flat(header.props.style).minHeight ?? 0),
+            helperGap: flat(helper.props.style).marginTop,
+        };
+    };
+    assert.deepEqual(geometry(mount({ headerAction: "Add" })), geometry(mount()));
+    assert.equal(geometry(mount()).header, geometry(mount()).title);
+});

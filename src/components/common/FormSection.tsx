@@ -10,11 +10,6 @@ interface FormSectionProps {
     helper?: string;
     actions?: ReactNode;
     separated?: boolean;
-    /**
-     * "page" (default) is a 24/32 page title. "section" matches `ContentSection`
-     * (20/28 in a 48 dp row) for forms that sit beside Home list sections.
-     */
-    variant?: "page" | "section";
     children: ReactNode;
 }
 
@@ -23,29 +18,21 @@ const FormSection: FC<FormSectionProps> = ({
     helper,
     actions,
     separated = false,
-    variant = "page",
     children,
 }) => {
-    const section = variant === "section";
     const { colors } = useTheme().current;
 
     return (
         <View style={separated && styles.separated}>
             <View style={styles.fields}>
                 {(!!title || !!helper) && (
-                    <View style={[styles.intro, section && styles.sectionIntro]}>
+                    <View style={styles.intro}>
                         {!!title && (
-                            <View style={section && styles.sectionTitleRow}>
-                                <Text
-                                    accessibilityRole="header"
-                                    style={[
-                                        styles.title,
-                                        section && styles.sectionTitle,
-                                        { color: colors.authForeground },
-                                    ]}>
-                                    {title}
-                                </Text>
-                            </View>
+                            <Text
+                                accessibilityRole="header"
+                                style={[styles.title, { color: colors.authForeground }]}>
+                                {title}
+                            </Text>
                         )}
                         {!!helper && (
                             <Text style={[styles.helper, { color: colors.authMuted }]}>
@@ -68,9 +55,6 @@ const styles = StyleSheet.create({
     fields: { gap: 24 },
     intro: { gap: 8 },
     title: { fontSize: 24, lineHeight: 32, fontWeight: "600" },
-    sectionIntro: { gap: 2 },
-    sectionTitleRow: { minHeight: 48, justifyContent: "center" },
-    sectionTitle: { fontSize: 20, lineHeight: 28 },
     helper: { fontSize: 14, lineHeight: 20 },
     actions: { paddingTop: 24, gap: 12 },
 });

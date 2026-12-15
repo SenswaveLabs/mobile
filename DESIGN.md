@@ -226,7 +226,7 @@ selectable 16/24 values in full foreground, without disabled-control opacity.
 - **Metadata** (`typography.metadata`): room and secondary context.
 - **Readout** (`typography.readout`): prominent numeric device values.
 - **Page title** (`typography.page-title`): the heading of a standalone create or edit form (`FormSection`, default variant) and the Home app bar's home name.
-- **Section title** (`typography.section-title`): section headings in a 48 dp row (`ContentSection`, and `FormSection` with `variant="section"`). Devices, Automations and the Home tab's Details all use it, so switching Home tabs keeps the heading's size and position.
+- **Section title** (`typography.section-title`): section headings in a 48 dp row (`ContentSection`). Devices and Automations both use it, so switching Home tabs keeps the heading's size and position.
 - **Header title** (`typography.header-title`): the stack header title in `DefaultHeader` and `ResourceHeader`.
 
 ## Layout
@@ -267,9 +267,9 @@ Quiet, canvas-colored chrome that gets out of the way of devices and controls.
 
 - **Screen header (`DefaultHeader`):** 56 dp minimum, canvas background, 16 dp gutter. A 48 dp Back target with a 16 dp arrow, then the title (18/24 dp, 600, up to two lines) with an optional single-line 12/16 dp muted `subtitle` for status such as "Offline · Living room". An optional `trailing` slot holds one 48 dp action, such as the Device settings gear (22 dp). The device screen puts the device name, status and gear here so no title row sits above the dashboard.
 - **Resource header (`ResourceHeader`):** detail screens title the header with the resource being edited, not its type: the device (in Device settings, "Settings · <room>"), automation, operation, widget or dashboard name over a muted "<Kind> · <context>" line, such as "Operation · Number · Pico Controller", "Widget · Radio · <operation>", "Dashboard · <device>" or "Automation · Enabled". Until the name loads, and in recovery states, the title is just the kind. The content below drops the repeated "<Kind> details" heading and any helper that only restates it; create screens keep their "Create …" heading and helper.
-- **Home app bar (`ProfileHeader`):** growing 64 dp minimum with separate named 48 dp targets for the home picker (24/32 dp, 600 home name) and the profile avatar. A single muted 12/18 dp status line appears only for a connected data source.
-- **Bottom pill tabs (`BottomTabs`):** a floating, horizontally scrollable pill bar for switching sections in place: Devices / Automations / Home on the home screen, and dashboards on the device screen when there are two or more (hidden while the device is offline). The bar uses the subtle tile fill with 4 dp padding; each tab is a pill of at least 48 dp with a 14/20 dp label and an optional 18 dp icon stacked above it. The selected tab uses the amber accent fill with on-accent icon and text at 600 weight, like other selected options; others use foreground text at 500. Android Back returns to the first section before leaving the screen.
-- **Top tabs (`TabBar`):** underlined tabs for settings-style forms that stay mounted while switching: Device settings (Overview, Widgets, Dashboards) and Automation details (Conditions & results, Details). Tabs are 48 dp, share the width (`grow` gives long labels more room), and sit on a hairline tile-border rule. The selected tab has a 2 dp foreground underline and 600 foreground text; others use muted text at 500.
+- **Home app bar (`ProfileHeader`):** growing 64 dp minimum with separate named 48 dp targets for the home picker (24/32 dp, 600 home name), the Home settings gear (22 dp) and the profile avatar. A single muted 12/18 dp status line appears only for a connected data source.
+- **Bottom pill tabs (`BottomTabs`):** a floating, horizontally scrollable pill bar for switching sections in place: Devices / Automations on the home screen, and dashboards on the device screen when there are two or more (hidden while the device is offline). The bar uses the subtle tile fill with 4 dp padding; each tab is a pill of at least 48 dp with a 14/20 dp label and an optional 18 dp icon stacked above it. The selected tab uses the amber accent fill with on-accent icon and text at 600 weight, like other selected options; others use foreground text at 500. Android Back returns to the first section before leaving the screen.
+- **Top tabs (`TabBar`):** underlined tabs for settings-style forms that stay mounted while switching: Device settings (Overview, Widgets, Dashboards), Home settings (Overview, Rooms, Data source, Sharing; members see only Overview and Rooms) and Automation details (Conditions & results, Details). Tabs are 48 dp, share the width (`grow` gives long labels more room), and sit on a hairline tile-border rule. The selected tab has a 2 dp foreground underline and 600 foreground text; others use muted text at 500.
 
 ### Shared Native Controls
 
@@ -350,7 +350,8 @@ Device settings (`device/details`) is the single place to configure a device, be
 
 - **Secondary section actions:** Match Devices/Add device. Use
   `ContentSection.headerAction` with `SectionHeaderAction` beside the heading;
-  helper text belongs below. Add operation follows this rule in both picker and
+  helper text belongs 2 dp below the title, at the same position with or without an
+  action. Add operation follows this rule in both picker and
   management views.
 - **Icon fields:** Match Create Home's selected-value field and four-column icon
   bottom sheet. Dashboard and Radio offer their historical 16/15 contextual keys,

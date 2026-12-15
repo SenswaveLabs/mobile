@@ -1444,7 +1444,7 @@ test("home header keeps accessible navigation beside a wrapping connected subtit
             .elements()
             .find(
                 (node) =>
-                    node.type === "Pressable" && node.props.accessibilityLabel === "Home details",
+                    node.type === "Pressable" && node.props.accessibilityLabel === "Home settings",
             );
     const flatten = (style) => Object.assign({}, ...(Array.isArray(style) ? style : [style]));
 
@@ -1475,8 +1475,8 @@ test("home header keeps accessible navigation beside a wrapping connected subtit
     );
     assert.equal(
         header.elements().filter((node) => node.props?.accessibilityRole === "button").length,
-        1,
-        "only the home picker is a header button; Home details moved to the bottom bar",
+        2,
+        "the home picker and Home settings are the header buttons beside the avatar",
     );
 
     const identity = header
@@ -1502,9 +1502,12 @@ test("home header keeps accessible navigation beside a wrapping connected subtit
 
     const pickerStyle = flatten(homePicker().props.style({ pressed: false }));
     assert.equal(pickerStyle.minHeight, 48);
-    assert.equal(homeDetails(), undefined, "Home details moved to the bottom Home section");
+    const settingsStyle = flatten(homeDetails().props.style({ pressed: false }));
+    assert.equal(settingsStyle.width, 48);
+    assert.equal(settingsStyle.height, 48);
     homePicker().props.onPress();
-    assert.deepEqual(navigation, ["home/list"]);
+    homeDetails().props.onPress();
+    assert.deepEqual(navigation, ["home/list", "home/details"]);
     const avatar = header.elements().find((node) => node.type === "UserProfileImage");
     assert.equal(avatar.props.size, 48);
     assert.equal(avatar.props.enableNavigation, true);
@@ -1910,7 +1913,6 @@ test("home entry exists for Display without a source", () => {
                         return { remove() {} };
                     },
                 },
-                Keyboard: { dismiss() {} },
             },
             "@rn-primitives/portal": { PortalHost: "PortalHost" },
             "@/contexts/domain/HomeProvider": { useHomes: () => homes },
@@ -1935,7 +1937,6 @@ test("home entry exists for Display without a source", () => {
             "@/components/device/DeviceList": "DeviceList",
             "@/components/automations/AutomationList": "AutomationList",
             "@/components/common/BottomTabs": "BottomTabs",
-            "./home/details": "HomeDetails",
             "@/components/device/DeviceLayoutToggle": "DeviceLayoutToggle",
             "@/components/home/NoHomeScreen": "NoHomeScreen",
             "@/components/home/widgets/HomeStateWidget": "HomeStateWidget",
@@ -1956,7 +1957,7 @@ test("home entry exists for Display without a source", () => {
     const sections = () => component.elements().find((node) => node.type === "BottomTabs");
     assert.deepEqual(
         Array.from(sections().props.items, (item) => item.label),
-        ["Devices", "Automations", "Home"],
+        ["Devices", "Automations"],
     );
     assert.equal(sections().props.value, "devices");
     assert.ok(component.elements().some((node) => node.type === "DeviceList"));
@@ -1971,25 +1972,13 @@ test("home entry exists for Display without a source", () => {
         "data-source problems stay visible on Automations",
     );
     assert.equal(
-        component.elements().some((node) => node.type === "HomeDetails"),
-        false,
-        "Home details load on the first visit",
-    );
-    assert.equal(
         component.elements().some((node) => node.type === "DeviceList"),
         false,
     );
-    sections().props.onChange("home");
-    component.render();
-    assert.ok(component.elements().some((node) => node.type === "HomeDetails"));
     assert.deepEqual(navigation, [], "Sections switch in place without navigation");
     assert.equal(component.text().includes("Add device"), false);
     sections().props.onChange("devices");
     component.render();
-    assert.ok(
-        component.elements().some((node) => node.type === "HomeDetails"),
-        "Home details stay mounted so a draft survives",
-    );
     assert.ok(component.elements().some((node) => node.type === "DeviceList"));
 });
 

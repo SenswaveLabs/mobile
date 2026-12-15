@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
-    // Icon above the label keeps all three Home sections visible on 360 dp phones.
+    // Icon above the label keeps the Home sections visible on narrow phones and large text.
     iconTab: { flexDirection: "column", gap: 2, paddingHorizontal: 8, paddingVertical: 6 },
     label: { fontSize: 14, lineHeight: 20 },
 });

@@ -198,7 +198,7 @@ test("editing sends only changed fields and uses the last save as its baseline",
 
 function mountRoute(
     file,
-    { current = home, post, patch, remove, get, initialize, setCurrent, refreshRooms } = {},
+    { current = home, post, patch, remove, get, initialize, setCurrent, refreshRooms, tab } = {},
 ) {
     const navigation = [];
     const requests = [];
@@ -213,6 +213,8 @@ function mountRoute(
         modules: {
             "@/components/home/HomeForm": "HomeForm",
             "@/components/homeSharing/HomeSharingList": "HomeSharingList",
+            "@/components/common/TabBar": "TabBar",
+            "@/components/headers/ResourceHeader": "ResourceHeader",
             "@/components/common/ContentSection": "ContentSection",
             "@/components/common/ListRow": "ListRow",
             "@/components/common/Button": "Button",
@@ -278,8 +280,17 @@ function mountRoute(
         },
     });
     const blur = focus?.();
+    const openTab = (key) => {
+        route
+            .elements()
+            .find((node) => node.type === "TabBar")
+            .props.onChange(key);
+        route.render();
+    };
+    if (tab) openTab(tab);
     return {
         ...route,
+        openTab,
         navigation,
         requests,
         blur,
@@ -384,6 +395,7 @@ test("saving home details keeps the form mounted through failure", async () => {
 
 test("failed data-source loading stays local and offers retry", async () => {
     const route = mountRoute("src/app/(app)/home/details.tsx", {
+        tab: "source",
         current: { ...home, dataSource: { id: "source-1", name: "MQTT", state: "Working" } },
     });
     route.flushEffects();
@@ -399,17 +411,21 @@ test("owner and member details expose only their applicable destructive action",
     const member = mountRoute("src/app/(app)/home/details.tsx", {
         current: { ...home, isOwner: false },
     });
-    assert.ok(owner.elements().some((node) => node.type === "HomeSharingList"));
-    assert.ok(!member.elements().some((node) => node.type === "HomeSharingList"));
     assert.ok(owner.elements().some((node) => /delete home/i.test(node.props?.name)));
     assert.ok(member.elements().some((node) => /leave home/i.test(node.props?.name)));
     assert.ok(!member.elements().some((node) => /delete home/i.test(node.props?.name)));
     assert.equal(owner.form().props.readOnly, false);
     assert.equal(member.form().props.readOnly, true);
+    owner.openTab("sharing");
+    assert.ok(owner.elements().some((node) => node.type === "HomeSharingList"));
+    assert.ok(owner.form(), "the form stays mounted so a draft survives switching tabs");
+    member.openTab("sharing");
+    assert.ok(!member.elements().some((node) => node.type === "HomeSharingList"));
 });
 
 test("Home details passes current home ID to source selection", () => {
     const route = mountRoute("src/app/(app)/home/details.tsx", {
+        tab: "source",
         current: { ...home, isOwner: true },
     });
     const assign = route
@@ -422,8 +438,9 @@ test("Home details passes current home ID to source selection", () => {
     ]);
 });
 
-test("home details puts rooms before owner settings and gates room management by permission", () => {
+test("home settings show every section to owners and only Overview and Rooms to members", () => {
     const manager = mountRoute("src/app/(app)/home/details.tsx", {
+        tab: "rooms",
         current: {
             ...home,
             isOwner: true,
@@ -458,13 +475,15 @@ test("home details puts rooms before owner settings and gates room management by
     assert.deepEqual(JSON.parse(JSON.stringify(manager.navigation)), [
         { pathname: "home/room/details", params: { id: "room-1" } },
     ]);
-    const roomIndex = manager.elements().indexOf(section);
-    const dataSourceIndex = manager
-        .elements()
-        .findIndex((node) => node.type === "ContentSection" && node.props.title === "Data source");
-    assert.ok(roomIndex < dataSourceIndex, "Rooms precede owner-only settings");
+    const tabs = (route) =>
+        Array.from(
+            route.elements().find((node) => node.type === "TabBar").props.items,
+            (item) => item.label,
+        );
+    assert.deepEqual(tabs(manager), ["Overview", "Rooms", "Data source", "Sharing"]);
 
     const display = mountRoute("src/app/(app)/home/details.tsx", {
+        tab: "rooms",
         current: {
             ...home,
             isOwner: false,
@@ -484,10 +503,11 @@ test("home details puts rooms before owner settings and gates room management by
             .headerAction,
         undefined,
     );
+    assert.deepEqual(tabs(display), ["Overview", "Rooms"]);
+    display.openTab("source");
     assert.ok(
-        !display
-            .elements()
-            .some((node) => node.type === "ContentSection" && node.props.title === "Data source"),
+        !display.elements().some((node) => node.props?.title === "Data source"),
+        "members cannot open the owner data source section",
     );
 });
 
@@ -498,6 +518,7 @@ test("empty rooms offer one outlined Add room action only to home managers", asy
         [false, false, false],
     ]) {
         const route = mountRoute("src/app/(app)/home/details.tsx", {
+            tab: "rooms",
             current: { ...home, isOwner, canManage, rooms: [] },
         });
         await settle();
@@ -525,6 +546,7 @@ test("empty rooms offer one outlined Add room action only to home managers", asy
 test("empty-room loading and failure retain recovery instead of showing an empty action", async () => {
     let finish;
     const route = mountRoute("src/app/(app)/home/details.tsx", {
+        tab: "rooms",
         current: { ...home, rooms: [] },
         refreshRooms: () => new Promise((resolve) => (finish = resolve)),
     });
@@ -545,6 +567,7 @@ test("empty-room loading and failure retain recovery instead of showing an empty
 test("empty-room Add and populated room actions respect the parent save lock", async () => {
     let finishEmpty;
     const empty = mountRoute("src/app/(app)/home/details.tsx", {
+        tab: "rooms",
         current: { ...home, rooms: [] },
         patch: () => new Promise((resolve) => (finishEmpty = resolve)),
     });
@@ -567,6 +590,7 @@ test("empty-room Add and populated room actions respect the parent save lock", a
 
     let finish;
     const busy = mountRoute("src/app/(app)/home/details.tsx", {
+        tab: "rooms",
         patch: () => new Promise((resolve) => (finish = resolve)),
         current: { ...home, rooms: [{ id: "room-1", name: "Kitchen" }] },
     });
@@ -590,6 +614,7 @@ test("empty-room Add and populated room actions respect the parent save lock", a
 
 test("room removal requires confirmation, names unassigned devices, and cancel sends no request", () => {
     const route = mountRoute("src/app/(app)/home/details.tsx", {
+        tab: "rooms",
         current: { ...home, rooms: [{ id: "room-1", name: "Kitchen" }] },
     });
     const remove = () =>
@@ -637,6 +662,7 @@ test("room deletion locks duplicates, preserves failures, and refresh recovery n
     let refreshAttempts = 0;
     let finish;
     const route = mountRoute("src/app/(app)/home/details.tsx", {
+        tab: "rooms",
         current: { ...home, rooms: [{ id: "room-1", name: "Kitchen" }] },
         remove: () => {
             deleteAttempts++;
@@ -688,6 +714,7 @@ test("room deletion locks duplicates, preserves failures, and refresh recovery n
 test("room delete and refresh locks clear after finishing while details are blurred", async () => {
     let finishDelete;
     const route = mountRoute("src/app/(app)/home/details.tsx", {
+        tab: "rooms",
         current: { ...home, rooms: [{ id: "room-1", name: "Kitchen" }] },
         remove: () => new Promise((resolve) => (finishDelete = resolve)),
         refreshRooms: async () => false,
@@ -718,6 +745,7 @@ test("room refresh retry releases its lock when it finishes while details are bl
     let refreshAttempts = 0;
     let finishRetry;
     const route = mountRoute("src/app/(app)/home/details.tsx", {
+        tab: "rooms",
         current: { ...home, rooms: [{ id: "room-1", name: "Kitchen" }] },
         refreshRooms: () => {
             refreshAttempts++;
@@ -756,6 +784,7 @@ test("accepted room refresh recovery blocks other deletes until refresh succeeds
     let deleteAttempts = 0;
     let refreshAttempts = 0;
     const route = mountRoute("src/app/(app)/home/details.tsx", {
+        tab: "rooms",
         current: {
             ...home,
             rooms: [
@@ -831,6 +860,7 @@ test("accepted room refresh recovery blocks other deletes until refresh succeeds
 
 test("room removal tracks its initiating focus target and suppresses home trigger while open", () => {
     const route = mountRoute("src/app/(app)/home/details.tsx", {
+        tab: "rooms",
         current: { ...home, rooms: [{ id: "room-1", name: "Kitchen" }] },
     });
     const remove = route
@@ -853,6 +883,7 @@ test("room removal tracks its initiating focus target and suppresses home trigge
 
 test("room load failure stays local, offers retry and retains cached rows", async () => {
     const route = mountRoute("src/app/(app)/home/details.tsx", {
+        tab: "rooms",
         current: { ...home, rooms: [{ id: "room-1", name: "Kitchen" }] },
         refreshRooms: async () => false,
     });
@@ -1014,6 +1045,7 @@ test("a deletion completed after Back still invalidates its home without navigat
 test("unlinking is locked and remains successful when refreshing the binding fails", async () => {
     let finish;
     const route = mountRoute("src/app/(app)/home/details.tsx", {
+        tab: "source",
         current: { ...home, dataSource: { id: "source-1", name: "MQTT", state: "Working" } },
         remove: () => new Promise((resolve) => (finish = resolve)),
         setCurrent: async () => false,

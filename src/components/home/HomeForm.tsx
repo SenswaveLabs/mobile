@@ -250,12 +250,10 @@ const HomeForm: FC<HomeFormProps> = ({
             contentContainerStyle={[styles.content, edit && styles.editContent]}>
             {edit ? (
                 <FormSection
-                    variant="section"
-                    title="Details"
                     helper={
                         readOnly
                             ? "View this home's name, icon and location. A home manager can change them."
-                            : "Manage this home's name, icon and location."
+                            : undefined
                     }
                     actions={actions}>
                     {fields}
@@ -296,8 +294,7 @@ const styles = StyleSheet.create({
         paddingTop: 24,
         paddingBottom: 16,
     },
-    // Home tab: same top offset as the Devices/Automations headings (8 + 8 dp).
-    editContent: { paddingHorizontal: 16, paddingTop: 16 },
+    editContent: { paddingHorizontal: 16 },
     fields: { gap: 24 },
     intro: { gap: 8 },
     title: { fontSize: 30, lineHeight: 36, fontWeight: "600" },

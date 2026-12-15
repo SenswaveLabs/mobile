@@ -19,14 +19,12 @@ export const homeListStyles = StyleSheet.create({
     /** Everything above the first item: alerts, status, the section heading. */
     header: { gap: 16, marginBottom: 20 },
     /** The section heading with its actions and optional helper line. */
-    heading: { marginTop: 8, gap: 2 },
-    helper: { fontSize: 14, lineHeight: 20 },
+    heading: { marginTop: 8 },
     headingActions: {
         flexDirection: "row",
         flexWrap: "wrap",
         alignItems: "center",
         justifyContent: "flex-end",
         gap: 4,
-        maxWidth: "65%",
     },
 });
