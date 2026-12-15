@@ -298,8 +298,11 @@ tab bar, and it scrolls only when a row would drop below 48 dp (more with larger
 Tiles under 88 dp tall are compact: at least 140 dp wide, Switch, Slider and Color put
 the name beside the control; narrower ones keep a 12/16 dp name. Slider puts it on one
 line with the value, and Color puts it above a 28 dp swatch. A Radio with room for only
-one option shows its name and the selected option's badge, and a tap opens a sheet with
-every option. Larger Radio tiles drop option labels to icons when they no longer fit.
+one option shows its name and the selected option, as an amber pill with the option's name
+or as badge and name when there is room, and a tap opens a sheet with every option. When
+one line cannot hold labelled options, a taller Radio wraps them into rows; only then do
+labels drop to icons, and scrolling is the last resort. Compact names take a second line
+when the tile has room.
 
 Missing readings never look like real values. Slider shows an em dash with a muted thumb,
 Switch an empty dashed track with a dash, Color an empty swatch with a dash (no wheel),

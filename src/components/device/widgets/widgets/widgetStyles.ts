@@ -11,6 +11,10 @@ export const isShortTile = (size?: WidgetSize) => !!size && size.height < 88;
 /** Wide enough for the label and the control side by side. */
 export const isWideTile = (size?: WidgetSize) => !!size && size.width >= 140;
 
+/** A 12/16 dp name above a compact control takes a second line only when the tile has room. */
+export const compactNameLines = (tileHeight: number, controlHeight: number, fontScale: number) =>
+    tileHeight >= controlHeight + 32 * fontScale + 4 ? 2 : 1;
+
 export const widgetStyles = StyleSheet.create({
     compactInsets: { paddingHorizontal: 0 },
     tile: {

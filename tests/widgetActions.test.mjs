@@ -1284,3 +1284,55 @@ test("layout editor widgets never send commands; a tap selects and a hold remove
     target.props.onLongPress();
     assert.deepEqual(events, ["select", "remove"]);
 });
+
+test("a roomy Radio wraps labelled options into rows instead of scrolling", () => {
+    const mount = (count, width, height, columnSpan = 2, rowSpan = 2) => {
+        const options = Array.from({ length: count }, (_, index) => ({
+            optionName: `option-${index}`,
+            displayName: `Option ${index}`,
+            icon: "bulb-outline",
+        }));
+        const radio = mountNativeComponent(
+            "src/components/device/widgets/widgets/RadioWidget.tsx",
+            {
+                props: {
+                    widget: widget("Radio", { options, runtime: { value: "option-0" } }),
+                    positionedWidget: { ...positionedWidget, columnSpan, rowSpan },
+                    disabled: false,
+                    pending: false,
+                    onAction: async () => true,
+                },
+                modules: {
+                    ...commonModules,
+                    "react-native-gesture-handler": { ScrollView: "GestureScrollView" },
+                },
+            },
+        );
+        findElement(
+            radio,
+            (element) => element.type === "View" && element.props.onLayout,
+        ).props.onLayout({ nativeEvent: { layout: { width, height } } });
+        radio.render();
+        return {
+            scroller: findElement(radio, (element) => element.type === "GestureScrollView").props,
+            items: radio
+                .elements()
+                .filter((element) => element.type?.name === "RadioDisplayOption")
+                .map((element) => element.props),
+        };
+    };
+    const square = mount(4, 162, 187);
+    assert.equal(square.scroller.scrollEnabled, false);
+    assert.equal(square.scroller.horizontal, false);
+    assert.equal(square.scroller.contentContainerStyle.flexWrap, "wrap");
+    assert.equal(square.items.length, 4);
+    for (const item of square.items) {
+        assert.equal(item.showLabel, true);
+        assert.ok(item.itemWidth * 2 + 8 <= 144, "two fit side by side");
+        assert.ok(item.itemHeight >= 52);
+    }
+    const row = mount(4, 360, 96, 4, 1);
+    assert.equal(row.scroller.contentContainerStyle.flexWrap, "nowrap", "one line when it fits");
+    const crowded = mount(9, 162, 100);
+    assert.equal(crowded.scroller.scrollEnabled, true, "scrolling stays the last resort");
+});

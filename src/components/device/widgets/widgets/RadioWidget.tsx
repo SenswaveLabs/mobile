@@ -14,7 +14,7 @@ import {
     View,
 } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
-import { isShortTile, widgetStyles, WidgetSize } from "./widgetStyles";
+import { compactNameLines, isShortTile, widgetStyles, WidgetSize } from "./widgetStyles";
 import InvalidWidget from "./InvalidWidget";
 
 interface RadioWidgetProps {
@@ -164,11 +164,18 @@ const RadioWidget: FC<RadioWidgetProps> = ({
     // With room for a single option, scrolling would hide the rest and maybe the selected one.
     // Show the current choice and list every option in a sheet instead.
     const length = horizontal ? contentWidth : optionsHeight;
-    const collapsed = count > 1 && overflows && length < MIN_ITEM * 2 + OPTION_GAP;
+    // A line that cannot hold every labelled option wraps into rows when the tile is tall enough.
+    const wrapped =
+        containerHeight > 0 && (overflows || !showLabels)
+            ? wrapOptions(count, contentWidth, namedHeight, labelledHeight)
+            : undefined;
+    const collapsed = !wrapped && count > 1 && overflows && length < MIN_ITEM * 2 + OPTION_GAP;
     const selected = radioOptions.find((option) => option.optionName === selectedOption);
     const itemLength = Math.max(minItem, slot);
-    const itemWidth = horizontal ? itemLength : Math.max(48, contentWidth);
-    const itemHeight = horizontal ? Math.max(48, optionsHeight) : itemLength;
+    const itemWidth = wrapped?.width ?? (horizontal ? itemLength : Math.max(48, contentWidth));
+    const itemHeight = wrapped?.height ?? (horizontal ? Math.max(48, optionsHeight) : itemLength);
+    const scrolls = overflows && !wrapped;
+    const collapsedLabelled = contentHeight >= COLLAPSED_BADGE + 2 * labelSpace(fontScale);
 
     useEffect(() => {
         setSelectedOption(reportedOption);
@@ -198,7 +205,7 @@ const RadioWidget: FC<RadioWidgetProps> = ({
                 narrow && widgetStyles.compactInsets,
                 { backgroundColor: colors.deviceTileSurface, borderColor: colors.deviceTileBorder },
             ]}>
-            {showName && !collapsed && (
+            {(showName || wrapped) && !collapsed && (
                 <Text
                     // The radiogroup already announces this name.
                     accessible={false}
@@ -229,7 +236,15 @@ const RadioWidget: FC<RadioWidgetProps> = ({
                     leading={
                         <View style={styles.collapsed}>
                             <Text
-                                numberOfLines={1}
+                                numberOfLines={
+                                    collapsedLabelled
+                                        ? 1
+                                        : compactNameLines(
+                                              contentHeight,
+                                              COLLAPSED_PILL * fontScale,
+                                              fontScale,
+                                          )
+                                }
                                 style={[
                                     widgetStyles.label,
                                     widgetStyles.shortLabel,
@@ -240,7 +255,9 @@ const RadioWidget: FC<RadioWidgetProps> = ({
                             <View
                                 style={[
                                     styles.circle,
-                                    styles.collapsedBadge,
+                                    collapsedLabelled
+                                        ? styles.collapsedBadge
+                                        : styles.collapsedPill,
                                     {
                                         backgroundColor: selected
                                             ? colors.authPrimary
@@ -254,13 +271,24 @@ const RadioWidget: FC<RadioWidgetProps> = ({
                                             selected ? colors.authOnPrimary : colors.authForeground
                                         }
                                     />
+                                ) : selected && !collapsedLabelled ? (
+                                    // No room for an icon and its name: the name says more.
+                                    <Text
+                                        numberOfLines={1}
+                                        style={[
+                                            styles.optionLabel,
+                                            styles.pillLabel,
+                                            { color: colors.authOnPrimary },
+                                        ]}>
+                                        {selected.displayName}
+                                    </Text>
                                 ) : selected ? (
                                     <Icon icon={selected.icon} size={16} color="onAccent" />
                                 ) : (
                                     <Text style={{ color: colors.authMuted }}>—</Text>
                                 )}
                             </View>
-                            {contentHeight >= COLLAPSED_BADGE + 2 * labelSpace(fontScale) && (
+                            {collapsedLabelled && (
                                 <Text
                                     numberOfLines={1}
                                     style={[styles.optionLabel, { color: colors.authForeground }]}>
@@ -272,16 +300,18 @@ const RadioWidget: FC<RadioWidgetProps> = ({
                 />
             ) : (
                 <ScrollView
-                    horizontal={horizontal}
+                    horizontal={horizontal && !wrapped}
                     style={styles.scroll}
                     contentContainerStyle={{
-                        flexDirection: horizontal ? "row" : "column",
+                        flexDirection: horizontal || wrapped ? "row" : "column",
+                        flexWrap: wrapped ? "wrap" : "nowrap",
+                        width: wrapped ? contentWidth : undefined,
                         gap: OPTION_GAP,
                     }}
-                    scrollEnabled={overflows}
-                    persistentScrollbar={overflows}
-                    showsHorizontalScrollIndicator={horizontal && overflows}
-                    showsVerticalScrollIndicator={!horizontal && overflows}>
+                    scrollEnabled={scrolls}
+                    persistentScrollbar={scrolls}
+                    showsHorizontalScrollIndicator={horizontal && scrolls}
+                    showsVerticalScrollIndicator={!horizontal && scrolls}>
                     {radioOptions.map((option) => (
                         <RadioDisplayOption
                             key={option.optionName}
@@ -292,7 +322,7 @@ const RadioWidget: FC<RadioWidgetProps> = ({
                             pending={pending}
                             itemWidth={itemWidth}
                             itemHeight={itemHeight}
-                            showLabel={showLabels}
+                            showLabel={showLabels || !!wrapped}
                         />
                     ))}
                 </ScrollView>
@@ -311,10 +341,24 @@ const MIN_BADGE = 32;
 const MAX_BADGE = 48;
 // Name (16), gap (2) and badge fit the smallest 48 dp tile.
 const COLLAPSED_BADGE = 28;
+const COLLAPSED_PILL = 24;
 const NAME_LINE_HEIGHT = 20;
 const NAME_GAP = 4;
 // 12/16 dp label, which follows the system text size, plus the 4 dp gap below the badge.
 const labelSpace = (fontScale: number) => 16 * fontScale + 4;
+
+/** Widest grid of labelled options that fits without scrolling, if any. */
+const wrapOptions = (count: number, width: number, height: number, minHeight: number) => {
+    for (let columns = count - 1; columns >= 1; columns--) {
+        const rows = Math.ceil(count / columns);
+        const item = {
+            width: Math.floor((width - OPTION_GAP * (columns - 1)) / columns),
+            height: Math.floor((height - OPTION_GAP * (rows - 1)) / rows),
+        };
+        if (item.width >= MIN_LABEL_WIDTH && item.height >= minHeight) return item;
+    }
+    return undefined;
+};
 
 const styles = StyleSheet.create({
     tile: { gap: NAME_GAP },
@@ -335,6 +379,14 @@ const styles = StyleSheet.create({
         height: COLLAPSED_BADGE,
         borderRadius: COLLAPSED_BADGE / 2,
     },
+    collapsedPill: {
+        minWidth: 32,
+        maxWidth: "100%",
+        minHeight: COLLAPSED_PILL,
+        paddingHorizontal: 8,
+        borderRadius: COLLAPSED_PILL,
+    },
+    pillLabel: { fontWeight: "600" },
     circle: { alignItems: "center", justifyContent: "center" },
     optionLabel: { fontSize: 12, lineHeight: 16, textAlign: "center", maxWidth: "100%" },
 });

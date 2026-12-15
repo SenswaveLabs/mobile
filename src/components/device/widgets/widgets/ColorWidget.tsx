@@ -1,5 +1,12 @@
 import React, { FC, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
+import {
+    ActivityIndicator,
+    LayoutChangeEvent,
+    StyleSheet,
+    Text,
+    useWindowDimensions,
+    View,
+} from "react-native";
 import ColorPicker, {
     BrightnessSlider,
     ColorFormatsObject,
@@ -10,7 +17,13 @@ import { Pencil } from "lucide-react-native";
 import ColorPickerField from "@/components/common/ColorPickerField";
 import { useTheme } from "@/contexts/ThemeProvider";
 import type { CalculatedWidget } from "../../dashboards/DashboardView";
-import { isShortTile, isWideTile, widgetStyles, WidgetSize } from "./widgetStyles";
+import {
+    compactNameLines,
+    isShortTile,
+    isWideTile,
+    widgetStyles,
+    WidgetSize,
+} from "./widgetStyles";
 
 interface ColorWidgetProps {
     size?: WidgetSize;
@@ -29,6 +42,7 @@ const LABEL_HEIGHT = 20;
 const SLIDER_HEIGHT = 32;
 const GAP = 8;
 const EDIT_TARGET = 48;
+const CELL_SWATCH = 28;
 
 // Black, white and grey look the same at every hue, so the ring alone cannot leave them.
 // Turn a hue picked from one of them into a vivid color instead.
@@ -55,6 +69,7 @@ const ColorWidget: FC<ColorWidgetProps> = ({
     error,
 }) => {
     const { colors } = useTheme().current;
+    const { fontScale } = useWindowDimensions();
     const reported = widget.configuration?.runtime?.value;
     const reportedColor = typeof reported === "string" && validHex(reported) ? reported : undefined;
     const [color, setColor] = useState(reportedColor);
@@ -102,6 +117,7 @@ const ColorWidget: FC<ColorWidgetProps> = ({
     const row = short && isWideTile(tileSize);
     // One short cell: name and swatch share the 48 dp trigger.
     const cell = short && !row;
+    const cellNameLines = compactNameLines(tileSize?.height ?? 0, CELL_SWATCH, fontScale);
     const ring = Math.max(14, Math.round(wheel * 0.12));
     const label = (
         <Text
@@ -161,7 +177,10 @@ const ColorWidget: FC<ColorWidgetProps> = ({
                                 style={[styles.picker, { width: wheel }]}>
                                 <HueCircular
                                     style={{ width: wheel, height: wheel }}
-                                    containerStyle={styles.wheelCenter}>
+                                    containerStyle={[
+                                        styles.wheelCenter,
+                                        { backgroundColor: colors.deviceTileSurface },
+                                    ]}>
                                     <View style={styles.previewWrap}>
                                         <Preview
                                             hideText
@@ -174,7 +193,8 @@ const ColorWidget: FC<ColorWidgetProps> = ({
                                         />
                                     </View>
                                 </HueCircular>
-                                <BrightnessSlider style={styles.slider} />
+                                {/* Grey has no hue, so its track must not turn red. */}
+                                <BrightnessSlider adaptSpectrum style={styles.slider} />
                             </ColorPicker>
                         </View>
                         {/* A sibling above the picker, so its drag gestures cannot take the tap. */}
@@ -227,7 +247,7 @@ const ColorWidget: FC<ColorWidgetProps> = ({
                             cell ? (
                                 <View style={styles.cell}>
                                     <Text
-                                        numberOfLines={1}
+                                        numberOfLines={cellNameLines}
                                         style={[
                                             widgetStyles.label,
                                             widgetStyles.shortLabel,
@@ -285,9 +305,9 @@ const styles = StyleSheet.create({
     },
     cell: { width: "100%", alignItems: "center", gap: 2 },
     cellSwatch: {
-        width: 28,
-        height: 28,
-        borderRadius: 14,
+        width: CELL_SWATCH,
+        height: CELL_SWATCH,
+        borderRadius: CELL_SWATCH / 2,
         borderWidth: 1,
         alignItems: "center",
         justifyContent: "center",
