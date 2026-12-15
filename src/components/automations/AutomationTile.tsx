@@ -15,7 +15,7 @@ interface AutomationTileProps {
     isPressDisabled: boolean;
     variant?: "list" | "grid";
     separator?: boolean;
-    /** Shown only to owners/managers; viewers keep the read-only status line. */
+    /** Shown only to owners/managers; viewers get the status line alone. */
     onToggle?: (next: boolean) => void;
     togglePending?: boolean;
 }
@@ -107,8 +107,7 @@ const AutomationTile: FC<AutomationTileProps> = ({
                             ]}>
                             {automationName}
                         </NativeText>
-                        {/* With a control, its On/Off value already shows the state. */}
-                        {!onToggle && status}
+                        {status}
                     </View>
                 </View>
             </Pressable>
@@ -128,6 +127,7 @@ const AutomationTile: FC<AutomationTileProps> = ({
                             send: onToggle,
                         }}
                         disablePress={isPressDisabled}
+                        showValue={false}
                         layout={horizontal ? "list" : "grid"}
                     />
                 </View>

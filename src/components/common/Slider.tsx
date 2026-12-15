@@ -18,6 +18,8 @@ interface SliderProps {
     onValueChange?: (value: number) => void;
     accessibilityLabel?: string;
     disabled?: boolean;
+    /** No value is known yet: the thumb is muted and any released position is sent. */
+    unknown?: boolean;
 }
 
 const Slider: FC<SliderProps> = ({
@@ -30,6 +32,7 @@ const Slider: FC<SliderProps> = ({
     onValueChange,
     accessibilityLabel = "Value",
     disabled = false,
+    unknown = false,
 }) => {
     const { colors } = useTheme().current;
     // shortcut: slider 5.0.1 allocates an entry per step; revisit this cap after upgrading it.
@@ -60,10 +63,10 @@ const Slider: FC<SliderProps> = ({
         if (disabled) dragging.current = false;
     }, [reportedValue, disabled, min, max, step]);
 
-    const commit = (next: number) => {
+    const commit = (next: number, released = false) => {
         if (disabled || !Number.isFinite(next)) return;
         const bounded = Math.max(min, Math.min(max, next));
-        if (previousValue.current === bounded) return;
+        if (previousValue.current === bounded && !(unknown && released)) return;
         previousValue.current = bounded;
         setValue(bounded);
         onValueSlided?.(bounded);
@@ -98,9 +101,9 @@ const Slider: FC<SliderProps> = ({
                 disabled={disabled}
                 accessibilityLabel={accessibilityLabel}
                 accessibilityRole="adjustable"
-                minimumTrackTintColor={colors.authForeground}
+                minimumTrackTintColor={unknown ? colors.authMuted : colors.authForeground}
                 maximumTrackTintColor="transparent"
-                thumbTintColor={colors.authForeground}
+                thumbTintColor={unknown ? colors.authMuted : colors.authForeground}
                 onSlidingStart={() => {
                     dragging.current = true;
                 }}
@@ -111,7 +114,7 @@ const Slider: FC<SliderProps> = ({
                 }}
                 onSlidingComplete={(next) => {
                     dragging.current = false;
-                    commit(next);
+                    commit(next, true);
                 }}
             />
         </View>

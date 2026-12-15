@@ -63,7 +63,7 @@ const DeviceDashboardsPane: FC<DeviceDashboardsPaneProps> = ({
             }>
             <ContentSection
                 title="Dashboards"
-                helper="Each dashboard is a tab on the device screen. Open one to place widgets on its cells."
+                helper="Each dashboard is a tab on the device screen. Use Edit layout to add or remove its widgets."
                 headerAction={
                     canManage ? (
                         <SectionHeaderAction

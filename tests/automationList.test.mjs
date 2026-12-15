@@ -317,10 +317,15 @@ test("automation rows name their visible status and keep one details target", ()
     control().props.action.send(true);
     assert.deepEqual(toggles, [true]);
     assert.ok(
-        !component
+        component
             .elements()
             .some((node) => node.type === "Text" && node.props.children[0] === "Disabled"),
-        "the On/Off value replaces the status line",
+        "the tile says Disabled, like the details screen",
+    );
+    assert.equal(
+        control().props.showValue,
+        false,
+        "On/Off would read as the automation running now",
     );
     component.render({ ...props, variant: "grid", onToggle() {}, togglePending: true });
     assert.equal(control().props.action.pending, true);

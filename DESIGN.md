@@ -289,20 +289,31 @@ Global RootToast and its keyboard dismissal are retired across next-dev, includi
 
 ### Automation Tiles
 
-Automations reuse the device-tile vocabulary so the Home sections read as one system. Devices and Automations share list geometry (`common/homeList`) and each offers the same list/grid toggle with its own stored choice. Both tiles also share one anatomy (`common/homeTile`): the icon sits beside the name (20 dp icon and 14/20 dp name in cards, 22 dp and 15/21 dp in rows), with details under the name. Owners and managers get the same switch control as device Switch tiles (`SwitchDeviceTile`): an On/Off value and an amber Switch, at the bottom right in cards and at the trailing edge in rows, with a spinner only after 300 ms. Viewers get a 12/18 dp Enabled/Disabled status line instead (green or muted dot). A failed change rolls back and reports in the list-scoped Command Snackbar. Like Devices, a muted helper under the heading explains the row actions when the list has items ("Tap to edit. Use the switch to enable or disable it.").
+Automations reuse the device-tile vocabulary so the Home sections read as one system. Devices and Automations share list geometry (`common/homeList`) and each offers the same list/grid toggle with its own stored choice. Both tiles also share one anatomy (`common/homeTile`): the icon sits beside the name (20 dp icon and 14/20 dp name in cards, 22 dp and 15/21 dp in rows), with details under the name. Every tile says Enabled or Disabled in a 12/18 dp status line under the name (green or muted dot), the same words as the details screen; On/Off would read as the automation running now. Owners and managers also get the amber Switch of device tiles (`SwitchDeviceTile` with `showValue={false}`), at the bottom right in cards and at the trailing edge in rows, with a spinner only after 300 ms. A failed change rolls back and reports in the list-scoped Command Snackbar. Like Devices, a muted helper under the heading explains the row actions when the list has items ("Tap to edit. Use the switch to enable or disable it.").
 
 ### Dashboard Widgets
 
 A dashboard fills the screen: its rows share the height between the header and the
 tab bar, and it scrolls only when a row would drop below 48 dp (more with larger text).
 Tiles under 88 dp tall are compact: at least 140 dp wide, Switch, Slider and Color put
-the name beside the control; narrower ones use 12/16 dp names, and Slider and Color drop
-the visible name but keep it for screen readers. Radio options drop to icons when
-their names no longer fit.
+the name beside the control; narrower ones keep a 12/16 dp name. Slider puts it on one
+line with the value, and Color puts it above a 28 dp swatch. A Radio with room for only
+one option shows its name and the selected option's badge, and a tap opens a sheet with
+every option. Larger Radio tiles drop option labels to icons when they no longer fit.
+
+Missing readings never look like real values. Slider shows an em dash with a muted thumb,
+Switch an empty dashed track with a dash, Color an empty swatch with a dash (no wheel),
+and Radio no selection. The controls still work, so the first command can set a value.
+
+When the home's data source is disconnected, failed or missing, a compact notice above the
+grid says so, all dashboard controls are disabled, and owners get one text action to the
+connection. Connecting, restarting and unknown states show the notice but keep controls on.
+Pull to refresh also rereads the source state.
 
 Dashboard controls reuse the device-tile surface and border roles, 12 dp corners,
-8 dp compact insets and 14/20 dp labels. Button and selected Radio options use the
-amber action role; Switch uses an amber/neutral indicator rather than a red/green
+8 dp compact insets and 14/20 dp labels. On dashboards, amber marks only what is on or
+selected. Button tiles have no state, so they use the subtle tile fill with a stronger
+outline and foreground text. Selected Radio options use amber; Switch uses an amber/neutral indicator rather than a red/green
 card. The Switch grows with its tile, from 40 × 24 dp
 up to 80 × 48 dp, with a 16/24 dp label on large tiles. Display separates its muted name from its 24/32 dp readout and preserves zero
 and missing values. Names truncate within small cells while their accessible names
@@ -337,7 +348,11 @@ screen with no title row, free-cell placeholders, Add/details, placement or unli
 An empty device points managers to Settings › Dashboards. Layout editing lives in
 `device/dashboard/layout`, opened from that tab: there the complete grid is visible
 even when empty, with quiet dashed free cells and neutral add icons, and tapping a
-free cell opens widget choice immediately.
+free cell opens widget choice immediately. Widgets there are previews and never send
+commands. A tap selects one with a 2 dp `focus` outline, and a fixed bottom bar names it and
+offers Remove; holding a widget is a shortcut to the same confirmation. The bar keeps its
+height, so selecting does not resize the grid. Moving or resizing a placed widget means
+removing and adding it again, because the API has no placement update.
 The placement editor uses a neutral selected preview with a 1 dp outline, reserving
 teal for active gesture/focus. Use a subdued move affordance and 16 dp diagonal
 icon on a subtle corner surface within a 48 dp resize hit target; avoid the large

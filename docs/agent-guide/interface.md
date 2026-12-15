@@ -260,8 +260,18 @@ return recovery is scrollable and cannot repeat POST or list refresh.
 - Grid owns dashboard-only widget unlink in one confirmed native dialog. Capture
   device, dashboard and widget IDs, DELETE only the placement, retain the widget
   definition, and remove the local placement after acceptance. Failure keeps the
-  widget and exposes local Retry. Managers can invoke the same action by long
-  press or its named native accessibility action; Display gets no removal callback.
+  widget and exposes local Retry. In the layout editor, widgets are inert: `WidgetView`
+  with `onSelect` blocks commands, pointer events and inner accessibility nodes, and a
+  tap selects the widget. `LayoutEditorBar` then offers Remove; long press and the named
+  native accessibility action open the same dialog. Display gets no removal callback.
+- Read the home data source only through `utils/dataSourceStatus`. Device dashboards
+  show `DashboardSourceNotice` for every state except ready and disable controls when
+  `blocksCommands` is true (missing, disconnected, error). Connecting, restarting and
+  unknown states keep controls available. Pull to refresh also calls
+  `refreshCurrent({ background: true })`, so a missed live update cannot lock controls.
+- Dashboard widgets must distinguish a missing reading from a real value: never fall
+  back to the Slider minimum, Switch off or black. Show the no-reading state from
+  DESIGN.md and keep the control usable.
 - Keep compact props omitted on other `Alert` uses so their established card
   treatment remains unchanged.
 - Widget creation uses one keyboard-aware `FormSection`, with operation context,
@@ -556,11 +566,12 @@ hardware Back. Follow [Validation](validation.md) and report unverified behavior
   down: a section remounts on every switch and would flash the default grid. Automation rows and cards
   reuse the device tile anatomy from `common/homeTile` and the `SwitchDeviceTile`
   control, so change these shared files instead of styling either list alone.
-  Owners/managers get its On/Off value and 52 × 32 dp Switch in a 48 dp target
+  Every tile shows the Enabled/Disabled status line. Owners/managers also get its
+  52 × 32 dp Switch without the On/Off value (`showValue={false}`) in a 48 dp target
   outside the details target; it applies the new
   state immediately, sends `PUT v1/automations/{id}/state` once per pending row,
   rolls back on failure and reports it in the list-scoped snackbar with Retry.
-  Viewers keep the read-only Enabled/Disabled status. Like Devices, a muted helper
+  Like Devices, a muted helper
   under the heading explains the row actions when the list has items.
 - Dashboard room filters expose their names and selected state. Each filter has a 32 dp minimum visual chip with 14 sp text inside a separate 48 × 48 dp minimum touch target; both grow with larger text. `RoomsView` offsets the targets' empty 8 dp so the visible gap is 16 dp above and below the chips; keep the shared `homeList` spacing unchanged. The shared `RoomTile` keeps this compact appearance in disabled dashboard-form previews. Tap filters immediately; owners/managers can hold a room to open its settings. Show the hold-for-settings hint only when devices exist; mention only devices when no rooms exist. When rooms exist, let filters use the full horizontal scroller and keep room creation in Home details → Rooms. With no rooms, omit the filter row and standalone All chip; show all devices. Owners/managers get a quiet "Organize your devices into rooms" hint and Add room action only in this initial state. Read-only members get no creation prompt. If devices are also empty, Add device remains the primary action when a source is assigned. Pull-to-refresh preserves the selected room. The grid has 16 dp side gutters, 8 dp gaps and a 960 dp maximum width: one column below 360 dp or at `fontScale >= 1.25`, two normally, and three at widths of at least 840 dp when text scale permits. Loading, failed reads with Retry, an empty home and an empty room have distinct feedback; an empty room offers View all devices.
 - Home device summaries support List and Grid, selected with the local Reusables `ToggleGroup` in single-choice mode beside Devices. Keep its two named 48 dp targets transparent, without a shared outline. Only the selected choice has a 36 dp rounded square of `deviceTileSubtle` with an 18 dp `authForeground` icon; the other icon uses `authMuted`. No permanent outline appears on either target or indicator. Keyboard focus uses an `authFocus` fill and an `authFieldBackground` icon on that same compact square. Ignore empty/current selections so one layout always remains selected. `useDeviceLayout` persists the choice locally; a late stored read cannot undo a new selection, and writes stay ordered. Default remains Grid. Grid uses growing 112 dp minimum tiles, 12 dp radius/padding and 8 dp gaps. Use the dedicated neutral `deviceTileSurface` and quiet `deviceTileBorder` roles from the approved mockup, 20 dp catalog icon, wrapping 14/20 dp name and 12/18 dp room. List uses open 84 dp minimum rows, 22 dp icons, 15/21 dp names and a quiet boundary between siblings; omit the final boundary. Show readouts/controls beside the identity when they fit and stack them on narrow screens or with large text. Numeric single values use 26/32 dp tabular type; multiple readings use labeled 18/24 dp rows with their own units, growing without truncation. Preserve zero, render Boolean as On/Off and missing readings as an em dash. Boolean Display shows a lock and Read only, including when no reading is available; it has no editable switch. Use neutral device icons and surfaces for both On and Off. Amber belongs only to the editable On switch. Omit redundant Active tags and Open dashboard copy; tapping the summary still opens the dashboard and managers retain long-press settings. Controls remain separate from the navigation target with 48 dp touch areas.

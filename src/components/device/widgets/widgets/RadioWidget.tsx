@@ -1,7 +1,7 @@
+import BottomSheetSelect from "@/components/common/BottomSheetSelect";
 import Icon from "@/components/common/Icon";
 import { useTheme } from "@/contexts/ThemeProvider";
 import type { CalculatedWidget, PositionedWidget } from "../../dashboards/DashboardView";
-import { widgetRemovalAccessibility } from "../widgetAccessibility";
 import type { RadioOption } from "../forms/Radio/RadioForm";
 import React, { FC, useEffect, useState } from "react";
 import {
@@ -18,7 +18,6 @@ import { isShortTile, widgetStyles, WidgetSize } from "./widgetStyles";
 import InvalidWidget from "./InvalidWidget";
 
 interface RadioWidgetProps {
-    operations?: () => void;
     widget: CalculatedWidget;
     positionedWidget: PositionedWidget;
     disabled: boolean;
@@ -30,7 +29,6 @@ interface RadioDisplayOptionProps {
     option: RadioOption;
     isSelected: boolean;
     onPress: (option: RadioOption) => void;
-    operations?: () => void;
     disabled: boolean;
     pending: boolean;
     itemWidth: number;
@@ -42,7 +40,6 @@ const RadioDisplayOption: FC<RadioDisplayOptionProps> = ({
     option,
     isSelected,
     onPress,
-    operations,
     disabled,
     pending,
     itemWidth,
@@ -69,10 +66,8 @@ const RadioDisplayOption: FC<RadioDisplayOptionProps> = ({
                 disabled: isDisabled,
                 busy: pending,
             }}
-            {...widgetRemovalAccessibility(operations)}
             disabled={isDisabled}
             onPress={() => onPress(option)}
-            onLongPress={operations}
             style={[styles.option, { width: itemWidth, height: itemHeight }]}>
             <View
                 style={[
@@ -90,7 +85,7 @@ const RadioDisplayOption: FC<RadioDisplayOptionProps> = ({
                     <Icon
                         icon={option.icon}
                         size={iconSize}
-                        color={isSelected ? "onPrimary" : "brand"}
+                        color={isSelected ? "onAccent" : "brand"}
                     />
                 )}
             </View>
@@ -113,7 +108,6 @@ const RadioDisplayOption: FC<RadioDisplayOptionProps> = ({
 };
 
 const RadioWidget: FC<RadioWidgetProps> = ({
-    operations,
     positionedWidget,
     widget,
     disabled,
@@ -167,6 +161,11 @@ const RadioWidget: FC<RadioWidgetProps> = ({
     const minItem = horizontal ? MIN_ITEM : minItemHeight;
     const slot = share(horizontal ? contentWidth : optionsHeight);
     const overflows = slot < minItem;
+    // With room for a single option, scrolling would hide the rest and maybe the selected one.
+    // Show the current choice and list every option in a sheet instead.
+    const length = horizontal ? contentWidth : optionsHeight;
+    const collapsed = count > 1 && overflows && length < MIN_ITEM * 2 + OPTION_GAP;
+    const selected = radioOptions.find((option) => option.optionName === selectedOption);
     const itemLength = Math.max(minItem, slot);
     const itemWidth = horizontal ? itemLength : Math.max(48, contentWidth);
     const itemHeight = horizontal ? Math.max(48, optionsHeight) : itemLength;
@@ -185,8 +184,7 @@ const RadioWidget: FC<RadioWidgetProps> = ({
         setContainerWidth(event.nativeEvent.layout.width);
     };
 
-    if (radioOptions.length === 0)
-        return <InvalidWidget widget={widget} operations={operations} disabled={disabled} />;
+    if (radioOptions.length === 0) return <InvalidWidget widget={widget} />;
 
     return (
         <View
@@ -200,7 +198,7 @@ const RadioWidget: FC<RadioWidgetProps> = ({
                 narrow && widgetStyles.compactInsets,
                 { backgroundColor: colors.deviceTileSurface, borderColor: colors.deviceTileBorder },
             ]}>
-            {showName && (
+            {showName && !collapsed && (
                 <Text
                     // The radiogroup already announces this name.
                     accessible={false}
@@ -215,6 +213,63 @@ const RadioWidget: FC<RadioWidgetProps> = ({
             )}
             {containerHeight <= 0 || containerWidth <= 0 ? (
                 <ActivityIndicator size="small" color={colors.authForeground} />
+            ) : collapsed ? (
+                <BottomSheetSelect
+                    title={widget.name}
+                    variant="tile"
+                    value={selected?.displayName ?? "No reading"}
+                    options={radioOptions.map((option) => ({
+                        label: option.displayName,
+                        selected: option.optionName === selectedOption,
+                        onPress: () => void handleToggle(option),
+                    }))}
+                    disabled={disabled || pending}
+                    busy={pending}
+                    leadingOnly
+                    leading={
+                        <View style={styles.collapsed}>
+                            <Text
+                                numberOfLines={1}
+                                style={[
+                                    widgetStyles.label,
+                                    widgetStyles.shortLabel,
+                                    { color: disabled ? colors.authMuted : colors.authForeground },
+                                ]}>
+                                {widget.name}
+                            </Text>
+                            <View
+                                style={[
+                                    styles.circle,
+                                    styles.collapsedBadge,
+                                    {
+                                        backgroundColor: selected
+                                            ? colors.authPrimary
+                                            : colors.deviceTileSubtle,
+                                    },
+                                ]}>
+                                {pending ? (
+                                    <ActivityIndicator
+                                        size="small"
+                                        color={
+                                            selected ? colors.authOnPrimary : colors.authForeground
+                                        }
+                                    />
+                                ) : selected ? (
+                                    <Icon icon={selected.icon} size={16} color="onAccent" />
+                                ) : (
+                                    <Text style={{ color: colors.authMuted }}>—</Text>
+                                )}
+                            </View>
+                            {contentHeight >= COLLAPSED_BADGE + 2 * labelSpace(fontScale) && (
+                                <Text
+                                    numberOfLines={1}
+                                    style={[styles.optionLabel, { color: colors.authForeground }]}>
+                                    {selected?.displayName ?? "No reading"}
+                                </Text>
+                            )}
+                        </View>
+                    }
+                />
             ) : (
                 <ScrollView
                     horizontal={horizontal}
@@ -233,7 +288,6 @@ const RadioWidget: FC<RadioWidgetProps> = ({
                             option={option}
                             isSelected={selectedOption === option.optionName}
                             onPress={(selected) => void handleToggle(selected)}
-                            operations={operations}
                             disabled={disabled}
                             pending={pending}
                             itemWidth={itemWidth}
@@ -255,6 +309,8 @@ const MIN_ITEM = 48;
 const MIN_LABEL_WIDTH = 56;
 const MIN_BADGE = 32;
 const MAX_BADGE = 48;
+// Name (16), gap (2) and badge fit the smallest 48 dp tile.
+const COLLAPSED_BADGE = 28;
 const NAME_LINE_HEIGHT = 20;
 const NAME_GAP = 4;
 // 12/16 dp label, which follows the system text size, plus the 4 dp gap below the badge.
@@ -272,6 +328,12 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         gap: 4,
         paddingHorizontal: 2,
+    },
+    collapsed: { width: "100%", alignItems: "center", gap: 2 },
+    collapsedBadge: {
+        width: COLLAPSED_BADGE,
+        height: COLLAPSED_BADGE,
+        borderRadius: COLLAPSED_BADGE / 2,
     },
     circle: { alignItems: "center", justifyContent: "center" },
     optionLabel: { fontSize: 12, lineHeight: 16, textAlign: "center", maxWidth: "100%" },

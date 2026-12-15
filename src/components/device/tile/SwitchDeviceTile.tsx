@@ -12,13 +12,15 @@ interface SwitchTileAction {
     send: (next: boolean) => unknown;
 }
 
-// Shared by device and automation tiles, so both show state the same way.
+// Shared by device and automation tiles, so both use the same control.
 interface SwitchDeviceTileProps {
     name: string;
     action: SwitchTileAction;
     disablePress: boolean;
     inactive?: boolean;
     layout?: DeviceLayout;
+    /** Off when the tile already words the state itself, such as Enabled/Disabled. */
+    showValue?: boolean;
 }
 
 const SwitchDeviceTile: FC<SwitchDeviceTileProps> = ({
@@ -27,6 +29,7 @@ const SwitchDeviceTile: FC<SwitchDeviceTileProps> = ({
     disablePress,
     inactive = false,
     layout = "grid",
+    showValue = true,
 }) => {
     const { colors } = useTheme().current;
     const isOn = action.value === true;
@@ -46,20 +49,22 @@ const SwitchDeviceTile: FC<SwitchDeviceTileProps> = ({
                         )}
                     </View>
                 )}
-                <Text
-                    style={[
-                        styles.label,
-                        layout === "list" && styles.listLabel,
-                        { color: inactive ? colors.authMuted : colors.authForeground },
-                    ]}>
-                    {inactive
-                        ? "—"
-                        : action.value === true
-                          ? "On"
-                          : action.value === false
-                            ? "Off"
-                            : "—"}
-                </Text>
+                {showValue && (
+                    <Text
+                        style={[
+                            styles.label,
+                            layout === "list" && styles.listLabel,
+                            { color: inactive ? colors.authMuted : colors.authForeground },
+                        ]}>
+                        {inactive
+                            ? "—"
+                            : action.value === true
+                              ? "On"
+                              : action.value === false
+                                ? "Off"
+                                : "—"}
+                    </Text>
+                )}
                 {!inactive && (
                     <>
                         <Switch

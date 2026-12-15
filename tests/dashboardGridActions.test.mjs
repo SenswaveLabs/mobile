@@ -13,6 +13,8 @@ const configuration = {
 };
 
 function mountGrid({
+    dataSource = { id: "source-a", name: "Broker", state: "Connected" },
+    homeRefreshes = [],
     canManage = true,
     deleteResult = { isSuccess: true },
     gridConfiguration = configuration,
@@ -22,7 +24,11 @@ function mountGrid({
     const requests = [];
     const pushes = [];
     const refreshes = [];
-    const home = { current: { id: "home-a" }, loading: false };
+    const home = {
+        current: { id: "home-a", isOwner: true, dataSource },
+        loading: false,
+        refreshCurrent: async (options) => homeRefreshes.push(options),
+    };
     let focusEffect;
     const device = {
         deviceId: "device-a",
@@ -71,6 +77,8 @@ function mountGrid({
                 "@/components/common/Loading": "Loading",
                 "@/components/common/SectionHeaderAction": "SectionHeaderAction",
                 "@/components/common/Text": "Text",
+                "../DashboardSourceNotice": "DashboardSourceNotice",
+                "./LayoutEditorBar": "LayoutEditorBar",
                 "@/components/device/widgets/WidgetView": "WidgetView",
                 "@/components/device/widgets/WidgetCommandSnackbar": "WidgetCommandSnackbar",
                 "@/components/ui/alert-dialog": {
@@ -445,4 +453,105 @@ test("Display can retry live commands without management permission", async () =
     mounted.grid.render();
     assert.equal(await mounted.snackbar().props.onRetry(), true);
     assert.equal(attempts, 1);
+});
+
+test("a source that cannot deliver commands turns dashboard controls off", async () => {
+    const source = (state) => ({ id: "source-a", name: "Broker", state });
+    for (const [dataSource, disabled] of [
+        [source("Connected"), false],
+        [source("Working"), false],
+        [source("Connecting"), false],
+        [source("Restarting"), false],
+        [source("SomethingNew"), false],
+        [source("Disconnected"), true],
+        [source("Stopped"), true],
+        [source("NotStarted"), true],
+        [source("Error"), true],
+        [null, true],
+    ]) {
+        const mounted = mountGrid({ canManage: false, dataSource });
+        assert.equal(mounted.widget().props.disabled, disabled, dataSource?.state ?? "missing");
+        assert.ok(mounted.grid.elements().some((node) => node.type === "DashboardSourceNotice"));
+    }
+    const homeRefreshes = [];
+    const stale = mountGrid({ canManage: false, dataSource: null, homeRefreshes });
+    const scroll = stale.grid
+        .elements()
+        .find((node) => node.type === "ScrollView" && node.props.refreshControl);
+    scroll.props.refreshControl.props.onRefresh();
+    await settle();
+    assert.equal(homeRefreshes.length, 1, "pull to refresh also rereads the source state");
+    assert.equal(homeRefreshes[0].background, true);
+});
+
+test("the editor bar removes the selected widget through the same confirmation", () => {
+    const mounted = mountGrid({ gridConfiguration: twoWidgets });
+    const bar = () => mounted.grid.elements().find((node) => node.type === "LayoutEditorBar");
+    assert.equal(bar().props.widgetName, undefined);
+    mounted.widgets()[1].props.onSelect();
+    mounted.grid.render();
+    assert.equal(bar().props.widgetName, "Light B");
+    assert.deepEqual(
+        mounted.widgets().map((node) => node.props.selected),
+        [false, true],
+    );
+    bar().props.onRemove();
+    mounted.grid.render();
+    assert.equal(mounted.dialog().props.open, true);
+    assert.deepEqual(mounted.requests, []);
+    mounted.button("Cancel").props.onPress();
+    mounted.widgets()[1].props.onSelect();
+    mounted.grid.render();
+    assert.equal(bar().props.widgetName, undefined, "a second tap clears the selection");
+
+    const viewer = mountGrid({ canManage: false });
+    assert.equal(viewer.widget().props.onSelect, undefined);
+    assert.ok(!viewer.grid.elements().some((node) => node.type === "LayoutEditorBar"));
+});
+
+test("the source notice explains the state and gives only owners an action", () => {
+    const mount = (home) => {
+        const pushes = [];
+        const notice = mountNativeComponent(
+            "src/components/device/dashboards/DashboardSourceNotice.tsx",
+            {
+                props: { home: { id: "home-a", ...home } },
+                modules: {
+                    "expo-router": { useRouter: () => ({ push: (value) => pushes.push(value) }) },
+                    "@/components/ui/text": { Text: "Text" },
+                    "@/contexts/ThemeProvider": { useTheme: () => ({ current: { colors: {} } }) },
+                    "lucide-react-native": {
+                        CircleAlert: "CircleAlert",
+                        Info: "Info",
+                        Unplug: "Unplug",
+                    },
+                },
+            },
+        );
+        return {
+            notice,
+            pushes,
+            action: () => notice.elements().find((node) => node.type === "Pressable"),
+        };
+    };
+    const source = (state) => ({ id: "source-a", name: "Broker", state });
+    assert.equal(mount({ isOwner: true, dataSource: source("Connected") }).notice.output(), null);
+
+    const owner = mount({ isOwner: true, dataSource: source("Disconnected") });
+    assert.match(owner.notice.text(), /Controls are off/);
+    owner.action().props.onPress();
+    assert.equal(owner.pushes[0].pathname, "dataSource/details");
+    assert.equal(owner.pushes[0].params.id, "source-a");
+
+    const missing = mount({ isOwner: true, dataSource: null });
+    missing.action().props.onPress();
+    assert.equal(missing.pushes[0].pathname, "home/dataSource/select");
+
+    const member = mount({ isOwner: false, dataSource: source("Error") });
+    assert.equal(member.action(), undefined);
+    assert.match(member.notice.text(), /Contact the home owner/);
+
+    const connecting = mount({ isOwner: true, dataSource: source("Connecting") });
+    assert.equal(connecting.action(), undefined);
+    assert.doesNotMatch(connecting.notice.text(), /Controls are off/);
 });

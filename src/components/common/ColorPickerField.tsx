@@ -1,5 +1,5 @@
 import React, { FC, useEffect, useRef, useState } from "react";
-import { PressableProps, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import ColorPicker, { ColorFormatsObject, HueSlider, Panel1 } from "reanimated-color-picker";
 import { CircleAlert } from "lucide-react-native";
 import BottomSheetSelect from "@/components/common/BottomSheetSelect";
@@ -19,10 +19,8 @@ export interface ColorPickerFieldProps {
     variant?: "field" | "tile";
     /** Replaces the color swatch inside a tile trigger. */
     triggerIcon?: React.ReactNode;
-    triggerProps?: Pick<
-        PressableProps,
-        "onLongPress" | "accessibilityActions" | "onAccessibilityAction"
-    >;
+    /** The trigger icon already shows everything, so no HEX text is added under it. */
+    triggerIconOnly?: boolean;
 }
 const validHex = (value: string) => /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value);
 
@@ -36,7 +34,7 @@ const ColorPickerField: FC<ColorPickerFieldProps> = ({
     readOnly = false,
     variant = "field",
     triggerIcon,
-    triggerProps,
+    triggerIconOnly = false,
 }) => {
     const { colors } = useTheme().current;
     const [draft, setDraft] = useState(value);
@@ -133,8 +131,11 @@ const ColorPickerField: FC<ColorPickerFieldProps> = ({
                     backgroundColor: validHex(value) ? value : "transparent",
                     borderColor: colors.authBorder,
                 },
-            ]}
-        />
+            ]}>
+            {variant === "tile" && !validHex(value) && (
+                <Text style={[styles.value, { color: colors.authMuted }]}>—</Text>
+            )}
+        </View>
     );
     if (readOnly)
         return (
@@ -158,13 +159,13 @@ const ColorPickerField: FC<ColorPickerFieldProps> = ({
                         ? `Choose color for ${title}`
                         : `Choose ${title.toLowerCase()}`
                 }
-                value={value || "No color selected"}
+                value={value || (variant === "tile" ? "No reading" : "No color selected")}
                 options={[]}
                 leading={triggerIcon ?? swatch}
                 variant={variant}
                 disabled={disabled || busy}
                 busy={busy}
-                triggerProps={triggerProps}
+                leadingOnly={triggerIconOnly}
                 keyboardAware
                 dismissDisabled={() =>
                     !accepted.current && (locked.current || availability.current.pending)
@@ -285,7 +286,13 @@ const styles = StyleSheet.create({
     label: { fontSize: 14, lineHeight: 20, fontWeight: "500" },
     value: { fontSize: 16, lineHeight: 24 },
     swatch: { width: 32, height: 32, borderWidth: 1, borderRadius: 8 },
-    tileSwatch: { width: 44, height: 44, borderRadius: 22 },
+    tileSwatch: {
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        alignItems: "center",
+        justifyContent: "center",
+    },
     editor: { gap: 16, paddingBottom: 4 },
     previewRow: { flexDirection: "row", alignItems: "center", gap: 12 },
     preview: { width: 40, height: 40, borderWidth: 1, borderRadius: 8 },

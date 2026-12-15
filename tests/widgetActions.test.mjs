@@ -366,16 +366,14 @@ const colorModules = {
     },
 };
 
-test("Color confirms the exact hex value and retains dashboard unlink", async () => {
+test("Color confirms the exact hex value and leaves removal to the layout editor", async () => {
     const actions = [];
-    let removed = 0;
     const color = mountNativeComponent("src/components/device/widgets/widgets/ColorWidget.tsx", {
         props: {
             widget: widget("Color", { runtime: { value: "#000000" } }),
             disabled: false,
             pending: false,
             onAction: async (value) => (actions.push(value), true),
-            operations: () => removed++,
         },
         modules: colorModules,
     });
@@ -387,8 +385,6 @@ test("Color confirms the exact hex value and retains dashboard unlink", async ()
     color.render();
     assert.equal(editor().props.value, "#Ab12Ef");
     assert.deepEqual(actions, ["#Ab12Ef"]);
-    editor().props.triggerProps.onAccessibilityAction({ nativeEvent: { actionName: "longpress" } });
-    assert.equal(removed, 1);
 });
 
 test("a rejected slider action restores a newer reported value received while pending", async () => {
@@ -440,7 +436,7 @@ test("a rejected slider action restores a newer reported value received while pe
     assert.ok(pressableWithLabel(slider, "Test widget, 50"));
 });
 
-test("Display is read-only and InvalidWidget exposes only manager unlink", () => {
+test("Display and InvalidWidget are read-only", () => {
     const display = mountNativeComponent(
         "src/components/device/widgets/widgets/DisplayWidgets.tsx",
         {
@@ -456,25 +452,25 @@ test("Display is read-only and InvalidWidget exposes only manager unlink", () =>
     assert.equal(displayControl.props.onPress, undefined);
     assert.equal(displayControl.props.accessibilityActions, undefined);
 
-    let removals = 0;
     const invalid = mountNativeComponent(
         "src/components/device/widgets/widgets/InvalidWidget.tsx",
         {
             props: {
                 widget: widget("Invalid"),
-                disabled: false,
-                operations: () => removals++,
             },
             modules: commonModules,
         },
     );
-    const invalidControl = findElement(invalid, (element) => element.type === "Pressable");
     assert.equal(
-        invalidControl.props.accessibilityActions[0].label,
-        "Remove widget from dashboard",
+        findElement(invalid, (element) => element.type === "Pressable"),
+        undefined,
     );
-    invalidControl.props.onAccessibilityAction({ nativeEvent: { actionName: "longpress" } });
-    assert.equal(removals, 1);
+    assert.ok(
+        findElement(
+            invalid,
+            (element) => element.props.accessibilityLabel === "Test widget: unavailable",
+        ),
+    );
 });
 
 test("Display keeps zero and missing readings visible with the configured unit", () => {
@@ -1067,4 +1063,224 @@ test("switch widget grows with its tile and keeps the standard size in small cel
         { ...control({ width: 225, height: 300 }) },
         { width: 80, height: 48, padding: 6 },
     );
+});
+
+test("missing readings are shown as unknown instead of minimum, off or black", async () => {
+    for (const runtime of [undefined, {}, { value: null }]) {
+        const sent = [];
+        const props = (type) => ({
+            widget: widget(type, { range: { min: 10, max: 50 }, step: 1, runtime }),
+            disabled: false,
+            pending: false,
+            onAction: async (value) => (sent.push(value), true),
+        });
+        const slider = mountNativeComponent(
+            "src/components/device/widgets/widgets/SliderWidget.tsx",
+            {
+                props: props("Slider"),
+                modules: { ...commonModules, "@/components/common/Slider": "Slider" },
+            },
+        );
+        assert.ok(pressableWithLabel(slider, "Test widget, no reading"));
+        const track = () => findElement(slider, (element) => element.type === "Slider");
+        assert.equal(track().props.unknown, true);
+        track().props.onValueSlided(10);
+        await settleHandler();
+        slider.render();
+        assert.ok(pressableWithLabel(slider, "Test widget, 10"));
+        assert.equal(track().props.unknown, false);
+
+        const toggle = mountNativeComponent(
+            "src/components/device/widgets/widgets/SwitchWidget.tsx",
+            { props: props("Switch"), modules: commonModules },
+        );
+        assert.equal(
+            findElement(toggle, (element) => element.type === "Switch"),
+            undefined,
+        );
+        pressableWithLabel(toggle, "Test widget, no reading").props.onPress();
+        await settleHandler();
+        toggle.render();
+        assert.ok(findElement(toggle, (element) => element.type === "Switch"));
+        assert.deepEqual(sent, [10, true]);
+
+        const color = mountNativeComponent(
+            "src/components/device/widgets/widgets/ColorWidget.tsx",
+            { props: props("Color"), modules: colorModules },
+        );
+        color.output().props.onLayout({ nativeEvent: { layout: { width: 180, height: 240 } } });
+        color.render();
+        assert.equal(
+            findElement(color, (element) => element.type === "ColorPicker"),
+            undefined,
+            "a wheel would point at a color nobody set",
+        );
+        assert.equal(
+            findElement(color, (element) => element.type === "ColorPickerField").props.value,
+            "",
+        );
+    }
+});
+
+test("an unknown Slider sends its minimum only when the user releases it there", () => {
+    const sent = [];
+    const mount = (unknown) =>
+        mountNativeComponent("src/components/common/Slider.tsx", {
+            props: {
+                min: 0,
+                max: 100,
+                step: 1,
+                initialValue: 0,
+                value: 0,
+                unknown,
+                onValueSlided: (value) => sent.push(value),
+            },
+            modules: {
+                ...commonModules,
+                "@react-native-community/slider": { __esModule: true, default: "NativeSlider" },
+            },
+        });
+    const native = (component) =>
+        findElement(component, (element) => element.type === "NativeSlider").props;
+    native(mount(false)).onSlidingComplete(0);
+    native(mount(true)).onValueChange(0);
+    assert.deepEqual(sent, []);
+    native(mount(true)).onSlidingComplete(0);
+    assert.deepEqual(sent, [0]);
+});
+
+test("one-cell Radio names itself, shows the selected option and lists all in a sheet", async () => {
+    const sent = [];
+    const options = ["White", "Color", "RGB"].map((name) => ({
+        optionName: name.toLowerCase(),
+        displayName: name,
+        icon: "bulb-outline",
+    }));
+    const mount = (value) => {
+        const radio = mountNativeComponent(
+            "src/components/device/widgets/widgets/RadioWidget.tsx",
+            {
+                props: {
+                    widget: widget("Radio", { options, runtime: { value } }),
+                    positionedWidget,
+                    disabled: false,
+                    pending: false,
+                    onAction: async (next) => (sent.push(next), true),
+                },
+                modules: {
+                    ...commonModules,
+                    "react-native-gesture-handler": { ScrollView: "GestureScrollView" },
+                    "@/components/common/BottomSheetSelect": "BottomSheetSelect",
+                },
+            },
+        );
+        findElement(
+            radio,
+            (element) => element.type === "View" && element.props.onLayout,
+        ).props.onLayout({ nativeEvent: { layout: { width: 60, height: 50 } } });
+        radio.render();
+        return radio;
+    };
+    const sheet = (radio) => findElement(radio, (element) => element.type === "BottomSheetSelect");
+    const radio = mount("rgb");
+    assert.equal(sheet(radio).props.title, "Test widget");
+    assert.equal(sheet(radio).props.value, "RGB");
+    assert.deepEqual(
+        Array.from(sheet(radio).props.options, (option) => [option.label, option.selected]),
+        [
+            ["White", false],
+            ["Color", false],
+            ["RGB", true],
+        ],
+    );
+    assert.equal(
+        findElement(radio, (element) => element.type === "GestureScrollView"),
+        undefined,
+    );
+    sheet(radio).props.options[0].onPress();
+    await settleHandler();
+    radio.render();
+    assert.deepEqual(sent, ["white"]);
+    assert.equal(sheet(radio).props.value, "White");
+    assert.equal(sheet(mount(undefined)).props.value, "No reading");
+});
+
+test("one-cell Slider and Color keep a visible name", () => {
+    const size = { width: 60, height: 50 };
+    const slider = mountNativeComponent("src/components/device/widgets/widgets/SliderWidget.tsx", {
+        props: {
+            size,
+            widget: widget("Slider", { runtime: { value: 4 } }),
+            disabled: false,
+            pending: false,
+            onAction: async () => true,
+        },
+        modules: { ...commonModules, "@/components/common/Slider": "Slider" },
+    });
+    const color = mountNativeComponent("src/components/device/widgets/widgets/ColorWidget.tsx", {
+        props: {
+            size,
+            widget: widget("Color", { runtime: { value: "#112233" } }),
+            disabled: false,
+            pending: false,
+            onAction: async () => true,
+        },
+        modules: colorModules,
+    });
+    const field = findElement(color, (element) => element.type === "ColorPickerField");
+    assert.equal(field.props.triggerIconOnly, true);
+    for (const nodes of [slider.elements(), color.elements(field.props.triggerIcon)])
+        assert.ok(
+            nodes.some(
+                (element) =>
+                    element.type === "Text" &&
+                    [element.props.children].flat().includes("Test widget"),
+            ),
+        );
+});
+
+test("layout editor widgets never send commands; a tap selects and a hold removes", async () => {
+    const requests = [];
+    const events = [];
+    let focusEffect;
+    const view = mountNativeComponent("src/components/device/widgets/WidgetView.tsx", {
+        props: {
+            calculatedWidget: widget("Button"),
+            positionedWidget,
+            itemWidth: 96,
+            itemHeight: 96,
+            gap: 8,
+            selected: true,
+            onSelect: () => events.push("select"),
+            onRemove: () => events.push("remove"),
+        },
+        modules: {
+            ...commonModules,
+            "expo-router": { useFocusEffect: (callback) => (focusEffect = callback) },
+            "@/contexts/HttpClientProvider": {
+                useHttpClient: () => ({
+                    post: async (path) => (requests.push(path), { isSuccess: true }),
+                }),
+            },
+            "./widgets/ButtonWidget": "ButtonWidget",
+            "./widgets/DisplayWidgets": "DisplayWidget",
+            "./widgets/InvalidWidget": "InvalidWidget",
+            "./widgets/SwitchWidget": "SwitchWidget",
+            "./widgets/SliderWidget": "SliderWidget",
+            "./widgets/ColorWidget": "ColorWidget",
+            "./widgets/RadioWidget": "RadioWidget",
+        },
+    });
+    focusEffect?.();
+    view.flushEffects();
+    const renderer = findElement(view, (element) => element.type?.name === "RenderInternalWidget");
+    assert.equal(await renderer.type(renderer.props).props.onAction(""), false);
+    assert.deepEqual(requests, []);
+    const content = findElement(view, (element) => element.props.pointerEvents === "none");
+    assert.equal(content.props.importantForAccessibility, "no-hide-descendants");
+    const target = pressableWithLabel(view, "Test widget, row 1, column 1");
+    assert.equal(target.props.accessibilityState.selected, true);
+    target.props.onPress();
+    target.props.onLongPress();
+    assert.deepEqual(events, ["select", "remove"]);
 });

@@ -1,12 +1,10 @@
 import { useTheme } from "@/contexts/ThemeProvider";
-import { widgetRemovalAccessibility } from "../widgetAccessibility";
 import type { CalculatedWidget } from "../../dashboards/DashboardView";
 import React, { FC } from "react";
 import { ActivityIndicator, Pressable, Text } from "react-native";
 import { isShortTile, widgetStyles, WidgetSize } from "./widgetStyles";
 
 interface ButtonWidgetProps {
-    operations?: () => void;
     size?: WidgetSize;
     widget: CalculatedWidget;
     disabled: boolean;
@@ -14,37 +12,30 @@ interface ButtonWidgetProps {
     onAction: (value: string | number | boolean) => Promise<boolean>;
 }
 
-const ButtonWidget: FC<ButtonWidgetProps> = ({
-    operations,
-    size,
-    widget,
-    disabled,
-    pending,
-    onAction,
-}) => {
+const ButtonWidget: FC<ButtonWidgetProps> = ({ size, widget, disabled, pending, onAction }) => {
     const { colors } = useTheme().current;
     const short = isShortTile(size);
     const isDisabled = disabled || pending;
-    const foreground = disabled ? colors.authMuted : colors.authOnPrimary;
+    const foreground = disabled ? colors.authMuted : colors.authForeground;
     return (
         <Pressable
             cssInterop={false}
             accessibilityRole="button"
             accessibilityLabel={widget.name}
             accessibilityState={{ disabled: isDisabled, busy: pending }}
-            {...widgetRemovalAccessibility(operations)}
-            android_ripple={{ color: colors.authBorder }}
-            style={[
+            // Not android_ripple: it keeps the old fill when the theme changes while mounted.
+            style={({ pressed }) => [
                 widgetStyles.tile,
                 short && widgetStyles.shortTile,
                 {
-                    backgroundColor: disabled ? colors.deviceTileSubtle : colors.authPrimary,
-                    borderColor: disabled ? colors.deviceTileBorder : colors.authPrimary,
+                    // Amber marks what is on or selected; a button has no state to show.
+                    backgroundColor: disabled ? colors.deviceTileSurface : colors.deviceTileSubtle,
+                    borderColor: disabled ? colors.deviceTileBorder : colors.authBorder,
                 },
+                pressed && { opacity: 0.72 },
             ]}
             disabled={isDisabled}
-            onPress={() => void onAction("")}
-            onLongPress={operations}>
+            onPress={() => void onAction("")}>
             {pending && <ActivityIndicator size="small" color={foreground} accessible={false} />}
             <Text
                 numberOfLines={short && pending ? 1 : 2}

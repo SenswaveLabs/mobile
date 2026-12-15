@@ -1,18 +1,16 @@
 import { useTheme } from "@/contexts/ThemeProvider";
-import { widgetRemovalAccessibility } from "../widgetAccessibility";
 import type { CalculatedWidget } from "../../dashboards/DashboardView";
 import React, { FC } from "react";
 import { Pressable, Text } from "react-native";
 import { isShortTile, widgetStyles, WidgetSize } from "./widgetStyles";
 
 interface DisplayWidgetProps {
-    operations?: () => void;
     size?: WidgetSize;
     widget: CalculatedWidget;
     disabled: boolean;
 }
 
-const DisplayWidget: FC<DisplayWidgetProps> = ({ operations, size, widget, disabled }) => {
+const DisplayWidget: FC<DisplayWidgetProps> = ({ size, widget, disabled }) => {
     const { colors } = useTheme().current;
     const short = isShortTile(size);
     const value = widget.configuration?.runtime?.value;
@@ -23,7 +21,6 @@ const DisplayWidget: FC<DisplayWidgetProps> = ({ operations, size, widget, disab
         <Pressable
             accessibilityRole="text"
             accessibilityLabel={`${widget.name}: ${readout}`}
-            {...widgetRemovalAccessibility(operations)}
             style={[
                 widgetStyles.tile,
                 short ? widgetStyles.shortTile : { gap: 4 },
@@ -32,8 +29,7 @@ const DisplayWidget: FC<DisplayWidgetProps> = ({ operations, size, widget, disab
                     borderColor: colors.deviceTileBorder,
                 },
             ]}
-            disabled={disabled}
-            onLongPress={operations}>
+            disabled={disabled}>
             <Text
                 numberOfLines={short ? 1 : 2}
                 style={[

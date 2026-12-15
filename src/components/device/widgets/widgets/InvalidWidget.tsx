@@ -1,34 +1,28 @@
 import React, { FC } from "react";
-import { Pressable, Text } from "react-native";
+import { Text, View } from "react-native";
 import { CalculatedWidget } from "../../dashboards/DashboardView";
 import { useTheme } from "@/contexts/ThemeProvider";
-import { widgetRemovalAccessibility } from "../widgetAccessibility";
 import { isShortTile, widgetStyles, WidgetSize } from "./widgetStyles";
 
 interface InvalidWidgetProps {
     widget: CalculatedWidget;
-    operations?: () => void;
     size?: WidgetSize;
-    disabled: boolean;
 }
 
-const InvalidWidget: FC<InvalidWidgetProps> = ({ operations, size, widget, disabled }) => {
+const InvalidWidget: FC<InvalidWidgetProps> = ({ size, widget }) => {
     const { colors } = useTheme().current;
     const short = isShortTile(size);
 
     return (
-        <Pressable
-            accessibilityRole={operations ? "button" : "text"}
+        <View
+            accessible
+            accessibilityRole="text"
             accessibilityLabel={`${widget.name || "Invalid widget"}: unavailable`}
-            accessibilityState={{ disabled: disabled || !operations }}
-            {...widgetRemovalAccessibility(operations)}
             style={[
                 widgetStyles.tile,
                 short ? widgetStyles.shortTile : { gap: 4 },
                 { backgroundColor: colors.deviceTileSurface, borderColor: colors.deviceTileBorder },
-            ]}
-            disabled={disabled || !operations}
-            onLongPress={operations}>
+            ]}>
             <Text
                 numberOfLines={1}
                 style={[
@@ -47,7 +41,7 @@ const InvalidWidget: FC<InvalidWidgetProps> = ({ operations, size, widget, disab
                 ]}>
                 Widget unavailable
             </Text>
-        </Pressable>
+        </View>
     );
 };
 

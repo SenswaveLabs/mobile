@@ -1,5 +1,5 @@
 import React, { FC, useEffect, useRef, useState } from "react";
-import { LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
 import ColorPicker, {
     BrightnessSlider,
     ColorFormatsObject,
@@ -9,12 +9,10 @@ import ColorPicker, {
 import { Pencil } from "lucide-react-native";
 import ColorPickerField from "@/components/common/ColorPickerField";
 import { useTheme } from "@/contexts/ThemeProvider";
-import { widgetRemovalAccessibility } from "../widgetAccessibility";
 import type { CalculatedWidget } from "../../dashboards/DashboardView";
 import { isShortTile, isWideTile, widgetStyles, WidgetSize } from "./widgetStyles";
 
 interface ColorWidgetProps {
-    operations?: () => void;
     size?: WidgetSize;
     widget: CalculatedWidget;
     disabled: boolean;
@@ -50,7 +48,6 @@ const vividFromGrey = (hsv?: string) => {
 
 const ColorWidget: FC<ColorWidgetProps> = ({
     widget,
-    operations,
     size: tileSize,
     disabled,
     pending,
@@ -59,7 +56,7 @@ const ColorWidget: FC<ColorWidgetProps> = ({
 }) => {
     const { colors } = useTheme().current;
     const reported = widget.configuration?.runtime?.value;
-    const reportedColor = typeof reported === "string" && validHex(reported) ? reported : "#000000";
+    const reportedColor = typeof reported === "string" && validHex(reported) ? reported : undefined;
     const [color, setColor] = useState(reportedColor);
     const [size, setSize] = useState({ width: 0, height: 0 });
     // Remount the inline picker to snap back after a rejected command.
@@ -92,13 +89,19 @@ const ColorWidget: FC<ColorWidgetProps> = ({
     const onLayout = ({ nativeEvent }: LayoutChangeEvent) =>
         setSize({ width: nativeEvent.layout.width, height: nativeEvent.layout.height });
 
-    const inline = size.width >= INLINE_WHEEL_MIN_WIDTH && size.height >= INLINE_WHEEL_MIN_HEIGHT;
+    // Without a reading the wheel would point at a color nobody set; show an empty swatch.
+    const inline =
+        color !== undefined &&
+        size.width >= INLINE_WHEEL_MIN_WIDTH &&
+        size.height >= INLINE_WHEEL_MIN_HEIGHT;
     const wheel = Math.min(
         size.width - 24,
         size.height - 16 - LABEL_HEIGHT - SLIDER_HEIGHT - GAP * 3,
     );
     const short = isShortTile(tileSize);
     const row = short && isWideTile(tileSize);
+    // One short cell: name and swatch share the 48 dp trigger.
+    const cell = short && !row;
     const ring = Math.max(14, Math.round(wheel * 0.12));
     const label = (
         <Text
@@ -129,7 +132,7 @@ const ColorWidget: FC<ColorWidgetProps> = ({
                 {
                     backgroundColor: colors.deviceTileSurface,
                     // A one-cell short tile has no room for the error text.
-                    borderColor: short && !row && error ? colors.error : colors.deviceTileBorder,
+                    borderColor: cell && error ? colors.error : colors.deviceTileBorder,
                 },
             ]}>
             {inline ? (
@@ -204,29 +207,60 @@ const ColorWidget: FC<ColorWidgetProps> = ({
                                         />
                                     </View>
                                 }
-                                triggerProps={{
-                                    onLongPress: operations,
-                                    ...widgetRemovalAccessibility(operations),
-                                }}
                             />
                         </View>
                     </View>
                 </View>
             ) : (
                 <>
-                    {(!short || row) && label}
+                    {!cell && label}
                     <ColorPickerField
                         title={widget.name}
                         variant="tile"
-                        value={color}
+                        value={color ?? ""}
                         onConfirm={confirm}
                         disabled={disabled}
                         pending={pending}
                         error={error}
-                        triggerProps={{
-                            onLongPress: operations,
-                            ...widgetRemovalAccessibility(operations),
-                        }}
+                        triggerIconOnly={cell}
+                        triggerIcon={
+                            cell ? (
+                                <View style={styles.cell}>
+                                    <Text
+                                        numberOfLines={1}
+                                        style={[
+                                            widgetStyles.label,
+                                            widgetStyles.shortLabel,
+                                            {
+                                                color: disabled
+                                                    ? colors.authMuted
+                                                    : colors.authForeground,
+                                            },
+                                        ]}>
+                                        {widget.name}
+                                    </Text>
+                                    <View
+                                        style={[
+                                            styles.cellSwatch,
+                                            {
+                                                backgroundColor: color ?? "transparent",
+                                                borderColor: colors.authBorder,
+                                            },
+                                        ]}>
+                                        {pending ? (
+                                            <ActivityIndicator
+                                                size="small"
+                                                color={colors.authForeground}
+                                            />
+                                        ) : (
+                                            !color && (
+                                                <Text style={{ color: colors.authMuted }}>—</Text>
+                                            )
+                                        )}
+                                    </View>
+                                </View>
+                            ) : undefined
+                        }
                     />
                 </>
             )}
@@ -245,6 +279,15 @@ const styles = StyleSheet.create({
         width: 32,
         height: 32,
         borderRadius: 16,
+        borderWidth: 1,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    cell: { width: "100%", alignItems: "center", gap: 2 },
+    cellSwatch: {
+        width: 28,
+        height: 28,
+        borderRadius: 14,
         borderWidth: 1,
         alignItems: "center",
         justifyContent: "center",

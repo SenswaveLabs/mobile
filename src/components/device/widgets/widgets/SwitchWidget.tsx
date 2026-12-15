@@ -1,13 +1,11 @@
 import { Switch } from "@/components/common/Switch";
 import { useTheme } from "@/contexts/ThemeProvider";
-import { widgetRemovalAccessibility } from "../widgetAccessibility";
 import type { CalculatedWidget } from "../../dashboards/DashboardView";
 import React, { FC, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { isShortTile, isWideTile, widgetStyles, WidgetSize } from "./widgetStyles";
 
 interface SwitchWidgetProps {
-    operations?: () => void;
     size?: WidgetSize;
     widget: CalculatedWidget;
     disabled: boolean;
@@ -22,22 +20,18 @@ export const switchSize = (size?: WidgetSize) => {
     return { width: Math.round((height * 5) / 3), height, padding: Math.round(height / 8) };
 };
 
-const SwitchWidget: FC<SwitchWidgetProps> = ({
-    operations,
-    size,
-    widget,
-    disabled,
-    pending,
-    onAction,
-}) => {
+const SwitchWidget: FC<SwitchWidgetProps> = ({ size, widget, disabled, pending, onAction }) => {
     const { colors } = useTheme().current;
-    const [isChecked, setIsChecked] = useState(widget.configuration?.runtime?.value ?? false);
+    const [isChecked, setIsChecked] = useState<boolean | undefined>(
+        widget.configuration?.runtime?.value ?? undefined,
+    );
     const [narrow, setNarrow] = useState(false);
     const short = isShortTile(size);
     const row = short && isWideTile(size);
     const control = switchSize(size);
     const large = control.height >= 36;
     const isDisabled = disabled || pending;
+    const unknown = isChecked === undefined;
 
     const handleToggle = async () => {
         if (isDisabled) return;
@@ -46,16 +40,16 @@ const SwitchWidget: FC<SwitchWidgetProps> = ({
     };
 
     useEffect(() => {
-        setIsChecked(widget.configuration?.runtime?.value ?? false);
+        setIsChecked(widget.configuration?.runtime?.value ?? undefined);
     }, [widget.id, widget.configuration?.runtime?.value]);
 
     return (
         <Pressable
             onLayout={({ nativeEvent }) => setNarrow(nativeEvent.layout.width < 80)}
             accessibilityRole="switch"
-            accessibilityLabel={widget.name}
+            accessibilityLabel={unknown ? `${widget.name}, no reading` : widget.name}
+            accessibilityHint={unknown ? "Turns it on" : undefined}
             accessibilityState={{ checked: isChecked, disabled: isDisabled, busy: pending }}
-            {...widgetRemovalAccessibility(operations)}
             style={[
                 widgetStyles.tile,
                 short && widgetStyles.shortTile,
@@ -68,8 +62,7 @@ const SwitchWidget: FC<SwitchWidgetProps> = ({
                 },
             ]}
             disabled={isDisabled}
-            onPress={() => void handleToggle()}
-            onLongPress={operations}>
+            onPress={() => void handleToggle()}>
             <Text
                 numberOfLines={short && !row ? 1 : 2}
                 style={[
@@ -91,6 +84,20 @@ const SwitchWidget: FC<SwitchWidgetProps> = ({
                 ]}>
                 {pending ? (
                     <ActivityIndicator size="small" color={colors.authForeground} />
+                ) : unknown ? (
+                    // Neither on nor off: an empty track with a dash instead of a thumb.
+                    <View
+                        style={[
+                            styles.unknown,
+                            {
+                                width: control.width,
+                                height: control.height,
+                                borderRadius: control.height / 2,
+                                borderColor: colors.authMuted,
+                            },
+                        ]}>
+                        <View style={[styles.dash, { backgroundColor: colors.authMuted }]} />
+                    </View>
                 ) : (
                     <Switch
                         value={{ value: isChecked }}
@@ -111,6 +118,13 @@ export default SwitchWidget;
 
 const styles = StyleSheet.create({
     indicator: { alignItems: "center", justifyContent: "center" },
+    unknown: {
+        borderWidth: 1,
+        borderStyle: "dashed",
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    dash: { width: 10, height: 2, borderRadius: 1 },
     largeTile: { gap: 16 },
     largeLabel: { fontSize: 16, lineHeight: 24 },
 });

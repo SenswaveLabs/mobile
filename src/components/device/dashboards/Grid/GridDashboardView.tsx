@@ -27,6 +27,7 @@ import {
     readGridConfiguration,
     unlinkDashboardWidget,
 } from "@/utils/dashboardGrid";
+import { blocksCommands, dataSourceStatus } from "@/utils/dataSourceStatus";
 import { PortalHost } from "@rn-primitives/portal";
 import { useFocusEffect, useRouter } from "expo-router";
 import { CircleAlert } from "lucide-react-native";
@@ -43,6 +44,8 @@ import {
     useWindowDimensions,
 } from "react-native";
 import type { CalculatedWidget, PositionedWidget } from "../DashboardView";
+import DashboardSourceNotice from "../DashboardSourceNotice";
+import LayoutEditorBar from "./LayoutEditorBar";
 
 const invalidWidget = (id: string): CalculatedWidget => ({
     id,
@@ -109,6 +112,7 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
             : Math.max(0, windowWidth - 32);
     const [sectionHeight, setSectionHeight] = useState(0);
     const [refreshing, setRefreshing] = useState(false);
+    const [selectedWidgetId, setSelectedWidgetId] = useState<string>();
     const [unlinkTarget, setUnlinkTarget] = useState<UnlinkTarget>();
     const [failedUnlink, setFailedUnlink] = useState<UnlinkTarget>();
     const [unlinking, setUnlinking] = useState(false);
@@ -164,7 +168,11 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
         }, []),
     );
 
+    const controlsOff =
+        !canManage && !!home.current && blocksCommands(dataSourceStatus(home.current));
+
     useEffect(() => {
+        setSelectedWidgetId(undefined);
         setUnlinkTarget(undefined);
         setFailedUnlink(undefined);
         setUnlinking(false);
@@ -176,10 +184,12 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
         retryOwners.current.clear();
         setCommandFailure(undefined);
         setSnackbarHeight(0);
-    }, [scope]);
+        // A retry cannot succeed while the data source is down; the notice explains why.
+    }, [scope, controlsOff]);
 
     useEffect(() => {
         if (!canManage) {
+            setSelectedWidgetId(undefined);
             setUnlinkTarget(undefined);
             setFailedUnlink(undefined);
         }
@@ -190,7 +200,11 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
     const refresh = async () => {
         setRefreshing(true);
         try {
-            await device.refresh(false);
+            await Promise.all([
+                device.refresh(false),
+                // A missed live update must not keep the controls off.
+                home.refreshCurrent({ background: true }),
+            ]);
         } finally {
             setRefreshing(false);
         }
@@ -209,6 +223,10 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
             grid?.calculatedWidgets.find((candidate) => candidate.id === position.widgetId) ??
             invalidWidget(position.widgetId),
     }));
+
+    const selectedWidget = canManage
+        ? placedWidgets.find(({ widget }) => widget.id === selectedWidgetId)?.widget
+        : undefined;
 
     const isCurrentWidget = (
         widgetId: string,
@@ -463,16 +481,11 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
                         />
                     }>
                     {header}
-                    {canManage ? (
+                    {!canManage && home.current && <DashboardSourceNotice home={home.current} />}
+                    {!canManage && positions.length === 0 && (
                         <Text style={[styles.helper, { color: colors.authMuted }]}>
-                            Tap a free cell to add a widget. Hold a widget to remove it.
+                            No widgets on this dashboard yet.
                         </Text>
-                    ) : (
-                        positions.length === 0 && (
-                            <Text style={[styles.helper, { color: colors.authMuted }]}>
-                                No widgets on this dashboard yet.
-                            </Text>
-                        )
                     )}
                     {!!failedUnlink && isCurrentUnlink(failedUnlink) && (
                         <View style={styles.unlinkError}>
@@ -575,7 +588,18 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
                                             itemHeight={rowHeight}
                                             itemWidth={cellWidth}
                                             gap={GAP}
-                                            disabled={unlinking}
+                                            disabled={unlinking || controlsOff}
+                                            selected={widget.id === selectedWidget?.id}
+                                            onSelect={
+                                                canManage
+                                                    ? () =>
+                                                          setSelectedWidgetId((current) =>
+                                                              current === widget.id
+                                                                  ? undefined
+                                                                  : widget.id,
+                                                          )
+                                                    : undefined
+                                            }
                                             onRemove={
                                                 canManage
                                                     ? () => openUnlinkConfirmation(widget)
@@ -607,6 +631,16 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
                         </ScrollView>
                     </View>
                 </ScrollView>
+                {canManage && (
+                    <LayoutEditorBar
+                        widgetName={selectedWidget?.name}
+                        bottomInset={insets.bottom}
+                        disabled={unlinking}
+                        onRemove={() => {
+                            if (selectedWidget) openUnlinkConfirmation(selectedWidget);
+                        }}
+                    />
+                )}
                 {visibleFailure && (
                     <View
                         pointerEvents="box-none"

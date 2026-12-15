@@ -7,7 +7,6 @@ import {
     Modal as NativeModal,
     Platform,
     Pressable,
-    PressableProps,
     ScrollView,
     StyleSheet,
     Text,
@@ -53,10 +52,8 @@ export interface BottomSheetSelectProps {
     dismissDisabled?: boolean | (() => boolean);
     keyboardAware?: boolean;
     scrollable?: boolean;
-    triggerProps?: Pick<
-        PressableProps,
-        "onLongPress" | "accessibilityActions" | "onAccessibilityAction"
-    >;
+    /** Tile triggers: `leading` draws the whole trigger, including its own busy state. */
+    leadingOnly?: boolean;
 }
 
 const focusNativeElement = (element: View | Text | null) => {
@@ -82,7 +79,7 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
     dismissDisabled = false,
     keyboardAware = false,
     scrollable = true,
-    triggerProps,
+    leadingOnly = false,
 }) => {
     const { colors } = useTheme().current;
     const insets = useSafeAreaInsets();
@@ -155,7 +152,7 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
     };
 
     const SheetScroll = !scrollable ? View : keyboardAware ? KeyboardAwareScrollView : ScrollView;
-    const compactLeading = variant === "tile" && !!leading && triggerWidth < 96;
+    const compactLeading = variant === "tile" && !!leading && (leadingOnly || triggerWidth < 96);
 
     return (
         <View style={styles.container}>
@@ -163,7 +160,6 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
                 <Text style={[styles.label, { color: colors.authForeground }]}>{title}</Text>
             )}
             <Pressable
-                {...triggerProps}
                 ref={triggerRef}
                 cssInterop={false}
                 disabled={disabled}
@@ -195,7 +191,7 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
                     variant === "tile" && !!leading && styles.tileLeadingTrigger,
                     pressed && !disabled && styles.pressed,
                 ]}>
-                {!(compactLeading && busy) && leading}
+                {(leadingOnly || !(compactLeading && busy)) && leading}
                 {!compactLeading && (
                     <Text
                         numberOfLines={
@@ -211,7 +207,7 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
                     </Text>
                 )}
                 {variant === "tile" && leading ? (
-                    busy ? (
+                    busy && !leadingOnly ? (
                         <ActivityIndicator size="small" color={colors.authForeground} />
                     ) : null
                 ) : variant === "tile" ? (
