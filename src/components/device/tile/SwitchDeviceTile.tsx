@@ -1,13 +1,21 @@
 import React, { FC } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Switch } from "@/components/common/Switch";
-import { useDeviceTileAction } from "@/hooks/useDeviceTileAction";
+import type { ActionFeedback } from "@/hooks/useDeviceTileAction";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { DeviceLayout } from "@/hooks/useDeviceLayout";
 
+interface SwitchTileAction {
+    value: unknown;
+    pending: boolean;
+    feedback: ActionFeedback;
+    send: (next: boolean) => unknown;
+}
+
+// Shared by device and automation tiles, so both show state the same way.
 interface SwitchDeviceTileProps {
     name: string;
-    action: ReturnType<typeof useDeviceTileAction>;
+    action: SwitchTileAction;
     disablePress: boolean;
     inactive?: boolean;
     layout?: DeviceLayout;

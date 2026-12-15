@@ -302,7 +302,7 @@ test("automation rows name their visible status and keep one details target", ()
             .some((node) => node.type === "Text" && node.props.children[0] === "Disabled"),
     );
     assert.ok(
-        !component.elements().some((node) => node.type === "Switch"),
+        !component.elements().some((node) => node.type?.name === "SwitchDeviceTile"),
         "viewers get no state switch",
     );
     target().props.onPress();
@@ -313,13 +313,21 @@ test("automation rows name their visible status and keep one details target", ()
 
     const toggles = [];
     component.render({ ...props, variant: "grid", onToggle: (next) => toggles.push(next) });
-    const toggle = component.elements().find((node) => node.type === "Switch");
-    assert.equal(toggle.props.accessibilityLabel, "Night lights enabled");
-    toggle.props.onPress();
+    const control = () =>
+        component.elements().find((node) => node.type?.name === "SwitchDeviceTile");
+    assert.equal(control().props.name, "Night lights", "shares the device switch control");
+    assert.equal(control().props.action.value, false);
+    control().props.action.send(true);
     assert.deepEqual(toggles, [true]);
+    assert.ok(
+        !component
+            .elements()
+            .some((node) => node.type === "Text" && node.props.children[0] === "Disabled"),
+        "the On/Off value replaces the status line",
+    );
     component.render({ ...props, variant: "grid", onToggle() {}, togglePending: true });
-    assert.equal(target().props.accessibilityLabel, "Night lights, Saving…");
-    assert.equal(component.elements().find((node) => node.type === "Switch").props.disabled, true);
+    assert.equal(control().props.action.pending, true);
+    assert.equal(control().props.action.feedback, "none", "quick saves show no spinner");
 });
 
 test("managers toggle automation state optimistically and failures go to the list snackbar", async () => {

@@ -1,9 +1,10 @@
-import React, { FC } from "react";
-import { Pressable, StyleSheet, Text as NativeText, View } from "react-native";
+import React, { FC, useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text as NativeText, useWindowDimensions, View } from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
 import Icon from "@/components/common/Icon";
 import { useRouter } from "expo-router";
-import { Switch } from "@/components/common/Switch";
+import { homeTileStyles } from "@/components/common/homeTile";
+import SwitchDeviceTile from "@/components/device/tile/SwitchDeviceTile";
 
 interface AutomationTileProps {
     automationId: string;
@@ -33,7 +34,20 @@ const AutomationTile: FC<AutomationTileProps> = ({
     const { colors } = useTheme().current;
     const router = useRouter();
     const enabled = automationIsEnabled === true;
-    const statusLabel = togglePending ? "Saving…" : enabled ? "Enabled" : "Disabled";
+    const statusLabel = enabled ? "Enabled" : "Disabled";
+
+    const { width, fontScale } = useWindowDimensions();
+
+    // Like device tiles, show progress only when saving is noticeably slow.
+    const [slow, setSlow] = useState(false);
+    useEffect(() => {
+        if (!togglePending) return;
+        const spinner = setTimeout(() => setSlow(true), 300);
+        return () => {
+            clearTimeout(spinner);
+            setSlow(false);
+        };
+    }, [togglePending]);
 
     const onPress = () => {
         if (isPressDisabled) return;
@@ -41,9 +55,7 @@ const AutomationTile: FC<AutomationTileProps> = ({
     };
 
     const status = (
-        <View
-            style={styles.statusDescription}
-            accessibilityLiveRegion={togglePending ? "polite" : "none"}>
+        <View style={styles.statusDescription}>
             <View
                 style={[
                     styles.statusDot,
@@ -56,82 +68,70 @@ const AutomationTile: FC<AutomationTileProps> = ({
         </View>
     );
 
-    const toggle = onToggle ? (
-        <View style={styles.toggle}>
-            <Switch
-                value={{ value: enabled }}
-                onPress={() => onToggle(!enabled)}
-                orientation="horizontal"
-                accessibilityLabel={`${automationName} enabled`}
-                disabled={isPressDisabled || togglePending}
-                trackColors={{ on: colors.authPrimary, off: colors.authBorder }}
-                thumbColor={enabled ? colors.authOnPrimary : colors.authFieldBackground}
-                style={styles.switch}
-            />
-        </View>
-    ) : undefined;
+    const list = variant === "list";
+    const horizontal = list && width >= 360 && fontScale < 1.25;
 
-    const accessibilityLabel = `${automationName}, ${statusLabel}`;
-
-    if (variant === "grid")
-        return (
-            <View
-                style={[
-                    styles.card,
-                    {
-                        backgroundColor: colors.deviceTileSurface,
-                        borderColor: colors.deviceTileBorder,
-                    },
-                ]}>
-                <Pressable
-                    cssInterop={false}
-                    accessibilityRole="button"
-                    accessibilityLabel={accessibilityLabel}
-                    disabled={isPressDisabled}
-                    onPress={onPress}
-                    style={({ pressed }) => [styles.cardMain, pressed && styles.pressed]}>
-                    <Icon icon={automationIcon} size={20} color="brand" />
-                    <View style={styles.cardIdentity}>
-                        <NativeText style={[styles.cardName, { color: colors.authForeground }]}>
-                            {automationName}
-                        </NativeText>
-                        {!toggle && status}
-                    </View>
-                </Pressable>
-                {/* Own row, so the switch never narrows the name. */}
-                {toggle && (
-                    <View style={styles.cardFooter}>
-                        {status}
-                        {toggle}
-                    </View>
-                )}
-            </View>
-        );
-
-    // List rows match Home device list rows: open, 84 dp, divider between siblings.
     return (
         <View
             style={[
-                styles.row,
-                { borderBottomColor: colors.deviceTileBorder },
-                separator && styles.separator,
+                homeTileStyles.tile,
+                {
+                    backgroundColor: list ? "transparent" : colors.deviceTileSurface,
+                    borderColor: colors.deviceTileBorder,
+                },
+                list && homeTileStyles.listTile,
+                list && { borderBottomWidth: separator ? 1 : 0 },
+                horizontal && homeTileStyles.horizontal,
             ]}>
             <Pressable
                 cssInterop={false}
                 accessibilityRole="button"
-                accessibilityLabel={accessibilityLabel}
+                accessibilityLabel={`${automationName}, ${statusLabel}`}
                 disabled={isPressDisabled}
                 onPress={onPress}
-                style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}>
-                <Icon icon={automationIcon} size={22} color="brand" />
-                <View style={styles.rowIdentity}>
-                    <NativeText style={[styles.rowName, { color: colors.authForeground }]}>
-                        {automationName}
-                    </NativeText>
-                    {status}
+                style={({ pressed }) => [
+                    homeTileStyles.main,
+                    !!onToggle && homeTileStyles.controlMain,
+                    list && homeTileStyles.listMain,
+                    horizontal && homeTileStyles.horizontalMain,
+                    pressed && homeTileStyles.pressed,
+                ]}>
+                <View style={[homeTileStyles.top, horizontal && homeTileStyles.listTop]}>
+                    <Icon icon={automationIcon} size={list ? 22 : 20} color="brand" />
+                    <View style={homeTileStyles.identity}>
+                        <NativeText
+                            style={[
+                                homeTileStyles.name,
+                                list && homeTileStyles.listName,
+                                { color: colors.authForeground },
+                            ]}>
+                            {automationName}
+                        </NativeText>
+                        {/* With a control, its On/Off value already shows the state. */}
+                        {!onToggle && status}
+                    </View>
                 </View>
             </Pressable>
-            {toggle}
+            {onToggle && (
+                <View
+                    style={[
+                        homeTileStyles.control,
+                        list && homeTileStyles.listControl,
+                        horizontal && homeTileStyles.horizontalControl,
+                    ]}>
+                    <SwitchDeviceTile
+                        name={automationName}
+                        action={{
+                            value: enabled,
+                            pending: togglePending,
+                            feedback: togglePending && slow ? "spinner" : "none",
+                            send: onToggle,
+                        }}
+                        disablePress={isPressDisabled}
+                        layout={horizontal ? "list" : "grid"}
+                    />
+                </View>
+            )}
         </View>
     );
 };
@@ -142,44 +142,4 @@ const styles = StyleSheet.create({
     statusDescription: { flexDirection: "row", alignItems: "center", gap: 6 },
     statusDot: { width: 8, height: 8, borderRadius: 4 },
     statusText: { fontSize: 12, lineHeight: 18 },
-    toggle: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
-    switch: { width: 52, height: 32 },
-    card: {
-        width: "100%",
-        flex: 1,
-        minHeight: 112,
-        borderRadius: 12,
-        borderWidth: 1,
-    },
-    cardFooter: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 8,
-        paddingHorizontal: 12,
-        paddingBottom: 4,
-    },
-    cardMain: { flexGrow: 1, minWidth: 0, minHeight: 48, padding: 12, gap: 10, borderRadius: 12 },
-    cardIdentity: { gap: 4 },
-    cardName: { fontSize: 14, lineHeight: 20, fontWeight: "600" },
-    row: {
-        width: "100%",
-        minHeight: 84,
-        paddingVertical: 14,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-    },
-    separator: { borderBottomWidth: 1 },
-    rowMain: {
-        flex: 1,
-        minWidth: 0,
-        minHeight: 48,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 9,
-    },
-    rowIdentity: { flex: 1, minWidth: 0, gap: 2 },
-    rowName: { fontSize: 15, lineHeight: 21, fontWeight: "600" },
-    pressed: { opacity: 0.72 },
 });

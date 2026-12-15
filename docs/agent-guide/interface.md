@@ -537,11 +537,11 @@ hardware Back. Follow [Validation](validation.md) and report unverified behavior
   16 dp gutters, 8 dp top and 24 dp bottom padding, an 8 dp heading offset, 20 dp
   below the header and the same list/grid column rule, so switching Home sections
   never shifts the heading. Each list has its own `DeviceLayoutToggle` and stored
-  choice (`useDeviceLayout`, `useAutomationLayout`). Automation list rows match
-  device list rows (84 dp, open, 22 dp icon, 15/21 dp name, 12/18 dp status, tile-border
-  divider between siblings); grid cards match device grid tiles (tile surface and
-  border, 12 dp radius and inset, 112 dp minimum). Owners/managers get a 52 × 32 dp
-  state Switch in a 48 dp target outside the details target; it applies the new
+  choice (`useDeviceLayout`, `useAutomationLayout`). Automation rows and cards
+  reuse the device tile anatomy from `common/homeTile` and the `SwitchDeviceTile`
+  control, so change these shared files instead of styling either list alone.
+  Owners/managers get its On/Off value and 52 × 32 dp Switch in a 48 dp target
+  outside the details target; it applies the new
   state immediately, sends `PUT v1/automations/{id}/state` once per pending row,
   rolls back on failure and reports it in the list-scoped snackbar with Retry.
   Viewers keep the read-only Enabled/Disabled status. Like Devices, a muted helper
