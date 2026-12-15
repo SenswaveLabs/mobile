@@ -864,12 +864,7 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
                 style={styles.scrollContainer}
                 contentContainerStyle={[styles.content, edit && styles.editContent]}>
                 {edit ? (
-                    <FormSection
-                        title="Device details"
-                        helper="Update this device's name, icon and room."
-                        actions={actions}>
-                        {fields}
-                    </FormSection>
+                    <FormSection actions={actions}>{fields}</FormSection>
                 ) : (
                     <>
                         <View style={styles.fields}>

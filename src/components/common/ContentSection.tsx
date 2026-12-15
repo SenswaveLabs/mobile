@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
     heading: { flexGrow: 1, maxWidth: "100%", minWidth: 0, paddingTop: 10 },
     action: { maxWidth: "100%", flexShrink: 1, alignItems: "flex-end" },
     actionAboveHelper: { marginBottom: -10 },
-    headerHelper: { width: "100%", marginTop: 2 },
+    headerHelper: { width: "100%", marginTop: 8 },
     title: { fontSize: 20, lineHeight: 28, fontWeight: "600" },
     helper: { fontSize: 14, lineHeight: 20 },
     content: { marginTop: 8 },

@@ -40,7 +40,7 @@ const DefaultHeader: FC<DefaultHeaderProps> = ({
                 accessibilityLabel="Go back"
                 onPress={backClicked}
                 style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
-                <Icon icon="arrow-back-outline" size={16} color="brand" />
+                <Icon icon="arrow-back-outline" size={24} color="brand" />
             </Pressable>
             <View style={styles.titles}>
                 <Text
@@ -50,7 +50,9 @@ const DefaultHeader: FC<DefaultHeaderProps> = ({
                     {[titlePrefix, titleSuffix].filter(Boolean).join(" ")}
                 </Text>
                 {!!subtitle && (
-                    <Text style={[styles.subtitle, { color: colors.authMuted }]}>{subtitle}</Text>
+                    <Text numberOfLines={1} style={[styles.subtitle, { color: colors.authMuted }]}>
+                        {subtitle}
+                    </Text>
                 )}
             </View>
             {trailing}
@@ -71,7 +73,8 @@ const styles = StyleSheet.create({
     back: {
         minWidth: 48,
         minHeight: 48,
-        marginLeft: -8,
+        // Lines the 24 dp arrow up with the 16 dp content gutter.
+        marginLeft: -12,
         alignItems: "center",
         justifyContent: "center",
     },

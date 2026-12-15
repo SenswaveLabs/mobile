@@ -3,6 +3,7 @@ import Loading from "@/components/common/Loading";
 import BrokerClient from "@/components/dataSource/brokers/BrokerClient";
 import DataSourceDetailsSection from "@/components/dataSource/sections/DataSourceDetailsSection";
 import BrokerSubscriptions from "@/components/dataSource/subscriptions/BrokerSubscriptions";
+import ResourceHeader from "@/components/headers/ResourceHeader";
 import { TabLabel, TabUnderline } from "@/components/common/tabMotion";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -136,17 +137,9 @@ const DetailsPage: FC = () => {
 
     const detailsHeader = dataSource && (
         <View style={styles.detailsHeader}>
-            <View style={styles.identity}>
-                <Text
-                    accessibilityRole="header"
-                    style={[styles.name, { color: colors.authForeground }]}
-                    selectable>
-                    {dataSource.name}
-                </Text>
-                <Text selectable style={[styles.endpoint, { color: colors.authMuted }]}>
-                    {dataSource.url}:{dataSource.port}
-                </Text>
-            </View>
+            <Text selectable style={[styles.endpoint, { color: colors.authMuted }]}>
+                {dataSource.url}:{dataSource.port}
+            </Text>
             <TabsList
                 className="h-auto min-h-12 w-full flex-row items-stretch justify-start rounded-none bg-transparent p-0"
                 style={styles.tabsList}>
@@ -183,6 +176,7 @@ const DetailsPage: FC = () => {
             <ScrollView
                 style={[styles.screen, { backgroundColor: colors.background }]}
                 contentContainerStyle={styles.returnContent}>
+                <ResourceHeader kind="Data source" />
                 <Alert accessibilityRole="alert" accessibilityLiveRegion="polite" icon={Info}>
                     <AlertDescription>Data source deleted.</AlertDescription>
                 </Alert>
@@ -204,6 +198,7 @@ const DetailsPage: FC = () => {
     if (loading || (dataSource && dataSource.id !== id)) {
         return (
             <View style={[styles.stateContainer, { backgroundColor: colors.background }]}>
+                <ResourceHeader kind="Data source" />
                 <Loading activityColor="textOnBackground" />
                 <Text style={[styles.stateLabel, { color: colors.authForeground }]}>
                     Loading data source…
@@ -220,6 +215,7 @@ const DetailsPage: FC = () => {
                     styles.stateContent,
                     { backgroundColor: colors.background },
                 ]}>
+                <ResourceHeader kind="Data source" />
                 <Alert accessibilityRole="alert" variant="destructive" icon={CircleAlert}>
                     <AlertDescription>
                         {loadError || "Couldn't load this data source. Try again."}
@@ -238,6 +234,7 @@ const DetailsPage: FC = () => {
 
     return (
         <View style={[styles.screen, { backgroundColor: colors.background }]}>
+            <ResourceHeader name={dataSource.name} kind="Data source" />
             <View style={styles.measure}>
                 <Tabs
                     value={tab}
@@ -296,7 +293,6 @@ const styles = StyleSheet.create({
     measure: { flex: 1, width: "100%", maxWidth: 448, alignSelf: "center" },
     tabsRoot: { flex: 1 },
     detailsHeader: { gap: 24 },
-    identity: { gap: 8 },
     tabsList: {
         flexDirection: "row",
         alignItems: "stretch",
@@ -322,7 +318,6 @@ const styles = StyleSheet.create({
     hidden: { display: "none" },
     overviewScroll: { flex: 1 },
     overviewContent: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 16 },
-    name: { fontSize: 24, lineHeight: 32, fontWeight: "600", flexShrink: 1 },
     endpoint: { fontSize: 14, lineHeight: 20, flexShrink: 1 },
     stateContainer: {
         flex: 1,

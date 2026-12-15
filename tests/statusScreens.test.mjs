@@ -322,16 +322,15 @@ test("App information renders long row values without the shared Text cap", () =
 test("authenticated Stack gives private legal and info pages brand headers", () => {
     const { screen, layout } = mountAppLayout();
     const entries = screen.elements(layout).filter((node) => node.type === "Screen");
-    for (const [name, titlePrefix, titleSuffix] of [
-        ["user/privacy", "Privacy", "Policy"],
-        ["user/terms", "Terms", ""],
-        ["user/info", "App", "Info"],
+    for (const [name, titlePrefix] of [
+        ["user/privacy", "Privacy policy"],
+        ["user/terms", "Terms"],
+        ["user/info", "App information"],
     ]) {
         const entry = entries.find((node) => node.props.name === name);
         const header = entry?.props.options.header();
         assert.equal(header?.type, "DefaultHeader");
         assert.equal(header.props.variant, "brand");
         assert.equal(header.props.titlePrefix, titlePrefix);
-        assert.equal(header.props.titleSuffix, titleSuffix);
     }
 });

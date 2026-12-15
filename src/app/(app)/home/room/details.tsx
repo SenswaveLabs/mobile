@@ -12,6 +12,7 @@ import { CircleAlert } from "lucide-react-native";
 import Button from "@/components/common/Button";
 import ContentSection from "@/components/common/ContentSection";
 import Loading from "@/components/common/Loading";
+import ResourceHeader from "@/components/headers/ResourceHeader";
 import RoomForm, { RoomFormValues } from "@/components/room/RoomForm";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -165,11 +166,17 @@ const Details: FC = () => {
     };
 
     if (!home || !canManage || details?.key !== resourceKey)
-        return <Loading activityColor="textOnBackground" />;
+        return (
+            <>
+                <ResourceHeader kind="Room" />
+                <Loading activityColor="textOnBackground" />
+            </>
+        );
     const room = details.room;
     if (!room) {
         return (
             <ScrollView contentContainerStyle={styles.loadContent}>
+                <ResourceHeader kind="Room" />
                 <Alert
                     icon={CircleAlert}
                     variant="destructive"
@@ -190,6 +197,7 @@ const Details: FC = () => {
     return (
         <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog} asChild>
             <View style={styles.screen}>
+                <ResourceHeader name={room.name} kind="Room" context={[home.name]} />
                 <NativeModal
                     visible={showDeleteDialog}
                     transparent

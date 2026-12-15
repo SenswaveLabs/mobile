@@ -7,7 +7,7 @@ const Privacy: FC = () => (
     <View style={{ flex: 1 }}>
         <DefaultHeader
             titlePrefix="Privacy"
-            titleSuffix="Policy"
+            titleSuffix="policy"
             variant="brand"
             backFallback="/start"
         />
