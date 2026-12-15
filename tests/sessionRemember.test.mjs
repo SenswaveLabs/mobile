@@ -113,3 +113,27 @@ test("a user who did not choose Remember me is not stored or signed in again", a
     assert.equal(device.store.size, 0);
     assert.equal((await device.start()).session().session.authenticated, false);
 });
+
+test("a token refresh stores tokens only for a remembered user", async () => {
+    const device = makeDevice();
+    const app = await device.start();
+    await app.session().login("user@example.com", "password");
+    await app.settle();
+    assert.equal(await app.session().refresh(), "access-2");
+    await app.settle();
+    assert.equal(app.session().session.accessToken, "access-2", "the running session continues");
+    assert.equal(device.store.size, 0);
+
+    const kept = makeDevice(remembered);
+    const keptApp = await kept.start();
+    await keptApp.session().refresh();
+    assert.equal(kept.store.get("refreshToken"), kept.latest());
+    assert.equal(kept.store.get("accessToken"), "access-2");
+});
+
+test("app start removes tokens an earlier version left for a user who is not remembered", async () => {
+    const device = makeDevice({ refreshToken: "refresh-0", accessToken: "access-0" });
+    const app = await device.start();
+    assert.equal(app.session().session.authenticated, false);
+    assert.equal(device.store.size, 0);
+});

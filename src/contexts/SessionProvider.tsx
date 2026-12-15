@@ -313,8 +313,11 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
                 const data: Tokens = await response.response!.json();
 
-                await SecureStore.setItemAsync(AccessTokenName, data.accessToken);
-                await SecureStore.setItemAsync(RefreshTokenName, data.refreshToken);
+                // Read the saved choice: callers may hold a refresh from before it changed.
+                if ((await SecureStore.getItemAsync(RememberMeName)) === RememberedValue) {
+                    await SecureStore.setItemAsync(AccessTokenName, data.accessToken);
+                    await SecureStore.setItemAsync(RefreshTokenName, data.refreshToken);
+                }
                 setSession({
                     loading: false,
                     authenticated: true,
@@ -523,6 +526,9 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
 
             if (!(rememberMeString === RememberedValue)) {
                 console.debug("[Session Provider] User not remembered.");
+                // Earlier versions stored refreshed tokens even without Remember me.
+                await SecureStore.deleteItemAsync(AccessTokenName);
+                await SecureStore.deleteItemAsync(RefreshTokenName);
                 //router.replace("start")
                 setSession(Unauthenticated);
                 return;
