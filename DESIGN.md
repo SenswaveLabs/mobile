@@ -235,7 +235,7 @@ Metro sets NativeWind's `inlineRem` to 16, so rem-based utility sizes resolve fr
 
 The compact-alert tokens define its icon gap, the space after a control, and the tile content inset. They apply to dashboard-widget feedback, not as a new global spacing scale.
 
-Screens use a 16 dp gutter (`spacing.screen-gutter`) and 48 dp minimum touch targets (`spacing.touch-target`) for every header action, tab and row action. Form and settings content caps at 448 dp and centers on wide windows; recovery states center within the same cap. In-place section switchers float at the bottom: the pill bar keeps 16 dp side margins, 8 dp above, and at least 16 dp (or the bottom safe-area inset plus 8 dp) below. Content that a snackbar can cover reserves its measured height plus 16 dp as bottom padding while it is shown.
+Screens use a 16 dp gutter (`spacing.screen-gutter`) and 48 dp minimum touch targets (`spacing.touch-target`) for every header action, tab and row action. Form and settings content caps at 448 dp and centers on wide windows; recovery states center within the same cap. In-place section switchers float at the bottom: the pill bar keeps 16 dp side margins, 8 dp above, and at least 16 dp (or the bottom safe-area inset plus 8 dp) below. On Home nothing is painted around the pill: the list scrolls behind it and reserves its measured height as bottom padding, and the snackbar sits above it. Content that a snackbar can cover reserves its measured height plus 16 dp as bottom padding while it is shown.
 
 ## Elevation & Depth
 

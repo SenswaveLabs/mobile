@@ -24,9 +24,11 @@ interface DeviceListProps {
     header: ReactElement;
     footer: ReactElement;
     layout?: DeviceLayout;
+    /** Height of a bar floating over the end of the list. */
+    bottomInset?: number;
 }
 
-const DeviceList: FC<DeviceListProps> = ({ header, footer, layout = "grid" }) => {
+const DeviceList: FC<DeviceListProps> = ({ header, footer, layout = "grid", bottomInset = 0 }) => {
     const devices = useDeviceList();
     const router = useRouter();
     const home = useHomes().current;
@@ -55,7 +57,7 @@ const DeviceList: FC<DeviceListProps> = ({ header, footer, layout = "grid" }) =>
     if (row.length) rows.push(row);
 
     return (
-        <TileFeedbackProvider onSnackbarHeight={setSnackbarHeight}>
+        <TileFeedbackProvider onSnackbarHeight={setSnackbarHeight} bottomInset={bottomInset}>
             <FlatList
                 key={`${layout}:${columns}`}
                 style={homeListStyles.list}
@@ -90,7 +92,7 @@ const DeviceList: FC<DeviceListProps> = ({ header, footer, layout = "grid" }) =>
                 numColumns={1}
                 contentContainerStyle={[
                     homeListStyles.content,
-                    snackbarHeight > 0 && { paddingBottom: 24 + snackbarHeight },
+                    { paddingBottom: 24 + bottomInset + snackbarHeight },
                 ]}
                 ListHeaderComponent={
                     <View>

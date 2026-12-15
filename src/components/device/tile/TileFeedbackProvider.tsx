@@ -11,6 +11,8 @@ import {
 interface TileFeedbackProviderProps {
     children: ReactNode;
     onSnackbarHeight?: (height: number) => void;
+    /** Height of a bar floating over the list; it already covers the safe area. */
+    bottomInset?: number;
     retryLabel?: string;
     dismissLabel?: string;
 }
@@ -18,6 +20,7 @@ interface TileFeedbackProviderProps {
 const TileFeedbackProvider: FC<TileFeedbackProviderProps> = ({
     children,
     onSnackbarHeight,
+    bottomInset = 0,
     retryLabel = "Retry device command",
     dismissLabel = "Dismiss device error",
 }) => {
@@ -47,7 +50,7 @@ const TileFeedbackProvider: FC<TileFeedbackProviderProps> = ({
                 {failure && (
                     <View
                         pointerEvents="box-none"
-                        style={[styles.snackbar, { bottom: insets.bottom + 16 }]}
+                        style={[styles.snackbar, { bottom: (bottomInset || insets.bottom) + 16 }]}
                         onLayout={({ nativeEvent }) =>
                             onSnackbarHeight?.(Math.ceil(nativeEvent.layout.height) + 16)
                         }>
