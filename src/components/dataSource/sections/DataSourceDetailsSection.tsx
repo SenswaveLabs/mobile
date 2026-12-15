@@ -23,14 +23,12 @@ import { Modal as NativeModal, ScrollView, StyleSheet, View } from "react-native
 
 interface DataSourceDetailsSectionProps {
     dataSource: DataSourceDto;
-    header?: React.ReactNode;
     onSaved: (dataSource: DataSourceDto) => void;
     onDeleted: () => void | Promise<void>;
 }
 
 const DataSourceDetailsSection: FC<DataSourceDetailsSectionProps> = ({
     dataSource,
-    header,
     onSaved,
     onDeleted,
 }) => {
@@ -181,7 +179,6 @@ const DataSourceDetailsSection: FC<DataSourceDetailsSectionProps> = ({
                 <DataSourceForm
                     edit
                     disabled={busy !== null || accepted.current}
-                    header={header}
                     initServer={dataSource.url}
                     initName={dataSource.name}
                     initClientName={dataSource.clientName}

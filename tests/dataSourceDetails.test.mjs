@@ -170,12 +170,7 @@ function mountDetailsRoute(
             "@/components/dataSource/subscriptions/BrokerSubscriptions": "BrokerSubscriptions",
             "@/components/ui/alert": { Alert: "Alert", AlertDescription: "AlertDescription" },
             "@/components/ui/text": { Text: "Text" },
-            "@/components/ui/tabs": {
-                Tabs: "Tabs",
-                TabsList: "TabsList",
-                TabsTrigger: "TabsTrigger",
-                TabsContent: "TabsContent",
-            },
+            "@/components/common/TabBar": "TabBar",
         },
     });
 }
@@ -921,24 +916,26 @@ test("details route keeps the settings panel mounted while switching tabs", asyn
     details.flushEffects();
     await settle();
     details.render();
-    const tabs = () => details.elements().find((node) => node.type === "Tabs");
-    assert.ok(tabs(), "details should use the shared RNR tabs root");
-    assert.equal(tabs().props.value, "Overview");
-    const settings = details
-        .elements()
-        .find((node) => node.type === "TabsTrigger" && node.props.value === "Settings");
-    assert.ok(settings, "Settings should be a tab trigger");
-    tabs().props.onValueChange("Settings");
+    const tabs = () => details.elements().find((node) => node.type === "TabBar").props;
+    const bothMounted = () =>
+        ["BrokerClient", "DataSourceDetailsSection"].every((type) =>
+            details.elements().some((node) => node.type === type),
+        );
+    assert.deepEqual(
+        Array.from(tabs().items, (item) => item.label),
+        ["Overview", "Settings"],
+    );
+    assert.equal(tabs().value, "Overview");
+    assert.ok(bothMounted());
+    assert.doesNotMatch(details.text(), new RegExp(`${broker.url}:`), "address stays in Settings");
+    tabs().onChange("Settings");
     details.render();
-    assert.equal(tabs().props.value, "Settings");
-    assert.ok(details.elements().some((node) => node.type === "DataSourceDetailsSection"));
-    const panels = details.elements().filter((node) => node.type === "TabsContent");
-    assert.equal(panels.length, 2, "both panels remain mounted across tab changes");
-    assert.ok(panels.every((node) => node.props.forceMount));
-    tabs().props.onValueChange("Overview");
+    assert.equal(tabs().value, "Settings");
+    assert.ok(bothMounted(), "both panels remain mounted across tab changes");
+    tabs().onChange("Overview");
     details.render();
-    assert.equal(tabs().props.value, "Overview");
-    assert.ok(details.elements().some((node) => node.type === "DataSourceDetailsSection"));
+    assert.equal(tabs().value, "Overview");
+    assert.ok(bothMounted());
 });
 
 function mountSettingsSection(
@@ -1200,7 +1197,7 @@ test("accepted broker deletion removes both tabs and offers navigation-only reco
             .elements()
             .some((node) =>
                 [
-                    "Tabs",
+                    "TabBar",
                     "BrokerClient",
                     "BrokerSubscriptions",
                     "DataSourceDetailsSection",
