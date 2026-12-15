@@ -5,12 +5,16 @@ import { useDevice } from "../custom/DeviceProvider";
 import { useDeviceList } from "../custom/DeviceListProvider";
 
 interface LiveUpdateProperties {
-    addDeviceTileCallback: (deviceId: string, callback: (message: string) => Promise<any>) => void;
+    /** Home tile and device screen may both listen to one device. Returns an unsubscribe. */
+    addDeviceTileCallback: (
+        deviceId: string,
+        callback: (message: string) => Promise<any>,
+    ) => () => void;
     addHomeDataSourceCallback: (callback: (message: string) => Promise<any>) => void;
 }
 
 const LiveUpdateContext = createContext<LiveUpdateProperties>({
-    addDeviceTileCallback: () => {},
+    addDeviceTileCallback: () => () => {},
     addHomeDataSourceCallback: () => {},
 });
 
@@ -24,8 +28,13 @@ export const LiveUpdateProvider = ({ children }: any) => {
 
     const addDeviceTileCallback = useCallback(
         (deviceId: string, callback: (message: string) => Promise<any>) => {
-            devicesCallbacks.current.set(deviceId, callback);
+            const callbacks = devicesCallbacks.current.get(deviceId) ?? new Set();
+            callbacks.add(callback);
+            devicesCallbacks.current.set(deviceId, callbacks);
             console.debug(`[Live Update] Callback set for device: ${deviceId}`);
+            return () => {
+                callbacks.delete(callback);
+            };
         },
         [],
     );
@@ -35,7 +44,7 @@ export const LiveUpdateProvider = ({ children }: any) => {
         console.debug(`[Live Update] Callback set for home data source`);
     }, []);
 
-    const devicesCallbacks = useRef<Map<string, (message: string) => Promise<any>>>(new Map());
+    const devicesCallbacks = useRef<Map<string, Set<(message: string) => Promise<any>>>>(new Map());
     const homeDataSourceCallback = useRef<(message: string) => Promise<any>>(() =>
         Promise.resolve(),
     );
@@ -68,10 +77,9 @@ export const LiveUpdateProvider = ({ children }: any) => {
                 if (updateType === "deviceTileActionUpdate") {
                     try {
                         const deviceId = data.deviceId;
-                        const callback = devicesCallbacks.current.get(deviceId);
-                        if (callback) {
-                            callback(data);
-                        }
+                        devicesCallbacks.current
+                            .get(deviceId)
+                            ?.forEach((callback) => void callback(data));
                     } catch (error) {
                         console.error(
                             "[Live Update] Error executing deviceTileActionUpdate",

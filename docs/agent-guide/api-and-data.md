@@ -356,4 +356,4 @@ Hub: `signalr/liveupdates/live`. Connects when authenticated. Auth via `accessTo
 | `dataSourceStateUpdate` | `{ dataSourceId, state }` | Update DataSource state in active home |
 
 Also `"AccessNotGrantedToHome"` `(homeId, message)` — logged only, no redirect.
-Context: `useLiveUpdate()` → `addDeviceTileCallback(deviceId, cb)`, `addHomeDataSourceCallback(cb)`.
+Context: `useLiveUpdate()` → `addDeviceTileCallback(deviceId, cb)` (several listeners per device; returns an unsubscribe), `addHomeDataSourceCallback(cb)`.

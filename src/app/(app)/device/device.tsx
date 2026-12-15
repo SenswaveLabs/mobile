@@ -1,19 +1,19 @@
 import BottomTabs from "@/components/common/BottomTabs";
 import Button from "@/components/common/Button";
-import Icon from "@/components/common/Icon";
-import DefaultHeader from "@/components/headers/DefaultHeader";
 import Loading from "@/components/common/Loading";
 import DashboardView from "@/components/device/dashboards/DashboardView";
+import DevicePowerFrame from "@/components/device/DevicePowerFrame";
+import TileFeedbackProvider from "@/components/device/tile/TileFeedbackProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Text } from "@/components/ui/text";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { CircleAlert } from "lucide-react-native";
 import React, { FC, ReactNode, useEffect, useRef, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 
 const firstRouteValue = (value?: string | string[]) => {
     const first = Array.isArray(value) ? value[0] : value;
@@ -29,6 +29,7 @@ const Device: FC = () => {
     const router = useRouter();
     const { colors } = useTheme().current;
     const [refreshing, setRefreshing] = useState(false);
+    const [tabsHeight, setTabsHeight] = useState(0);
     const canManage = home.current?.isOwner === true || home.current?.canManage === true;
     const canManageRef = useRef(canManage);
     canManageRef.current = canManage;
@@ -87,37 +88,7 @@ const Device: FC = () => {
     if (home.loading || !screenMatchesDevice) return <Loading />;
 
     const roomName = home.current?.rooms?.find((room) => room.id === currentDevice?.roomId)?.name;
-    const status = [currentDevice?.presence?.value === false ? "Offline" : undefined, roomName]
-        .filter(Boolean)
-        .join(" · ");
 
-    // Name, status and settings live in the stack header so dashboards get the screen.
-    const screenHeader = (
-        <Stack.Screen
-            options={{
-                header: () => (
-                    <DefaultHeader
-                        titlePrefix={currentDevice?.name || "Device"}
-                        subtitle={status || undefined}
-                        variant="brand"
-                        trailing={
-                            canManage ? (
-                                <Pressable
-                                    cssInterop={false}
-                                    accessibilityRole="button"
-                                    accessibilityLabel="Device settings"
-                                    disabled={home.loading}
-                                    onPress={() => openSettings()}
-                                    style={styles.settings}>
-                                    <Icon icon="settings-outline" size={22} color="brand" />
-                                </Pressable>
-                            ) : null
-                        }
-                    />
-                ),
-            }}
-        />
-    );
     const dashboardTabs =
         dashboards.dashboards.length > 1 ? (
             <BottomTabs
@@ -197,9 +168,26 @@ const Device: FC = () => {
 
     return (
         <View style={[styles.screen, { backgroundColor: colors.background }]}>
-            {screenHeader}
-            {dashboardContent()}
-            {currentDevice?.presence?.value !== false && dashboardTabs}
+            {/* Failed power commands report above the dashboard tabs, like widget commands. */}
+            <TileFeedbackProvider bottomInset={tabsHeight}>
+                {/* Name, status, power and settings live in the stack header. */}
+                <DevicePowerFrame
+                    device={currentDevice}
+                    roomName={roomName}
+                    home={home.current}
+                    onSettings={canManage ? () => openSettings() : undefined}
+                    settingsDisabled={home.loading}>
+                    {dashboardContent()}
+                    {currentDevice?.presence?.value !== false && dashboardTabs && (
+                        <View
+                            onLayout={({ nativeEvent }) =>
+                                setTabsHeight(nativeEvent.layout.height)
+                            }>
+                            {dashboardTabs}
+                        </View>
+                    )}
+                </DevicePowerFrame>
+            </TileFeedbackProvider>
         </View>
     );
 };
@@ -208,7 +196,6 @@ export default Device;
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
-    settings: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
     fallbackScroll: { flexGrow: 1, padding: 16, gap: 24 },
     fallback: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 8, gap: 12 },
     fallbackTitle: { fontSize: 20, lineHeight: 28, fontWeight: "600", textAlign: "center" },

@@ -152,7 +152,10 @@ function mountAction(type, overrides = {}) {
             "@/contexts/custom/TileFeedbackContext": { useTileFeedback: () => tileFeedback },
             "@/contexts/domain/LiveUpdateProvider": {
                 useLiveUpdate: () => ({
-                    addDeviceTileCallback: (_id, callback) => callbacks.push(callback),
+                    addDeviceTileCallback: (_id, callback) => {
+                        callbacks.push(callback);
+                        return () => {};
+                    },
                 }),
             },
             "@/contexts/HttpClientProvider": {

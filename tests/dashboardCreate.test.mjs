@@ -554,7 +554,6 @@ test("device dashboard selector uses the first option until its current ID resol
                 RefreshControl: "RefreshControl",
             },
             "expo-router": {
-                Stack: { Screen: "StackScreen" },
                 useLocalSearchParams: () => ({ deviceId: "device-a" }),
                 useRouter: () => ({ push: () => {} }),
             },
@@ -576,7 +575,8 @@ test("device dashboard selector uses the first option until its current ID resol
             "@/components/common/BottomSheetSelect": "BottomSheetSelect",
             "@/components/common/Icon": "Icon",
             "@/components/common/BottomTabs": "BottomTabs",
-            "@/components/headers/DefaultHeader": "DefaultHeader",
+            "@/components/device/DevicePowerFrame": "DevicePowerFrame",
+            "@/components/device/tile/TileFeedbackProvider": "TileFeedbackProvider",
             "@/components/common/Loading": "Loading",
             "@/components/ui/alert": { Alert: "Alert", AlertDescription: "AlertDescription" },
             "@/components/device/dashboards/DashboardView": "DashboardView",

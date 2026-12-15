@@ -77,7 +77,6 @@ function mountDeviceRoute({
     const route = mountNativeComponent("src/app/(app)/device/device.tsx", {
         modules: {
             "expo-router": {
-                Stack: { Screen: "StackScreen" },
                 useLocalSearchParams: () => routeParams,
                 useRouter: () => ({
                     push: (destination) => {
@@ -96,7 +95,8 @@ function mountDeviceRoute({
             },
             "@/components/common/Icon": "Icon",
             "@/components/common/BottomTabs": "BottomTabs",
-            "@/components/headers/DefaultHeader": "DefaultHeader",
+            "@/components/device/DevicePowerFrame": "DevicePowerFrame",
+            "@/components/device/tile/TileFeedbackProvider": "TileFeedbackProvider",
             "@/contexts/custom/DeviceProvider": { useDevice: () => device },
             "@/contexts/custom/DeviceListProvider": {
                 useDeviceList: () => ({ devices }),
@@ -119,13 +119,9 @@ function mountDeviceRoute({
     return {
         ...route,
         navigation,
-        header: () => {
-            const screen = route.elements().find((node) => node.type === "StackScreen");
-            return screen?.props.options.header();
-        },
+        header: () => route.elements().find((node) => node.type === "DevicePowerFrame"),
         settings() {
-            const trailing = this.header()?.props.trailing;
-            return trailing?.props.accessibilityLabel === "Device settings" ? trailing : undefined;
+            return this.header()?.props.onSettings;
         },
         tabs: () => {
             const bar = route.elements().find((node) => node.type === "BottomTabs");
@@ -285,13 +281,13 @@ test("device route shows dashboards read-only with bottom tabs and a settings en
     );
     tabs[0].props.onPress();
     assert.deepEqual(selected, ["dashboard-a"]);
-    manager.settings().props.onPress();
+    manager.settings()();
     assert.deepEqual(
         JSON.parse(JSON.stringify(pushed.map(({ pathname, params }) => [pathname, params]))),
         [["device/details", { deviceId: "device-a" }]],
     );
     assert.equal(
-        manager.header().props.titlePrefix,
+        manager.header().props.device.name,
         "Desk lamp",
         "device name moves into the top bar",
     );

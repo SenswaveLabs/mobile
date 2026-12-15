@@ -196,7 +196,14 @@ return recovery is scrollable and cannot repeat POST or list refresh.
   Every home role may choose and view dashboards and use permitted live widget
   controls. The device screen is read-only: its stack header (`DefaultHeader` with
   `subtitle`/`trailing`) shows the device name, Offline/room status and (owners/managers
-  only) a Device settings gear, so no title row sits above the grid; the selected
+  only) a Device settings gear, so no title row sits above the grid. A device whose Home
+  tile is a Switch goes through `DevicePowerFrame`, for every role that may use controls.
+  While it is off, one centered round Turn on button on the plain canvas replaces the dashboards and their tabs;
+  only Back, the name, room and settings remain. While it is on, the header has no power
+  control; turn it off from the Home tile or a widget. A missing reading or an offline device never
+  shows the power button. It shares `useDeviceTileAction` with the Home tile, is disabled
+  when `blocksCommands` is true (the source notice then says why), and reports failures
+  through `TileFeedbackProvider` on this screen; the selected
   dashboard fills the screen without free-cell placeholders, and a bottom pill bar of 48 dp dashboard tabs when there are two or
   more (hidden while offline). It never shows dashboard Add/details, placement or
   unlink; an empty device sends managers to Settings › Dashboards.

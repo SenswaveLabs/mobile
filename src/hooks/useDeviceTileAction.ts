@@ -108,8 +108,9 @@ export const useDeviceTileAction = ({
             }
         };
         read.current = refresh;
-        liveUpdate.addDeviceTileCallback(deviceId, refresh);
+        const unsubscribe = liveUpdate.addDeviceTileCallback(deviceId, refresh);
         return () => {
+            unsubscribe();
             active = false;
             if (read.current === refresh) read.current = null;
             if (currentIdentity.current === identity) currentIdentity.current = "";
