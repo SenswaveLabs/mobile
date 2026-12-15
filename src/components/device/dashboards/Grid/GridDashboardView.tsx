@@ -464,16 +464,9 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
                     }>
                     {header}
                     {canManage ? (
-                        <View style={styles.heading}>
-                            <Text
-                                accessibilityRole="header"
-                                style={[styles.title, { color: colors.authForeground }]}>
-                                Widgets
-                            </Text>
-                            <Text style={[styles.helper, { color: colors.authMuted }]}>
-                                Tap a free cell to add a widget. Hold a widget to remove it.
-                            </Text>
-                        </View>
+                        <Text style={[styles.helper, { color: colors.authMuted }]}>
+                            Tap a free cell to add a widget. Hold a widget to remove it.
+                        </Text>
                     ) : (
                         positions.length === 0 && (
                             <Text style={[styles.helper, { color: colors.authMuted }]}>
@@ -635,7 +628,6 @@ const styles = StyleSheet.create({
     root: { flex: 1 },
     snackbar: { position: "absolute", left: 16, right: 16 },
     scroll: { flex: 1 },
-    title: { fontSize: 20, lineHeight: 28, fontWeight: "600" },
     helper: { fontSize: 14, lineHeight: 20 },
     scrollContent: {
         flexGrow: 1,
@@ -644,7 +636,6 @@ const styles = StyleSheet.create({
         paddingBottom: 16,
         gap: 16,
     },
-    heading: { gap: 4 },
     recovery: { flexGrow: 1, justifyContent: "center", gap: 16 },
     unlinkError: { gap: 8 },
     gridSection: { width: "100%" },

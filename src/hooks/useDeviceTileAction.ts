@@ -37,11 +37,18 @@ export const useDeviceTileAction = ({
     const [reported, setReported] = useState(tile.value);
     const [feedback, setFeedback] = useState<ActionFeedback>("none");
     const [error, setErrorState] = useState("");
+    // The shown value missed an update, even after its snackbar is dismissed.
+    const [stale, setStale] = useState(false);
+    // Each failed command reports again, even when its message matches a dismissed one.
+    const [commandFailures, setCommandFailures] = useState(0);
     // Last failure kind, kept in a ref so snackbar Retry can see the outcome synchronously.
     const failure = useRef<TileActionFailure>(null);
     const setError = (message: string, failed: TileActionFailure = null) => {
         failure.current = message ? failed : null;
         setErrorState(message);
+        if (!message) setStale(false);
+        else if (failed?.kind === "read") setStale(true);
+        else setCommandFailures((count) => count + 1);
     };
     const read = useRef<(() => Promise<void>) | null>(null);
     const sendRef =
@@ -170,7 +177,7 @@ export const useDeviceTileAction = ({
             },
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [error, identity]);
+    }, [error, identity, commandFailures]);
 
     useEffect(() => {
         if (!tileFeedback) return;
@@ -182,6 +189,7 @@ export const useDeviceTileAction = ({
         pending,
         feedback: pending ? feedback : ("none" as ActionFeedback),
         error,
+        stale,
         send,
     };
 };

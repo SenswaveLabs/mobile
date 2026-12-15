@@ -17,6 +17,8 @@ export interface ColorPickerFieldProps {
     error?: string;
     readOnly?: boolean;
     variant?: "field" | "tile";
+    /** Replaces the color swatch inside a tile trigger. */
+    triggerIcon?: React.ReactNode;
     triggerProps?: Pick<
         PressableProps,
         "onLongPress" | "accessibilityActions" | "onAccessibilityAction"
@@ -33,6 +35,7 @@ const ColorPickerField: FC<ColorPickerFieldProps> = ({
     error = "",
     readOnly = false,
     variant = "field",
+    triggerIcon,
     triggerProps,
 }) => {
     const { colors } = useTheme().current;
@@ -157,7 +160,7 @@ const ColorPickerField: FC<ColorPickerFieldProps> = ({
                 }
                 value={value || "No color selected"}
                 options={[]}
-                leading={swatch}
+                leading={triggerIcon ?? swatch}
                 variant={variant}
                 disabled={disabled || busy}
                 busy={busy}

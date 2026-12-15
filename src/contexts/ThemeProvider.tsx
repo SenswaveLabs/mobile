@@ -81,7 +81,7 @@ const DarkMode: ThemeColors = {
     authBorder: "#847C70",
     deviceTileSurface: "#211D16",
     deviceTileBorder: "#484136",
-    deviceTileSubtle: "#211D16",
+    deviceTileSubtle: "#2F2A22",
     authFocus: "#47BAAC",
     authPrimary: "#FBC031",
     authOnPrimary: "#321A03",

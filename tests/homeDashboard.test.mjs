@@ -1910,6 +1910,7 @@ test("home entry exists for Display without a source", () => {
                         return { remove() {} };
                     },
                 },
+                Keyboard: { dismiss() {} },
             },
             "@rn-primitives/portal": { PortalHost: "PortalHost" },
             "@/contexts/domain/HomeProvider": { useHomes: () => homes },
@@ -1961,7 +1962,19 @@ test("home entry exists for Display without a source", () => {
     assert.ok(component.elements().some((node) => node.type === "DeviceList"));
     sections().props.onChange("automations");
     component.render();
-    assert.ok(component.elements().some((node) => node.type === "AutomationList"));
+    const automations = component.elements().find((node) => node.type === "AutomationList");
+    assert.ok(automations);
+    assert.ok(
+        component
+            .elements(automations.props.notice)
+            .some((node) => node.type === "HomeStateWidget"),
+        "data-source problems stay visible on Automations",
+    );
+    assert.equal(
+        component.elements().some((node) => node.type === "HomeDetails"),
+        false,
+        "Home details load on the first visit",
+    );
     assert.equal(
         component.elements().some((node) => node.type === "DeviceList"),
         false,
@@ -1971,6 +1984,13 @@ test("home entry exists for Display without a source", () => {
     assert.ok(component.elements().some((node) => node.type === "HomeDetails"));
     assert.deepEqual(navigation, [], "Sections switch in place without navigation");
     assert.equal(component.text().includes("Add device"), false);
+    sections().props.onChange("devices");
+    component.render();
+    assert.ok(
+        component.elements().some((node) => node.type === "HomeDetails"),
+        "Home details stay mounted so a draft survives",
+    );
+    assert.ok(component.elements().some((node) => node.type === "DeviceList"));
 });
 
 for (const kind of ["Display"]) {

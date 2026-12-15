@@ -107,7 +107,6 @@ const DeviceDashboardsPane: FC<DeviceDashboardsPaneProps> = ({
                         <ListRow
                             key={dashboard.id}
                             title={dashboard.name}
-                            description="Name, icon and deletion"
                             separator={index < dashboards.length - 1}
                             disabled={!canManage || disabled}
                             accessibilityHint="Opens dashboard details"

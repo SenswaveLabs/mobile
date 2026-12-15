@@ -497,3 +497,26 @@ test("failed live reads report to the home snackbar and Retry reads again", asyn
     action.render();
     assert.equal(action.value().error, "");
 });
+
+test("a repeated identical command failure reports again after the first was dismissed", async () => {
+    const action = mountAction("Switch");
+    for (const expected of [1, 2]) {
+        const attempt = action.value().send(true);
+        action.resolve({ isSuccess: false });
+        await attempt;
+        action.render();
+        assert.equal(action.reports.length, expected);
+    }
+    assert.equal(action.value().stale, false, "a rolled-back command is not a stale reading");
+});
+
+test("a failed live read marks the value stale until a read succeeds", async () => {
+    const action = mountAction("Switch");
+    await action.callbacks[0]();
+    action.render();
+    assert.equal(action.value().stale, true);
+    action.readSucceeds();
+    await action.callbacks[0]();
+    action.render();
+    assert.equal(action.value().stale, false);
+});

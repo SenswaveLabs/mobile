@@ -26,6 +26,7 @@ colors:
   tile-light: "#FFFEFA"
   tile-border-light: "#D8D2C7"
   tile-border-dark: "#484136"
+  tile-subtle-dark: "#2F2A22"
   tile-subtle-light: "#F0ECE3"
 typography:
   body:
@@ -189,7 +190,7 @@ Light and dark semantic roles set the app canvas, reusable surfaces, fields, foc
 The light and dark values come from `ThemeProvider`; the root layout maps those roles into NativeWind semantic tokens. The frontmatter records the shell roles and the additional device-tile colors used by this surface. Specialized data-source status tones and other specialized theme roles remain defined in `ThemeProvider` and the mobile UI guide.
 
 ### Primary
-- **Amber action:** `accent-light` and `accent-dark` color editable controls; `on-accent` supplies their foreground.
+- **Amber action:** `accent-light` and `accent-dark` color editable controls, selected options and the selected bottom tab; `on-accent` supplies their foreground.
 - **Teal focus:** `focus-light` and `focus-dark` identify keyboard focus.
 
 ### Secondary
@@ -199,7 +200,7 @@ The light and dark values come from `ThemeProvider`; the root layout maps those 
 - **Canvas:** `canvas-light` and `canvas-dark` are shared screen and safe-area backgrounds.
 - **Foreground and muted text:** `foreground-*` and `muted-*` preserve readable hierarchy in both themes.
 - **Surface and edge:** `surface-*` and `border-*` back reusable fields, cards and outlines.
-- **Device tiles:** `tile-light`, `tile-border-*` and `tile-subtle-light` cover the dedicated light tile surface, its outline and the quiet selection fill. In dark mode, the field surface also supplies the tile and subtle roles.
+- **Device tiles:** `tile-light`, `tile-border-*` and `tile-subtle-*` cover the dedicated light tile surface, its outline and the quiet selection fill. In dark mode, the field surface also supplies the tile role; the subtle fill is one step lighter so chips and badges stay visible on tiles.
 - **Destructive feedback:** `destructive-light` and `destructive-dark` supply the semantic error role.
 
 **The Shared Theme Role Rule.** Keep app-shell and reusable semantic colors derived from the existing light/dark `ThemeProvider` roles.
@@ -267,8 +268,8 @@ Quiet, canvas-colored chrome that gets out of the way of devices and controls.
 - **Screen header (`DefaultHeader`):** 56 dp minimum, canvas background, 16 dp gutter. A 48 dp Back target with a 16 dp arrow, then the title (18/24 dp, 600, up to two lines) with an optional single-line 12/16 dp muted `subtitle` for status such as "Offline · Living room". An optional `trailing` slot holds one 48 dp action, such as the Device settings gear (22 dp). The device screen puts the device name, status and gear here so no title row sits above the dashboard.
 - **Resource header (`ResourceHeader`):** detail screens title the header with the resource being edited, not its type: the device (in Device settings, "Settings · <room>"), automation, operation, widget or dashboard name over a muted "<Kind> · <context>" line, such as "Operation · Number · Pico Controller", "Widget · Radio · <operation>", "Dashboard · <device>" or "Automation · Enabled". Until the name loads, and in recovery states, the title is just the kind. The content below drops the repeated "<Kind> details" heading and any helper that only restates it; create screens keep their "Create …" heading and helper.
 - **Home app bar (`ProfileHeader`):** growing 64 dp minimum with separate named 48 dp targets for the home picker (24/32 dp, 600 home name) and the profile avatar. A single muted 12/18 dp status line appears only for a connected data source.
-- **Bottom pill tabs (`BottomTabs`):** a floating, horizontally scrollable pill bar for switching sections in place: Devices / Automations / Home on the home screen, and dashboards on the device screen when there are two or more (hidden while the device is offline). The bar uses the subtle tile fill with 4 dp padding; each tab is a 48 dp pill with an optional 18 dp icon and a 14/20 dp label. The selected tab inverts to the foreground color with canvas text and 600 weight; others use foreground text at 500. Android Back returns to the first section before leaving the screen.
-- **Top tabs (`TabBar`):** underlined tabs for settings-style forms that stay mounted while switching: Device settings (Overview, Widgets & operations, Dashboards) and Automation details (Conditions & results, Details). Tabs are 48 dp, share the width (`grow` gives long labels more room), and sit on a hairline tile-border rule. The selected tab has a 2 dp foreground underline and 600 foreground text; others use muted text at 500.
+- **Bottom pill tabs (`BottomTabs`):** a floating, horizontally scrollable pill bar for switching sections in place: Devices / Automations / Home on the home screen, and dashboards on the device screen when there are two or more (hidden while the device is offline). The bar uses the subtle tile fill with 4 dp padding; each tab is a pill of at least 48 dp with a 14/20 dp label and an optional 18 dp icon stacked above it. The selected tab uses the amber accent fill with on-accent icon and text at 600 weight, like other selected options; others use foreground text at 500. Android Back returns to the first section before leaving the screen.
+- **Top tabs (`TabBar`):** underlined tabs for settings-style forms that stay mounted while switching: Device settings (Overview, Widgets, Dashboards) and Automation details (Conditions & results, Details). Tabs are 48 dp, share the width (`grow` gives long labels more room), and sit on a hairline tile-border rule. The selected tab has a 2 dp foreground underline and 600 foreground text; others use muted text at 500.
 
 ### Shared Native Controls
 
@@ -282,12 +283,12 @@ Global RootToast and its keyboard dismissal are retired across next-dev, includi
 
 - **Grid:** Themed tile fill and outline, a 12 dp content inset, rounded corners and a 112 dp minimum height.
 - **List:** Transparent, square rows with an 84 dp minimum height; keep the existing boundary only between siblings.
-- **Controls:** Keep controls within the tile's current layout. Tiles never show inline errors: Switch, Slider, Options and Display failures report to the list-scoped Command Snackbar, and the tile rolls back to its last reported value.
+- **Controls:** Keep controls within the tile's current layout. Tiles never show inline errors: Switch, Slider, Options and Display failures report to the list-scoped Command Snackbar, and the tile rolls back to its last reported value. After a missed update, a 14 dp clock badge overlays the device icon without changing layout.
 - **Entry points:** Tapping a tile opens the read-only device screen; a long press opens Device settings for owners and managers.
 
 ### Automation Tiles
 
-Automations reuse the device-tile vocabulary so the Home sections read as one system. Devices and Automations share list geometry (`common/homeList`) and each offers the same list/grid toggle with its own stored choice. List rows are open 84 dp rows with a 22 dp icon, a 15/21 dp name and a 12/18 dp status dot and label; grid cards use the tile surface, outline, 12 dp corners and inset and a 112 dp minimum. Owners and managers get an amber state Switch beside the details target; a failed change rolls back and reports in the list-scoped Command Snackbar. Viewers see the status only. Like Devices, a muted helper under the heading explains the row actions when the list has items ("Tap to edit. Use the switch to enable or disable it.").
+Automations reuse the device-tile vocabulary so the Home sections read as one system. Devices and Automations share list geometry (`common/homeList`) and each offers the same list/grid toggle with its own stored choice. List rows are open 84 dp rows with a 22 dp icon, a 15/21 dp name and a 12/18 dp status dot (green when enabled, muted when disabled) and label, which reads "Saving…" during a change; grid cards use the tile surface, outline, 12 dp corners and inset and a 112 dp minimum. Owners and managers get an amber state Switch beside the details target in rows, and in a footer row with the status in cards so names wrap in full; a failed change rolls back and reports in the list-scoped Command Snackbar. Viewers see the status only. Like Devices, a muted helper under the heading explains the row actions when the list has items ("Tap to edit. Use the switch to enable or disable it.").
 
 ### Dashboard Widgets
 
@@ -297,14 +298,15 @@ amber action role; Switch uses an amber/neutral indicator rather than a red/gree
 card. Display separates its muted name from its 24/32 dp readout and preserves zero
 and missing values. Names truncate within small cells while their accessible names
 remain complete. Narrow Sliders stack identity and value above the 48 dp control.
-Radio tiles have no title row; the widget name stays the group's accessible label.
-Each option stacks its configured icon in a round badge (amber fill when selected,
+Radio tiles show the widget name on one line when height allows and drop it before
+the options get squeezed; the name always stays the group's accessible label.
+Each option stacks its configured icon in a round 32–48 dp badge (amber fill when selected,
 the subtle tile fill otherwise, with no outline) above a single-line 12/16 dp label.
 Options share the cell's long axis so every option fits by default; the cell
 scrolls, with an indicator, only when an option would drop below 48 dp wide or
-64 dp tall. Color tiles of at
+52 dp tall, more with larger system text. Color tiles of at
 least 160 × 200 dp show an inline hue ring with a center preview and a brightness
-slider; releasing a drag sends the new HEX once, and a rejected send snaps the ring
+slider, plus an edit button in the center that opens the sheet editor; releasing a drag sends the new HEX once, and a rejected send snaps the ring
 back to the kept color with the error on the tile label. Smaller Color tiles show a
 centered 44 dp round swatch above the HEX value that opens the themed bottom-sheet
 editor. Button/HexColor configuration uses that
@@ -340,9 +342,9 @@ and Home device-list feedback retain their distinct contextual treatment.
 
 ### Device Settings
 
-Device settings (`device/details`) is the single place to configure a device, behind the gear or a tile long press, and only for owners and managers. Three `TabBar` tabs share one mounted screen so drafts survive tab switches: **Overview** (the device form and the confirmed Delete in one keyboard-aware scroll, 448 dp cap, 40 dp between major sections), **Widgets & operations** and **Dashboards** (Add dashboard, rows that open dashboard details, and Edit layout).
+Device settings (`device/details`) is the single place to configure a device, behind the gear or a tile long press, and only for owners and managers. Three `TabBar` tabs share one mounted screen so drafts survive tab switches: **Overview** (the device form and the confirmed Delete in one keyboard-aware scroll, 448 dp cap, 40 dp between major sections), **Widgets** and **Dashboards** (Add dashboard, rows that open dashboard details, and Edit layout).
 
-**Widgets & operations** groups widgets under their operation. Each operation is a compact 48 dp header row with no surface: a 28 dp circular type badge (13/18 dp, 700 letter, inverted foreground fill), the operation name (16/22 dp, 600) over a muted 12/16 dp "Operation · <type>" line, and a "+ Widget" text action. Groups after the first get a hairline divider and 20 dp spacing; widget rows are indented under their header and use the shared Switch with a 20 dp pending slot.
+**Widgets** groups widgets under their operation. Each operation is a compact 48 dp header row with no surface: a 28 dp circular type badge (13/18 dp, 700 letter, inverted foreground fill), the operation name (16/22 dp, 600) over a muted 12/16 dp "Operation · <type>" line, and a "+ Widget" text action. Groups after the first get a hairline divider and 20 dp spacing; widget rows are indented under their header and use the shared Switch with a 20 dp pending slot.
 
 ### Configuration Consistency
 

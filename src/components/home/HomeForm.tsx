@@ -1,4 +1,4 @@
-import React, { FC, ReactNode, useCallback, useRef, useState } from "react";
+import React, { FC, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -32,6 +32,8 @@ interface HomeFormProps {
     edit?: boolean;
     disabled?: boolean;
     readOnly?: boolean;
+    /** Feedback shown with the save action, such as a failed refresh after a save. */
+    recovery?: ReactNode;
     children?: ReactNode;
 }
 
@@ -44,6 +46,7 @@ const HomeForm: FC<HomeFormProps> = ({
     edit = false,
     disabled = false,
     readOnly = false,
+    recovery,
     children,
 }) => {
     const catalog = useIconCatalog("homes");
@@ -74,6 +77,37 @@ const HomeForm: FC<HomeFormProps> = ({
         values.icon !== saved.icon ||
         values.latitude !== saved.latitude ||
         values.longitude !== saved.longitude;
+
+    const source = useRef<HomeFormValues>(initial);
+    useEffect(() => {
+        // The form outlives home refreshes; take new saved values but keep edited fields.
+        const previous = source.current;
+        const next: HomeFormValues = {
+            name: initName,
+            icon: initIcon,
+            latitude: initLatitude,
+            longitude: initLongitude,
+        };
+        source.current = next;
+        if (
+            !edit ||
+            (previous.name === next.name &&
+                previous.icon === next.icon &&
+                previous.latitude === next.latitude &&
+                previous.longitude === next.longitude)
+        )
+            return;
+        const moved = values.latitude !== saved.latitude || values.longitude !== saved.longitude;
+        setValues({
+            name: values.name === saved.name ? next.name : values.name,
+            icon: values.icon === saved.icon ? next.icon : values.icon,
+            latitude: moved ? values.latitude : next.latitude,
+            longitude: moved ? values.longitude : next.longitude,
+        });
+        setSaved(next);
+        // Only new saved values trigger this, never typing.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [edit, initName, initIcon, initLatitude, initLongitude]);
 
     useFocusEffect(
         useCallback(() => {
@@ -197,6 +231,7 @@ const HomeForm: FC<HomeFormProps> = ({
                     <AlertDescription>{submitError || success}</AlertDescription>
                 </Alert>
             )}
+            {recovery}
             <Button
                 name={edit ? "Save changes" : "Create home"}
                 onPress={submit}

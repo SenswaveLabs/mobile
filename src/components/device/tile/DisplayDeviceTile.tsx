@@ -16,6 +16,8 @@ interface DisplayDeviceTileProps {
     tile: Device["tile"];
     inactive?: boolean;
     layout?: DeviceLayout;
+    /** Tells the tile that its readings missed an update. */
+    onStaleChange?: (stale: boolean) => void;
 }
 
 const DisplayDeviceTile: FC<DisplayDeviceTileProps> = ({
@@ -24,6 +26,7 @@ const DisplayDeviceTile: FC<DisplayDeviceTileProps> = ({
     tile,
     inactive = false,
     layout = "grid",
+    onStaleChange,
 }) => {
     const homes = useHomes();
     const devices = useDeviceList();
@@ -74,6 +77,10 @@ const DisplayDeviceTile: FC<DisplayDeviceTileProps> = ({
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [identity]);
+
+    useEffect(() => {
+        onStaleChange?.(!!error);
+    }, [error, onStaleChange]);
 
     useEffect(() => {
         if (!tileFeedback) return;

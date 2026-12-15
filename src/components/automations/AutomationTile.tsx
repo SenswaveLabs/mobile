@@ -33,7 +33,7 @@ const AutomationTile: FC<AutomationTileProps> = ({
     const { colors } = useTheme().current;
     const router = useRouter();
     const enabled = automationIsEnabled === true;
-    const statusLabel = enabled ? "Enabled" : "Disabled";
+    const statusLabel = togglePending ? "Saving…" : enabled ? "Enabled" : "Disabled";
 
     const onPress = () => {
         if (isPressDisabled) return;
@@ -41,11 +41,13 @@ const AutomationTile: FC<AutomationTileProps> = ({
     };
 
     const status = (
-        <View style={styles.statusDescription}>
+        <View
+            style={styles.statusDescription}
+            accessibilityLiveRegion={togglePending ? "polite" : "none"}>
             <View
                 style={[
                     styles.statusDot,
-                    { backgroundColor: enabled ? colors.success : colors.error },
+                    { backgroundColor: enabled ? colors.success : colors.authMuted },
                 ]}
             />
             <NativeText style={[styles.statusText, { color: colors.authMuted }]}>
@@ -55,7 +57,7 @@ const AutomationTile: FC<AutomationTileProps> = ({
     );
 
     const toggle = onToggle ? (
-        <View style={[styles.toggle, variant === "grid" && styles.cardToggle]}>
+        <View style={styles.toggle}>
             <Switch
                 value={{ value: enabled }}
                 onPress={() => onToggle(!enabled)}
@@ -90,15 +92,19 @@ const AutomationTile: FC<AutomationTileProps> = ({
                     style={({ pressed }) => [styles.cardMain, pressed && styles.pressed]}>
                     <Icon icon={automationIcon} size={20} color="brand" />
                     <View style={styles.cardIdentity}>
-                        <NativeText
-                            numberOfLines={2}
-                            style={[styles.cardName, { color: colors.authForeground }]}>
+                        <NativeText style={[styles.cardName, { color: colors.authForeground }]}>
                             {automationName}
                         </NativeText>
-                        {status}
+                        {!toggle && status}
                     </View>
                 </Pressable>
-                {toggle}
+                {/* Own row, so the switch never narrows the name. */}
+                {toggle && (
+                    <View style={styles.cardFooter}>
+                        {status}
+                        {toggle}
+                    </View>
+                )}
             </View>
         );
 
@@ -144,11 +150,16 @@ const styles = StyleSheet.create({
         minHeight: 112,
         borderRadius: 12,
         borderWidth: 1,
-        flexDirection: "row",
-        alignItems: "flex-start",
     },
-    cardToggle: { marginTop: 4, marginRight: 8 },
-    cardMain: { flex: 1, minWidth: 0, minHeight: 110, padding: 12, gap: 10, borderRadius: 12 },
+    cardFooter: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 8,
+        paddingHorizontal: 12,
+        paddingBottom: 4,
+    },
+    cardMain: { flexGrow: 1, minWidth: 0, minHeight: 48, padding: 12, gap: 10, borderRadius: 12 },
     cardIdentity: { gap: 4 },
     cardName: { fontSize: 14, lineHeight: 20, fontWeight: "600" },
     row: {

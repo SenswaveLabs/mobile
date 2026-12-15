@@ -163,9 +163,7 @@ function InternalLayout() {
                 name="device/dashboard/layout"
                 options={{
                     headerShown: true,
-                    header: () => (
-                        <DefaultHeader titlePrefix="Edit" titleSuffix="Layout" variant="brand" />
-                    ),
+                    header: () => <DefaultHeader titlePrefix="Edit layout" variant="brand" />,
                 }}
             />
 

@@ -5,7 +5,7 @@ export type DeviceSettingsTab = "overview" | "widgets" | "dashboards";
 
 export const deviceSettingsTabs: TabBarItem<DeviceSettingsTab>[] = [
     { key: "overview", label: "Overview" },
-    { key: "widgets", label: "Widgets & operations", grow: 1.6 },
+    { key: "widgets", label: "Widgets" },
     { key: "dashboards", label: "Dashboards" },
 ];
 

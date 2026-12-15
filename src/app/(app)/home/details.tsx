@@ -48,7 +48,9 @@ const DetailsPage: FC = () => {
     const homeRef = useRef(home);
     homeRef.current = home;
     const { colors } = useTheme().current;
-    const [busy, setBusy] = useState<"save" | "unlink" | "remove" | "room" | null>(null);
+    const [busy, setBusy] = useState<"save" | "unlink" | "remove" | "room" | "refresh" | null>(
+        null,
+    );
     const [confirmAction, setConfirmAction] = useState<"unlink" | "remove" | "removeRoom" | null>(
         null,
     );
@@ -70,6 +72,8 @@ const DetailsPage: FC = () => {
     const [removeError, setRemoveError] = useState("");
     const [sourceError, setSourceError] = useState("");
     const [sourceActionError, setSourceActionError] = useState("");
+    // An accepted change whose follow-up home read failed; Retry repeats only the read.
+    const [refreshFailure, setRefreshFailure] = useState<"save" | "unlink" | null>(null);
     const [sourceLoading, setSourceLoading] = useState(false);
     const [dataSource, setDataSource] = useState<DataSourceDto>();
     const [sourceReload, setSourceReload] = useState(0);
@@ -170,11 +174,14 @@ const DetailsPage: FC = () => {
             if (!response.isSuccess) throw new Error("Couldn't save your home. Try again.");
             if (!active.current) return;
             try {
-                if (await homes.setCurrent(home.id)) return;
+                if (await homes.setCurrent(home.id)) {
+                    setRefreshFailure(null);
+                    return;
+                }
             } catch {
                 // The save succeeded; a failed refresh must not be reported as a failed save.
             }
-            return "Home saved. Pull down on the dashboard to refresh the details.";
+            setRefreshFailure("save");
         } finally {
             pending.current = false;
             setBusy(null);
@@ -194,11 +201,14 @@ const DetailsPage: FC = () => {
             setUnlinked(true);
             try {
                 if (!(await homes.setCurrent(home.id))) throw new Error();
+                setRefreshFailure(null);
             } catch {
-                if (active.current)
+                if (active.current) {
+                    setRefreshFailure("unlink");
                     setSourceActionError(
-                        "Data source unlinked. Pull down on the dashboard to refresh the details.",
+                        "Data source unlinked, but couldn't refresh the latest home details.",
                     );
+                }
             }
         } catch (error) {
             if (active.current)
@@ -210,6 +220,33 @@ const DetailsPage: FC = () => {
             setBusy(null);
         }
     };
+
+    const retryHomeRefresh = async () => {
+        if (!home || pending.current || !active.current) return;
+        pending.current = true;
+        setBusy("refresh");
+        try {
+            if (await homes.setCurrent(home.id)) {
+                setRefreshFailure(null);
+                if (refreshFailure === "unlink") setSourceActionError("");
+            }
+        } catch {
+            // Keep the message and Retry available.
+        } finally {
+            pending.current = false;
+            setBusy(null);
+        }
+    };
+    const refreshRetry = (
+        <Button
+            name="Retry"
+            accessibilityLabel="Retry loading home details"
+            type="brand-outline"
+            loading={busy === "refresh"}
+            disabled={!!busy}
+            onPress={() => void retryHomeRefresh()}
+        />
+    );
 
     const removeHome = async () => {
         if (!home || pending.current || !active.current) return;
@@ -482,6 +519,22 @@ const DetailsPage: FC = () => {
                     onSubmit={editClicked}
                     disabled={!!busy}
                     readOnly={!canManage}
+                    recovery={
+                        refreshFailure === "save" && (
+                            <>
+                                <Alert
+                                    icon={CircleAlert}
+                                    variant="destructive"
+                                    accessibilityRole="alert"
+                                    accessibilityLiveRegion="polite">
+                                    <AlertDescription>
+                                        Couldn&apos;t refresh the latest home details.
+                                    </AlertDescription>
+                                </Alert>
+                                {refreshRetry}
+                            </>
+                        )
+                    }
                     initIcon={home.icon}
                     initName={home.name}
                     initLatitude={home.location?.latitude}
@@ -812,15 +865,18 @@ const DetailsPage: FC = () => {
                                             </>
                                         )}
                                         {!!sourceActionError && (
-                                            <Alert
-                                                icon={CircleAlert}
-                                                variant="destructive"
-                                                accessibilityRole="alert"
-                                                accessibilityLiveRegion="polite">
-                                                <AlertDescription>
-                                                    {sourceActionError}
-                                                </AlertDescription>
-                                            </Alert>
+                                            <>
+                                                <Alert
+                                                    icon={CircleAlert}
+                                                    variant="destructive"
+                                                    accessibilityRole="alert"
+                                                    accessibilityLiveRegion="polite">
+                                                    <AlertDescription>
+                                                        {sourceActionError}
+                                                    </AlertDescription>
+                                                </Alert>
+                                                {refreshFailure === "unlink" && refreshRetry}
+                                            </>
                                         )}
                                     </View>
                                 )}

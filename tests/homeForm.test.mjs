@@ -909,13 +909,30 @@ test("destructive failures stay on screen and repeated confirmations issue one r
 });
 
 test("a completed save remains successful when refreshing the home fails", async () => {
+    let refreshed = false;
+    let reads = 0;
     const route = mountRoute("src/app/(app)/home/details.tsx", {
-        setCurrent: async () => false,
+        setCurrent: async () => (reads++, refreshed),
     });
-    const message = await route.form().props.onSubmit({ name: "Cabin" });
-    assert.match(message, /saved/i);
-    assert.match(message, /refresh/i);
+    await route.form().props.onSubmit({ name: "Cabin" });
+    route.render();
     assert.equal(route.requests.length, 1);
+    const retry = () =>
+        route
+            .elements(route.form().props.recovery)
+            .find((node) => node.type === "Button" && node.props.name === "Retry");
+    assert.ok(retry());
+    retry().props.onPress();
+    await settle();
+    route.render();
+    assert.ok(retry(), "a failed retry keeps recovery available");
+    refreshed = true;
+    retry().props.onPress();
+    await settle();
+    route.render();
+    assert.equal(retry(), undefined);
+    assert.equal(reads, 3);
+    assert.equal(route.requests.length, 1, "Retry never repeats the save");
 });
 
 test("completed home submissions unlock a retained screen after refocus", async () => {
@@ -1441,4 +1458,19 @@ test("map confirmation updates the location draft and cancellation preserves it"
     location.render();
     assert.deepEqual(location.selected, [[0, -1.25]]);
     assert.ok(!location.elements().some((node) => node.type === "LocationMapPicker"));
+});
+
+test("a home refresh updates untouched fields and keeps an unsaved draft", () => {
+    const props = { edit: true, initName: "My home", initIcon: "leaf-outline" };
+    const form = mountForm(props);
+    form.enter("Cabin");
+    form.render({ onSubmit: async () => {}, ...props, initIcon: "sunny-outline" });
+    form.flushEffects();
+    form.render();
+    assert.equal(form.input().props.value, "Cabin");
+    assert.equal(
+        form.elements().find((node) => node.type === "IconSelector").props.defaultIcon,
+        "sunny-outline",
+    );
+    assert.equal(form.button().props.disabled, false);
 });

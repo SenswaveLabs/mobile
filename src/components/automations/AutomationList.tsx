@@ -17,7 +17,7 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import { useAutomationLayout } from "@/hooks/useDeviceLayout";
 import type { AutomationDto } from "@/types/AutomationsTypes";
 import { useRouter } from "expo-router";
-import React, { FC, useCallback, useEffect, useRef, useState } from "react";
+import React, { FC, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
     ActivityIndicator,
     FlatList,
@@ -35,7 +35,15 @@ const without = (record: Record<string, boolean>, id: string) => {
     return next;
 };
 
-export const AutomationListContent: FC<{ snackbarHeight: number }> = ({ snackbarHeight }) => {
+interface AutomationListProps {
+    /** Home and data-source problems shown above the heading. */
+    notice?: ReactNode;
+}
+
+export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: number }> = ({
+    snackbarHeight,
+    notice,
+}) => {
     const {
         homeId,
         automations: automationItems,
@@ -108,6 +116,7 @@ export const AutomationListContent: FC<{ snackbarHeight: number }> = ({ snackbar
 
     const header = (
         <View style={homeListStyles.header}>
+            {notice}
             <View style={homeListStyles.heading}>
                 <ContentSection
                     title="Automations"
@@ -215,14 +224,14 @@ export const AutomationListContent: FC<{ snackbarHeight: number }> = ({ snackbar
     );
 };
 
-const AutomationList: FC = () => {
+const AutomationList: FC<AutomationListProps> = ({ notice }) => {
     const [snackbarHeight, setSnackbarHeight] = useState(0);
     return (
         <TileFeedbackProvider
             onSnackbarHeight={setSnackbarHeight}
             retryLabel="Retry automation state change"
             dismissLabel="Dismiss automation error">
-            <AutomationListContent snackbarHeight={snackbarHeight} />
+            <AutomationListContent snackbarHeight={snackbarHeight} notice={notice} />
         </TileFeedbackProvider>
     );
 };

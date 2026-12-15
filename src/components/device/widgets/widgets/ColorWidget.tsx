@@ -1,11 +1,12 @@
 import React, { FC, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
+import { LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
 import ColorPicker, {
     BrightnessSlider,
     ColorFormatsObject,
     HueCircular,
     Preview,
 } from "reanimated-color-picker";
+import { Pencil } from "lucide-react-native";
 import ColorPickerField from "@/components/common/ColorPickerField";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { widgetRemovalAccessibility } from "../widgetAccessibility";
@@ -28,6 +29,23 @@ export const INLINE_WHEEL_MIN_HEIGHT = 200;
 const LABEL_HEIGHT = 20;
 const SLIDER_HEIGHT = 32;
 const GAP = 8;
+const EDIT_TARGET = 48;
+
+// Black, white and grey look the same at every hue, so the ring alone cannot leave them.
+// Turn a hue picked from one of them into a vivid color instead.
+const vividFromGrey = (hsv?: string) => {
+    const [hue, saturation, brightness] = (hsv?.match(/[\d.]+/g) ?? []).map(Number);
+    if (!hue || (saturation > 0 && brightness > 0)) return undefined;
+    const value = brightness >= 20 ? brightness / 100 : 1;
+    const channel = (offset: number) => {
+        const k = (offset + hue / 60) % 6;
+        const level = value * (1 - Math.max(0, Math.min(k, 4 - k, 1)));
+        return Math.round(level * 255)
+            .toString(16)
+            .padStart(2, "0");
+    };
+    return `#${channel(5)}${channel(3)}${channel(1)}`;
+};
 
 const ColorWidget: FC<ColorWidgetProps> = ({
     widget,
@@ -104,51 +122,83 @@ const ColorWidget: FC<ColorWidgetProps> = ({
                 { backgroundColor: colors.deviceTileSurface, borderColor: colors.deviceTileBorder },
             ]}>
             {inline ? (
-                <View
-                    style={styles.inline}
-                    accessible
-                    accessibilityLabel={`${widget.name}, ${color}`}
-                    accessibilityHint="Drag the color ring or the brightness slider to change the color"
-                    accessibilityState={{ disabled: disabled || pending, busy: pending }}
-                    {...widgetRemovalAccessibility(operations)}>
+                <View style={styles.inline}>
                     {label}
-                    <View pointerEvents={disabled || pending ? "none" : "auto"}>
-                        <ColorPicker
-                            key={`${widget.id}:${resetKey}`}
-                            value={color}
-                            sliderThickness={ring}
-                            thumbSize={ring + 12}
-                            onCompleteJS={(next: ColorFormatsObject) => {
-                                if (next.hex.slice(0, 7).toLowerCase() === color.toLowerCase())
-                                    return;
-                                void confirm(next.hex.slice(0, 7)).then((ok) => {
-                                    if (!ok) setResetKey((key) => key + 1);
-                                });
-                            }}
-                            style={[styles.picker, { width: wheel }]}>
-                            <HueCircular
-                                style={{ width: wheel, height: wheel }}
-                                containerStyle={styles.wheelCenter}>
-                                <View style={styles.previewWrap}>
-                                    <Preview
-                                        hideText
-                                        hideInitialColor
-                                        style={{
-                                            width: wheel - ring * 4,
-                                            height: wheel - ring * 4,
-                                            borderRadius: wheel,
-                                        }}
-                                    />
-                                    {pending && (
-                                        <ActivityIndicator
-                                            style={StyleSheet.absoluteFill}
-                                            color={colors.authOnPrimary}
+                    <View>
+                        <View
+                            // Drag-only; the edit button below is the accessible path.
+                            accessibilityElementsHidden
+                            importantForAccessibility="no-hide-descendants"
+                            pointerEvents={disabled || pending ? "none" : "auto"}>
+                            <ColorPicker
+                                key={`${widget.id}:${resetKey}`}
+                                value={color}
+                                sliderThickness={ring}
+                                thumbSize={ring + 12}
+                                onCompleteJS={(next: ColorFormatsObject) => {
+                                    let hex: string | undefined = next.hex.slice(0, 7);
+                                    if (hex.toLowerCase() === color.toLowerCase())
+                                        hex = vividFromGrey(next.hsv);
+                                    if (!hex) return;
+                                    void confirm(hex).then((ok) => {
+                                        if (!ok) setResetKey((key) => key + 1);
+                                    });
+                                }}
+                                style={[styles.picker, { width: wheel }]}>
+                                <HueCircular
+                                    style={{ width: wheel, height: wheel }}
+                                    containerStyle={styles.wheelCenter}>
+                                    <View style={styles.previewWrap}>
+                                        <Preview
+                                            hideText
+                                            hideInitialColor
+                                            style={{
+                                                width: wheel - ring * 4,
+                                                height: wheel - ring * 4,
+                                                borderRadius: wheel,
+                                            }}
                                         />
-                                    )}
-                                </View>
-                            </HueCircular>
-                            <BrightnessSlider style={styles.slider} />
-                        </ColorPicker>
+                                    </View>
+                                </HueCircular>
+                                <BrightnessSlider style={styles.slider} />
+                            </ColorPicker>
+                        </View>
+                        {/* A sibling above the picker, so its drag gestures cannot take the tap. */}
+                        <View
+                            style={[
+                                styles.edit,
+                                { top: (wheel - EDIT_TARGET) / 2, left: (wheel - EDIT_TARGET) / 2 },
+                            ]}>
+                            <ColorPickerField
+                                title={widget.name}
+                                variant="tile"
+                                value={color}
+                                onConfirm={confirm}
+                                disabled={disabled}
+                                pending={pending}
+                                error={error}
+                                triggerIcon={
+                                    <View
+                                        style={[
+                                            styles.editIcon,
+                                            {
+                                                backgroundColor: colors.deviceTileSurface,
+                                                borderColor: colors.authBorder,
+                                            },
+                                        ]}>
+                                        <Pencil
+                                            size={16}
+                                            color={colors.authForeground}
+                                            accessible={false}
+                                        />
+                                    </View>
+                                }
+                                triggerProps={{
+                                    onLongPress: operations,
+                                    ...widgetRemovalAccessibility(operations),
+                                }}
+                            />
+                        </View>
                     </View>
                 </View>
             ) : (
@@ -179,5 +229,14 @@ const styles = StyleSheet.create({
     picker: { gap: GAP, alignItems: "center" },
     wheelCenter: { justifyContent: "center", alignItems: "center" },
     previewWrap: { alignItems: "center", justifyContent: "center" },
+    edit: { position: "absolute", width: EDIT_TARGET, height: EDIT_TARGET },
+    editIcon: {
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        borderWidth: 1,
+        alignItems: "center",
+        justifyContent: "center",
+    },
     slider: { width: "100%", height: SLIDER_HEIGHT, borderRadius: SLIDER_HEIGHT / 2 },
 });

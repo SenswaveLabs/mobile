@@ -45,7 +45,7 @@ function BottomTabs<T extends string>({
                 contentContainerStyle={styles.content}>
                 {items.map((item) => {
                     const selected = item.key === value;
-                    const foreground = selected ? colors.authBackground : colors.authForeground;
+                    const foreground = selected ? colors.authOnPrimary : colors.authForeground;
                     return (
                         <Pressable
                             key={item.key}
@@ -59,7 +59,8 @@ function BottomTabs<T extends string>({
                             }}
                             style={[
                                 styles.tab,
-                                selected && { backgroundColor: colors.authForeground },
+                                !!item.icon && styles.iconTab,
+                                selected && { backgroundColor: colors.authPrimary },
                             ]}>
                             {item.icon && (
                                 <Ionicons
@@ -99,5 +100,7 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
     },
+    // Icon above the label keeps all three Home sections visible on 360 dp phones.
+    iconTab: { flexDirection: "column", gap: 2, paddingHorizontal: 8, paddingVertical: 6 },
     label: { fontSize: 14, lineHeight: 20 },
 });

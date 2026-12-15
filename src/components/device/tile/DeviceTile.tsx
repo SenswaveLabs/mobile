@@ -1,4 +1,4 @@
-import React, { FC } from "react";
+import React, { FC, useState } from "react";
 import { StyleSheet, Pressable, View, Text, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { CircleHelp, Clock3, Unplug } from "lucide-react-native";
@@ -47,6 +47,8 @@ const DeviceTile: FC<DeviceTileProps> = ({
         disabled: disablePress || !hasControl,
         inactive,
     });
+    const [displayStale, setDisplayStale] = useState(false);
+    const stale = device.tile.type === "Display" ? displayStale : action.stale;
     const noReading =
         device.tile.type === "Display"
             ? getDeviceReadings(device.tile).every(
@@ -67,6 +69,7 @@ const DeviceTile: FC<DeviceTileProps> = ({
         device.name,
         roomName,
         presence,
+        stale && "Value not updated",
         device.tile.type === "Display"
             ? getDeviceReadings(device.tile, inactive)
                   .map(
@@ -121,6 +124,20 @@ const DeviceTile: FC<DeviceTileProps> = ({
                         size={list ? 22 : 20}
                         color="brand"
                     />
+                    {/* Overlays the icon so a missed update never resizes the tile. */}
+                    {stale && (
+                        <View
+                            style={[
+                                styles.stale,
+                                {
+                                    backgroundColor: list
+                                        ? colors.background
+                                        : colors.deviceTileSurface,
+                                },
+                            ]}>
+                            <Clock3 size={12} color={colors.authForeground} accessible={false} />
+                        </View>
+                    )}
                 </View>
                 <View style={styles.identity}>
                     <Text
@@ -160,6 +177,7 @@ const DeviceTile: FC<DeviceTileProps> = ({
                         tile={device.tile}
                         inactive={inactive}
                         layout={horizontal ? "list" : "grid"}
+                        onStaleChange={setDisplayStale}
                     />
                 </View>
             )}
@@ -244,6 +262,16 @@ const styles = StyleSheet.create({
         maxWidth: "100%",
     },
     presence: { fontSize: 12, lineHeight: 18, fontWeight: "500", flexShrink: 1 },
+    stale: {
+        position: "absolute",
+        right: -5,
+        bottom: -5,
+        width: 14,
+        height: 14,
+        borderRadius: 7,
+        alignItems: "center",
+        justifyContent: "center",
+    },
     mutedIcon: { opacity: 0.65 },
     body: { marginTop: "auto" },
     listBody: { marginTop: 0, maxWidth: "48%", flexShrink: 1 },

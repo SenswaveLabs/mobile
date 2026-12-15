@@ -317,6 +317,9 @@ test("automation rows name their visible status and keep one details target", ()
     assert.equal(toggle.props.accessibilityLabel, "Night lights enabled");
     toggle.props.onPress();
     assert.deepEqual(toggles, [true]);
+    component.render({ ...props, variant: "grid", onToggle() {}, togglePending: true });
+    assert.equal(target().props.accessibilityLabel, "Night lights, Saving…");
+    assert.equal(component.elements().find((node) => node.type === "Switch").props.disabled, true);
 });
 
 test("managers toggle automation state optimistically and failures go to the list snackbar", async () => {

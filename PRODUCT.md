@@ -72,10 +72,11 @@ using their resulting controls, with shared-home permissions.
 ## Brand Commitments
 
 The product name is Senswave. The existing Senswave web product at
-`../next-frontend/apps/web` is the binding brand reference. Material Design 3
-guides mobile interaction and hierarchy within that identity; the
-[mobile UI policy](docs/agent-guide/interface.md) owns the detailed design rules.
-Existing product copy is English.
+`../next-frontend/apps/web` is the binding brand reference. It lives in a separate
+repository that may not be checked out; [DESIGN.md](DESIGN.md) is the local
+fallback. Material Design 3 guides mobile interaction and hierarchy within that
+identity; the [mobile UI policy](docs/agent-guide/interface.md) owns the detailed
+design rules. Existing product copy is English.
 
 ## Evidence on Hand
 

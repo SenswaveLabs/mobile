@@ -6,7 +6,7 @@ import Button from "@/components/common/Button";
 import Loading from "@/components/common/Loading";
 import DashboardView from "@/components/device/dashboards/DashboardView";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Text } from "@/components/ui/text";
+import ResourceHeader from "@/components/headers/ResourceHeader";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
@@ -81,18 +81,8 @@ const DashboardLayout: FC = () => {
     const name = device.dashboards.find((d) => d.id === dashboardId)?.name;
     return (
         <View style={[styles.screen, { backgroundColor: colors.background }]}>
-            <DashboardView
-                deviceId={deviceId}
-                dashboardId={dashboardId}
-                canManage
-                header={
-                    <Text
-                        accessibilityRole="header"
-                        style={[styles.title, { color: colors.authForeground }]}>
-                        {name}
-                    </Text>
-                }
-            />
+            <ResourceHeader name={name} kind="Edit layout" />
+            <DashboardView deviceId={deviceId} dashboardId={dashboardId} canManage />
         </View>
     );
 };
@@ -101,7 +91,6 @@ export default DashboardLayout;
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
-    title: { fontSize: 20, lineHeight: 28, fontWeight: "600" },
     recovery: {
         flex: 1,
         justifyContent: "center",

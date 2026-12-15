@@ -10,6 +10,7 @@ import {
     Pressable,
     StyleSheet,
     Text,
+    useWindowDimensions,
     View,
 } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
@@ -47,9 +48,13 @@ const RadioDisplayOption: FC<RadioDisplayOptionProps> = ({
     itemHeight,
 }) => {
     const { colors } = useTheme().current;
+    const { fontScale } = useWindowDimensions();
     const isDisabled = disabled || pending;
     // Icon badge always sits above its single-line name.
-    const circle = Math.max(24, Math.min(56, itemHeight - LABEL_SPACE, itemWidth - 8));
+    const circle = Math.max(
+        MIN_BADGE,
+        Math.min(MAX_BADGE, itemHeight - labelSpace(fontScale), itemWidth - 8),
+    );
     const iconSize = Math.round(circle * 0.5);
 
     return (
@@ -111,6 +116,7 @@ const RadioWidget: FC<RadioWidgetProps> = ({
     onAction,
 }) => {
     const { colors } = useTheme().current;
+    const { fontScale } = useWindowDimensions();
     const configuredOptions = widget.configuration?.options;
     const radioOptions: RadioOption[] = Array.isArray(configuredOptions)
         ? configuredOptions.filter(
@@ -133,13 +139,21 @@ const RadioWidget: FC<RadioWidgetProps> = ({
     // Share the available length between every option so all of them fit by default;
     // scroll only when an option would drop below its minimum target.
     const count = Math.max(1, radioOptions.length);
-    const mainLength = horizontal ? contentWidth : contentHeight;
-    const minItem = horizontal ? MIN_ITEM_WIDTH : MIN_ITEM_HEIGHT;
-    const slot = (mainLength - OPTION_GAP * (count - 1)) / count;
+    const minItemHeight = MIN_BADGE + labelSpace(fontScale);
+    const share = (length: number) => (length - OPTION_GAP * (count - 1)) / count;
+    // Smaller badges make room for the widget name. Drop the name only when it would
+    // squeeze the options; a list that scrolls either way keeps it.
+    const namedHeight = contentHeight - NAME_LINE_HEIGHT * fontScale - NAME_GAP;
+    const showName =
+        namedHeight >= minItemHeight &&
+        (horizontal || share(namedHeight) >= minItemHeight || share(contentHeight) < minItemHeight);
+    const optionsHeight = showName ? namedHeight : contentHeight;
+    const minItem = horizontal ? MIN_ITEM_WIDTH : minItemHeight;
+    const slot = share(horizontal ? contentWidth : optionsHeight);
     const overflows = slot < minItem;
     const itemLength = Math.max(minItem, slot);
     const itemWidth = horizontal ? itemLength : Math.max(48, contentWidth);
-    const itemHeight = horizontal ? Math.max(48, contentHeight) : itemLength;
+    const itemHeight = horizontal ? Math.max(48, optionsHeight) : itemLength;
 
     useEffect(() => {
         setSelectedOption(reportedOption);
@@ -165,9 +179,23 @@ const RadioWidget: FC<RadioWidgetProps> = ({
             accessibilityLabel={widget.name}
             style={[
                 widgetStyles.tile,
+                styles.tile,
                 narrow && widgetStyles.compactInsets,
                 { backgroundColor: colors.deviceTileSurface, borderColor: colors.deviceTileBorder },
             ]}>
+            {showName && (
+                <Text
+                    // The radiogroup already announces this name.
+                    accessible={false}
+                    importantForAccessibility="no"
+                    numberOfLines={1}
+                    style={[
+                        widgetStyles.label,
+                        { color: disabled ? colors.authMuted : colors.authForeground },
+                    ]}>
+                    {widget.name}
+                </Text>
+            )}
             {containerHeight <= 0 || containerWidth <= 0 ? (
                 <ActivityIndicator size="small" color={colors.authForeground} />
             ) : (
@@ -205,11 +233,15 @@ export default RadioWidget;
 
 const OPTION_GAP = 8;
 const MIN_ITEM_WIDTH = 48;
-const MIN_ITEM_HEIGHT = 64;
-// 12/16 dp label plus the 4 dp gap below the badge.
-const LABEL_SPACE = 20;
+const MIN_BADGE = 32;
+const MAX_BADGE = 48;
+const NAME_LINE_HEIGHT = 20;
+const NAME_GAP = 4;
+// 12/16 dp label, which follows the system text size, plus the 4 dp gap below the badge.
+const labelSpace = (fontScale: number) => 16 * fontScale + 4;
 
 const styles = StyleSheet.create({
+    tile: { gap: NAME_GAP },
     scroll: { width: "100%", flex: 1 },
     option: {
         minWidth: 48,
