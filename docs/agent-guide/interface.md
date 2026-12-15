@@ -198,11 +198,15 @@ return recovery is scrollable and cannot repeat POST or list refresh.
   `subtitle`/`trailing`) shows the device name, Offline/room status and (owners/managers
   only) a Device settings gear, so no title row sits above the grid. A device whose Home
   tile is a Switch goes through `DevicePowerFrame`, for every role that may use controls.
-  While it is off, one centered round Turn on button on the plain canvas replaces the dashboards and their tabs;
-  only Back, the name, room and settings remain. While it is on, the header has no power
-  control; turn it off from the Home tile or a widget. A missing reading or an offline device never
-  shows the power button. It shares `useDeviceTileAction` with the Home tile, is disabled
-  when `blocksCommands` is true (the source notice then says why), and reports failures
+  While it is off, one centered round Turn on button on the plain canvas replaces the
+  dashboards and their tabs, with a quiet "Show dashboards" action below it: a Switch tile
+  can be any Boolean, so readings must stay reachable without a command. Opened that way,
+  dashboards keep a notice row with Turn on. The button stays until the command is accepted
+  and supports pull to refresh. The header has no power control; turn a device off from the
+  Home tile, a widget or Device settings › Overview › Power (`DevicePowerSection`, owners
+  and managers). A missing reading or an offline device never shows the power button. It
+  shares `useDeviceTileAction` with the Home tile, is disabled when `blocksCommands` is
+  true (the source notice then says why), and reports failures
   through `TileFeedbackProvider` on this screen; the selected
   dashboard fills the screen without free-cell placeholders, and a bottom pill bar of 48 dp dashboard tabs when there are two or
   more (hidden while offline). It never shows dashboard Add/details, placement or

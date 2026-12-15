@@ -176,7 +176,13 @@ const Device: FC = () => {
                     roomName={roomName}
                     home={home.current}
                     onSettings={canManage ? () => openSettings() : undefined}
-                    settingsDisabled={home.loading}>
+                    settingsDisabled={home.loading}
+                    onRefresh={() =>
+                        Promise.all([
+                            deviceList.refreshDevice(deviceId),
+                            home.refreshCurrent({ background: true }),
+                        ])
+                    }>
                     {dashboardContent()}
                     {currentDevice?.presence?.value !== false && dashboardTabs && (
                         <View

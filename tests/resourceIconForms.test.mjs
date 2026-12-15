@@ -96,6 +96,7 @@ test("Device details updates the saved icon baseline before list refresh, preser
         modules: {
             "@/components/device/DeviceForm": "DeviceForm",
             "@/components/device/settings/DeviceDashboardsPane": "DeviceDashboardsPane",
+            "@/components/device/settings/DevicePowerSection": "DevicePowerSection",
             "@/components/device/settings/DeviceWidgetsPane": "DeviceWidgetsPane",
             "@/components/device/settings/SettingsTabs": {
                 __esModule: true,

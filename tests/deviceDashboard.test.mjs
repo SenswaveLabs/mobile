@@ -366,7 +366,7 @@ test("device details route denies Display before its device read", () => {
                 useHomes: () => ({ loading: false, current: { isOwner: false, canManage: false } }),
             },
             "@/contexts/custom/DeviceListProvider": {
-                useDeviceList: () => ({ refresh: async () => {} }),
+                useDeviceList: () => ({ devices: [], refresh: async () => {} }),
             },
             "@/contexts/HttpClientProvider": {
                 useHttpClient: () => ({
@@ -386,6 +386,7 @@ test("device details route denies Display before its device read", () => {
             "@/components/common/Button": "Button",
             "@/components/device/DeviceForm": "DeviceForm",
             "@/components/device/settings/DeviceDashboardsPane": "DeviceDashboardsPane",
+            "@/components/device/settings/DevicePowerSection": "DevicePowerSection",
             "@/components/device/settings/DeviceWidgetsPane": "DeviceWidgetsPane",
             "@/components/device/settings/SettingsTabs": {
                 __esModule: true,

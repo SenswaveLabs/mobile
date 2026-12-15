@@ -4,6 +4,7 @@ import Loading from "@/components/common/Loading";
 import Button from "@/components/common/Button";
 import DeviceForm, { DeviceFormRef } from "@/components/device/DeviceForm";
 import DeviceDashboardsPane from "@/components/device/settings/DeviceDashboardsPane";
+import DevicePowerSection from "@/components/device/settings/DevicePowerSection";
 import DeviceWidgetsPane from "@/components/device/settings/DeviceWidgetsPane";
 import SettingsTabs, {
     DeviceSettingsTab,
@@ -63,6 +64,7 @@ function Details() {
     const devices = useDeviceList();
     const currentHomeDevicesRef = useRef(devices.devices);
     currentHomeDevicesRef.current = devices.devices;
+    const listedDevice = devices.devices.find((item) => item.id === deviceId);
     const hasChangesRef = useRef(hasChanges);
     hasChangesRef.current = hasChanges;
     const canManageRef = useRef(canManage);
@@ -519,6 +521,13 @@ function Details() {
                     initTileReadings={device.tile.configuration?.readings}
                     initPresenceType={device.presence?.type}
                     initPresenceOperationId={device.presence?.operationId}>
+                    {listedDevice?.tile?.type === "Switch" && (
+                        <DevicePowerSection
+                            key={listedDevice.id}
+                            device={listedDevice}
+                            disabled={mutationPending || deleteAcceptedForCurrentDevice}
+                        />
+                    )}
                     <ContentSection title="Delete device" separated>
                         {!!deleteError && (
                             <>

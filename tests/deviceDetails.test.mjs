@@ -182,6 +182,7 @@ function mountDeviceDetails(overrides = {}) {
                 "@/components/common/Button": "Button",
                 "@/components/device/DeviceForm": "DeviceForm",
                 "@/components/device/settings/DeviceDashboardsPane": "DeviceDashboardsPane",
+                "@/components/device/settings/DevicePowerSection": "DevicePowerSection",
                 "@/components/device/settings/DeviceWidgetsPane": "DeviceWidgetsPane",
                 "@/components/device/settings/SettingsTabs": {
                     __esModule: true,
@@ -811,6 +812,7 @@ function mountDeviceCreate(overrides = {}) {
             return {
                 "@/components/device/DeviceForm": "DeviceForm",
                 "@/components/device/settings/DeviceDashboardsPane": "DeviceDashboardsPane",
+                "@/components/device/settings/DevicePowerSection": "DevicePowerSection",
                 "@/components/device/settings/DeviceWidgetsPane": "DeviceWidgetsPane",
                 "@/components/device/settings/SettingsTabs": {
                     __esModule: true,
@@ -1043,6 +1045,7 @@ test("device details load failure shows retry and recovers on the same device ro
                 "@/components/common/Button": "Button",
                 "@/components/device/DeviceForm": "DeviceForm",
                 "@/components/device/settings/DeviceDashboardsPane": "DeviceDashboardsPane",
+                "@/components/device/settings/DevicePowerSection": "DevicePowerSection",
                 "@/components/device/settings/DeviceWidgetsPane": "DeviceWidgetsPane",
                 "@/components/device/settings/SettingsTabs": {
                     __esModule: true,
