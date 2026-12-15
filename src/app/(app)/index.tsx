@@ -19,7 +19,7 @@ import RoomsView from "@/components/room/RoomsView";
 import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
-import { useDeviceLayout } from "@/hooks/useDeviceLayout";
+import { useAutomationLayout, useDeviceLayout } from "@/hooks/useDeviceLayout";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { FC, useCallback, useRef, useState } from "react";
 import { BackHandler, StyleSheet, Text, View } from "react-native";
@@ -35,10 +35,12 @@ const Index: FC = () => {
     const homes = useHomes();
     const devices = useDeviceList();
     const { layout, setLayout } = useDeviceLayout();
+    const automationLayout = useAutomationLayout();
     const { colors } = useTheme().current;
     const [showExitDialog, setShowExitDialog] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [section, setSection] = useState<HomeSection>("devices");
+    const [tabsHeight, setTabsHeight] = useState(0);
     const sectionRef = useRef(section);
     sectionRef.current = section;
 
@@ -125,6 +127,9 @@ const Index: FC = () => {
                         from={section === "automations" ? "right" : "left"}>
                         {section === "automations" ? (
                             <AutomationList
+                                layout={automationLayout.layout}
+                                onLayoutChange={automationLayout.setLayout}
+                                bottomInset={tabsHeight}
                                 notice={
                                     <>
                                         {homeError}
@@ -135,6 +140,7 @@ const Index: FC = () => {
                         ) : (
                             <DeviceList
                                 layout={layout}
+                                bottomInset={tabsHeight}
                                 header={
                                     <View style={homeListStyles.header}>
                                         {homeError}
@@ -199,12 +205,20 @@ const Index: FC = () => {
                             />
                         )}
                     </SectionTransition>
-                    <BottomTabs
-                        accessibilityLabel="Home sections"
-                        items={homeSections}
-                        value={section}
-                        onChange={setSection}
-                    />
+                    {/* Floats over the list, which scrolls behind it and reserves its height. */}
+                    <View
+                        pointerEvents="box-none"
+                        style={styles.tabs}
+                        onLayout={({ nativeEvent }) =>
+                            setTabsHeight(Math.ceil(nativeEvent.layout.height))
+                        }>
+                        <BottomTabs
+                            accessibilityLabel="Home sections"
+                            items={homeSections}
+                            value={section}
+                            onChange={setSection}
+                        />
+                    </View>
                 </>
             )}
         </View>
@@ -216,6 +230,7 @@ export default Index;
 const styles = StyleSheet.create({
     homeError: { padding: 16, gap: 12, width: "100%", maxWidth: 448, alignSelf: "center" },
     container: { flex: 1 },
+    tabs: { position: "absolute", left: 0, right: 0, bottom: 0 },
     note: { flexDirection: "row", alignItems: "flex-start", gap: 8, marginTop: 24 },
     noteText: { flex: 1, fontSize: 14, lineHeight: 20 },
 });

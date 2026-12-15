@@ -14,7 +14,7 @@ import { useTileFeedback } from "@/contexts/custom/TileFeedbackContext";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
-import { useAutomationLayout } from "@/hooks/useDeviceLayout";
+import type { ListLayout } from "@/hooks/useDeviceLayout";
 import type { AutomationDto } from "@/types/AutomationsTypes";
 import { useRouter } from "expo-router";
 import React, { FC, ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -36,13 +36,21 @@ const without = (record: Record<string, boolean>, id: string) => {
 };
 
 interface AutomationListProps {
+    /** Owned by Home: this list remounts on every visit and would flash the default layout. */
+    layout: ListLayout;
+    onLayoutChange: (layout: ListLayout) => void;
     /** Home and data-source problems shown above the heading. */
     notice?: ReactNode;
+    /** Height of a bar floating over the end of the list. */
+    bottomInset?: number;
 }
 
 export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: number }> = ({
     snackbarHeight,
+    layout,
+    onLayoutChange,
     notice,
+    bottomInset = 0,
 }) => {
     const {
         homeId,
@@ -57,7 +65,6 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
     const feedback = useTileFeedback();
     const { colors } = useTheme().current;
     const { width, fontScale } = useWindowDimensions();
-    const { layout, setLayout } = useAutomationLayout();
     const home = homes.current;
     const canManage = home?.isOwner === true || home?.canManage === true;
     const columns = homeListColumns(layout, width, fontScale);
@@ -139,7 +146,7 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
                             ) : null}
                             <DeviceLayoutToggle
                                 layout={layout}
-                                onChange={setLayout}
+                                onChange={onLayoutChange}
                                 accessibilityLabel="Automation view"
                             />
                         </View>
@@ -218,20 +225,21 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
             removeClippedSubviews={false}
             contentContainerStyle={[
                 homeListStyles.content,
-                snackbarHeight > 0 && { paddingBottom: 24 + snackbarHeight },
+                { paddingBottom: 24 + bottomInset + snackbarHeight },
             ]}
         />
     );
 };
 
-const AutomationList: FC<AutomationListProps> = ({ notice }) => {
+const AutomationList: FC<AutomationListProps> = (props) => {
     const [snackbarHeight, setSnackbarHeight] = useState(0);
     return (
         <TileFeedbackProvider
             onSnackbarHeight={setSnackbarHeight}
+            bottomInset={props.bottomInset}
             retryLabel="Retry automation state change"
             dismissLabel="Dismiss automation error">
-            <AutomationListContent snackbarHeight={snackbarHeight} notice={notice} />
+            <AutomationListContent {...props} snackbarHeight={snackbarHeight} />
         </TileFeedbackProvider>
     );
 };

@@ -886,7 +886,11 @@ test("shared switch uses explicit tile colors and preserves other callers' defau
                     onPress() {},
                     orientation: "horizontal",
                     ...(branded
-                        ? { trackColors: { on: "amber", off: "neutral" }, thumbColor: "thumb" }
+                        ? {
+                              trackColors: { on: "amber", off: "neutral" },
+                              thumbColor: "thumb",
+                              style: { width: 52, height: 32 },
+                          }
                         : {}),
                 },
                 modules: {
@@ -920,6 +924,10 @@ test("shared switch uses explicit tile colors and preserves other callers' defau
                 Object.assign({}, ...animated[1].props.style).backgroundColor,
                 branded ? "thumb" : "legacy-thumb",
             );
+            // Placed before any onLayout, so a remounted list shows the thumb at once.
+            const thumb = Object.assign({}, ...animated[1].props.style);
+            assert.equal(thumb.opacity, 1);
+            assert.equal(thumb.transform[0].translateX, on ? (branded ? 20 : 60) : 0);
         }
     }
 });
@@ -1926,6 +1934,7 @@ test("home entry exists for Display without a source", () => {
             },
             "@/hooks/useDeviceLayout": {
                 useDeviceLayout: () => ({ layout: "list", setLayout() {} }),
+                useAutomationLayout: () => ({ layout: "grid", setLayout() {} }),
             },
             "@/components/common/Button": "Button",
             "@/components/common/ContentSection": "ContentSection",
@@ -1965,6 +1974,7 @@ test("home entry exists for Display without a source", () => {
     component.render();
     const automations = component.elements().find((node) => node.type === "AutomationList");
     assert.ok(automations);
+    assert.equal(automations.props.layout, "grid", "Home keeps the choice across remounts");
     assert.ok(
         component
             .elements(automations.props.notice)

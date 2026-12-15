@@ -544,8 +544,11 @@ hardware Back. Follow [Validation](validation.md) and report unverified behavior
 - Devices and Automations share `common/homeList` geometry: a 960 dp centered list,
   16 dp gutters, 8 dp top and 24 dp bottom padding, an 8 dp heading offset, 20 dp
   below the header and the same list/grid column rule, so switching Home sections
-  never shifts the heading. Each list has its own `DeviceLayoutToggle` and stored
-  choice (`useDeviceLayout`, `useAutomationLayout`). Automation rows and cards
+  never shifts the heading. Home floats `BottomTabs` over both lists without a background
+  and passes its measured height as `bottomInset`, which extends the bottom padding and
+  raises the snackbar. Each list has its own `DeviceLayoutToggle` and stored
+  choice (`useDeviceLayout`, `useAutomationLayout`), read by the Home screen and passed
+  down: a section remounts on every switch and would flash the default grid. Automation rows and cards
   reuse the device tile anatomy from `common/homeTile` and the `SwitchDeviceTile`
   control, so change these shared files instead of styling either list alone.
   Owners/managers get its On/Off value and 52 × 32 dp Switch in a 48 dp target

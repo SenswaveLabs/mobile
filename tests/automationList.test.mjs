@@ -73,7 +73,7 @@ function mountAutomationListProvider(get, current = home()) {
 function mountAutomationList(provider, navigation = [], extra = {}) {
     return mountNativeComponent("src/components/automations/AutomationList.tsx", {
         exportName: "AutomationListContent",
-        props: { snackbarHeight: 0 },
+        props: { snackbarHeight: 0, layout: extra.layout ?? "list", onLayoutChange() {} },
         modules: {
             "@/components/device/DeviceLayoutToggle": "DeviceLayoutToggle",
             "@/components/device/tile/TileFeedbackProvider": "TileFeedbackProvider",
@@ -82,9 +82,6 @@ function mountAutomationList(provider, navigation = [], extra = {}) {
             },
             "@/contexts/HttpClientProvider": {
                 useHttpClient: () => extra.http ?? { put: async () => ({ isSuccess: true }) },
-            },
-            "@/hooks/useDeviceLayout": {
-                useAutomationLayout: () => ({ layout: extra.layout ?? "list", setLayout() {} }),
             },
             "@/contexts/custom/AutomationListProvider": { useAutomationList: provider.value },
             "@/contexts/domain/HomeProvider": { useHomes: () => provider.homes },

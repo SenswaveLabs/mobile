@@ -11,6 +11,9 @@ import Animated, {
 import { ViewStyle } from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
 
+const TRACK_WIDTH = 100;
+const TRACK_HEIGHT = 40;
+
 interface SwitchProps {
     value: { value: boolean };
     onPress: () => void;
@@ -36,8 +39,12 @@ export const Switch = ({
 }: SwitchProps) => {
     const theme = useTheme();
 
-    const height = useSharedValue(0);
-    const width = useSharedValue(0);
+    // Start from the known size so the thumb is in place on the first frame; waiting for
+    // onLayout made it pop in whenever a list mounted. Other sizes stay hidden until measured.
+    const known = (size: unknown, fallback: number) =>
+        size === undefined ? fallback : typeof size === "number" ? size : 0;
+    const height = useSharedValue(known(style.height, TRACK_HEIGHT));
+    const width = useSharedValue(known(style.width, TRACK_WIDTH));
 
     const trackAnimatedStyle = useAnimatedStyle(() => {
         const color = interpolateColor(
@@ -105,8 +112,8 @@ export const Switch = ({
                 style={[
                     {
                         alignItems: "flex-start",
-                        width: 100,
-                        height: 40,
+                        width: TRACK_WIDTH,
+                        height: TRACK_HEIGHT,
                         padding: 5,
                         borderRadius: 128,
                     },

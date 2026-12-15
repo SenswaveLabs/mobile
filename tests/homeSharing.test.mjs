@@ -269,7 +269,10 @@ test("home Back offers Cancel and Exit while loading, empty, failed or populated
                     "@/contexts/custom/DeviceListProvider": {
                         useDeviceList: () => ({ devices: [] }),
                     },
-                    "@/hooks/useDeviceLayout": { useDeviceLayout: () => ({ layout: "list" }) },
+                    "@/hooks/useDeviceLayout": {
+                        useDeviceLayout: () => ({ layout: "list" }),
+                        useAutomationLayout: () => ({ layout: "list" }),
+                    },
                     "@/components/common/ConfirmDialog": "ConfirmDialog",
                     "@/components/common/ContentSection": "ContentSection",
                     "@/components/common/SectionHeaderAction": "SectionHeaderAction",
@@ -320,7 +323,10 @@ test("failed first home read offers Retry and Choose home while confirmed empty 
             },
             "@/contexts/domain/HomeProvider": { useHomes: () => homes },
             "@/contexts/custom/DeviceListProvider": { useDeviceList: () => ({ devices: [] }) },
-            "@/hooks/useDeviceLayout": { useDeviceLayout: () => ({ layout: "list" }) },
+            "@/hooks/useDeviceLayout": {
+                useDeviceLayout: () => ({ layout: "list" }),
+                useAutomationLayout: () => ({ layout: "list" }),
+            },
             "@/components/common/ConfirmDialog": "ConfirmDialog",
             "@/components/common/WhatsNewModal": { WhatsNewModal: "WhatsNewModal" },
             "@/components/home/NoHomeScreen": "NoHomeScreen",
