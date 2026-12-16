@@ -671,6 +671,11 @@ hardware Back. Follow [Validation](validation.md) and report unverified behavior
 
 Automation details use two `TabBar` tabs in one mounted form: Conditions & results (condition matching, conditions, results, Save) opens first; Details holds name, icon, state, Save and the owner Delete footer. A name validation failure switches to Details. Create keeps its single page.
 
+`AutomationSafetyNotice` sits at the top of the Results section, on create and on details, for
+everyone who can add results. It tells people not to attach dangerous devices, because results run
+without confirmation. Keep it visible while a save is pending so the form does not move. It is static
+text, not a live alert, and uses the theme's warning tone with a full border.
+
 Details deletion uses the existing controlled native Modal and named PortalHost pattern, with a scrollable dialog body and stacked 48 dp actions. Cancel and Android Back dismiss without a write. Bind confirmation to the captured automation, home and session token; dismiss it on route, home, role or focus changes so a retained confirmation cannot delete another automation.
 
 Automation routes use the brand header. The list belongs to the selected home; owners and managers may create, while only owners add conditions/results to saved automations. Parent forms preserve metadata and child collections in one token-bound session. Child forms use one keyboard-aware `FormSection`, device/operation `BottomSheetSelect` fields, auth-style inputs, inline validation and a bottom-growing Add action. Distinguish device-catalog loading, failure with local Retry, and a successfully empty catalog; Retry schedules the provider refresh and respects pending/accepted locks. Load all operations with `size=2147483647`, distinguish zero operations from failed reads, and ignore stale reads after device changes. Boolean choices stay named and expose selected state. Number bounds must be finite with `min < max`; preserve negative and zero values, and preserve exact Text, HexColor, Options and result strings without trimming or coercion. Draft children append locally; saved-child PUTs await acceptance before appending or returning. Keep mutation locks, live identity/permission checks, inline Retry and navigation-only accepted-write recovery. Do not add persisted child deletion or global-toast feedback.

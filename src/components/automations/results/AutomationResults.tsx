@@ -2,6 +2,7 @@ import ContentSection from "@/components/common/ContentSection";
 import Icon from "@/components/common/Icon";
 import SectionHeaderAction from "@/components/common/SectionHeaderAction";
 import Text from "@/components/common/Text";
+import AutomationSafetyNotice from "@/components/automations/AutomationSafetyNotice";
 import AutomationResultItem from "@/components/automations/results/AutomationResultItem";
 import { useAutomation } from "@/contexts/custom/AutomationProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
@@ -75,6 +76,11 @@ const AutomationResults: FC<AutomationResultsProps> = ({
                     />
                 ) : undefined
             }>
+            {canAdd && (
+                <View style={styles.notice}>
+                    <AutomationSafetyNotice />
+                </View>
+            )}
             {results.length === 0 ? (
                 <Text color="onBackground">No results yet.</Text>
             ) : (
@@ -100,6 +106,7 @@ const AutomationResults: FC<AutomationResultsProps> = ({
 export default AutomationResults;
 
 const styles = StyleSheet.create({
+    notice: { marginBottom: 12 },
     list: { width: "100%" },
     separator: { height: StyleSheet.hairlineWidth, backgroundColor: "transparent" },
 });
