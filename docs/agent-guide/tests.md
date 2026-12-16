@@ -3,7 +3,8 @@
 | Type | Location | Runs on | Command |
 |------|----------|---------|---------|
 | Unit | `tests/unit` | Node.js test runner, no device | `pnpm test` |
-| End-to-end | `tests/e2e` | Android emulator with Maestro | `pnpm test:e2e --device <adb serial>` |
+| End-to-end, short | `tests/e2e/flows` | Android emulator with Maestro | `pnpm test:e2e --device <adb serial>` |
+| End-to-end, full | the short set and `tests/e2e/journey` | the same, plus an MQTT broker | `pnpm test:e2e:full --device <adb serial>` |
 
 New to the project? Follow the [setup guide](../setup.md) first. CI runs only the unit tests. [Validation](validation.md) lists what each unit suite covers.
 
@@ -49,17 +50,51 @@ Add a new suite as `tests/unit/<name>.test.mjs`. Suites that render components u
 
 ## End-to-end tests
 
-The [Maestro](https://docs.maestro.dev) flows drive the installed debug app:
+The [Maestro](https://docs.maestro.dev) flows drive the installed debug app against the backend and account from `.env`:
 
 | Flow in `tests/e2e/flows` | Checks |
 |---------------------------|--------|
 | `start.yaml` | the app starts and shows the start screen |
 | `login-validation.yaml` | sign-in field errors appear and clear |
-| `legal-documents.yaml` | both legal documents open; the terms render Markdown without source characters |
-| `confirm-email-link.yaml` | the confirmation link keeps its exact user ID and code; a wrong code shows recovery |
+| `login.yaml` | the account from `.env` signs in and reaches its home, or the first-home screen |
+| `legal-documents.yaml` | both legal documents load; the visible part shows no Markdown source characters |
+| `confirm-email-link.yaml` | the confirmation link opens its screen; an invalid code shows recovery |
 
 > **Warning:** the flows erase the app's data on the selected device. Use a separate
 > emulator, not the one you develop on.
+
+### The full journey
+
+`tests/e2e/journey/journey.yaml` builds a working home through the app. Its steps run in
+order in one session, because each needs the data of the steps before it:
+
+| Step | Checks |
+|------|--------|
+| `01-home-and-room` | creates a home and a room |
+| `02-broker` | creates a data source, starts its client and waits for Connected |
+| `03-subscription` | adds a topic subscription |
+| `04-assign-broker` | links the data source to the home |
+| `05-device` | creates a device in the room |
+| `06-operations` | creates Boolean, Integer and Number operations |
+| `07-dashboard` | creates a dashboard |
+| `08-widget` | creates a switch widget and places it on the dashboard |
+| `09-widget-command` | turns the widget on |
+| `10-tile` | sets a switch tile, which shows the new value on the home screen |
+| `11-presence` | sets presence; the device shows as inactive because nothing reports it |
+| `12-delete` | deletes the home with its contents, then the data source |
+
+**Test data.** The backend limits each account, for example to two data sources and four
+homes. Everything the journey creates is named `E2E ...`. `tests/e2e/testData.mjs` deletes
+that data through the API before and after the run, also when a step fails. It never deletes
+anything else. The journey stops before it starts when the account has another home or no
+free data source.
+
+**Broker.** `tests/mqtt/docker-compose.yaml` defines a local broker, and `.env.template`
+contains its values. The runner starts it when `E2E_BROKER_HOST` is `senswave-e2e-broker`,
+and stops it if it was not running before. It joins the backend's Docker network
+`senswave-network` and opens no port on your computer. To use another broker, change the
+`E2E_BROKER_*` values. The backend accepts each broker address only once across all
+accounts, so the broker of the default seed user does not work here.
 
 ### Environment variables
 
@@ -70,9 +105,27 @@ The [Maestro](https://docs.maestro.dev) flows drive the installed debug app:
 | `PATH` | must include the Maestro `bin` directory | runner |
 | `CMAKE_VERSION` | `4.1.2` | Android build on Windows only |
 
-Do not edit `.env` for these tests. The runner sets `EXPO_PUBLIC_ENVIRONMENT`,
-`EXPO_PUBLIC_MINIMAL_API_VERSION`, `EXPO_PUBLIC_SENSWAVE__API__URL` and the
-`MAESTRO_*` variables itself.
+The app and the runner read the rest from `.env`, the same file you use for development:
+
+| Variable in `.env` | Value |
+|--------------------|-------|
+| `EXPO_PUBLIC_ENVIRONMENT` | `Development`; the runner refuses anything else |
+| `EXPO_PUBLIC_SENSWAVE__API__URL` | address of a running test backend |
+| `E2E_USER_EMAIL` | account with a confirmed email and accepted consents |
+| `E2E_USER_PASSWORD` | password of that account |
+| `E2E_BROKER_HOST`, `E2E_BROKER_PORT` | broker address as the backend sees it; full journey only |
+| `E2E_BROKER_TLS` | `true` or `false`; full journey only |
+| `E2E_BROKER_USERNAME`, `E2E_BROKER_PASSWORD` | broker credentials; full journey only |
+
+Other `EXPO_PUBLIC_*` values, such as the Google client ID, reach the app as usual.
+Variables set in the terminal override `.env`. A local
+[Senswave backend](https://github.com/SenswaveLabs/Backend) creates the account
+`user1@gmail.com` with the password `User123456!`. It has no home or data source, so it suits
+both sets.
+
+Use a test account only: Maestro writes the typed password to its logs in
+`~/.maestro/tests`. Never give the `E2E_*` variables the `EXPO_PUBLIC_` prefix, because that
+builds them into the app. The Google client secret belongs to the backend, not here.
 
 ### First-time setup
 
@@ -168,19 +221,22 @@ these ways:
 
 ### How it works
 
-`tests/e2e/run.mjs` starts a stub API (`tests/e2e/stubApi.mjs`) on port 7079 and its own
-Metro server on port 8082, connects both to the device with `adb reverse`, runs the flows
-and stops everything. A Metro server on 8081 can keep running.
+`tests/e2e/run.mjs` checks `.env` and the backend, starts its own Metro server on port 8082,
+connects it to the device with `adb reverse`, runs the flows and stops Metro. A Metro server
+on 8081 can keep running. The app calls the backend directly, so the device needs access to
+the address in `.env`.
 
-No backend, account or device network is needed. A pass therefore does not prove that the
-real API contract still matches.
+The short set only reads data and signs in; the full journey creates and deletes data. Do
+not point either at production.
 
 ### Adding a flow
 
 Create `tests/e2e/flows/<name>.yaml` and start it with `common/launch.yaml`, which opens
-the app with no saved data. Select elements by visible text or accessibility label. Do
+the app with no saved data. Put a flow that creates data in the journey, name the data
+`E2E ...`, and extend `testData.mjs` if deleting the home and the data source does not
+remove it. Select elements by visible text or accessibility label. Do
 not use `hideKeyboard`: it presses Back and leaves the screen when the emulator uses the
-computer keyboard. Tap plain text instead. Add any new API response to `stubApi.mjs`. Break the checked behavior once to confirm that the
+computer keyboard. Tap plain text instead. Break the checked behavior once to confirm that the
 flow can fail.
 
 ### Troubleshooting
@@ -192,7 +248,12 @@ Screenshots, screen hierarchy and logs of a failed flow are in `~/.maestro/tests
 | `Pass --device <adb serial>` | Add `--device`; `adb devices` lists the serials |
 | `... is not installed on ...` | Install the debug APK on that device |
 | `maestro` is not recognized | Add the Maestro `bin` directory to `PATH` |
-| `EADDRINUSE` | Stop the process that uses port 7079 |
+| `Set ... in .env` | Add the named variables to `.env`; see the table above |
+| `The backend does not respond at ...` | Start the backend or correct `EXPO_PUBLIC_SENSWAVE__API__URL` |
+| `The journey needs an account without homes` | Use a separate test account; nothing was deleted |
+| `The test broker did not start` | Start Docker and the backend, which creates `senswave-network` |
+| "Couldn't create this data source" | Another account uses the same broker address; use the local broker |
+| `login` fails on "Review and accept" | Sign in once by hand with the test account and accept the consents |
 | `Metro stopped before it was ready` | Stop the process that uses port 8082, then check the Metro error printed above |
 | `There was a problem loading the project` on the device | Check the Metro error in the terminal |
 | `ninja: ... still dirty after 100 tries` during the Android build | Set `CMAKE_VERSION=4.1.2` |

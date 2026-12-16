@@ -1,0 +1,59 @@
+appId: com.develite.senswave
+---
+- tapOn: "My profile"
+- tapOn: "Data sources"
+- tapOn: "Add data source"
+- assertVisible: "Add broker details and verify the connection."
+- tapOn: "Name"
+- inputText: "E2E Broker"
+- tapOn: "Server"
+- inputText: ${MAESTRO_BROKER_HOST}
+- tapOn: "Client name"
+# Two people may use the same broker at once, so the client name is unique.
+- inputText: "E2E-${MAESTRO_RUN_ID}"
+- tapOn: "Port"
+- eraseText
+- inputText: ${MAESTRO_BROKER_PORT}
+- scrollUntilVisible:
+    element: "TLS, .*"
+    centerElement: true
+- runFlow:
+    when:
+        true: ${MAESTRO_BROKER_TLS == 'false'}
+    commands:
+        - tapOn: "TLS, .*"
+        - tapOn: "Disabled"
+- scrollUntilVisible:
+    element: "Username"
+    centerElement: true
+- tapOn: "Username"
+- inputText: ${MAESTRO_BROKER_USERNAME}
+- scrollUntilVisible:
+    element: "Password"
+    centerElement: true
+- tapOn: "Password"
+- inputText: ${MAESTRO_BROKER_PASSWORD}
+- tapOn: "Connection verification"
+- scrollUntilVisible:
+    element:
+        text: "Create data source"
+        below: "Show password"
+- tapOn:
+    text: "Create data source"
+    below: "Show password"
+- extendedWaitUntil:
+    visible: "Add data source"
+    timeout: 30000
+- tapOn: "E2E Broker"
+- tapOn: "Start"
+- tapOn: "Username"
+- inputText: ${MAESTRO_BROKER_USERNAME}
+- tapOn: "Password"
+- inputText: ${MAESTRO_BROKER_PASSWORD}
+- tapOn: "Enter your MQTT broker credentials.*"
+- tapOn:
+    text: "Start broker client"
+    below: "Remember credentials on this device"
+- extendedWaitUntil:
+    visible: "Data source status: Connected"
+    timeout: 60000

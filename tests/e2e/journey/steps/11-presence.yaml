@@ -1,0 +1,33 @@
+appId: com.develite.senswave
+---
+- tapOn:
+    text: "E2E Device"
+    index: 0
+- tapOn: "Device settings"
+- tapOn: "Overview"
+- scrollUntilVisible:
+    element: "Presence, No presence"
+    centerElement: true
+- tapOn: "Presence, No presence"
+- scrollUntilVisible:
+    element: "Presence Type, No presence"
+    centerElement: true
+- tapOn: "Presence Type, No presence"
+- tapOn: "Boolean operation"
+- scrollUntilVisible:
+    element: "Presence operation, None"
+    centerElement: true
+- tapOn: "Presence operation, None"
+- tapOn: "Boolean - E2E Online"
+- scrollUntilVisible:
+    element: "Save changes"
+- tapOn: "Save changes"
+- extendedWaitUntil:
+    notVisible: "Reset"
+    timeout: 20000
+- tapOn: "Go back"
+- tapOn: "Go back"
+# No device reports its presence in this test.
+- extendedWaitUntil:
+    visible: ".*Inactive.*"
+    timeout: 20000

@@ -1,0 +1,54 @@
+appId: com.develite.senswave
+---
+- tapOn: "Home settings"
+- scrollUntilVisible:
+    element:
+        text: "Delete home"
+        index: 1
+- tapOn:
+    text: "Delete home"
+    index: 1
+- tapOn: "Delete"
+- extendedWaitUntil:
+    visible: "No homes yet.*"
+    timeout: 30000
+- tapOn: "Go back"
+- extendedWaitUntil:
+    visible: "Set up your home"
+    timeout: 20000
+- tapOn: "My profile"
+- tapOn: "Data sources"
+- tapOn: "E2E Broker"
+- extendedWaitUntil:
+    visible: "Data source status: Connected"
+    timeout: 20000
+# The backend does not delete a data source while its client runs.
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element:
+        text: "Delete data source"
+        index: 1
+- tapOn:
+    text: "Delete data source"
+    index: 1
+- tapOn: "Delete"
+- scrollUntilVisible:
+    element: "Stop the broker client in Overview.*"
+- tapOn: "Overview"
+- tapOn: "Stop"
+- extendedWaitUntil:
+    visible: "Data source status: Disconnected"
+    timeout: 30000
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element:
+        text: "Delete data source"
+        index: 1
+- tapOn:
+    text: "Delete data source"
+    index: 1
+- tapOn: "Delete"
+- extendedWaitUntil:
+    visible: "Add data source"
+    timeout: 30000
+- assertNotVisible: "E2E Broker"

@@ -1,0 +1,27 @@
+# Creates the operation NAME of TYPE on the open Widgets tab. TOPIC is relative to this run.
+appId: com.develite.senswave
+---
+- tapOn: "Add operation"
+- assertVisible: "Define the topic and values for this device operation."
+- tapOn: "Name"
+- inputText: ${NAME}
+- tapOn: "Topic"
+- inputText: "e2e/${MAESTRO_RUN_ID}/${TOPIC}"
+- tapOn: "Define the topic and values for this device operation."
+- runFlow:
+    when:
+        true: ${TYPE != 'Boolean'}
+    commands:
+        - tapOn: "Operation type, .*"
+        - tapOn: ${TYPE}
+- assertVisible: "Operation type, ${TYPE}"
+- scrollUntilVisible:
+    element:
+        text: "Create operation"
+        below: "Data mapping, .*"
+- tapOn:
+    text: "Create operation"
+    below: "Data mapping, .*"
+- extendedWaitUntil:
+    visible: "Add widget to ${NAME}"
+    timeout: 20000

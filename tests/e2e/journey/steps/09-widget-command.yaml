@@ -1,0 +1,14 @@
+appId: com.develite.senswave
+---
+# A successful command stores the new value, so the widget stops saying "no reading".
+- tapOn: "Go back"
+- tapOn: "Go back"
+- extendedWaitUntil:
+    visible: "E2E Widget, no reading"
+    timeout: 20000
+- tapOn: "E2E Widget, no reading"
+- extendedWaitUntil:
+    visible:
+        text: "E2E Widget"
+        checked: true
+    timeout: 20000

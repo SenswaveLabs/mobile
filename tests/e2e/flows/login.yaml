@@ -1,0 +1,4 @@
+appId: com.develite.senswave
+---
+- runFlow: common/sign-in.yaml
+- assertVisible: "My profile"

@@ -19,6 +19,7 @@ pnpm test:automations         # automation list, create, details, children and s
 pnpm test:build               # separate next-dev identity and Android version-code validation
 pnpm test:icons               # Home/Device catalogs, selectors, glyphs and submission keys
 pnpm test:e2e --device <id>   # Maestro flows on an emulator; erases app data, see tests.md
+pnpm test:e2e:full --device <id> # the same, plus the journey that creates and deletes data
 ```
 
 - Run `pnpm typecheck`, `pnpm lint`, and `pnpm test:poc` before committing.
@@ -70,10 +71,12 @@ traffic beyond normal interactive use. Expo web shows a fallback and retains GPS
 | Variable | Description | Template default |
 |----------|-------------|------------------|
 | `EXPO_PUBLIC_ENVIRONMENT` | `Development` or production | `Development` |
-| `EXPO_PUBLIC_SENSWAVE__API__URL` | Backend base URL | `http://10.0.2.2:8080` (Android emulator) |
+| `EXPO_PUBLIC_SENSWAVE__API__URL` | Backend base URL | `http://10.0.2.2:7070` (Android emulator) |
 | `EXPO_PUBLIC_API_GOOGLE_CLIENT_ID` | Google OAuth client ID | — |
 | `EXPO_PUBLIC_MINIMAL_API_VERSION` | Minimum compatible API version | `1.0.0` |
 | `EXPO_PUBLIC_CONTACT_EMAIL` | Support email shown in app | `contact@senswave.net` |
+| `E2E_USER_EMAIL`, `E2E_USER_PASSWORD` | Test account for `pnpm test:e2e`; not built into the app | empty |
+| `E2E_BROKER_*` | MQTT broker for `pnpm test:e2e:full`; not built into the app | `tests/mqtt` |
 
 ## Build, CI, versioning
 

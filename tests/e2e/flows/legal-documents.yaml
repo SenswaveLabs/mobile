@@ -6,17 +6,20 @@ appId: com.develite.senswave
 - scrollUntilVisible:
     element: "Terms of Service"
 - tapOn: "Terms of Service"
-- assertVisible: "Version: 1.0.0-e2e"
-- assertVisible: "E2E terms heading"
-- assertVisible: ".*bold text.*"
-- assertVisible: ".*sample link.*"
-- assertVisible: "First bullet"
-- assertVisible: "Second step"
+- extendedWaitUntil:
+    visible: "Version: .*"
+    timeout: 15000
+- assertVisible: "Terms and Conditions"
+- assertNotVisible: "#+ .*"
 - assertNotVisible: ".*\\*\\*.*"
-- assertNotVisible: "# .*"
+- assertNotVisible: ".*__.*"
 - assertNotVisible: ".*\\]\\(.*"
 - tapOn: "Go back"
 - scrollUntilVisible:
     element: "Privacy Policy"
 - tapOn: "Privacy Policy"
-- assertVisible: "E2E privacy heading"
+- extendedWaitUntil:
+    visible: "Version: .*"
+    timeout: 15000
+- assertVisible: "Privacy Policy"
+- assertNotVisible: "#+ .*"

@@ -5,5 +5,14 @@ appId: com.develite.senswave
 - clearState
 - openLink: ${MAESTRO_DEV_CLIENT_URL}
 - extendedWaitUntil:
-    visible: "Create account"
+    visible: "Create account|Wait"
     timeout: 90000
+# A development build starts slowly, so a busy computer may trigger "Senswave isn't responding".
+- runFlow:
+    when:
+        visible: "Wait"
+    commands:
+        - tapOn: "Wait"
+- extendedWaitUntil:
+    visible: "Create account"
+    timeout: 30000

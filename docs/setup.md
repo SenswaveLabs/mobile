@@ -120,6 +120,7 @@ such as `{"version":"1.0.0"}`.
 | `EXPO_PUBLIC_API_GOOGLE_CLIENT_ID` | Any text. Google sign-in works only with a real OAuth client ID |
 | `EXPO_PUBLIC_MINIMAL_API_VERSION` | Keep `1.0.0`. Its major and minor numbers must match the backend version |
 | `EXPO_PUBLIC_CONTACT_EMAIL` | Keep the default |
+| `E2E_*` | Account and MQTT broker for the [end-to-end tests](#6-run-the-end-to-end-tests) |
 
 | Where the app runs | Backend address |
 |--------------------|-----------------|
@@ -193,13 +194,23 @@ To run one area or one file, see [Running tests](agent-guide/tests.md#unit-tests
 
 ## 6. Run the end-to-end tests
 
-These tests open the real app on an emulator and tap through it. They start their own test
-server, so you do not need the backend.
+These tests open the real app on an emulator and tap through it. They use the backend and
+the test account from your `.env`, so start the [backend](#backend) first.
 
 > **Warning:** the tests erase the app's data on the emulator they use. Create a separate
 > emulator for them.
 
 ### Prepare once
+
+Set the test account in `.env`. A local backend creates this account, which starts
+empty:
+
+```ini
+E2E_USER_EMAIL=user1@gmail.com
+E2E_USER_PASSWORD=User123456!
+```
+
+Use a test account, never your own: the test logs contain its password.
 
 1. Download `maestro.zip` from the
    [Maestro 2.13.0 release](https://github.com/mobile-dev-inc/maestro/releases/tag/cli-2.13.0)
@@ -230,8 +241,22 @@ adb -s emulator-5570 install -r android\app\build\outputs\apk\debug\app-debug.ap
 pnpm test:e2e --device emulator-5570
 ```
 
-The run takes about two to five minutes and ends with `4/4 Flows Passed`. Screenshots and
+The run takes about two to five minutes and ends with `5/5 Flows Passed`. Screenshots and
 logs of failed tests are in `.maestro\tests` in your user directory.
+
+### Run the full set
+
+The command above checks the start, sign-in and public screens. The full set also creates a
+home, broker, device, dashboard and widget, uses them and deletes them:
+
+```powershell
+pnpm test:e2e:full --device emulator-5570
+```
+
+It needs Docker, because it starts a small MQTT broker next to your local backend. The broker
+values are already in `.env.template`; copy the `E2E_BROKER_*` lines if your `.env` is older.
+The test account must have no homes. The run takes about 15 minutes and ends with
+`6/6 Flows Passed`. It removes its data afterwards, also when a test fails.
 
 `pnpm android` builds only for the connected device's processor. If the APK does not
 install on the test emulator, run `pnpm android` with an emulator connected instead of a
@@ -267,7 +292,7 @@ Git does not turn on hooks by itself, so do this once in every clone:
    git config senswave.e2eDevice      # emulator-5570
    ```
 
-Before you commit, start the test emulator and install the APK, as in
+Before you commit, start the backend and the test emulator and install the APK, as in
 [step 6](#run). Then commit as usual. The tests add two to five minutes.
 
 | When you commit | What happens |

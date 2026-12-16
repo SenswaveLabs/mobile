@@ -73,7 +73,8 @@ src/
   styles/                   # shared style helpers
 tests/
   unit/                     # Node.js suites, native component harness and fixtures
-  e2e/                      # Maestro flows, runner and stub API
+  e2e/                      # Maestro flows, the full journey, runner and test data cleanup
+  mqtt/                     # docker compose of the local broker for the journey
 ```
 
 Widget configuration lives in `device/widgets`: `WidgetForm` owns the shared

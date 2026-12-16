@@ -1,0 +1,22 @@
+# Local MQTT broker for the end-to-end journey.
+# It accepts any credentials, so it publishes no port: only containers in the backend's network reach it.
+name: senswave-e2e
+
+services:
+  broker:
+    image: eclipse-mosquitto:2.0.22
+    container_name: senswave-e2e-broker
+    command: mosquitto -c /mosquitto-no-auth.conf
+    healthcheck:
+      test: ["CMD", "mosquitto_pub", "-t", "health", "-m", "ok"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+    networks:
+      - backend
+
+networks:
+  backend:
+    # Created by the backend's docker compose.
+    name: senswave-network
+    external: true

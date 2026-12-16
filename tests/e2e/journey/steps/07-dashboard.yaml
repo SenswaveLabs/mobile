@@ -1,0 +1,15 @@
+appId: com.develite.senswave
+---
+- tapOn: "Dashboards"
+- tapOn: "Add dashboard"
+- tapOn: "Name"
+- inputText: "E2E Dashboard"
+- tapOn:
+    text: "Create dashboard"
+    index: 0
+- tapOn:
+    text: "Create dashboard"
+    below: "Columns"
+- extendedWaitUntil:
+    visible: "Edit layout of E2E Dashboard"
+    timeout: 20000

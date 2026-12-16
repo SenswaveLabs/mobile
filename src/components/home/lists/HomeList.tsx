@@ -39,6 +39,11 @@ const HomeList: FC<HomeListProps> = ({ onCreateHome, onJoinHome }) => {
             setLoadError("");
             try {
                 const result = await httpClient.get("v1/homes");
+                // The API answers 404 when the user has no homes.
+                if (result.statusCode === 404) {
+                    if (id === requestId.current) setHomesList([]);
+                    return;
+                }
                 if (!result.isSuccess || !result.response) throw new Error("Homes unavailable");
                 const data = (await result.response.json()) as ListResponse<Home>;
                 if (!Array.isArray(data.items)) throw new Error("Invalid homes response");

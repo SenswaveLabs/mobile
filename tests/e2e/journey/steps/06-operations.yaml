@@ -1,0 +1,29 @@
+appId: com.develite.senswave
+---
+- tapOn: "E2E Device.*"
+- tapOn: "Device settings"
+- tapOn: "Widgets"
+- runFlow:
+    file: ../common/create-operation.yaml
+    env:
+        NAME: E2E Switch
+        TOPIC: switch
+        TYPE: Boolean
+- runFlow:
+    file: ../common/create-operation.yaml
+    env:
+        NAME: E2E Level
+        TOPIC: level
+        TYPE: Integer
+- runFlow:
+    file: ../common/create-operation.yaml
+    env:
+        NAME: E2E Reading
+        TOPIC: reading
+        TYPE: Number
+- runFlow:
+    file: ../common/create-operation.yaml
+    env:
+        NAME: E2E Online
+        TOPIC: online
+        TYPE: Boolean

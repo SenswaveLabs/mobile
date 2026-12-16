@@ -1,11 +1,11 @@
-# The stub API accepts only the exact decoded user ID and code.
+# The link opens the confirmation screen, and an invalid code offers recovery.
 appId: com.develite.senswave
 ---
 - runFlow: common/launch.yaml
-- openLink: ${MAESTRO_CONFIRM_LINK}
-- assertVisible: "Email verified"
-- openLink: ${MAESTRO_WRONG_CONFIRM_LINK}
-- assertVisible: "Unable to verify email"
+- openLink: "com.develite.senswave://confirmEmail?userId=e2e-user&code=wrong"
+- extendedWaitUntil:
+    visible: "Unable to verify email"
+    timeout: 15000
 - assertVisible: "Retry verification"
 - tapOn: "Sign in"
 - assertVisible: "Enter your email and password to access your account."

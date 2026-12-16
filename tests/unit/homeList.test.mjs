@@ -200,6 +200,29 @@ test("home load failure remains visible and its retry reloads the alternatives",
     );
 });
 
+test("a 404 homes response clears the list and shows the empty state", async () => {
+    let empty = false;
+    const form = await mountList({
+        getCurrent: () => undefined,
+        get: async () =>
+            empty
+                ? { isSuccess: false, statusCode: 404, response: { status: 404 } }
+                : {
+                      isSuccess: true,
+                      statusCode: 200,
+                      response: { json: async () => ({ items: [otherHome] }) },
+                  },
+    });
+    assert.equal(form.list().props.data.length, 1);
+    empty = true;
+    form.list().props.refreshControl.props.onRefresh();
+    await flush();
+    form.render();
+    assert.equal(form.list().props.data.length, 0);
+    assert.doesNotMatch(form.text(), /load homes/i);
+    assert.match(JSON.stringify(form.list().props.ListEmptyComponent), /No homes yet/);
+});
+
 test("an invalid homes response shows recovery instead of crashing the picker", async () => {
     let form;
     await assert.doesNotReject(async () => {
