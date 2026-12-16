@@ -1,0 +1,26 @@
+appId: com.develite.senswave
+---
+- runFlow: common/launch.yaml
+- tapOn: "Sign in"
+- assertVisible: "Enter your email and password to access your account."
+- tapOn:
+    text: "Sign in"
+    index: 1
+- assertVisible: "Enter a valid email address."
+- assertVisible: "Enter your password."
+- tapOn: "Email"
+- inputText: "not-an-email"
+- hideKeyboard
+- tapOn:
+    text: "Sign in"
+    index: 1
+- assertVisible: "Enter a valid email address."
+- tapOn: "Email"
+- eraseText
+- inputText: "user@example.com"
+- hideKeyboard
+- tapOn:
+    text: "Sign in"
+    index: 1
+- assertNotVisible: "Enter a valid email address."
+- assertVisible: "Enter your password."

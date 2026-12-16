@@ -1,0 +1,6 @@
+appId: com.develite.senswave
+---
+- runFlow: common/launch.yaml
+- assertVisible: "Senswave"
+- assertVisible: "Sign in"
+- assertVisible: "Create account"

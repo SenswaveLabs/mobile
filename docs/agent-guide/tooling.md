@@ -18,6 +18,7 @@ pnpm test:dashboard           # home dashboard filtering, recovery and device-ti
 pnpm test:automations         # automation list, create, details, children and state
 pnpm test:build               # separate next-dev identity and Android version-code validation
 pnpm test:icons               # Home/Device catalogs, selectors, glyphs and submission keys
+pnpm test:e2e --device <id>   # Maestro flows on an emulator; erases app data, see Validation
 ```
 
 - Run `pnpm typecheck`, `pnpm lint`, and `pnpm test:poc` before committing.

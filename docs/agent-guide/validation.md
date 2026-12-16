@@ -354,6 +354,27 @@ Respect user instructions about tools and devices; do not restart verification
 they have stopped. If a backend, device or tool is unavailable, report exactly
 what remains unverified instead of claiming a pass.
 
+## End-to-end checks
+
+`pnpm test:e2e --device <adb serial>` runs the [Maestro](https://docs.maestro.dev) flows
+in `e2e/flows` against the installed Android debug app. They cover the start screen,
+sign-in validation, Markdown rendering of both legal documents, and the email
+confirmation link, including exact decoding of its user ID and code.
+
+The flows erase the app's data on the selected device. Use a separate emulator, for
+example `emulator -avd <name> -port 5570 -read-only -no-snapshot`, not the one you
+develop on. Prerequisites:
+
+- Maestro 2.13.0 on `PATH` and Java 17 or newer
+- `ANDROID_HOME` set, or `adb` on `PATH`
+- the current debug APK installed: `adb -s <serial> install -r android/app/build/outputs/apk/debug/app-debug.apk`
+
+`e2e/run.mjs` starts its own Metro on port 8082 and a stub API (`e2e/stubApi.mjs`) on
+port 7079, connects them through `adb reverse` and stops them afterwards. No backend,
+account or network is needed, so a pass does not prove the real API contract. Pass
+flow files after the device to run only those. Failure screenshots and logs are in
+`~/.maestro/tests`. The flows are not part of CI or `pnpm test`.
+
 ## Handoff
 
 Issue 36 regressions exercise real V1 broker `protocolVersion`/`useTls` reads,
