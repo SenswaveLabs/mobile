@@ -5,7 +5,7 @@
 | Unit | `tests/unit` | Node.js test runner, no device | `pnpm test` |
 | End-to-end | `tests/e2e` | Android emulator with Maestro | `pnpm test:e2e --device <adb serial>` |
 
-CI runs only the unit tests. [Validation](validation.md) lists what each unit suite covers.
+New to the project? Follow the [setup guide](../setup.md) first. CI runs only the unit tests. [Validation](validation.md) lists what each unit suite covers.
 
 ## Versions
 
