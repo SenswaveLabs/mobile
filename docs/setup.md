@@ -333,5 +333,5 @@ the hook may not find `maestro` or `adb`.
 Remove stale build files of the `expo-dev-launcher` plugin:
 
 ```powershell
-Get-Item "node_modules\.pnpm\expo-dev-launcher@*\node_modules\expo-dev-launcher\expo-dev-launcher-gradle-plugin\build" | Remove-Item -Recurse -Force
+Get-Item "node_modules\.pnpm\*\node_modules\expo-dev-launcher\expo-dev-launcher-gradle-plugin\build" | Remove-Item -Recurse -Force
 ```

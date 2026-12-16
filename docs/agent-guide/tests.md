@@ -236,7 +236,7 @@ the app with no saved data. Put a flow that creates data in the journey, name th
 `E2E ...`, and extend `testData.mjs` if deleting the home and the data source does not
 remove it. Select elements by visible text or accessibility label. Do
 not use `hideKeyboard`: it presses Back and leaves the screen when the emulator uses the
-computer keyboard. Tap plain text instead. Break the checked behavior once to confirm that the
+computer keyboard. Tap plain text inside the form instead; the screen header does not close the keyboard. Break the checked behavior once to confirm that the
 flow can fail.
 
 ### Troubleshooting
@@ -254,7 +254,9 @@ Screenshots, screen hierarchy and logs of a failed flow are in `~/.maestro/tests
 | `The test broker did not start` | Start Docker and the backend, which creates `senswave-network` |
 | "Couldn't create this data source" | Another account uses the same broker address; use the local broker |
 | `login` fails on "Review and accept" | Sign in once by hand with the test account and accept the consents |
+| "Try out your stylus" covers the app | Run `adb -s <serial> shell settings put secure stylus_handwriting_enabled 0` on the test emulator |
+| `adb does not respond` after an interrupted run | Run `adb -s <serial> shell am force-stop com.develite.senswave`, then `adb -s <serial> reverse --remove tcp:8082` |
 | `Metro stopped before it was ready` | Stop the process that uses port 8082, then check the Metro error printed above |
 | `There was a problem loading the project` on the device | Check the Metro error in the terminal |
 | `ninja: ... still dirty after 100 tries` during the Android build | Set `CMAKE_VERSION=4.1.2` |
-| `No implementation class specified for plugin 'expo-dev-launcher-gradle-plugin'` | Delete `build` in `node_modules/.pnpm/expo-dev-launcher@*/node_modules/expo-dev-launcher/expo-dev-launcher-gradle-plugin`, then build again |
+| `No implementation class specified for plugin 'expo-dev-launcher-gradle-plugin'` | Delete `build` in `node_modules/.pnpm/*/node_modules/expo-dev-launcher/expo-dev-launcher-gradle-plugin`, then build again |

@@ -58,6 +58,7 @@ export function mountNativeComponent(
     {
         props = {},
         modules: moduleOverrides = {},
+        requestIdleCallback = (callback) => callback(),
         exportName = "default",
         timers = { setTimeout, clearTimeout },
     } = {},
@@ -295,6 +296,7 @@ export function mountNativeComponent(
             Error,
             requestAnimationFrame: (callback) => callback(),
             cancelAnimationFrame: () => {},
+            requestIdleCallback,
             ...timers,
         });
         cache.set(path, module.exports);

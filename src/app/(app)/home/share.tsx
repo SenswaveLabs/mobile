@@ -1,5 +1,11 @@
 import React, { FC, useCallback, useRef, useState } from "react";
-import { AccessibilityInfo, Pressable, StyleSheet, TextInput, View } from "react-native";
+import {
+    AccessibilityInfo,
+    Pressable,
+    StyleSheet,
+    View,
+    type TextInputInstance,
+} from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { CircleAlert, Info } from "lucide-react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -59,7 +65,7 @@ const ShareHomePage: FC = () => {
     const focused = useRef(false);
     const generation = useRef(0);
     const acceptedHomeId = useRef<string | undefined>(undefined);
-    const emailInput = useRef<TextInput>(null);
+    const emailInput = useRef<TextInputInstance>(null);
     const pending = useRef(false);
     const [email, setEmail] = useState("");
     const [emailError, setEmailError] = useState("");

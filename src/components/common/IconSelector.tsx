@@ -1,5 +1,12 @@
 import React, { FC, useEffect, useRef, useState } from "react";
-import { FlatList, StyleSheet, TouchableOpacity, View, useWindowDimensions } from "react-native";
+import {
+    FlatList,
+    StyleSheet,
+    TouchableOpacity,
+    View,
+    useWindowDimensions,
+    type ViewInstance,
+} from "react-native";
 import Icon, { AllIcons } from "./Icon";
 import Button from "./Button";
 import BottomSheetSelect from "./BottomSheetSelect";
@@ -34,7 +41,7 @@ const IconSelector: FC<IconProps> = ({
     const { width } = useWindowDimensions();
     const cellSize = Math.max(48, (width - 48 - (COLUMNS - 1) * GAP) / COLUMNS);
     const [selectedIcon, setSelectedIcon] = useState(defaultIcon);
-    const selectedOptionRef = useRef<View>(null);
+    const selectedOptionRef = useRef<ViewInstance>(null);
     const availableIcons = catalog ? catalog.keys : iconList;
     const unavailable =
         disabled || !!(catalog && (catalog.loading || catalog.error || !catalog.keys.length));

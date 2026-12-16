@@ -205,7 +205,7 @@ const HomeList: FC<HomeListProps> = ({ onCreateHome, onJoinHome }) => {
                     <Text style={[styles.empty, styles.description, { color: colors.authMuted }]}>
                         No homes yet. Create one or join a home shared with you.
                     </Text>
-                ) : null
+                ) : undefined
             }
             ListFooterComponentStyle={styles.footer}
             ListFooterComponent={

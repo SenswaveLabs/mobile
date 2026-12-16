@@ -4,9 +4,7 @@ appId: com.develite.senswave
 - tapOn: "Add dashboard"
 - tapOn: "Name"
 - inputText: "E2E Dashboard"
-- tapOn:
-    text: "Create dashboard"
-    index: 0
+- tapOn: "Choose a name, icon and grid size.*"
 - tapOn:
     text: "Create dashboard"
     below: "Columns"

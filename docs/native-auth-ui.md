@@ -16,7 +16,7 @@ pnpm start --dev-client --clear
 ```
 
 Rebuild the development client when adding native modules, including
-`react-native-svg` and `@maplibre/maplibre-react-native`. Expo SDK 54 and the existing
+`react-native-svg` and `@maplibre/maplibre-react-native`. Expo SDK 58 and the existing
 native providers remain in place; the map's Expo plugin is configured in `app.json`.
 
 ## Components and layout

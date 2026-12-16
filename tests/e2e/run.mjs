@@ -11,6 +11,9 @@ import { parseArgs, parseEnv } from "node:util";
 import { TestData } from "./testData.mjs";
 
 const METRO_PORT = 8082;
+// The developer menu and its button open over a freshly cleared app and cover the screen.
+const DEV_MENU_OFF =
+    "__expo_disable_onboarding=1&__expo_disable_auto_launch=1&__expo_disable_fab=1";
 const APP_ID = "com.develite.senswave";
 const FLOWS = "tests/e2e/flows";
 const JOURNEY = "tests/e2e/journey/journey.yaml";
@@ -192,7 +195,7 @@ function runMaestro() {
             MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: "true",
             MAESTRO_DISABLE_UPDATE_CHECK: "true",
             // Maestro exposes MAESTRO_* variables to the flows.
-            MAESTRO_DEV_CLIENT_URL: `exp+senswave://expo-development-client/?url=${encodeURIComponent(`http://localhost:${METRO_PORT}`)}&disableOnboarding=1`,
+            MAESTRO_DEV_CLIENT_URL: `exp+senswave://expo-development-client/?url=${encodeURIComponent(`http://localhost:${METRO_PORT}`)}&${DEV_MENU_OFF}`,
             MAESTRO_USER_EMAIL: env.E2E_USER_EMAIL,
             MAESTRO_USER_PASSWORD: env.E2E_USER_PASSWORD,
             MAESTRO_BROKER_HOST: env.E2E_BROKER_HOST,

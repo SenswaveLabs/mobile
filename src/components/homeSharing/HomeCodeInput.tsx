@@ -1,5 +1,11 @@
 import React, { FC, useRef, useState } from "react";
-import { Platform, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
+import {
+    Platform,
+    StyleSheet,
+    View,
+    useWindowDimensions,
+    type TextInputInstance,
+} from "react-native";
 import { InputProps } from "@/components/common/Input";
 import { Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
@@ -23,7 +29,7 @@ const HomeCodeInput: FC<HomeCodeInputProps> = ({
     const { colors } = useTheme().current;
     const { fontScale } = useWindowDimensions();
     const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
-    const inputs = useRef<(TextInput | null)[]>([]);
+    const inputs = useRef<(TextInputInstance | null)[]>([]);
     const code = useRef({ prop: value, current: value });
     if (code.current.prop !== value) code.current = { prop: value, current: value };
     const groupWidth = 4 * Math.max(48, 20 * fontScale + 8) + 3;

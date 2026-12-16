@@ -93,7 +93,8 @@
         }
       ],
       "expo-router",
-      "@maplibre/maplibre-react-native"
+      "@maplibre/maplibre-react-native",
+      "./plugins/withCmakeVersion"
     ]
   }
 }

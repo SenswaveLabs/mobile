@@ -1,5 +1,11 @@
 import React, { FC, useRef, useState } from "react";
-import { AccessibilityInfo, StyleSheet, Text as NativeText, TextInput, View } from "react-native";
+import {
+    AccessibilityInfo,
+    StyleSheet,
+    Text as NativeText,
+    View,
+    type TextInputInstance,
+} from "react-native";
 import Button from "../common/Button";
 import Input from "../common/Input";
 import PasswordInput from "../common/PasswordInput";
@@ -23,9 +29,9 @@ const ResetPasswordForm: FC<ResetPasswordFormProps> = ({ submitClicked, onLoadin
     const [submitError, setSubmitError] = useState("");
     const [loading, setLoading] = useState(false);
     const pending = useRef(false);
-    const resetCodeInput = useRef<TextInput>(null);
-    const passwordInput = useRef<TextInput>(null);
-    const confirmPasswordInput = useRef<TextInput>(null);
+    const resetCodeInput = useRef<TextInputInstance>(null);
+    const passwordInput = useRef<TextInputInstance>(null);
+    const confirmPasswordInput = useRef<TextInputInstance>(null);
 
     const onSubmit = async () => {
         if (pending.current) return;

@@ -189,7 +189,7 @@ const DataSourceList: FC<DataSourceListProps> = ({
                             Loading data sources…
                         </Text>
                     </View>
-                ) : error ? null : (
+                ) : error ? undefined : (
                     <Text size="medium" color="onBackground">
                         {emptyMessage}
                     </Text>

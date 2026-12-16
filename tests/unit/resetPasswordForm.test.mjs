@@ -98,17 +98,24 @@ test("reset recovers loading and exposes persistent error when callback rejects"
 test("successful reset leaves no old auth screens after the next login", async () => {
     const options = {
         routeNames: ["(auth)", "(app)", "resetPassword", "consents"],
-        routeParamList: {},
         routeGetIdList: {},
     };
     const router = StackRouter({ initialRouteName: "(auth)" });
-    let state = router.getInitialState(options);
+    let state = {
+        type: router.type,
+        key: "stack",
+        index: 0,
+        routeNames: options.routeNames,
+        routes: [{ key: "(auth)", name: "(auth)" }],
+    };
     const dispatch = (type, name, params) => {
-        state = router.getStateForAction(
+        const result = router.getStateForAction(
             state,
             { type, target: state.key, payload: { name, params } },
             options,
         );
+        assert.ok(result?.state, `${type} is handled`);
+        state = result.state;
     };
     dispatch("PUSH", "resetPassword");
     const form = mountNativeComponent("src/app/resetPassword.tsx", {

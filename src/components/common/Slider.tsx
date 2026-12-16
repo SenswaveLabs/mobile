@@ -1,11 +1,11 @@
 import React, { FC, useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, type ViewInstance } from "react-native";
 import NativeSlider from "@react-native-community/slider";
 import { useTheme } from "@/contexts/ThemeProvider";
 
-// Version 5.0.1 types a web-only ref, but Android forwards the native control.
+// Version 5.2.1 types a web-only ref, but Android forwards the native control.
 const NativeSliderControl = NativeSlider as unknown as React.ForwardRefExoticComponent<
-    Omit<React.ComponentProps<typeof NativeSlider>, "ref"> & React.RefAttributes<NativeSlider>
+    Omit<React.ComponentProps<typeof NativeSlider>, "ref"> & React.RefAttributes<ViewInstance>
 >;
 
 interface SliderProps {
@@ -35,7 +35,7 @@ const Slider: FC<SliderProps> = ({
     unknown = false,
 }) => {
     const { colors } = useTheme().current;
-    // shortcut: slider 5.0.1 allocates an entry per step; revisit this cap after upgrading it.
+    // shortcut: slider 5.2.1 allocates an entry per step; revisit this cap after upgrading it.
     const validRange =
         [min, max, step, max - min].every(Number.isFinite) &&
         max > min &&
@@ -55,7 +55,7 @@ const Slider: FC<SliderProps> = ({
               );
     const previousValue = useRef(reportedValue);
     const dragging = useRef(false);
-    const control = useRef<NativeSlider>(null);
+    const control = useRef<ViewInstance>(null);
 
     useEffect(() => {
         setValue(reportedValue);

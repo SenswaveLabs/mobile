@@ -19,6 +19,7 @@ import {
     StyleSheet,
     View,
     useWindowDimensions,
+    type ScrollViewInstance,
 } from "react-native";
 
 interface WidgetPlacementCanvasProps {
@@ -57,7 +58,7 @@ const WidgetPlacementCanvas: FC<WidgetPlacementCanvasProps> = ({
     const [dragging, setDragging] = useState(false);
     const [focused, setFocused] = useState(false);
     const [blocked, setBlocked] = useState(false);
-    const scroll = useRef<ScrollView>(null);
+    const scroll = useRef<ScrollViewInstance>(null);
     const viewport = useRef({ height: 0, offset: 0 });
     const gestureActive = useRef(false);
     const current = useRef({ grid, placement, onChange, disabled, cellWidth, rowHeight });

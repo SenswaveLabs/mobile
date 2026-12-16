@@ -9,7 +9,7 @@ import { keyboardOffset } from "@/styles/defaultStyles";
 import type { DashboardDto } from "@/components/device/dashboards/DashboardView";
 import { CircleAlert, Info } from "lucide-react-native";
 import React, { FC, ReactNode, useCallback, useRef, useState } from "react";
-import { AccessibilityInfo, StyleSheet, TextInput, View } from "react-native";
+import { AccessibilityInfo, StyleSheet, View, type TextInputInstance } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
@@ -61,7 +61,7 @@ const DashboardForm: FC<DashboardFormProps> = ({
     const disabledRef = useRef(disabled);
     disabledRef.current = disabled;
     const active = useRef(true);
-    const nameInput = useRef<TextInput>(null);
+    const nameInput = useRef<TextInputInstance>(null);
     const dirty = name.trim() !== saved.current.name || icon !== saved.current.icon;
     const rows = dashboard.configuration?.rows;
     const columns = dashboard.configuration?.columns;

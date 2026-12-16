@@ -1,5 +1,5 @@
 import React, { FC, ReactNode, useCallback, useRef, useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, View, type TextInputInstance } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { CircleAlert } from "lucide-react-native";
@@ -40,7 +40,7 @@ const RoomForm: FC<RoomFormProps> = ({
     const [loading, setLoading] = useState(false);
     const pending = useRef(false);
     const active = useRef(true);
-    const nameInput = useRef<TextInput>(null);
+    const nameInput = useRef<TextInputInstance>(null);
     const dirty = name.trim() !== saved;
 
     useFocusEffect(

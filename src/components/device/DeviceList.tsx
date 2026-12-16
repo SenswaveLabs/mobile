@@ -116,7 +116,7 @@ const DeviceList: FC<DeviceListProps> = ({ header, footer, layout = "grid", bott
                 }
                 ListFooterComponent={footer}
                 ListEmptyComponent={
-                    devices.error ? null : devices.loading ? (
+                    devices.error ? undefined : devices.loading ? (
                         <View style={styles.empty} accessibilityLiveRegion="polite">
                             <ActivityIndicator color={colors.authForeground} />
                             <Text style={[styles.helper, { color: colors.authMuted }]}>

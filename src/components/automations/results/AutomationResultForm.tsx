@@ -17,7 +17,13 @@ import {
     KeyboardAwareScrollView,
     type KeyboardAwareScrollViewRef,
 } from "react-native-keyboard-controller";
-import { AccessibilityInfo, findNodeHandle, StyleSheet, View } from "react-native";
+import {
+    AccessibilityInfo,
+    findNodeHandle,
+    StyleSheet,
+    View,
+    type ViewInstance,
+} from "react-native";
 import { keyboardOffset } from "@/styles/defaultStyles";
 
 interface AutomationResultFormProps {
@@ -73,19 +79,19 @@ const AutomationResultForm: FC<AutomationResultFormProps> = ({
     const submitLock = useRef(false);
     const lastSubmitted = useRef<AutomationResultDraft | undefined>(undefined);
     const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
-    const contentRef = useRef<View>(null);
-    const deviceInput = useRef<View>(null);
-    const operationInput = useRef<View>(null);
+    const contentRef = useRef<ViewInstance>(null);
+    const deviceInput = useRef<ViewInstance>(null);
+    const operationInput = useRef<ViewInstance>(null);
 
     const locked = () => pendingRef.current || submittingRef.current || acceptedRef.current;
-    const focusSelection = (input: View | null) => {
+    const focusSelection = (input: ViewInstance | null) => {
         if (!input || !contentRef.current) return;
         input.measureLayout(contentRef.current, (_left, top) => {
             if (!contentRef.current || locked()) return;
             // Leave space above the trigger for its label.
             scrollRef.current?.scrollTo({ y: Math.max(0, top - 32), animated: false });
             const tag = findNodeHandle(input);
-            if (tag !== null) AccessibilityInfo.setAccessibilityFocus(tag);
+            if (tag != null) AccessibilityInfo.setAccessibilityFocus(tag);
         });
     };
     const resetValue = () => {
