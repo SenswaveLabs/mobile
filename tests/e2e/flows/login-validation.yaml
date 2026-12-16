@@ -1,3 +1,5 @@
+# hideKeyboard presses Back, which leaves the screen when a hardware keyboard is active.
+# Tapping plain text closes the on-screen keyboard and is harmless without one.
 appId: com.develite.senswave
 ---
 - runFlow: common/launch.yaml
@@ -10,7 +12,7 @@ appId: com.develite.senswave
 - assertVisible: "Enter your password."
 - tapOn: "Email"
 - inputText: "not-an-email"
-- hideKeyboard
+- tapOn: "Enter your email and password to access your account."
 - tapOn:
     text: "Sign in"
     index: 1
@@ -18,7 +20,7 @@ appId: com.develite.senswave
 - tapOn: "Email"
 - eraseText
 - inputText: "user@example.com"
-- hideKeyboard
+- tapOn: "Enter your email and password to access your account."
 - tapOn:
     text: "Sign in"
     index: 1

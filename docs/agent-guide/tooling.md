@@ -36,8 +36,8 @@ Generated analysis snapshots such as `graphify-out/` stay outside that scope.
 Oxlint and Oxfmt ignore the generated `android/**` directory so production
 bundles are not re-linted after a native build. Source files remain covered by
 `pnpm lint`.
-The pre-commit hook runs `pnpm fix` across the whole repository, then the end-to-end
-tests when a test emulator is configured; see [Running tests](tests.md). Run
+The pre-commit hook runs `pnpm fix` across the whole repository, then requires
+passing end-to-end tests unless they are skipped explicitly; see [Running tests](tests.md). Run
 `pnpm hooks:install` once per clone to enable it.
 Launch backgrounds in `app.json` match the shared canvas: light `#F9F7F1`, dark
 `#100D08`. Splash/adaptive-icon changes require prebuild and a new native build;

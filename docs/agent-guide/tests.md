@@ -134,8 +134,8 @@ pnpm test:e2e --device emulator-5570 tests/e2e/flows/start.yaml
 
 ### Before each commit
 
-The pre-commit hook runs `pnpm fix`, then the end-to-end tests. Enable it once per clone
-and choose the test emulator:
+The pre-commit hook runs `pnpm fix` and requires passing end-to-end tests. Enable it once
+per clone and choose the test emulator:
 
 ```bash
 pnpm hooks:install
@@ -146,24 +146,25 @@ Before committing, start that emulator and install the debug APK as shown above.
 terminal or editor that runs `git commit` needs the same environment variables. The
 tests take two to five minutes and use the working tree, including unstaged changes.
 
-| Situation | Result |
-|-----------|--------|
-| A flow fails, or the emulator or app is missing | the commit is blocked |
-| `senswave.e2eDevice` is not set | tests are skipped with a message |
-| Only `docs`, `reports`, `tests/unit`, `.github` or Markdown files are staged | tests are skipped |
-| `SKIP_E2E=1` is set | tests are skipped; formatting still runs |
+| When you commit | What happens |
+|-----------------|--------------|
+| All tests pass | The commit is created |
+| A test fails, or the emulator or app is missing | The commit is blocked |
+| No test emulator is configured | The commit is blocked |
+| You skip the tests yourself | The code is formatted and the commit is created |
 
-Skip the tests for one commit:
+This applies to every commit, including documentation changes. You can skip the tests in
+these ways:
 
-```powershell
-$env:SKIP_E2E = "1"; git commit; Remove-Item Env:SKIP_E2E
-```
+| Scope | Command |
+|-------|---------|
+| One commit, flag | `git -c senswave.skipE2e=true commit` |
+| One commit, variable (PowerShell) | `$env:SKIP_E2E = "1"; git commit; Remove-Item Env:SKIP_E2E` |
+| One commit, variable (macOS, Linux) | `SKIP_E2E=1 git commit` |
+| Every commit in this clone | `git config senswave.skipE2e true` |
+| Require the tests again | `git config --unset senswave.skipE2e` |
 
-```bash
-SKIP_E2E=1 git commit
-```
-
-To turn them off in this clone, run `git config --unset senswave.e2eDevice`.
+`git commit --no-verify` skips the whole hook, including formatting.
 
 ### How it works
 
@@ -177,8 +178,9 @@ real API contract still matches.
 ### Adding a flow
 
 Create `tests/e2e/flows/<name>.yaml` and start it with `common/launch.yaml`, which opens
-the app with no saved data. Select elements by visible text or accessibility label. Add
-any new API response to `stubApi.mjs`. Break the checked behavior once to confirm that the
+the app with no saved data. Select elements by visible text or accessibility label. Do
+not use `hideKeyboard`: it presses Back and leaves the screen when the emulator uses the
+computer keyboard. Tap plain text instead. Add any new API response to `stubApi.mjs`. Break the checked behavior once to confirm that the
 flow can fail.
 
 ### Troubleshooting

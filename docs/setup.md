@@ -242,7 +242,7 @@ For macOS and Linux commands and more detail, see
 
 ## 7. Turn on the commit hook
 
-The hook runs each time you commit. It formats the code, then runs the end-to-end tests.
+The hook runs each time you commit. It formats the code and requires passing end-to-end tests.
 Git does not turn on hooks by itself, so do this once in every clone:
 
 1. Turn on the hook:
@@ -251,7 +251,7 @@ Git does not turn on hooks by itself, so do this once in every clone:
    pnpm hooks:install
    ```
 
-2. Choose the emulator for the tests. Without this setting, the hook only formats the code:
+2. Choose the emulator for the tests. Without this setting, the hook blocks every commit:
 
    ```powershell
    git config senswave.e2eDevice emulator-5570
@@ -267,26 +267,28 @@ Git does not turn on hooks by itself, so do this once in every clone:
    git config senswave.e2eDevice      # emulator-5570
    ```
 
-Before you commit app changes, start the test emulator and install the APK, as in
+Before you commit, start the test emulator and install the APK, as in
 [step 6](#run). Then commit as usual. The tests add two to five minutes.
 
 | When you commit | What happens |
 |-----------------|--------------|
-| App changes, and all tests pass | The commit is created |
-| App changes, and a test fails or the emulator or app is missing | The commit is blocked |
-| Only documentation, reports, `.github` or unit tests | The end-to-end tests are skipped |
+| All tests pass | The commit is created |
+| A test fails, or the emulator or app is missing | The commit is blocked |
+| No test emulator is configured | The commit is blocked |
+| You skip the tests yourself | The code is formatted and the commit is created |
 
-Skip the end-to-end tests for one commit:
+This applies to every commit, including documentation changes. You can skip the tests in
+these ways:
 
-```powershell
-$env:SKIP_E2E = "1"; git commit; Remove-Item Env:SKIP_E2E
-```
+| Scope | Command |
+|-------|---------|
+| One commit, flag | `git -c senswave.skipE2e=true commit` |
+| One commit, variable (PowerShell) | `$env:SKIP_E2E = "1"; git commit; Remove-Item Env:SKIP_E2E` |
+| One commit, variable (macOS, Linux) | `SKIP_E2E=1 git commit` |
+| Every commit in this clone | `git config senswave.skipE2e true` |
+| Require the tests again | `git config --unset senswave.skipE2e` |
 
-Turn them off in this clone, but keep the formatting:
-
-```powershell
-git config --unset senswave.e2eDevice
-```
+`git commit --no-verify` skips the whole hook, including formatting.
 
 If you commit from an editor, restart it after you change environment variables. Otherwise
 the hook may not find `maestro` or `adb`.
