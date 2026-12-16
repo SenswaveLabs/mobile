@@ -22,6 +22,8 @@ pnpm test:icons               # Home/Device catalogs, selectors, glyphs and subm
 
 - Run `pnpm typecheck`, `pnpm lint`, and `pnpm test:poc` before committing.
 - Use pnpm only; commit `pnpm-lock.yaml`. Keep all `dependencies` and `devDependencies` versions in `package.json` exact; `saveExact` applies this to future additions. Project pnpm settings live in `pnpm-workspace.yaml`; keep its existing build approvals. The local `expo-dev-launcher@6.0.21` patch is tracked in `patches/` and initializes error-screen services before actions run.
+- Security fixes for transitive dependencies are pinned as `overrides` in `pnpm-workspace.yaml`. Check them with `pnpm audit`. After an Expo, React Native or other parent upgrade, remove entries that the new parent no longer needs; keep every `metro*` and `ob1` entry on one version. Do not add new releases to `minimumReleaseAgeExclude` just to clear an alert.
+- Three patches in `patches/` adapt parents to overridden major versions: `@expo/cli` passes its template stream to `tar` 8, `query-string` reads the default export of `decode-uri-component` 0.5, and `babel-plugin-module-resolver` reads named exports of `glob` 14. Recreate or drop each patch when its package version changes, then verify `expo export`, `expo prebuild` and the ARM64 debug build.
 - Dev URL override: `ConfigurationProvider.overrideUrl(url)` — only when `EXPO_PUBLIC_ENVIRONMENT=Development`.
 - Prereqs: Node.js **26.12.1** (`.nvmrc`), **pnpm 12.8.1** (`packageManager`), Android Studio + Java 17. Expo CLI comes from project dependencies.
 
