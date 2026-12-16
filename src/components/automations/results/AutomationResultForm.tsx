@@ -13,8 +13,11 @@ import { OperationToConditionMap } from "@/types/AutomationsTypes";
 import { ListResponse } from "@/utils/httpClient";
 import { CircleAlert } from "lucide-react-native";
 import React, { FC, useRef, useState } from "react";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { AccessibilityInfo, findNodeHandle, ScrollView, StyleSheet, View } from "react-native";
+import {
+    KeyboardAwareScrollView,
+    type KeyboardAwareScrollViewRef,
+} from "react-native-keyboard-controller";
+import { AccessibilityInfo, findNodeHandle, StyleSheet, View } from "react-native";
 import { keyboardOffset } from "@/styles/defaultStyles";
 
 interface AutomationResultFormProps {
@@ -69,7 +72,7 @@ const AutomationResultForm: FC<AutomationResultFormProps> = ({
     const submittingRef = useRef(false);
     const submitLock = useRef(false);
     const lastSubmitted = useRef<AutomationResultDraft | undefined>(undefined);
-    const scrollRef = useRef<ScrollView>(null);
+    const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
     const contentRef = useRef<View>(null);
     const deviceInput = useRef<View>(null);
     const operationInput = useRef<View>(null);
