@@ -11,7 +11,7 @@ import { CONFIRMATION, startStubApi } from "./stubApi.mjs";
 const API_PORT = 7079;
 const METRO_PORT = 8082;
 const APP_ID = "com.develite.senswave";
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
 const { values, positionals } = parseArgs({
     options: { device: { type: "string" } },
@@ -99,7 +99,7 @@ async function warmUpBundle() {
 
 function runMaestro() {
     const query = (value) => encodeURIComponent(value);
-    const flows = positionals.length ? positionals : ["e2e/flows"];
+    const flows = positionals.length ? positionals : ["tests/e2e/flows"];
     const child = spawn(["maestro", "--device", values.device, "test", ...flows].join(" "), {
         cwd: root,
         stdio: "inherit",

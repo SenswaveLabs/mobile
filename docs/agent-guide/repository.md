@@ -71,6 +71,9 @@ src/
     location.tsx
   lib/utils.ts              # class merging for React Native Reusables
   styles/                   # shared style helpers
+tests/
+  unit/                     # Node.js suites, native component harness and fixtures
+  e2e/                      # Maestro flows, runner and stub API
 ```
 
 Widget configuration lives in `device/widgets`: `WidgetForm` owns the shared

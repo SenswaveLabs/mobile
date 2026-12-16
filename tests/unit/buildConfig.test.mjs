@@ -6,10 +6,10 @@ import { URL } from "node:url";
 import test from "node:test";
 
 const require = createRequire(import.meta.url);
-const configure = existsSync(new URL("../app.config.js", import.meta.url))
-    ? require("../app.config.js")
+const configure = existsSync(new URL("../../app.config.js", import.meta.url))
+    ? require("../../app.config.js")
     : ({ config }) => config;
-const base = JSON.parse(readFileSync(new URL("../app.json", import.meta.url))).expo;
+const base = JSON.parse(readFileSync(new URL("../../app.json", import.meta.url))).expo;
 
 test("next-dev APK has a separate identity and an installable update number", (t) => {
     const previous = { ...process.env };

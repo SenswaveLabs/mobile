@@ -9,8 +9,8 @@ pnpm start --dev-client       # subsequent runs (dev server)
 pnpm typecheck                # TypeScript check
 pnpm lint                     # Oxlint and Oxfmt checks
 pnpm fix                      # Oxlint and Oxfmt fixes
-pnpm hooks:install            # enable local pre-commit formatting
-pnpm test                     # every tests/*.test.mjs suite (CI)
+pnpm hooks:install            # enable pre-commit formatting and end-to-end tests
+pnpm test                     # every tests/unit/*.test.mjs suite (CI)
 pnpm test:poc                 # auth, consent gate, email confirmation, support screens and reset behavior
 pnpm test:data-sources        # source list/assignment, broker details, settings and subscriptions
 pnpm test:homes               # home selection, joining, creation, settings, maps and recovery
@@ -18,7 +18,7 @@ pnpm test:dashboard           # home dashboard filtering, recovery and device-ti
 pnpm test:automations         # automation list, create, details, children and state
 pnpm test:build               # separate next-dev identity and Android version-code validation
 pnpm test:icons               # Home/Device catalogs, selectors, glyphs and submission keys
-pnpm test:e2e --device <id>   # Maestro flows on an emulator; erases app data, see Validation
+pnpm test:e2e --device <id>   # Maestro flows on an emulator; erases app data, see tests.md
 ```
 
 - Run `pnpm typecheck`, `pnpm lint`, and `pnpm test:poc` before committing.
@@ -36,7 +36,8 @@ Generated analysis snapshots such as `graphify-out/` stay outside that scope.
 Oxlint and Oxfmt ignore the generated `android/**` directory so production
 bundles are not re-linted after a native build. Source files remain covered by
 `pnpm lint`.
-The pre-commit hook runs `pnpm fix` across the whole repository. Run
+The pre-commit hook runs `pnpm fix` across the whole repository, then the end-to-end
+tests when a test emulator is configured; see [Running tests](tests.md). Run
 `pnpm hooks:install` once per clone to enable it.
 Launch backgrounds in `app.json` match the shared canvas: light `#F9F7F1`, dark
 `#100D08`. Splash/adaptive-icon changes require prebuild and a new native build;
@@ -89,7 +90,7 @@ traffic beyond normal interactive use. Expo web shows a fallback and retains GPS
 
 | Workflow | Trigger |
 |----------|---------|
-| `build.yaml` | PRs to `main`: lint, types, all `tests/*.test.mjs`, production Android JS export and ARM64 debug compilation on GitHub-hosted runners. Pushes or manual runs on `main`: the same checks and Android build to seed Gradle cache. |
+| `build.yaml` | PRs to `main`: lint, types, all `tests/unit/*.test.mjs`, production Android JS export and ARM64 debug compilation on GitHub-hosted runners. Pushes or manual runs on `main`: the same checks and Android build to seed Gradle cache. |
 | `notify-discord.yaml` | Reusable notification job called after Mobile CI and Next Dev Proposal, including failures and cancellations. |
 
 Configure `DISCORD_WEBHOOK_URL` as a repository Actions secret. The notification

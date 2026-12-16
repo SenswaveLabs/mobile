@@ -15,7 +15,7 @@ Authentication, home selection, home/room/device creation and settings use local
 - Home and Device icon choices come from backend catalogs. Keep opaque keys unchanged; see [Domain and API contracts](docs/agent-guide/api-and-data.md).
 - Changes to shared API contracts require a backend build at `Senswave.sln` level.
 - Use pnpm only, Node from `.nvmrc`, and the frozen pnpm lockfile. Keep the Node minimum in `package.json` and EAS profile versions aligned with `.nvmrc`. Keep every dependency version in `package.json` exact and preserve build approvals in `pnpm-workspace.yaml`.
-- Run `pnpm hooks:install` once per clone to enable whole-repository formatting and lint before commits.
+- Run `pnpm hooks:install` once per clone to enable formatting, lint and end-to-end tests before commits. The tests run only when `senswave.e2eDevice` names a separate test emulator; see [Running tests](docs/agent-guide/tests.md).
 - Create `.env` from `.env.template` before the first run.
 - Keep this index and the affected guide documents current in the same commit as changes to structure, stack, conventions, contracts, configuration or workflows.
 
@@ -30,7 +30,8 @@ Read the relevant guide before acting; do not load the whole guide for a small, 
 | UI, home dashboard, MD3, React Native Reusables, navigation, forms, theming or accessibility | [Mobile UI design policy](docs/agent-guide/interface.md) |
 | Domain entities, API contracts, authentication, contexts or SignalR | [Domain and API contracts](docs/agent-guide/api-and-data.md) |
 | Node, pnpm, TypeScript configuration, environment variables, Android, CI or releases | [Tooling, builds and releases](docs/agent-guide/tooling.md) |
-| Tests, runtime checks or completion criteria | [Validation](docs/agent-guide/validation.md) |
+| Running unit or end-to-end tests, their setup, versions and variables | [Running tests](docs/agent-guide/tests.md) |
+| Suite coverage, runtime checks or completion criteria | [Validation](docs/agent-guide/validation.md) |
 
 ## UI direction
 

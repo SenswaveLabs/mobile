@@ -7,7 +7,7 @@ import {
     unlinkDashboardWidget,
     dragDashboardPlacement,
     fitGridRows,
-} from "../src/utils/dashboardGrid.ts";
+} from "../../src/utils/dashboardGrid.ts";
 
 const grid = {
     rows: 2,

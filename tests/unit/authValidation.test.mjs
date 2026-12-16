@@ -5,10 +5,10 @@ import {
     validateLogin,
     validateRegistration,
     validateServerUrl,
-} from "../src/utils/authValidation.ts";
-import { AUTH_SCREENS, getAuthScreen } from "../src/components/auth/authTypes.ts";
-import * as authValidation from "../src/utils/authValidation.ts";
-import * as authRoutes from "../src/components/auth/authTypes.ts";
+} from "../../src/utils/authValidation.ts";
+import { AUTH_SCREENS, getAuthScreen } from "../../src/components/auth/authTypes.ts";
+import * as authValidation from "../../src/utils/authValidation.ts";
+import * as authRoutes from "../../src/components/auth/authTypes.ts";
 
 test("login validation rejects invalid input values and preserves password boundaries", () => {
     assert.equal(validateEmail(" user@example.com "), undefined);

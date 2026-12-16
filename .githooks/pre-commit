@@ -1,2 +1,29 @@
 #!/bin/sh
+set -e
+
 pnpm fix
+
+# End-to-end tests erase the app's data, so they run only on a device chosen for this clone:
+#   git config senswave.e2eDevice emulator-5570
+if [ "$SKIP_E2E" = "1" ]; then
+    echo "pre-commit: end-to-end tests skipped (SKIP_E2E=1)."
+    exit 0
+fi
+
+device=$(git config --get senswave.e2eDevice || true)
+if [ -z "$device" ]; then
+    echo "pre-commit: end-to-end tests skipped, senswave.e2eDevice is not set. See docs/agent-guide/tests.md."
+    exit 0
+fi
+
+# These files cannot change the app or the flows.
+if ! git diff --cached --name-only | grep -qvE '^(docs|reports|tests/unit|\.github)/|\.md$'; then
+    echo "pre-commit: end-to-end tests skipped, no app changes are staged."
+    exit 0
+fi
+
+if ! pnpm test:e2e --device "$device"; then
+    echo "pre-commit: end-to-end tests failed, so nothing was committed."
+    echo "Start the test emulator and install the debug APK, or set SKIP_E2E=1 to skip them once."
+    exit 1
+fi

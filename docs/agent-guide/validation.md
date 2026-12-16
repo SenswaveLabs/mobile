@@ -1,5 +1,8 @@
 # Validation and completion
 
+Setup, versions, environment variables and commands for unit and end-to-end tests are in
+[Running tests](tests.md). This guide lists what each suite covers and what still needs a device.
+
 Start with the narrowest check that covers the change. Do not add a test framework
 or rerun an expensive build for an unrelated documentation edit.
 
@@ -11,7 +14,7 @@ The [UI audit 37 summary](../../reports/ui-audit-37.md) records the creation-act
 layout, duplicate operation labels, What's New text and scrollable read recovery
 checks, including their native keyboard and large-text limits.
 
-- Automation flows run through `pnpm test:automations` (`automationList`, `automationCreate`, `automationDetails`, `automationChildren`, `automationState`). The child suite uses real form/route handlers to cover full operation reads, eleventh-item selection, distinct duplicate-name/type labels with colliding ID prefixes and matching selected values in both forms, exact raw names/IDs, supported condition types, finite numeric bounds, exact values, stale device reads, session and owner checks, local draft append, awaited existing-child PUTs, retry and accepted-once return. Run `pnpm exec node --test tests/bottomSheetSelect.test.mjs tests/iconSelector.test.mjs` when changing shared selection/icon controls. These harness checks do not establish native layout, keyboard reachability, touch ordering or TalkBack behavior; record Android verification separately.
+- Automation flows run through `pnpm test:automations` (`automationList`, `automationCreate`, `automationDetails`, `automationChildren`, `automationState`). The child suite uses real form/route handlers to cover full operation reads, eleventh-item selection, distinct duplicate-name/type labels with colliding ID prefixes and matching selected values in both forms, exact raw names/IDs, supported condition types, finite numeric bounds, exact values, stale device reads, session and owner checks, local draft append, awaited existing-child PUTs, retry and accepted-once return. Run `pnpm exec node --test tests/unit/bottomSheetSelect.test.mjs tests/unit/iconSelector.test.mjs` when changing shared selection/icon controls. These harness checks do not establish native layout, keyboard reachability, touch ordering or TalkBack behavior; record Android verification separately.
 - Documentation-only changes: check relative links, preserved instructions and
   `git diff --check`.
 - Non-trivial source changes: run `pnpm typecheck` and `pnpm lint`.
@@ -19,7 +22,7 @@ checks, including their native keyboard and large-text limits.
   `theme.test.mjs` covers explicit Light/Dark versus System, late initialization
   and reset work, storage-read rejection and AA contrast for operation markers
   (all six types and unknown) and Create room in both real theme palettes.
-  Auth and reset checks execute their real forms with `tests/nativeComponentHarness.mjs`.
+  Auth and reset checks execute their real forms with `tests/unit/nativeComponentHarness.mjs`.
   Feedback checks distinguish field validation from action failures and verify
   global toast infrastructure is absent from all routes, including data-source creation,
   broker subscription and late responses. Profile checks execute the real route and confirmation with
@@ -31,7 +34,7 @@ checks, including their native keyboard and large-text limits.
   a 48 dp minimum target and preserved accessibility state. A real `UserProvider` check confirms
   profile mutation failures return `SimpleResult` without emitting global toast feedback.
   Account feedback checks execute UserProvider/HttpClientProvider without global toast infrastructure and cover local Result failures, session logout/refresh and late Home responses. Source/dependency invariants reject reintroducing global toast infrastructure on current or future routes.
-  Consent checks in `tests/consents.test.mjs` run the real route and `UserProvider`
+  Consent checks in `tests/unit/consents.test.mjs` run the real route and `UserProvider`
   with deferred HTTP. They cover account read retry,
   active consent, failed/thrown POST, synchronous double-press locking, accepted
   POST recovery without duplicate writes, refocus, navigation-only Continue,
@@ -62,7 +65,7 @@ checks, including their native keyboard and large-text limits.
   do not verify native layout, keyboard, safe areas, hardware Back or screen-reader
   behavior.
   The focused profile, feedback and sheet
-  checks are `pnpm exec node --test tests/profile.test.mjs tests/feedback.test.mjs tests/bottomSheetSelect.test.mjs`.
+  checks are `pnpm exec node --test tests/unit/profile.test.mjs tests/unit/feedback.test.mjs tests/unit/bottomSheetSelect.test.mjs`.
   Dialog action checks execute the real label styling against both theme palettes,
   requiring at least 4.5:1 text contrast for Delete account and Cancel in idle and pressed states.
   Data-source badge checks cover backend-state labels, updates after state changes,
@@ -96,7 +99,7 @@ checks, including their native keyboard and large-text limits.
   duplicate POST prevention, code copying and accepted-code parsing recovery.
   Native Android Back and dialog visibility still require emulator verification.
 - Main home dashboard, room filtering, device-tile controls and dashboard slider: run `pnpm test:dashboard`
-  (`node --test tests/homeDashboard.test.mjs tests/deviceTileActions.test.mjs`). It executes the real provider and
+  (`node --test tests/unit/homeDashboard.test.mjs tests/unit/deviceTileActions.test.mjs`). It executes the real provider and
   component handlers, covering selected-room retention, failed/malformed reads,
   cached data and late responses across homes, malformed consumed tile/configuration/readings/presence shapes retaining the prior cache, valid historical opaque keys and nullable optional fields, complete collections beyond the API's
   default ten results and filtering devices from later results, retained live callbacks, manager/owner
@@ -126,11 +129,11 @@ checks, including their native keyboard and large-text limits.
   the tile selector's fixed busy icon slot, current-choice guard, changed-choice
   submission, cancellation and focus callbacks. The handler adapter cannot prove
   native slider targets, sheet focus or rendering during a React async action.
-- The accepted device-delete regression in `tests/deviceDetails.test.mjs` checks
+- The accepted device-delete regression in `tests/unit/deviceDetails.test.mjs` checks
   that Manage disables after acceptance and retained callbacks reject accepted
   deletes and changed route/home bindings.
 - Device-list collection refresh is covered by `pnpm test:dashboard`
-  (`tests/homeDashboard.test.mjs`). It checks that `refresh()` waits through HTTP
+  (`tests/unit/homeDashboard.test.mjs`). It checks that `refresh()` waits through HTTP
   and JSON, returns true for valid and 404 reads and false for failed, malformed,
   stale or missing-home reads, preserves cached rows on failure and prevents older
   or previous-home requests from changing current data, error or loading state.
@@ -138,17 +141,17 @@ checks, including their native keyboard and large-text limits.
   configuration, readings or presence fields cannot replace the cache; valid nulls
   and historical opaque icon/operation keys pass through unchanged.
 - Accepted device deletion composes the real `DeviceListProvider` and
-  `DeviceDetails` route in `pnpm test:device-details` (`tests/deviceDetails.test.mjs`).
+  `DeviceDetails` route in `pnpm test:device-details` (`tests/unit/deviceDetails.test.mjs`).
   A deferred collection 503 keeps the route local with cached membership, disabled
   management and form, and accepted Retry. A repeated tap shares one successful
   follow-up read, removes the deleted device, returns once and never repeats DELETE.
-- Operation details and the legacy list alias are in `pnpm test:device-details` (`tests/operationDetails.test.mjs`). Real route handlers cover validated matching reads and Retry, array/missing IDs, Display view-only access, owner/manager gates, current-home device and full operation catalog membership, catalog recovery, stale confirmations, Cancel/Android Back, conflict and thrown DELETE recovery, real DeviceListProvider HTTP 503 and malformed matching-ID reads followed by accepted-read Retry without repeating DELETE, accepted-once device refresh/navigation, early refocus before DELETE acceptance and while refresh is pending, and replacement with device-ID forwarding. `tests/homeDashboard.test.mjs` checks `refreshDevice` success only for matching current-home members and false/cache preservation on failed, malformed or stale reads. `operationForm.test.mjs` keeps the footer in its keyboard scroll without changing create actions; `widgetPicker.test.mjs` checks bound-device forwarding; `widgetConfigPermissions.test.mjs` protects Display read-only access; `feedback.test.mjs` suppresses both operation routes' legacy toasts. These handler checks do not establish native layout, keyboard reachability, touch ordering or TalkBack behavior.
+- Operation details and the legacy list alias are in `pnpm test:device-details` (`tests/unit/operationDetails.test.mjs`). Real route handlers cover validated matching reads and Retry, array/missing IDs, Display view-only access, owner/manager gates, current-home device and full operation catalog membership, catalog recovery, stale confirmations, Cancel/Android Back, conflict and thrown DELETE recovery, real DeviceListProvider HTTP 503 and malformed matching-ID reads followed by accepted-read Retry without repeating DELETE, accepted-once device refresh/navigation, early refocus before DELETE acceptance and while refresh is pending, and replacement with device-ID forwarding. `tests/unit/homeDashboard.test.mjs` checks `refreshDevice` success only for matching current-home members and false/cache preservation on failed, malformed or stale reads. `operationForm.test.mjs` keeps the footer in its keyboard scroll without changing create actions; `widgetPicker.test.mjs` checks bound-device forwarding; `widgetConfigPermissions.test.mjs` protects Display read-only access; `feedback.test.mjs` suppresses both operation routes' legacy toasts. These handler checks do not establish native layout, keyboard reachability, touch ordering or TalkBack behavior.
   Operation-form checks also exercise selectable read-only values, ordered JSON
   segments, Boolean false, numeric/text zero, unlimited numeric bounds and the
   absence of editable controls/writes. Native pixels and copy/scroll behavior
   require emulator/device verification separately.
-- Dashboard creation is also in `pnpm test:device-details` (`tests/dashboardCreate.test.mjs`). It executes the real form and route handlers for trimmed name and exact grid bounds, preserved global icon keys and payload, shared Go/touch duplicate locking, editable-but-guarded pending fields, draft recovery after POST rejection/throw, accepted-once matching-device refresh/navigation, blur/refocus behavior, navigation-only recovery and missing/array route IDs. A Device route regression checks first-option fallback for empty/stale current IDs and preserves valid non-first selection. These handler checks do not establish native layout, keyboard behavior or screen-reader behavior.
-- Dashboard details are also in `pnpm test:device-details` (`tests/dashboardDetails.test.mjs`). Real form/route handlers cover route-ID requests despite a different provider selection, malformed/failed reads and Retry, missing/array IDs, trimmed Name boundaries, exact partial Name/Icon PATCHes, historical keys and invalid grid configuration, pending locks and saved baselines, confirmation cancellation/Back, delete failure, accepted-once return recovery and stale route/device work. The contextual brand sheet is restricted to the 16 historical dashboard keys, while a name-only save preserves an unchanged historical key. Radio's contextual sheet uses its 15 historical keys. These checks do not establish native layout, keyboard behavior, dialog focus restoration or TalkBack behavior.
+- Dashboard creation is also in `pnpm test:device-details` (`tests/unit/dashboardCreate.test.mjs`). It executes the real form and route handlers for trimmed name and exact grid bounds, preserved global icon keys and payload, shared Go/touch duplicate locking, editable-but-guarded pending fields, draft recovery after POST rejection/throw, accepted-once matching-device refresh/navigation, blur/refocus behavior, navigation-only recovery and missing/array route IDs. A Device route regression checks first-option fallback for empty/stale current IDs and preserves valid non-first selection. These handler checks do not establish native layout, keyboard behavior or screen-reader behavior.
+- Dashboard details are also in `pnpm test:device-details` (`tests/unit/dashboardDetails.test.mjs`). Real form/route handlers cover route-ID requests despite a different provider selection, malformed/failed reads and Retry, missing/array IDs, trimmed Name boundaries, exact partial Name/Icon PATCHes, historical keys and invalid grid configuration, pending locks and saved baselines, confirmation cancellation/Back, delete failure, accepted-once return recovery and stale route/device work. The contextual brand sheet is restricted to the 16 historical dashboard keys, while a name-only save preserves an unchanged historical key. Radio's contextual sheet uses its 15 historical keys. These checks do not establish native layout, keyboard behavior, dialog focus restoration or TalkBack behavior.
 - Dashboard flow state and widget interactions are also in `pnpm test:device-details`: `deviceDashboard.test.mjs` covers dashboard provider/route identity and stale response handling; `dashboardGrid.test.mjs` and `dashboardGridActions.test.mjs` cover geometry, gesture snapping/clamping/collision rejection, an immediately visible grid, direct free-cell navigation, dashboard-bound unlink handlers, editor selection, data-source notice and control gating, and snackbar ownership; `widgetPlacement.test.mjs` and `widgetPicker.test.mjs` cover routed area validation, selection-only rows, exclusion of placed widgets, gesture responder wiring, the latest valid draft, request identity and recovery; `widgetActions.test.mjs` covers exact command payloads, locking, control acceptance, guarded failure/retry, missing readings, one-cell tiles and inert editor widgets; `widgetConfigPermissions.test.mjs` covers configuration gates; `widgetFormValidation.test.mjs` covers Slider creation validity after step changes. These `nativeComponentHarness` suites are adapter/handler logic only, never rendered-view QA.
 - Data-source list/assignment, status recovery, creation, details and broker/subscription actions: run `pnpm test:data-sources`.
   It executes the account list, owner-bound home assignment, HomeProvider refresh and broker status reader handlers, create form/route, settings form, details route, overview panel, broker-client start form/route and Add subscription form handlers. List checks cover the full query and one focus read, 404 versus error/malformed/throw recovery, cached rows, ID keys, selected-row feedback and stale focus/session reads. Status checks cover 503, thrown and malformed responses, a Retry that repeats the client status GET, row-action propagation, default local recovery and stale focus/ID/unmount results. Assignment checks cover required and optional/null Home response fields, malformed cache retention, routed/current home identity, owner-only Add/PUT, Manage/Display and already-assigned denial, pending duplicate locks, ownership loss, exact accepted PUT, background refresh recovery without repeat, changed-home return and navigation recovery, missing history, thrown navigation, and default no-argument refresh callers. `homeForm` also checks Home details forwards its routed home ID; dashboard checks retain the HomeStateWidget entry point. These handler checks do not establish native layout, touch ordering or screen-reader behavior.
@@ -354,27 +357,6 @@ Respect user instructions about tools and devices; do not restart verification
 they have stopped. If a backend, device or tool is unavailable, report exactly
 what remains unverified instead of claiming a pass.
 
-## End-to-end checks
-
-`pnpm test:e2e --device <adb serial>` runs the [Maestro](https://docs.maestro.dev) flows
-in `e2e/flows` against the installed Android debug app. They cover the start screen,
-sign-in validation, Markdown rendering of both legal documents, and the email
-confirmation link, including exact decoding of its user ID and code.
-
-The flows erase the app's data on the selected device. Use a separate emulator, for
-example `emulator -avd <name> -port 5570 -read-only -no-snapshot`, not the one you
-develop on. Prerequisites:
-
-- Maestro 2.13.0 on `PATH` and Java 17 or newer
-- `ANDROID_HOME` set, or `adb` on `PATH`
-- the current debug APK installed: `adb -s <serial> install -r android/app/build/outputs/apk/debug/app-debug.apk`
-
-`e2e/run.mjs` starts its own Metro on port 8082 and a stub API (`e2e/stubApi.mjs`) on
-port 7079, connects them through `adb reverse` and stops them afterwards. No backend,
-account or network is needed, so a pass does not prove the real API contract. Pass
-flow files after the device to run only those. Failure screenshots and logs are in
-`~/.maestro/tests`. The flows are not part of CI or `pnpm test`.
-
 ## Handoff
 
 Issue 36 regressions exercise real V1 broker `protocolVersion`/`useTls` reads,
@@ -398,4 +380,4 @@ The native handler adapter traverses the `heading` slot used by Slider tile navi
 
 General-screen control checks cover the single-choice List/Grid group, ignored empty/current selections, keyboard focus and the Options trigger's expanded state and focus outline. Native verification remains necessary for compact selection rendering, radio announcements, 48 dp targets and sheet cancellation.
 
-Issue 32 regression: `tests/feedback.test.mjs` checks retired infrastructure across every source path and dependencies (including future routes), caller-owned account/HTTP failures, native confirmation callbacks, confirmed-empty versus failed/malformed Home initialization, cache retention and late retry responses. `tests/iconSelector.test.mjs` checks the complete 318-key virtualized palette, exact resource/context palettes, historical selections, cancellation and retained disabled/catalog callbacks. Automation create/details and all shared caller suites remain required. These handler/source checks do not prove native layout, virtualization performance, focus restoration or TalkBack. Report native verification and limitations in the PR description.
+Issue 32 regression: `tests/unit/feedback.test.mjs` checks retired infrastructure across every source path and dependencies (including future routes), caller-owned account/HTTP failures, native confirmation callbacks, confirmed-empty versus failed/malformed Home initialization, cache retention and late retry responses. `tests/unit/iconSelector.test.mjs` checks the complete 318-key virtualized palette, exact resource/context palettes, historical selections, cancellation and retained disabled/catalog callbacks. Automation create/details and all shared caller suites remain required. These handler/source checks do not prove native layout, virtualization performance, focus restoration or TalkBack. Report native verification and limitations in the PR description.
