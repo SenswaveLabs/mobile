@@ -291,6 +291,10 @@ Global RootToast and its keyboard dismissal are retired across next-dev, includi
 
 Automations reuse the device-tile vocabulary so the Home sections read as one system. Devices and Automations share list geometry (`common/homeList`) and each offers the same list/grid toggle with its own stored choice. Both tiles also share one anatomy (`common/homeTile`): the icon sits beside the name (20 dp icon and 14/20 dp name in cards, 22 dp and 15/21 dp in rows), with details under the name. Every tile says Enabled or Disabled in a 12/18 dp status line under the name (green or muted dot), the same words as the details screen; On/Off would read as the automation running now. Owners and managers also get the amber Switch of device tiles (`SwitchDeviceTile` with `showValue={false}`), at the bottom right in cards and at the trailing edge in rows, with a spinner only after 300 ms. A failed change rolls back and reports in the list-scoped Command Snackbar. Like Devices, a muted helper under the heading explains the row actions when the list has items ("Tap to edit. Use the switch to enable or disable it.").
 
+### Automation Safety Notice
+
+The Results section of the automation form opens with a warning against attaching dangerous devices (`AutomationSafetyNotice`). It is a full-width box with 8 dp corners, 12 dp padding, a 1 dp border and a 20 dp triangle icon beside a 14/20 dp semibold title and 14/20 dp body, all in the theme's warning tone. People who cannot add results do not see it.
+
 ### Dashboard Widgets
 
 A dashboard fills the screen: its rows share the height between the header and the

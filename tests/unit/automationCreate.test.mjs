@@ -18,6 +18,13 @@ const theme = {
             primary: "primary",
             authBorder: "border",
             authFocus: "focus",
+            dataSourceStatus: {
+                warning: {
+                    foreground: "warning-foreground",
+                    background: "warning-background",
+                    border: "warning-border",
+                },
+            },
         },
     },
 };
@@ -1109,6 +1116,69 @@ test("results keep 0 and false as strings and remove a single draft row", () => 
         .props.onPress();
     assert.deepEqual(provider.removals, [["result", "session-1", 1]]);
     assert.equal(provider.session.results.length, 1);
+});
+
+test("results warn against dangerous devices only while results can be added", () => {
+    const mountResults = (props) =>
+        mountNativeComponent("src/components/automations/results/AutomationResults.tsx", {
+            props: {
+                results: [],
+                sessionToken: "session-1",
+                mode: "create",
+                disabled: false,
+                ...props,
+            },
+            modules: {
+                "react-native": { FlatList: "FlatList", StyleSheet: { create: (v) => v } },
+                "expo-router": { useRouter: () => ({ push() {} }) },
+                "@/contexts/custom/AutomationProvider": { useAutomation: makeAutomation().value },
+                "@/contexts/domain/HomeProvider": {
+                    useHomes: () => ({ current: { id: "home-1", isOwner: true } }),
+                },
+                "@/components/common/Icon": "Icon",
+                "@/components/common/SectionHeaderAction": "SectionHeaderAction",
+                "@/components/automations/AutomationSafetyNotice": "AutomationSafetyNotice",
+                "@/components/automations/results/AutomationResultItem": "AutomationResultItem",
+            },
+        });
+    const notices = (component) =>
+        component.elements().filter((node) => node.type === "AutomationSafetyNotice");
+
+    assert.equal(notices(mountResults({ canAdd: true })).length, 1);
+    assert.equal(notices(mountResults({ canAdd: true, results: [result()] })).length, 1);
+    assert.equal(
+        notices(mountResults({ canAdd: true, mode: "details", automationId: "automation-1" }))
+            .length,
+        1,
+    );
+    // The notice must not disappear and move the form while a save is pending.
+    assert.equal(notices(mountResults({ canAdd: true, disabled: true })).length, 1);
+    assert.equal(notices(mountResults({ canAdd: false })).length, 0);
+});
+
+test("safety notice states the risk as one static, readable text", () => {
+    const notice = mountNativeComponent("src/components/automations/AutomationSafetyNotice.tsx", {
+        props: {},
+        modules: {
+            "react-native": { StyleSheet: { create: (v) => v }, View: "View" },
+            "lucide-react-native": { TriangleAlert: "TriangleAlert" },
+            "@/contexts/ThemeProvider": { useTheme: () => theme },
+            "@/components/ui/text": { Text: "Text" },
+        },
+    });
+    const nodes = notice.elements();
+    const root = nodes.find((node) => node.type === "View");
+    assert.equal(root.props.accessible, true);
+    // It is always on screen, so it must not interrupt TalkBack like a new alert.
+    assert.equal(root.props.accessibilityRole, "text");
+    assert.equal(root.props.accessibilityLiveRegion, undefined);
+    const texts = nodes.filter((node) => node.type === "Text");
+    assert.match(texts[0].props.children.join(""), /dangerous devices/);
+    assert.match(texts[1].props.children.join(""), /without asking/);
+    for (const text of texts) {
+        assert.equal(text.props.numberOfLines, undefined);
+        assert.equal(Object.assign({}, ...text.props.style).color, "warning-foreground");
+    }
 });
 
 test("create result limit disables Add while saved lists remain uncapped", () => {
