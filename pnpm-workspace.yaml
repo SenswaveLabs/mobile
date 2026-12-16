@@ -2,6 +2,8 @@ allowBuilds:
   unrs-resolver: true
 # Security overrides for transitive dependencies. Remove an entry once its parent requires a fixed version.
 overrides:
+  # A peer of React Native that pnpm installs itself. Keep it equal to the react-native version.
+  "@react-native/metro-config": 0.85.3
   # Fixed releases within the same major version.
   "@babel/core": 7.29.17
   "@xmldom/xmldom@0.8": 0.8.15

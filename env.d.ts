@@ -8,3 +8,5 @@ declare namespace NodeJS {
         EXPO_PUBLIC_CONTACT_EMAIL: string;
     }
 }
+
+declare module "*.css";

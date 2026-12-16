@@ -27,18 +27,22 @@ function deferred() {
 
 let actualRouteParams;
 const actualHookModule = { exports: {} };
-runInNewContext(readFileSync(require.resolve("expo-router/build/hooks.js"), "utf8"), {
-    module: actualHookModule,
-    exports: actualHookModule.exports,
-    require(name) {
-        if (name === "react") return { use: () => actualRouteParams };
-        if (name === "./link/preview/PreviewRouteContext") return { usePreviewInfo: () => ({}) };
-        return {};
+runInNewContext(
+    readFileSync(require.resolve("expo-router/build/hooks/useLocalSearchParams.js"), "utf8"),
+    {
+        module: actualHookModule,
+        exports: actualHookModule.exports,
+        require(name) {
+            if (name === "react") return { use: () => actualRouteParams };
+            if (name === "../link/preview/PreviewRouteContext")
+                return { usePreviewInfo: () => ({}) };
+            return {};
+        },
+        URLSearchParams,
+        console,
+        process,
     },
-    URLSearchParams,
-    console,
-    process,
-});
+);
 
 const nativeIntentModule = { exports: {} };
 runInNewContext(

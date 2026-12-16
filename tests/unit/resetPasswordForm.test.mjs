@@ -4,9 +4,7 @@ import { createRequire } from "node:module";
 import { mountNativeComponent } from "./nativeComponentHarness.mjs";
 
 const require = createRequire(import.meta.url);
-const navigationRequire = createRequire(require.resolve("@react-navigation/native/package.json"));
-const coreRequire = createRequire(navigationRequire.resolve("@react-navigation/core/package.json"));
-const { StackRouter } = coreRequire("@react-navigation/routers");
+const { StackRouter } = require("expo-router/build/react-navigation/routers/StackRouter.js");
 
 function mountForm(submitClicked) {
     const form = mountNativeComponent("src/components/auth/ResetPasswordForm.tsx", {
