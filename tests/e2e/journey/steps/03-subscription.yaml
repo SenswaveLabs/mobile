@@ -1,0 +1,11 @@
+appId: com.develite.senswave
+---
+- tapOn: "Add subscription"
+- tapOn: "Topic"
+- inputText: "e2e/${MAESTRO_RUN_ID}/#"
+- tapOn:
+    text: "Add subscription"
+    below: "Topic"
+- extendedWaitUntil:
+    visible: "Remove subscription e2e/${MAESTRO_RUN_ID}/#"
+    timeout: 20000

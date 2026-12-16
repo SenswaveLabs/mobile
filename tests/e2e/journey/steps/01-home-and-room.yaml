@@ -1,0 +1,33 @@
+appId: com.develite.senswave
+---
+- tapOn: "Create home"
+- assertVisible: "Create a home"
+- tapOn: "Name"
+- inputText: "E2E Home"
+- tapOn: "Create a home"
+- scrollUntilVisible:
+    element:
+        text: "Create home"
+        below: "Choose on map"
+- tapOn:
+    text: "Create home"
+    below: "Choose on map"
+- runFlow:
+    file: ../../flows/common/wait-for-home.yaml
+    env:
+        READY: "Switch home, current home: E2E Home"
+- tapOn: "Home settings"
+- tapOn: "Rooms"
+- tapOn: "Add room"
+- assertVisible: "Create a room"
+- tapOn: "Name"
+- inputText: "E2E Room"
+- tapOn: "Create a room"
+- tapOn:
+    text: "Create room"
+    below: "Name"
+- extendedWaitUntil:
+    visible: "Remove E2E Room"
+    timeout: 15000
+- tapOn: "Go back"
+- assertVisible: "Switch home, current home: E2E Home"

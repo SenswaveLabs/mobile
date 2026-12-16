@@ -1,0 +1,13 @@
+appId: com.develite.senswave
+---
+- tapOn: "Go back"
+- tapOn: "Go back"
+- tapOn: "Home settings"
+- tapOn: "Data source"
+- tapOn: "Assign data source"
+- assertVisible: "Choose a data source"
+- tapOn: "E2E Broker"
+- extendedWaitUntil:
+    visible: "Unlink data source"
+    timeout: 20000
+- tapOn: "Go back"

@@ -1,0 +1,24 @@
+# Waits for READY, closing the windows that may cover the home screen first.
+appId: com.develite.senswave
+---
+# The app looks for the nearest home, so Android may ask for location.
+- extendedWaitUntil:
+    visible: "Don.t allow|No thanks|What.s New|${READY}"
+    timeout: 30000
+- runFlow:
+    when:
+        visible: "Don.t allow|No thanks"
+    commands:
+        - tapOn: "Don.t allow|No thanks"
+# A fresh install shows What's New over the first home.
+- extendedWaitUntil:
+    visible: "What.s New|${READY}"
+    timeout: 30000
+- runFlow:
+    when:
+        visible: "What.s New"
+    commands:
+        - tapOn: "Close dialog"
+- extendedWaitUntil:
+    visible: ${READY}
+    timeout: 30000

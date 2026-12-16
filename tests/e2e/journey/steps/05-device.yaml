@@ -1,0 +1,19 @@
+appId: com.develite.senswave
+---
+- extendedWaitUntil:
+    visible: "Add device"
+    timeout: 20000
+- tapOn: "Add device"
+- tapOn: "Name"
+- inputText: "E2E Device"
+- tapOn: "Add a device to .*"
+- tapOn: "Room, None"
+- tapOn: "E2E Room"
+- assertVisible: "Room, E2E Room"
+- tapOn:
+    text: "Create device"
+    below: "Room, E2E Room"
+- extendedWaitUntil:
+    visible: "Add device"
+    timeout: 20000
+- assertVisible: "E2E Device.*"

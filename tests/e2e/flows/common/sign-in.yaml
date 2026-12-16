@@ -1,0 +1,17 @@
+# Signs in with the account from .env, which may or may not have a home.
+appId: com.develite.senswave
+---
+- runFlow: launch.yaml
+- tapOn: "Sign in"
+- tapOn: "Email"
+- inputText: ${MAESTRO_USER_EMAIL}
+- tapOn: "Password"
+- inputText: ${MAESTRO_USER_PASSWORD}
+- tapOn: "Enter your email and password to access your account."
+- tapOn:
+    text: "Sign in"
+    index: 1
+- runFlow:
+    file: wait-for-home.yaml
+    env:
+        READY: "Switch home, current home: .*|Create home"

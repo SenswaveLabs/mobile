@@ -1,0 +1,11 @@
+# The link opens the confirmation screen, and an invalid code offers recovery.
+appId: com.develite.senswave
+---
+- runFlow: common/launch.yaml
+- openLink: "com.develite.senswave://confirmEmail?userId=e2e-user&code=wrong"
+- extendedWaitUntil:
+    visible: "Unable to verify email"
+    timeout: 15000
+- assertVisible: "Retry verification"
+- tapOn: "Sign in"
+- assertVisible: "Enter your email and password to access your account."

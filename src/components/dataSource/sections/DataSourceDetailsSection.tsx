@@ -27,6 +27,16 @@ interface DataSourceDetailsSectionProps {
     onDeleted: () => void | Promise<void>;
 }
 
+const getDeleteError = async (response: Response | null): Promise<string> => {
+    const problem = await response?.json().catch(() => undefined);
+    const code = Array.isArray(problem?.errors) ? problem.errors[0]?.code : undefined;
+    if (code === "ClientExists")
+        return "Stop the broker client in Overview before you delete this data source.";
+    if (code === "BrokerIsUsed")
+        return "Unlink this data source from its home before you delete it.";
+    return "Couldn't delete this data source. Check your connection and try again.";
+};
+
 const DataSourceDetailsSection: FC<DataSourceDetailsSectionProps> = ({
     dataSource,
     onSaved,
@@ -110,9 +120,7 @@ const DataSourceDetailsSection: FC<DataSourceDetailsSectionProps> = ({
         try {
             const response = await httpClient.delete(`v1/datasources/brokers/${dataSource.id}`);
             if (!response.isSuccess && response.response?.status !== 404)
-                throw new Error(
-                    "Couldn't delete this data source. Check your connection and try again.",
-                );
+                throw new Error(await getDeleteError(response.response));
             accepted.current = true;
             if (currentId.current === dataSource.id) await onDeleted();
         } catch (error) {

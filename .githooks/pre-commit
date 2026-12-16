@@ -1,2 +1,31 @@
 #!/bin/sh
+set -e
+
+# End-to-end tests are required. Only an explicit choice skips them:
+#   SKIP_E2E=1 git commit                      one commit, environment variable
+#   git -c senswave.skipE2e=true commit        one commit, flag
+#   git config senswave.skipE2e true           every commit in this clone
+skip=$(git config --type=bool --get senswave.skipE2e || true)
+if [ "$SKIP_E2E" = "1" ] || [ "$skip" = "true" ]; then
+    pnpm fix
+    echo "pre-commit: end-to-end tests skipped on request."
+    exit 0
+fi
+
+# The tests erase the app's data, so each clone must name its own test emulator.
+device=$(git config --get senswave.e2eDevice || true)
+if [ -z "$device" ]; then
+    echo "pre-commit: commit blocked, no test emulator is configured." >&2
+    echo "Run: git config senswave.e2eDevice emulator-5570" >&2
+    echo "Setup: docs/setup.md, step 7. Skip once: git -c senswave.skipE2e=true commit" >&2
+    exit 1
+fi
+
 pnpm fix
+
+if ! pnpm test:e2e --device "$device"; then
+    echo "pre-commit: commit blocked, end-to-end tests did not pass on $device." >&2
+    echo "Start the test emulator and install the debug APK: docs/setup.md, step 6." >&2
+    echo "Skip once: git -c senswave.skipE2e=true commit" >&2
+    exit 1
+fi

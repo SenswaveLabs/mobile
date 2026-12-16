@@ -1,0 +1,37 @@
+appId: com.develite.senswave
+---
+- tapOn: "Widgets"
+- tapOn: "Add widget to E2E Switch"
+- tapOn: "Name"
+- inputText: "E2E Widget"
+- tapOn:
+    text: "Create widget"
+    index: 0
+- tapOn: "Widget type, .*"
+- tapOn: "Switch"
+- assertVisible: "Widget type, Switch"
+- scrollUntilVisible:
+    element:
+        text: "Create widget"
+        below: "Widget type, Switch"
+- tapOn:
+    text: "Create widget"
+    below: "Widget type, Switch"
+- extendedWaitUntil:
+    visible: "Add widget to E2E Switch"
+    timeout: 20000
+- assertVisible: "E2E Widget.*"
+- tapOn: "Dashboards"
+- tapOn: "Edit layout of E2E Dashboard"
+- tapOn: "Row 1, column 1, empty"
+- tapOn: "E2E Widget.*"
+- assertVisible: "Position widget"
+- tapOn:
+    text: "Add widget"
+    below: "Position widget"
+# The layout editor shows the placed widget instead of the empty cell.
+- extendedWaitUntil:
+    visible: "Edit layout"
+    timeout: 20000
+- assertNotVisible: "Row 1, column 1, empty"
+- assertVisible: "E2E Widget.*"

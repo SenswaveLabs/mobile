@@ -1,0 +1,17 @@
+# Builds a working home from nothing. Every step needs the data of the steps before it.
+# Names start with "E2E " because tests/e2e/testData.mjs deletes only those.
+appId: com.develite.senswave
+---
+- runFlow: ../flows/common/sign-in.yaml
+- runFlow: steps/01-home-and-room.yaml
+- runFlow: steps/02-broker.yaml
+- runFlow: steps/03-subscription.yaml
+- runFlow: steps/04-assign-broker.yaml
+- runFlow: steps/05-device.yaml
+- runFlow: steps/06-operations.yaml
+- runFlow: steps/07-dashboard.yaml
+- runFlow: steps/08-widget.yaml
+- runFlow: steps/09-widget-command.yaml
+- runFlow: steps/10-tile.yaml
+- runFlow: steps/11-presence.yaml
+- runFlow: steps/12-delete.yaml

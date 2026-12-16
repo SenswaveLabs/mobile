@@ -163,6 +163,13 @@ contract change. The captured-home guard is scoped to the authenticated app's
 rotation retains it for the same account. If the app later switches authenticated
 accounts without remounting the provider, add an account-generation guard.
 
+The home picker treats a 404 from `GET v1/homes` as an empty list, not as a failed read.
+
+Failed `DELETE v1/datasources/brokers/{id}` responses carry `errors[].code`. Show the
+action the user needs: `ClientExists` means the broker client must be stopped, and
+`BrokerIsUsed` means the data source must be unlinked from its home. Other failures keep
+the generic retry message.
+
 `DataSourceStateGet` reads `GET v1/datasources/brokers/{id}/clients`; the response
 uses a known `connectionStatus` and string `latestSessionId`. Known states are
 NotStarted, Working, Restarting, Stopped, Connecting, Connected, Disconnected and

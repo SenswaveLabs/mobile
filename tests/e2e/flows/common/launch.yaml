@@ -1,0 +1,18 @@
+# Opens the app with no saved data and waits for the start screen.
+appId: com.develite.senswave
+---
+- stopApp
+- clearState
+- openLink: ${MAESTRO_DEV_CLIENT_URL}
+- extendedWaitUntil:
+    visible: "Create account|Wait"
+    timeout: 90000
+# A development build starts slowly, so a busy computer may trigger "Senswave isn't responding".
+- runFlow:
+    when:
+        visible: "Wait"
+    commands:
+        - tapOn: "Wait"
+- extendedWaitUntil:
+    visible: "Create account"
+    timeout: 30000

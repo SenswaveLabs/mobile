@@ -1,0 +1,33 @@
+appId: com.develite.senswave
+---
+- tapOn: "Device settings"
+- tapOn: "Overview"
+- scrollUntilVisible:
+    element: "Tile, Default tile"
+    centerElement: true
+- tapOn: "Tile, Default tile"
+- scrollUntilVisible:
+    element: "Tile Type, Default"
+    centerElement: true
+- tapOn: "Tile Type, Default"
+- tapOn: "Switch"
+- scrollUntilVisible:
+    element: "Tile operation, None"
+    centerElement: true
+- tapOn: "Tile operation, None"
+- tapOn: "Boolean - E2E Switch"
+- scrollUntilVisible:
+    element: "Save changes"
+- tapOn: "Save changes"
+- extendedWaitUntil:
+    notVisible: "Reset"
+    timeout: 20000
+- assertVisible: "Save changes"
+- tapOn: "Go back"
+- tapOn: "Go back"
+# The tile on the home screen shows the value that the widget sent.
+- extendedWaitUntil:
+    visible:
+        text: "E2E Device"
+        checked: true
+    timeout: 20000

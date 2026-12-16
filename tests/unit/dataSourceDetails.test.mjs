@@ -1098,6 +1098,34 @@ test("broker Delete excludes retained Save and latches acceptance before navigat
     }
 });
 
+test("rejected broker deletion names the reason and stays available", async () => {
+    const problem = (status, body) => ({
+        isSuccess: false,
+        response: { status, json: async () => body },
+    });
+    const coded = (code) => problem(409, { errors: [{ code }] });
+    for (const [response, expected] of [
+        [coded("ClientExists"), /Stop the broker client/],
+        [coded("BrokerIsUsed"), /Unlink this data source/],
+        [coded("Other"), /Check your connection/],
+        [problem(400, { errors: { Name: ["Invalid"] } }), /Check your connection/],
+        [problem(500, null), /Check your connection/],
+        [{ isSuccess: false, response: null }, /Check your connection/],
+    ]) {
+        let returns = 0;
+        const section = mountSettingsSection({ delete: async () => response }, () => {
+            returns++;
+        });
+        section.button("Delete data source").props.onPress();
+        section.render();
+        await section.button("Delete").props.onPress();
+        section.render();
+        assert.match(section.text(), expected);
+        assert.equal(returns, 0);
+        assert.equal(section.button("Delete data source").props.disabled, false);
+    }
+});
+
 test("broker confirmation belongs to its trigger and Cancel/Back never deletes", async () => {
     let deletes = 0;
     const section = mountSettingsSection({

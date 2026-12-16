@@ -1,0 +1,25 @@
+# Rendered Markdown must not show its source characters.
+appId: com.develite.senswave
+---
+- runFlow: common/launch.yaml
+- tapOn: "Create account"
+- scrollUntilVisible:
+    element: "Terms of Service"
+- tapOn: "Terms of Service"
+- extendedWaitUntil:
+    visible: "Version: .*"
+    timeout: 15000
+- assertVisible: "Terms and Conditions"
+- assertNotVisible: "#+ .*"
+- assertNotVisible: ".*\\*\\*.*"
+- assertNotVisible: ".*__.*"
+- assertNotVisible: ".*\\]\\(.*"
+- tapOn: "Go back"
+- scrollUntilVisible:
+    element: "Privacy Policy"
+- tapOn: "Privacy Policy"
+- extendedWaitUntil:
+    visible: "Version: .*"
+    timeout: 15000
+- assertVisible: "Privacy Policy"
+- assertNotVisible: "#+ .*"
