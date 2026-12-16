@@ -5,11 +5,10 @@ import React, { FC } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 
 interface UserProfileImageProps {
-    enableNavigation?: boolean;
     size?: number;
 }
 
-const UserProfileImage: FC<UserProfileImageProps> = ({ enableNavigation = false, size = 64 }) => {
+const UserProfileImage: FC<UserProfileImageProps> = ({ size = 64 }) => {
     const router = useRouter();
     const user = useUser();
     const { colors } = useTheme().current;
@@ -19,8 +18,8 @@ const UserProfileImage: FC<UserProfileImageProps> = ({ enableNavigation = false,
     return (
         <Pressable
             cssInterop={false}
-            accessibilityRole={enableNavigation ? "button" : "image"}
-            accessibilityLabel={enableNavigation ? "My profile" : user.data?.name || "Profile"}
+            accessibilityRole="button"
+            accessibilityLabel="My profile"
             style={({ pressed }) => [
                 styles.avatar,
                 {
@@ -30,9 +29,9 @@ const UserProfileImage: FC<UserProfileImageProps> = ({ enableNavigation = false,
                     borderColor: colors.authBorder,
                     borderRadius: size,
                 },
-                enableNavigation && pressed && styles.pressed,
+                pressed && styles.pressed,
             ]}
-            onPress={enableNavigation ? () => router.push("user/profile") : undefined}>
+            onPress={() => router.push("user/profile")}>
             <Text
                 accessible={false}
                 maxFontSizeMultiplier={1}

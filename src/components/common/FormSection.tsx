@@ -4,8 +4,10 @@ import { Text } from "@/components/ui/text";
 import { useTheme } from "@/contexts/ThemeProvider";
 
 interface FormSectionProps {
-    title: string;
-    helper: string;
+    /** Omit when the screen header already names the resource. */
+    title?: string;
+    /** Omit unless it adds information beyond the title. */
+    helper?: string;
     actions?: ReactNode;
     separated?: boolean;
     children: ReactNode;
@@ -23,14 +25,22 @@ const FormSection: FC<FormSectionProps> = ({
     return (
         <View style={separated && styles.separated}>
             <View style={styles.fields}>
-                <View style={styles.intro}>
-                    <Text
-                        accessibilityRole="header"
-                        style={[styles.title, { color: colors.authForeground }]}>
-                        {title}
-                    </Text>
-                    <Text style={[styles.helper, { color: colors.authMuted }]}>{helper}</Text>
-                </View>
+                {(!!title || !!helper) && (
+                    <View style={styles.intro}>
+                        {!!title && (
+                            <Text
+                                accessibilityRole="header"
+                                style={[styles.title, { color: colors.authForeground }]}>
+                                {title}
+                            </Text>
+                        )}
+                        {!!helper && (
+                            <Text style={[styles.helper, { color: colors.authMuted }]}>
+                                {helper}
+                            </Text>
+                        )}
+                    </View>
+                )}
                 {children}
             </View>
             {!!actions && <View style={styles.actions}>{actions}</View>}

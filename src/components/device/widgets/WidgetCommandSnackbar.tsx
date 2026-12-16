@@ -16,12 +16,16 @@ export interface WidgetCommandSnackbarProps {
     message: string;
     onRetry: () => Promise<boolean>;
     onDismiss: () => void;
+    retryLabel?: string;
+    dismissLabel?: string;
 }
 const WidgetCommandSnackbar: FC<WidgetCommandSnackbarProps> = ({
     widgetName,
     message,
     onRetry,
     onDismiss,
+    retryLabel = "Retry widget command",
+    dismissLabel = "Dismiss widget error",
 }) => {
     const { colors } = useTheme().current;
     const { height } = useWindowDimensions();
@@ -68,7 +72,7 @@ const WidgetCommandSnackbar: FC<WidgetCommandSnackbarProps> = ({
                 <Pressable
                     cssInterop={false}
                     accessibilityRole="button"
-                    accessibilityLabel="Retry widget command"
+                    accessibilityLabel={retryLabel}
                     accessibilityState={{ disabled: retrying, busy: retrying }}
                     disabled={retrying}
                     onPress={retry}
@@ -82,7 +86,7 @@ const WidgetCommandSnackbar: FC<WidgetCommandSnackbarProps> = ({
                 <Pressable
                     cssInterop={false}
                     accessibilityRole="button"
-                    accessibilityLabel="Dismiss widget error"
+                    accessibilityLabel={dismissLabel}
                     onPress={dismiss}
                     style={styles.close}>
                     <X size={20} color={colors.textOnSecondary} accessible={false} />

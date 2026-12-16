@@ -1,4 +1,4 @@
-import React, { FC } from "react";
+import React, { FC, useState } from "react";
 import { StyleSheet, Pressable, View, Text, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { CircleHelp, Clock3, Unplug } from "lucide-react-native";
@@ -7,6 +7,7 @@ import { getDeviceReadings, formatReadingValue } from "@/utils/deviceReadings";
 import SwitchDeviceTile from "./SwitchDeviceTile";
 import ControlDeviceTile from "./ControlDeviceTile";
 import Icon from "@/components/common/Icon";
+import { homeTileStyles } from "@/components/common/homeTile";
 import { Device } from "@/contexts/custom/DeviceListProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
@@ -42,10 +43,13 @@ const DeviceTile: FC<DeviceTileProps> = ({
     const unknown = hasPresence && device.presence?.value == null;
     const action = useDeviceTileAction({
         deviceId: device.id,
+        name: device.name,
         tile: device.tile,
         disabled: disablePress || !hasControl,
         inactive,
     });
+    const [displayStale, setDisplayStale] = useState(false);
+    const stale = device.tile.type === "Display" ? displayStale : action.stale;
     const noReading =
         device.tile.type === "Display"
             ? getDeviceReadings(device.tile).every(
@@ -66,6 +70,7 @@ const DeviceTile: FC<DeviceTileProps> = ({
         device.name,
         roomName,
         presence,
+        stale && "Value not updated",
         device.tile.type === "Display"
             ? getDeviceReadings(device.tile, inactive)
                   .map(
@@ -120,6 +125,20 @@ const DeviceTile: FC<DeviceTileProps> = ({
                         size={list ? 22 : 20}
                         color="brand"
                     />
+                    {/* Overlays the icon so a missed update never resizes the tile. */}
+                    {stale && (
+                        <View
+                            style={[
+                                styles.stale,
+                                {
+                                    backgroundColor: list
+                                        ? colors.background
+                                        : colors.deviceTileSurface,
+                                },
+                            ]}>
+                            <Clock3 size={12} color={colors.authForeground} accessible={false} />
+                        </View>
+                    )}
                 </View>
                 <View style={styles.identity}>
                     <Text
@@ -155,9 +174,11 @@ const DeviceTile: FC<DeviceTileProps> = ({
                 <View style={[styles.body, horizontal && styles.listBody]}>
                     <DisplayDeviceTile
                         deviceId={device.id}
+                        name={device.name}
                         tile={device.tile}
                         inactive={inactive}
                         layout={horizontal ? "list" : "grid"}
+                        onStaleChange={setDisplayStale}
                     />
                 </View>
             )}
@@ -211,19 +232,7 @@ const DeviceTile: FC<DeviceTileProps> = ({
     );
 };
 export default DeviceTile;
-const styles = StyleSheet.create({
-    tile: { width: "100%", flex: 1, minHeight: 112, borderRadius: 12, borderWidth: 1 },
-    listTile: { minHeight: 84, borderWidth: 0, borderRadius: 0, paddingVertical: 14, gap: 10 },
-    horizontal: { flexDirection: "row", alignItems: "center", gap: 12 },
-    main: { flex: 1, minHeight: 48, padding: 12, gap: 10, borderRadius: 12 },
-    controlMain: { paddingBottom: 0 },
-    listMain: { padding: 0 },
-    horizontalMain: { flexDirection: "row", alignItems: "center", gap: 16 },
-    top: { flexDirection: "row", alignItems: "flex-start", gap: 9 },
-    listTop: { flex: 1, alignItems: "center" },
-    identity: { flex: 1, minWidth: 0, gap: 2 },
-    name: { fontSize: 14, lineHeight: 20, fontWeight: "600" },
-    listName: { fontSize: 15, lineHeight: 21 },
+const ownStyles = StyleSheet.create({
     room: { fontSize: 12, lineHeight: 18 },
     metadata: {
         flexDirection: "row",
@@ -242,13 +251,20 @@ const styles = StyleSheet.create({
         maxWidth: "100%",
     },
     presence: { fontSize: 12, lineHeight: 18, fontWeight: "500", flexShrink: 1 },
+    stale: {
+        position: "absolute",
+        right: -5,
+        bottom: -5,
+        width: 14,
+        height: 14,
+        borderRadius: 7,
+        alignItems: "center",
+        justifyContent: "center",
+    },
     mutedIcon: { opacity: 0.65 },
     body: { marginTop: "auto" },
     listBody: { marginTop: 0, maxWidth: "48%", flexShrink: 1 },
-    control: { paddingHorizontal: 12, paddingBottom: 12 },
     sliderControl: { paddingHorizontal: 0, paddingBottom: 4 },
-    listControl: { padding: 0, paddingHorizontal: 0, paddingBottom: 0 },
-    horizontalControl: { flexShrink: 1, maxWidth: "46%", minWidth: 120 },
     optionsControl: { width: "56%", maxWidth: "60%", minWidth: 0, flexShrink: 0 },
-    pressed: { opacity: 0.72 },
 });
+const styles = { ...homeTileStyles, ...ownStyles };

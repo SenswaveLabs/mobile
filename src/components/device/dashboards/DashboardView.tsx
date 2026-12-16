@@ -90,7 +90,8 @@ const DashboardView: FC<DashboardViewProps> = ({ deviceId, dashboardId, canManag
         );
     }
 
-    const contentHeader = (
+    // An empty header would still take a gap above the grid.
+    const contentHeader = (header || device.loadError) && (
         <View style={styles.header}>
             {header}
             {device.loadError ? (

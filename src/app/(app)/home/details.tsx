@@ -3,6 +3,7 @@ import {
     AccessibilityInfo,
     ActivityIndicator,
     findNodeHandle,
+    Keyboard,
     Modal as NativeModal,
     Pressable,
     ScrollView,
@@ -15,6 +16,8 @@ import { CircleAlert, Pencil, Plus, Trash2 } from "lucide-react-native";
 import Button from "@/components/common/Button";
 import ContentSection from "@/components/common/ContentSection";
 import ListRow from "@/components/common/ListRow";
+import TabBar, { TabBarItem } from "@/components/common/TabBar";
+import ResourceHeader from "@/components/headers/ResourceHeader";
 import SectionHeaderAction from "@/components/common/SectionHeaderAction";
 import {
     AlertDialog,
@@ -39,16 +42,37 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import { DataSourceDto } from "@/types/DataSourcesTypes";
 import { Room } from "@/types/HomeTypes";
 
+type HomeSettingsTab = "overview" | "rooms" | "source" | "sharing";
+
+const memberTabs: TabBarItem<HomeSettingsTab>[] = [
+    { key: "overview", label: "Overview" },
+    { key: "rooms", label: "Rooms" },
+];
+// Only owners manage the data source and access.
+const ownerTabs: TabBarItem<HomeSettingsTab>[] = [
+    ...memberTabs,
+    { key: "source", label: "Data source", grow: 1.2 },
+    { key: "sharing", label: "Sharing" },
+];
+
 const DetailsPage: FC = () => {
     const router = useRouter();
     const httpClient = useHttpClient();
     const homes = useHomes();
     const home = homes.current;
     const canManage = home?.isOwner === true || home?.canManage === true;
+    const [selectedTab, setSelectedTab] = useState<HomeSettingsTab>("overview");
+    const tab = !home?.isOwner && selectedTab !== "rooms" ? "overview" : selectedTab;
+    const changeTab = (next: HomeSettingsTab) => {
+        Keyboard.dismiss();
+        setSelectedTab(next);
+    };
     const homeRef = useRef(home);
     homeRef.current = home;
     const { colors } = useTheme().current;
-    const [busy, setBusy] = useState<"save" | "unlink" | "remove" | "room" | null>(null);
+    const [busy, setBusy] = useState<"save" | "unlink" | "remove" | "room" | "refresh" | null>(
+        null,
+    );
     const [confirmAction, setConfirmAction] = useState<"unlink" | "remove" | "removeRoom" | null>(
         null,
     );
@@ -64,12 +88,14 @@ const DetailsPage: FC = () => {
     const [removedRoomIds, setRemovedRoomIds] = useState<Record<string, string[]>>({});
     const dialogHost = useId();
     const roomActionRef = useRef<React.ElementRef<typeof Pressable> | null>(null);
-    const homeDeleteRef = useRef<React.ElementRef<typeof Pressable> | null>(null);
+    const addRoomRef = useRef<React.ElementRef<typeof Pressable> | null>(null);
     const roomRemovalConfirmed = useRef(false);
     const previousConfirmAction = useRef(confirmAction);
     const [removeError, setRemoveError] = useState("");
     const [sourceError, setSourceError] = useState("");
     const [sourceActionError, setSourceActionError] = useState("");
+    // An accepted change whose follow-up home read failed; Retry repeats only the read.
+    const [refreshFailure, setRefreshFailure] = useState<"save" | "unlink" | null>(null);
     const [sourceLoading, setSourceLoading] = useState(false);
     const [dataSource, setDataSource] = useState<DataSourceDto>();
     const [sourceReload, setSourceReload] = useState(0);
@@ -86,7 +112,7 @@ const DetailsPage: FC = () => {
         const previous = previousConfirmAction.current;
         previousConfirmAction.current = confirmAction;
         if (previous !== "removeRoom" || confirmAction !== null) return;
-        const target = roomRemovalConfirmed.current ? homeDeleteRef.current : roomActionRef.current;
+        const target = roomRemovalConfirmed.current ? addRoomRef.current : roomActionRef.current;
         roomRemovalConfirmed.current = false;
         const timeout = setTimeout(() => {
             const node = findNodeHandle(target);
@@ -170,11 +196,14 @@ const DetailsPage: FC = () => {
             if (!response.isSuccess) throw new Error("Couldn't save your home. Try again.");
             if (!active.current) return;
             try {
-                if (await homes.setCurrent(home.id)) return;
+                if (await homes.setCurrent(home.id)) {
+                    setRefreshFailure(null);
+                    return;
+                }
             } catch {
                 // The save succeeded; a failed refresh must not be reported as a failed save.
             }
-            return "Home saved. Pull down on the dashboard to refresh the details.";
+            setRefreshFailure("save");
         } finally {
             pending.current = false;
             setBusy(null);
@@ -194,11 +223,14 @@ const DetailsPage: FC = () => {
             setUnlinked(true);
             try {
                 if (!(await homes.setCurrent(home.id))) throw new Error();
+                setRefreshFailure(null);
             } catch {
-                if (active.current)
+                if (active.current) {
+                    setRefreshFailure("unlink");
                     setSourceActionError(
-                        "Data source unlinked. Pull down on the dashboard to refresh the details.",
+                        "Data source unlinked, but couldn't refresh the latest home details.",
                     );
+                }
             }
         } catch (error) {
             if (active.current)
@@ -210,6 +242,33 @@ const DetailsPage: FC = () => {
             setBusy(null);
         }
     };
+
+    const retryHomeRefresh = async () => {
+        if (!home || pending.current || !active.current) return;
+        pending.current = true;
+        setBusy("refresh");
+        try {
+            if (await homes.setCurrent(home.id)) {
+                setRefreshFailure(null);
+                if (refreshFailure === "unlink") setSourceActionError("");
+            }
+        } catch {
+            // Keep the message and Retry available.
+        } finally {
+            pending.current = false;
+            setBusy(null);
+        }
+    };
+    const refreshRetry = (
+        <Button
+            name="Retry"
+            accessibilityLabel="Retry loading home details"
+            type="brand-outline"
+            loading={busy === "refresh"}
+            disabled={!!busy}
+            onPress={() => void retryHomeRefresh()}
+        />
+    );
 
     const removeHome = async () => {
         if (!home || pending.current || !active.current) return;
@@ -476,342 +535,355 @@ const DetailsPage: FC = () => {
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
-                <HomeForm
-                    key={home.id}
-                    edit
-                    onSubmit={editClicked}
-                    disabled={!!busy}
-                    readOnly={!canManage}
-                    initIcon={home.icon}
-                    initName={home.name}
-                    initLatitude={home.location?.latitude}
-                    initLongitude={home.location?.longitude}>
-                    <ContentSection
-                        title="Rooms"
-                        helper="Organize devices by room."
-                        separated
-                        headerAction={
-                            canManage && !roomsEmpty ? (
-                                <SectionHeaderAction
-                                    label="Add"
-                                    accessibilityLabel="Add room"
-                                    icon={
-                                        <Plus
-                                            size={18}
-                                            color={colors.authForeground}
-                                            accessible={false}
-                                        />
-                                    }
-                                    disabled={!!busy}
-                                    busy={busy === "room"}
-                                    onPress={addRoom}
-                                />
-                            ) : undefined
-                        }
-                        actions={
-                            canManage && roomsEmpty ? (
-                                <View style={styles.actionSlot}>
-                                    <Button
-                                        name="Add room"
-                                        type="brand-outline"
-                                        loading={false}
+                <ResourceHeader name={home.name} kind="Home settings" />
+                <TabBar
+                    items={home.isOwner ? ownerTabs : memberTabs}
+                    value={tab}
+                    onChange={changeTab}
+                    accessibilityLabel="Home settings sections"
+                />
+                {tab === "rooms" && (
+                    <ScrollView contentContainerStyle={styles.pane}>
+                        <ContentSection
+                            title="Rooms"
+                            helper="Organize devices by room."
+                            headerAction={
+                                canManage && !roomsEmpty ? (
+                                    <SectionHeaderAction
+                                        label="Add"
+                                        accessibilityLabel="Add room"
+                                        buttonRef={addRoomRef}
+                                        icon={
+                                            <Plus
+                                                size={18}
+                                                color={colors.authForeground}
+                                                accessible={false}
+                                            />
+                                        }
                                         disabled={!!busy}
+                                        busy={busy === "room"}
                                         onPress={addRoom}
                                     />
+                                ) : undefined
+                            }
+                            actions={
+                                canManage && roomsEmpty ? (
+                                    <View style={styles.actionSlot}>
+                                        <Button
+                                            ref={
+                                                ((
+                                                    node: React.ElementRef<typeof Pressable> | null,
+                                                ) => {
+                                                    addRoomRef.current = node;
+                                                }) as React.ComponentProps<typeof Button>["ref"]
+                                            }
+                                            name="Add room"
+                                            type="brand-outline"
+                                            loading={false}
+                                            disabled={!!busy}
+                                            onPress={addRoom}
+                                        />
+                                    </View>
+                                ) : undefined
+                            }>
+                            {roomsLoading && (
+                                <View
+                                    style={styles.roomsState}
+                                    accessibilityRole="progressbar"
+                                    accessibilityLabel="Loading rooms"
+                                    accessibilityState={{ busy: true }}>
+                                    <ActivityIndicator
+                                        accessible={false}
+                                        color={colors.authMuted}
+                                    />
+                                    <Text style={[styles.description, { color: colors.authMuted }]}>
+                                        Loading rooms…
+                                    </Text>
                                 </View>
-                            ) : undefined
-                        }>
-                        {roomsLoading && (
-                            <View
-                                style={styles.roomsState}
-                                accessibilityRole="progressbar"
-                                accessibilityLabel="Loading rooms"
-                                accessibilityState={{ busy: true }}>
-                                <ActivityIndicator accessible={false} color={colors.authMuted} />
-                                <Text style={[styles.description, { color: colors.authMuted }]}>
-                                    Loading rooms…
-                                </Text>
-                            </View>
-                        )}
-                        {!!roomsError && (
-                            <>
-                                <Alert
-                                    icon={CircleAlert}
-                                    variant="destructive"
-                                    accessibilityRole="alert"
-                                    accessibilityLiveRegion="polite">
-                                    <AlertDescription>{roomsError}</AlertDescription>
-                                </Alert>
-                                <Button
-                                    name="Retry loading rooms"
-                                    type="brand-outline"
-                                    loading={roomsLoading}
+                            )}
+                            {!!roomsError && (
+                                <>
+                                    <Alert
+                                        icon={CircleAlert}
+                                        variant="destructive"
+                                        accessibilityRole="alert"
+                                        accessibilityLiveRegion="polite">
+                                        <AlertDescription>{roomsError}</AlertDescription>
+                                    </Alert>
+                                    <Button
+                                        name="Retry loading rooms"
+                                        type="brand-outline"
+                                        loading={roomsLoading}
+                                        disabled={!!busy}
+                                        onPress={() => setRoomsReload((value) => value + 1)}
+                                    />
+                                </>
+                            )}
+                            {rooms.map((room, index) => (
+                                <ListRow
+                                    key={room.id}
+                                    title={room.name}
+                                    separator={index < rooms.length - 1}
+                                    onPress={
+                                        canManage
+                                            ? () => {
+                                                  const currentHome = homeRef.current;
+                                                  if (
+                                                      currentHome?.id === home.id &&
+                                                      (currentHome.isOwner ||
+                                                          currentHome.canManage) &&
+                                                      !busy &&
+                                                      !pending.current &&
+                                                      active.current
+                                                  )
+                                                      router.push({
+                                                          pathname: "home/room/details",
+                                                          params: { id: room.id },
+                                                      });
+                                              }
+                                            : undefined
+                                    }
                                     disabled={!!busy}
-                                    onPress={() => setRoomsReload((value) => value + 1)}
-                                />
-                            </>
-                        )}
-                        {rooms.map((room, index) => (
-                            <ListRow
-                                key={room.id}
-                                title={room.name}
-                                separator={index < rooms.length - 1}
-                                onPress={
-                                    canManage
-                                        ? () => {
-                                              const currentHome = homeRef.current;
-                                              if (
-                                                  currentHome?.id === home.id &&
-                                                  (currentHome.isOwner || currentHome.canManage) &&
-                                                  !busy &&
-                                                  !pending.current &&
-                                                  active.current
-                                              )
-                                                  router.push({
-                                                      pathname: "home/room/details",
-                                                      params: { id: room.id },
-                                                  });
-                                          }
-                                        : undefined
-                                }
-                                disabled={!!busy}
-                                accessibilityLabel={canManage ? `Edit ${room.name}` : room.name}
-                                trailing={
-                                    canManage ? (
-                                        <View style={styles.roomActions}>
-                                            <Pressable
-                                                cssInterop={false}
-                                                accessibilityRole="button"
-                                                accessibilityLabel={`Edit ${room.name}`}
-                                                accessibilityState={{ disabled: !!busy }}
-                                                disabled={!!busy}
-                                                onPress={() => {
-                                                    const currentHome = homeRef.current;
-                                                    if (
-                                                        currentHome?.id === home.id &&
-                                                        (currentHome.isOwner ||
-                                                            currentHome.canManage) &&
-                                                        !busy &&
-                                                        !pending.current &&
-                                                        active.current
-                                                    )
-                                                        router.push({
-                                                            pathname: "home/room/details",
-                                                            params: { id: room.id },
-                                                        });
-                                                }}
-                                                android_ripple={{
-                                                    color: colors.authBorder,
-                                                }}
-                                                style={({ pressed }) => [
-                                                    styles.roomAction,
-                                                    pressed && styles.pressed,
-                                                ]}>
-                                                <Pencil
-                                                    size={20}
-                                                    color={colors.authForeground}
-                                                    accessible={false}
-                                                />
-                                            </Pressable>
-                                            <Pressable
-                                                cssInterop={false}
-                                                ref={(node) => {
-                                                    if (roomToRemove?.id === room.id)
-                                                        roomActionRef.current = node;
-                                                }}
-                                                accessibilityRole="button"
-                                                accessibilityLabel={`Remove ${room.name}`}
-                                                accessibilityState={{
-                                                    disabled: !!busy || roomRefreshPending,
-                                                    busy: busy === "room",
-                                                }}
-                                                disabled={!!busy || roomRefreshPending}
-                                                onPress={() => {
-                                                    const currentHome = homeRef.current;
-                                                    if (
-                                                        currentHome?.id !== home.id ||
-                                                        !(
-                                                            currentHome.isOwner ||
-                                                            currentHome.canManage
-                                                        ) ||
-                                                        roomRefreshPending ||
-                                                        busy ||
-                                                        pending.current ||
-                                                        !active.current
-                                                    )
-                                                        return;
-                                                    setRoomToRemove(room);
-                                                    setRoomHomeId(home?.id);
-                                                    setConfirmAction("removeRoom");
-                                                }}
-                                                android_ripple={{
-                                                    color: colors.authBorder,
-                                                }}
-                                                style={({ pressed }) => [
-                                                    styles.roomAction,
-                                                    pressed && styles.pressed,
-                                                ]}>
-                                                {busy === "room" && roomPendingId === room.id ? (
-                                                    <ActivityIndicator
-                                                        size="small"
-                                                        color={colors.error}
-                                                    />
-                                                ) : (
-                                                    <Trash2
+                                    accessibilityLabel={canManage ? `Edit ${room.name}` : room.name}
+                                    trailing={
+                                        canManage ? (
+                                            <View style={styles.roomActions}>
+                                                <Pressable
+                                                    cssInterop={false}
+                                                    accessibilityRole="button"
+                                                    accessibilityLabel={`Edit ${room.name}`}
+                                                    accessibilityState={{ disabled: !!busy }}
+                                                    disabled={!!busy}
+                                                    onPress={() => {
+                                                        const currentHome = homeRef.current;
+                                                        if (
+                                                            currentHome?.id === home.id &&
+                                                            (currentHome.isOwner ||
+                                                                currentHome.canManage) &&
+                                                            !busy &&
+                                                            !pending.current &&
+                                                            active.current
+                                                        )
+                                                            router.push({
+                                                                pathname: "home/room/details",
+                                                                params: { id: room.id },
+                                                            });
+                                                    }}
+                                                    android_ripple={{
+                                                        color: colors.authBorder,
+                                                    }}
+                                                    style={({ pressed }) => [
+                                                        styles.roomAction,
+                                                        pressed && styles.pressed,
+                                                    ]}>
+                                                    <Pencil
                                                         size={20}
-                                                        color={colors.error}
+                                                        color={colors.authForeground}
                                                         accessible={false}
                                                     />
-                                                )}
-                                            </Pressable>
-                                        </View>
-                                    ) : undefined
-                                }
-                                children={
-                                    roomActionError?.homeId === home.id &&
-                                    roomActionError.id === room.id &&
-                                    !roomActionError.accepted ? (
-                                        <Alert
-                                            icon={CircleAlert}
-                                            variant="destructive"
-                                            accessibilityRole="alert"
-                                            accessibilityLiveRegion="polite">
-                                            <AlertDescription>
-                                                {roomActionError.message}
-                                            </AlertDescription>
-                                        </Alert>
-                                    ) : undefined
-                                }
-                            />
-                        ))}
-                        {roomActionError?.homeId === home.id && roomActionError.accepted && (
-                            <View style={styles.roomRecovery}>
-                                <Alert
-                                    icon={CircleAlert}
-                                    variant="destructive"
-                                    accessibilityRole="alert"
-                                    accessibilityLiveRegion="polite">
-                                    <AlertDescription>{roomActionError.message}</AlertDescription>
-                                </Alert>
-                                <Button
-                                    name="Retry room refresh"
-                                    type="brand-outline"
-                                    loading={busy === "room"}
-                                    disabled={!!busy}
-                                    onPress={() => void retryRoomRefresh()}
-                                />
-                            </View>
-                        )}
-                    </ContentSection>
-                    {home.isOwner && (
-                        <>
-                            <ContentSection
-                                title="Data source"
-                                helper="MQTT broker for this home."
-                                separated
-                                actions={
-                                    sourceAssigned ? (
-                                        <View style={styles.sourceActions}>
-                                            <Button
-                                                name="Open data source"
-                                                type="brand-outline"
-                                                style={styles.sourceAction}
-                                                loading={false}
-                                                disabled={!!busy}
-                                                onPress={() =>
-                                                    router.push({
-                                                        pathname: "dataSource/details",
-                                                        params: { id: sourceId },
-                                                    })
-                                                }
-                                            />
-                                            <Button
-                                                name="Unlink data source"
-                                                type="brand-destructive"
-                                                style={[styles.sourceAction, styles.unlinkAction]}
-                                                loading={busy === "unlink"}
-                                                disabled={!!busy}
-                                                onPress={() => setConfirmAction("unlink")}
-                                            />
-                                        </View>
-                                    ) : (
-                                        <View style={styles.actionSlot}>
-                                            <Button
-                                                name="Assign data source"
-                                                type="brand-outline"
-                                                loading={false}
-                                                disabled={!!busy}
-                                                onPress={() =>
-                                                    router.push({
-                                                        pathname: "home/dataSource/select",
-                                                        params: { homeId: home.id },
-                                                    })
-                                                }
-                                            />
-                                        </View>
-                                    )
-                                }>
-                                {(sourceAssigned || !!sourceActionError) && (
-                                    <View style={styles.sourceContent}>
-                                        {sourceAssigned && (
-                                            <>
-                                                <ListRow
-                                                    title={dataSource?.name || home.dataSource.name}
-                                                    description={dataSource?.url}
-                                                    separator={false}
-                                                    trailing={
-                                                        <DataSourceState
-                                                            connectionStatus={home.dataSource.state}
-                                                        />
-                                                    }
-                                                />
-                                                {sourceLoading && (
-                                                    <View
-                                                        accessible
-                                                        accessibilityRole="progressbar"
-                                                        accessibilityLabel="Loading data source"
-                                                        accessibilityState={{ busy: true }}
-                                                        style={styles.sourceLoading}>
+                                                </Pressable>
+                                                <Pressable
+                                                    cssInterop={false}
+                                                    ref={(node) => {
+                                                        if (roomToRemove?.id === room.id)
+                                                            roomActionRef.current = node;
+                                                    }}
+                                                    accessibilityRole="button"
+                                                    accessibilityLabel={`Remove ${room.name}`}
+                                                    accessibilityState={{
+                                                        disabled: !!busy || roomRefreshPending,
+                                                        busy: busy === "room",
+                                                    }}
+                                                    disabled={!!busy || roomRefreshPending}
+                                                    onPress={() => {
+                                                        const currentHome = homeRef.current;
+                                                        if (
+                                                            currentHome?.id !== home.id ||
+                                                            !(
+                                                                currentHome.isOwner ||
+                                                                currentHome.canManage
+                                                            ) ||
+                                                            roomRefreshPending ||
+                                                            busy ||
+                                                            pending.current ||
+                                                            !active.current
+                                                        )
+                                                            return;
+                                                        setRoomToRemove(room);
+                                                        setRoomHomeId(home?.id);
+                                                        setConfirmAction("removeRoom");
+                                                    }}
+                                                    android_ripple={{
+                                                        color: colors.authBorder,
+                                                    }}
+                                                    style={({ pressed }) => [
+                                                        styles.roomAction,
+                                                        pressed && styles.pressed,
+                                                    ]}>
+                                                    {busy === "room" &&
+                                                    roomPendingId === room.id ? (
                                                         <ActivityIndicator
+                                                            size="small"
+                                                            color={colors.error}
+                                                        />
+                                                    ) : (
+                                                        <Trash2
+                                                            size={20}
+                                                            color={colors.error}
                                                             accessible={false}
-                                                            color={colors.authMuted}
                                                         />
-                                                        <Text
-                                                            style={[
-                                                                styles.description,
-                                                                { color: colors.authMuted },
-                                                            ]}>
-                                                            Loading data source…
-                                                        </Text>
-                                                    </View>
-                                                )}
-                                                {!!sourceError && (
-                                                    <>
-                                                        <Alert
-                                                            icon={CircleAlert}
-                                                            variant="destructive"
-                                                            accessibilityRole="alert"
-                                                            accessibilityLiveRegion="polite">
-                                                            <AlertDescription>
-                                                                {sourceError}
-                                                            </AlertDescription>
-                                                        </Alert>
-                                                        <Button
-                                                            name="Retry loading"
-                                                            type="brand-outline"
-                                                            loading={sourceLoading}
-                                                            disabled={!!busy}
-                                                            onPress={() =>
-                                                                setSourceReload(
-                                                                    (value) => value + 1,
-                                                                )
-                                                            }
-                                                        />
-                                                    </>
-                                                )}
-                                            </>
-                                        )}
-                                        {!!sourceActionError && (
+                                                    )}
+                                                </Pressable>
+                                            </View>
+                                        ) : undefined
+                                    }
+                                    children={
+                                        roomActionError?.homeId === home.id &&
+                                        roomActionError.id === room.id &&
+                                        !roomActionError.accepted ? (
+                                            <Alert
+                                                icon={CircleAlert}
+                                                variant="destructive"
+                                                accessibilityRole="alert"
+                                                accessibilityLiveRegion="polite">
+                                                <AlertDescription>
+                                                    {roomActionError.message}
+                                                </AlertDescription>
+                                            </Alert>
+                                        ) : undefined
+                                    }
+                                />
+                            ))}
+                            {roomActionError?.homeId === home.id && roomActionError.accepted && (
+                                <View style={styles.roomRecovery}>
+                                    <Alert
+                                        icon={CircleAlert}
+                                        variant="destructive"
+                                        accessibilityRole="alert"
+                                        accessibilityLiveRegion="polite">
+                                        <AlertDescription>
+                                            {roomActionError.message}
+                                        </AlertDescription>
+                                    </Alert>
+                                    <Button
+                                        name="Retry room refresh"
+                                        type="brand-outline"
+                                        loading={busy === "room"}
+                                        disabled={!!busy}
+                                        onPress={() => void retryRoomRefresh()}
+                                    />
+                                </View>
+                            )}
+                        </ContentSection>
+                    </ScrollView>
+                )}
+                {tab === "source" && (
+                    <ScrollView contentContainerStyle={styles.pane}>
+                        <ContentSection
+                            title="Data source"
+                            helper="MQTT broker for this home."
+                            actions={
+                                sourceAssigned ? (
+                                    <View style={styles.sourceActions}>
+                                        <Button
+                                            name="Open data source"
+                                            type="brand-outline"
+                                            style={styles.sourceAction}
+                                            loading={false}
+                                            disabled={!!busy}
+                                            onPress={() =>
+                                                router.push({
+                                                    pathname: "dataSource/details",
+                                                    params: { id: sourceId },
+                                                })
+                                            }
+                                        />
+                                        <Button
+                                            name="Unlink data source"
+                                            type="brand-destructive"
+                                            style={[styles.sourceAction, styles.unlinkAction]}
+                                            loading={busy === "unlink"}
+                                            disabled={!!busy}
+                                            onPress={() => setConfirmAction("unlink")}
+                                        />
+                                    </View>
+                                ) : (
+                                    <View style={styles.actionSlot}>
+                                        <Button
+                                            name="Assign data source"
+                                            type="brand-outline"
+                                            loading={false}
+                                            disabled={!!busy}
+                                            onPress={() =>
+                                                router.push({
+                                                    pathname: "home/dataSource/select",
+                                                    params: { homeId: home.id },
+                                                })
+                                            }
+                                        />
+                                    </View>
+                                )
+                            }>
+                            {(sourceAssigned || !!sourceActionError) && (
+                                <View style={styles.sourceContent}>
+                                    {sourceAssigned && (
+                                        <>
+                                            <ListRow
+                                                title={dataSource?.name || home.dataSource.name}
+                                                description={dataSource?.url}
+                                                separator={false}
+                                                trailing={
+                                                    <DataSourceState
+                                                        connectionStatus={home.dataSource.state}
+                                                    />
+                                                }
+                                            />
+                                            {sourceLoading && (
+                                                <View
+                                                    accessible
+                                                    accessibilityRole="progressbar"
+                                                    accessibilityLabel="Loading data source"
+                                                    accessibilityState={{ busy: true }}
+                                                    style={styles.sourceLoading}>
+                                                    <ActivityIndicator
+                                                        accessible={false}
+                                                        color={colors.authMuted}
+                                                    />
+                                                    <Text
+                                                        style={[
+                                                            styles.description,
+                                                            { color: colors.authMuted },
+                                                        ]}>
+                                                        Loading data source…
+                                                    </Text>
+                                                </View>
+                                            )}
+                                            {!!sourceError && (
+                                                <>
+                                                    <Alert
+                                                        icon={CircleAlert}
+                                                        variant="destructive"
+                                                        accessibilityRole="alert"
+                                                        accessibilityLiveRegion="polite">
+                                                        <AlertDescription>
+                                                            {sourceError}
+                                                        </AlertDescription>
+                                                    </Alert>
+                                                    <Button
+                                                        name="Retry loading"
+                                                        type="brand-outline"
+                                                        loading={sourceLoading}
+                                                        disabled={!!busy}
+                                                        onPress={() =>
+                                                            setSourceReload((value) => value + 1)
+                                                        }
+                                                    />
+                                                </>
+                                            )}
+                                        </>
+                                    )}
+                                    {!!sourceActionError && (
+                                        <>
                                             <Alert
                                                 icon={CircleAlert}
                                                 variant="destructive"
@@ -821,59 +893,87 @@ const DetailsPage: FC = () => {
                                                     {sourceActionError}
                                                 </AlertDescription>
                                             </Alert>
-                                        )}
-                                    </View>
-                                )}
-                            </ContentSection>
-                            <HomeSharingList disabled={!!busy} />
-                        </>
-                    )}
-                    <ContentSection
-                        title={home.isOwner ? "Delete home" : "Leave home"}
-                        helper={
-                            home.isOwner
-                                ? "Permanently remove this home and everything in it."
-                                : "Remove your access to this home's devices and automations."
+                                            {refreshFailure === "unlink" && refreshRetry}
+                                        </>
+                                    )}
+                                </View>
+                            )}
+                        </ContentSection>
+                    </ScrollView>
+                )}
+                {tab === "sharing" && (
+                    <ScrollView contentContainerStyle={styles.pane}>
+                        <HomeSharingList disabled={!!busy} />
+                    </ScrollView>
+                )}
+                {/* Keep the form mounted so a draft survives switching tabs. */}
+                <View style={tab === "overview" ? styles.screen : styles.hidden}>
+                    <HomeForm
+                        key={home.id}
+                        edit
+                        onSubmit={editClicked}
+                        disabled={!!busy}
+                        readOnly={!canManage}
+                        recovery={
+                            refreshFailure === "save" && (
+                                <>
+                                    <Alert
+                                        icon={CircleAlert}
+                                        variant="destructive"
+                                        accessibilityRole="alert"
+                                        accessibilityLiveRegion="polite">
+                                        <AlertDescription>
+                                            Couldn&apos;t refresh the latest home details.
+                                        </AlertDescription>
+                                    </Alert>
+                                    {refreshRetry}
+                                </>
+                            )
                         }
-                        separated
-                        actions={
-                            <View style={styles.actionSlot}>
-                                {confirmAction !== "removeRoom" && (
-                                    <AlertDialogTrigger asChild disabled={!!busy}>
-                                        <Button
-                                            ref={
-                                                ((
-                                                    node: React.ElementRef<typeof Pressable> | null,
-                                                ) => {
-                                                    homeDeleteRef.current = node;
-                                                }) as React.ComponentProps<typeof Button>["ref"]
-                                            }
-                                            name={home.isOwner ? "Delete home" : "Leave home"}
-                                            type="brand-destructive"
-                                            loading={busy === "remove"}
-                                            disabled={!!busy}
-                                            onPress={() => {
-                                                setRemoveError("");
-                                                setConfirmAction("remove");
-                                            }}
-                                        />
-                                    </AlertDialogTrigger>
-                                )}
-                            </View>
-                        }
-                        children={
-                            removeError ? (
-                                <Alert
-                                    icon={CircleAlert}
-                                    variant="destructive"
-                                    accessibilityRole="alert"
-                                    accessibilityLiveRegion="polite">
-                                    <AlertDescription>{removeError}</AlertDescription>
-                                </Alert>
-                            ) : undefined
-                        }
-                    />
-                </HomeForm>
+                        initIcon={home.icon}
+                        initName={home.name}
+                        initLatitude={home.location?.latitude}
+                        initLongitude={home.location?.longitude}>
+                        <ContentSection
+                            title={home.isOwner ? "Delete home" : "Leave home"}
+                            helper={
+                                home.isOwner
+                                    ? "Permanently remove this home and everything in it."
+                                    : "Remove your access to this home's devices and automations."
+                            }
+                            separated
+                            actions={
+                                <View style={styles.actionSlot}>
+                                    {confirmAction !== "removeRoom" && (
+                                        <AlertDialogTrigger asChild disabled={!!busy}>
+                                            <Button
+                                                name={home.isOwner ? "Delete home" : "Leave home"}
+                                                type="brand-destructive"
+                                                loading={busy === "remove"}
+                                                disabled={!!busy}
+                                                onPress={() => {
+                                                    setRemoveError("");
+                                                    setConfirmAction("remove");
+                                                }}
+                                            />
+                                        </AlertDialogTrigger>
+                                    )}
+                                </View>
+                            }
+                            children={
+                                removeError ? (
+                                    <Alert
+                                        icon={CircleAlert}
+                                        variant="destructive"
+                                        accessibilityRole="alert"
+                                        accessibilityLiveRegion="polite">
+                                        <AlertDescription>{removeError}</AlertDescription>
+                                    </Alert>
+                                ) : undefined
+                            }
+                        />
+                    </HomeForm>
+                </View>
             </View>
         </AlertDialog>
     );
@@ -883,6 +983,14 @@ export default DetailsPage;
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
+    hidden: { display: "none" },
+    pane: {
+        flexGrow: 1,
+        width: "100%",
+        maxWidth: 448,
+        alignSelf: "center",
+        padding: 16,
+    },
     dialogContent: { maxHeight: "90%" },
     dialogBody: { flexShrink: 1 },
     description: { fontSize: 14, lineHeight: 20 },

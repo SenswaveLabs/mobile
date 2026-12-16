@@ -23,12 +23,7 @@ const ContentSection: FC<ContentSectionProps> = ({
     const hasContent = React.Children.toArray(children).length > 0;
     const hasHeaderAction =
         headerAction !== undefined && headerAction !== null && headerAction !== false;
-    const renderHelper = () =>
-        typeof helper === "string" ? (
-            <NativeText style={[styles.helper, { color: colors.authMuted }]}>{helper}</NativeText>
-        ) : (
-            helper
-        );
+    const hasHelper = helper !== undefined && helper !== null && helper !== false;
     return (
         <View
             style={[
@@ -38,19 +33,30 @@ const ContentSection: FC<ContentSectionProps> = ({
                     paddingTop: 20,
                 },
             ]}>
-            <View style={styles.header}>
+            <View style={[styles.header, !hasHelper && styles.headerAlone]}>
                 <View style={styles.heading}>
                     <NativeText
                         accessibilityRole="header"
                         style={[styles.title, { color: colors.authForeground }]}>
                         {title}
                     </NativeText>
-                    {helper !== undefined && !hasHeaderAction && renderHelper()}
                 </View>
-                {headerAction}
+                {hasHeaderAction && (
+                    <View style={[styles.action, hasHelper && styles.actionAboveHelper]}>
+                        {headerAction}
+                    </View>
+                )}
             </View>
-            {helper !== undefined && hasHeaderAction && (
-                <View style={styles.headerHelper}>{renderHelper()}</View>
+            {hasHelper && (
+                <View style={styles.headerHelper}>
+                    {typeof helper === "string" ? (
+                        <NativeText style={[styles.helper, { color: colors.authMuted }]}>
+                            {helper}
+                        </NativeText>
+                    ) : (
+                        helper
+                    )}
+                </View>
             )}
             {hasContent && <View style={styles.content}>{children}</View>}
             {actions !== undefined && actions !== null && actions !== false && (
@@ -64,16 +70,22 @@ export default ContentSection;
 
 const styles = StyleSheet.create({
     section: { width: "100%" },
+    // The title sits at the same height with or without a 48 dp action beside it, and
+    // the helper always follows it directly. zIndex keeps the whole action tappable
+    // where its target reaches over the helper row.
     header: {
-        minHeight: 48,
         flexDirection: "row",
         flexWrap: "wrap",
-        alignItems: "center",
+        alignItems: "flex-start",
         justifyContent: "flex-end",
-        gap: 8,
+        columnGap: 8,
+        zIndex: 1,
     },
-    heading: { flexGrow: 1, maxWidth: "100%", minWidth: 0, gap: 2 },
-    headerHelper: { width: "100%", marginTop: 2 },
+    headerAlone: { minHeight: 48 },
+    heading: { flexGrow: 1, maxWidth: "100%", minWidth: 0, paddingTop: 10 },
+    action: { maxWidth: "100%", flexShrink: 1, alignItems: "flex-end" },
+    actionAboveHelper: { marginBottom: -10 },
+    headerHelper: { width: "100%", marginTop: 8 },
     title: { fontSize: 20, lineHeight: 28, fontWeight: "600" },
     helper: { fontSize: 14, lineHeight: 20 },
     content: { marginTop: 8 },

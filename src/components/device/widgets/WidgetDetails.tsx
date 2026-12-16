@@ -4,6 +4,7 @@ import { PortalHost } from "@rn-primitives/portal";
 import { useFocusEffect, useRouter } from "expo-router";
 import { CircleAlert, Info } from "lucide-react-native";
 import Button from "@/components/common/Button";
+import ResourceHeader from "@/components/headers/ResourceHeader";
 import ContentSection from "@/components/common/ContentSection";
 import Loading from "@/components/common/Loading";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -160,6 +161,11 @@ const WidgetDetails: FC<WidgetDetailsProps> = ({ widgetId, deviceId }) => {
             onOpenChange={(open) => (open ? openDialog() : setShowDialog(false))}
             asChild>
             <View style={styles.screen}>
+                <ResourceHeader
+                    name={details.widget?.name}
+                    kind="Widget"
+                    context={[details.widget?.type, details.operation?.name]}
+                />
                 <Modal
                     visible={showDialog}
                     transparent

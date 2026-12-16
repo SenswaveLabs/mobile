@@ -1,15 +1,22 @@
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import ContentSection from "@/components/common/ContentSection";
-import ListRow from "@/components/common/ListRow";
 import Loading from "@/components/common/Loading";
 import Button from "@/components/common/Button";
 import DeviceForm, { DeviceFormRef } from "@/components/device/DeviceForm";
+import DeviceDashboardsPane from "@/components/device/settings/DeviceDashboardsPane";
+import DevicePowerSection from "@/components/device/settings/DevicePowerSection";
+import DeviceWidgetsPane from "@/components/device/settings/DeviceWidgetsPane";
+import SettingsTabs, {
+    DeviceSettingsTab,
+    toDeviceSettingsTab,
+} from "@/components/device/settings/SettingsTabs";
+import DefaultHeader from "@/components/headers/DefaultHeader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Device, useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { isConsumedDevice } from "@/utils/deviceReadings";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { CircleAlert } from "lucide-react-native";
@@ -22,7 +29,11 @@ interface DeleteTarget {
 function Details() {
     const router = useRouter();
     const httpClient = useHttpClient();
-    const { deviceId: deviceParam } = useLocalSearchParams<{ deviceId?: string | string[] }>();
+    const { deviceId: deviceParam, tab: tabParam } = useLocalSearchParams<{
+        deviceId?: string | string[];
+        tab?: string | string[];
+    }>();
+    const [tab, setTab] = useState<DeviceSettingsTab>(() => toDeviceSettingsTab(tabParam));
     const requestedDeviceId = Array.isArray(deviceParam) ? deviceParam[0] : deviceParam;
     const deviceId =
         typeof requestedDeviceId === "string" && requestedDeviceId.trim()
@@ -35,7 +46,6 @@ function Details() {
     const pending = useRef(false);
     const active = useRef(false);
     const focusGeneration = useRef(0);
-    const openingManagement = useRef(false);
     const acceptedDelete = useRef<DeleteTarget | null>(null);
     const recoveryPending = useRef(false);
     const refreshedAfterDelete = useRef(false);
@@ -54,6 +64,7 @@ function Details() {
     const devices = useDeviceList();
     const currentHomeDevicesRef = useRef(devices.devices);
     currentHomeDevicesRef.current = devices.devices;
+    const listedDevice = devices.devices.find((item) => item.id === deviceId);
     const hasChangesRef = useRef(hasChanges);
     hasChangesRef.current = hasChanges;
     const canManageRef = useRef(canManage);
@@ -274,7 +285,6 @@ function Details() {
         useCallback(() => {
             active.current = true;
             const generation = ++focusGeneration.current;
-            openingManagement.current = false;
             setDeleteConfirmation(null);
             if (acceptedDelete.current)
                 void recoverAcceptedDeleteRef.current(acceptedDelete.current, generation);
@@ -450,102 +460,113 @@ function Details() {
         );
     }
 
+    // Same header shape as the device screen: device name with a quiet status line.
+    const roomName = home.current?.rooms?.find((room) => room.id === device.roomId)?.name;
+    const headerSubtitle = ["Settings", roomName].filter(Boolean).join(" · ");
+
     return (
-        <View style={{ flex: 1 }}>
-            <ConfirmDialog
-                visible={!!deleteConfirmation}
-                title="Delete Device"
-                content="The device and all its dashboards, widgets, and operations will be permanently deleted. This action cannot be undone."
-                confirmLabel="Delete"
-                onConfirm={() => confirmDelete(deleteConfirmation)}
-                onCancel={() => setDeleteConfirmation(null)}
+        <View style={styles.screen}>
+            <Stack.Screen
+                options={{
+                    header: () => (
+                        <DefaultHeader
+                            titlePrefix={device.name || "Device"}
+                            subtitle={headerSubtitle}
+                            variant="brand"
+                        />
+                    ),
+                }}
             />
-            <DeviceForm
-                ref={formRef}
-                deviceId={deviceId as string}
-                edit
-                disabled={mutationPending || deleteAcceptedForCurrentDevice}
-                onSubmit={editClicked}
-                onHasChanges={setHasChanges}
-                initName={device.name}
-                initIcon={device.icon}
-                initRoomId={device.roomId ?? undefined}
-                initTileType={device.tile.type}
-                initTileOperationId={device.tile.operationId}
-                initTileDisplayableOperationId={device.tile.displayableOperationId}
-                initTileUnit={device.tile.configuration?.unit}
-                initTileStep={device.tile.configuration?.step}
-                initTileLabel={device.tile.configuration?.label}
-                initTileReadings={device.tile.configuration?.readings}
-                initPresenceType={device.presence?.type}
-                initPresenceOperationId={device.presence?.operationId}>
-                <ContentSection title="Operations & Widgets" separated>
-                    <ListRow
-                        title="Manage operations and widgets"
-                        description="Configure device functions and dashboard controls."
-                        onPress={() => {
-                            const target = deviceId && homeId ? { deviceId, homeId } : undefined;
-                            if (
-                                !active.current ||
-                                !canManageRef.current ||
-                                pending.current ||
-                                hasChangesRef.current ||
-                                openingManagement.current ||
-                                !target ||
-                                !isCurrentHomeMember(target) ||
-                                (acceptedDelete.current?.deviceId === target.deviceId &&
-                                    acceptedDelete.current.homeId === target.homeId)
-                            )
-                                return;
-                            openingManagement.current = true;
-                            router.push({ pathname: "device/widget/list", params: { deviceId } });
-                        }}
-                        disabled={
-                            !canManage ||
-                            mutationPending ||
-                            hasChanges ||
-                            deleteAcceptedForCurrentDevice
-                        }
-                    />
-                </ContentSection>
-                <ContentSection title="Delete device" separated>
-                    {!!deleteError && (
-                        <>
-                            <Alert
-                                icon={CircleAlert}
-                                variant="destructive"
-                                accessibilityRole="alert"
-                                accessibilityLiveRegion="polite">
-                                <AlertDescription>{deleteError}</AlertDescription>
-                            </Alert>
-                            <Button
-                                name="Retry"
-                                type="brand-outline"
-                                loading={mutationPending}
-                                disabled={
-                                    !canManage ||
-                                    mutationPending ||
-                                    hasChanges ||
-                                    (!deleteAcceptedForCurrentDevice && !deleteRetryTarget)
-                                }
-                                onPress={retryDelete}
-                            />
-                        </>
+            <SettingsTabs value={tab} onChange={setTab} />
+            {tab === "widgets" && (
+                <DeviceWidgetsPane
+                    deviceId={deviceId as string}
+                    canManage={canManage}
+                    loading={home.loading}
+                />
+            )}
+            {tab === "dashboards" && (
+                <DeviceDashboardsPane
+                    deviceId={deviceId as string}
+                    canManage={canManage}
+                    disabled={mutationPending || deleteAcceptedForCurrentDevice}
+                />
+            )}
+            {/* Keep the form mounted so a draft survives switching tabs. */}
+            <View style={[styles.screen, tab !== "overview" && styles.hidden]}>
+                <ConfirmDialog
+                    visible={!!deleteConfirmation}
+                    title="Delete Device"
+                    content="The device and all its dashboards, widgets, and operations will be permanently deleted. This action cannot be undone."
+                    confirmLabel="Delete"
+                    onConfirm={() => confirmDelete(deleteConfirmation)}
+                    onCancel={() => setDeleteConfirmation(null)}
+                />
+                <DeviceForm
+                    ref={formRef}
+                    deviceId={deviceId as string}
+                    edit
+                    disabled={mutationPending || deleteAcceptedForCurrentDevice}
+                    onSubmit={editClicked}
+                    onHasChanges={setHasChanges}
+                    initName={device.name}
+                    initIcon={device.icon}
+                    initRoomId={device.roomId ?? undefined}
+                    initTileType={device.tile.type}
+                    initTileOperationId={device.tile.operationId}
+                    initTileDisplayableOperationId={device.tile.displayableOperationId}
+                    initTileUnit={device.tile.configuration?.unit}
+                    initTileStep={device.tile.configuration?.step}
+                    initTileLabel={device.tile.configuration?.label}
+                    initTileReadings={device.tile.configuration?.readings}
+                    initPresenceType={device.presence?.type}
+                    initPresenceOperationId={device.presence?.operationId}>
+                    {listedDevice?.tile?.type === "Switch" && (
+                        <DevicePowerSection
+                            key={listedDevice.id}
+                            device={listedDevice}
+                            disabled={mutationPending || deleteAcceptedForCurrentDevice}
+                        />
                     )}
-                    <Button
-                        name="Delete device"
-                        type="brand-destructive"
-                        loading={mutationPending}
-                        disabled={
-                            !canManage ||
-                            mutationPending ||
-                            hasChanges ||
-                            deleteAcceptedForCurrentDevice
-                        }
-                        onPress={openDeleteConfirmation}
-                    />
-                </ContentSection>
-            </DeviceForm>
+                    <ContentSection title="Delete device" separated>
+                        {!!deleteError && (
+                            <>
+                                <Alert
+                                    icon={CircleAlert}
+                                    variant="destructive"
+                                    accessibilityRole="alert"
+                                    accessibilityLiveRegion="polite">
+                                    <AlertDescription>{deleteError}</AlertDescription>
+                                </Alert>
+                                <Button
+                                    name="Retry"
+                                    type="brand-outline"
+                                    loading={mutationPending}
+                                    disabled={
+                                        !canManage ||
+                                        mutationPending ||
+                                        hasChanges ||
+                                        (!deleteAcceptedForCurrentDevice && !deleteRetryTarget)
+                                    }
+                                    onPress={retryDelete}
+                                />
+                            </>
+                        )}
+                        <Button
+                            name="Delete device"
+                            type="brand-destructive"
+                            loading={mutationPending}
+                            disabled={
+                                !canManage ||
+                                mutationPending ||
+                                hasChanges ||
+                                deleteAcceptedForCurrentDevice
+                            }
+                            onPress={openDeleteConfirmation}
+                        />
+                    </ContentSection>
+                </DeviceForm>
+            </View>
         </View>
     );
 }
@@ -553,6 +574,8 @@ function Details() {
 export default Details;
 
 const styles = StyleSheet.create({
+    screen: { flex: 1 },
+    hidden: { display: "none" },
     recovery: {
         flex: 1,
         width: "100%",

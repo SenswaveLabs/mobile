@@ -1,7 +1,13 @@
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/contexts/ThemeProvider";
 import type { WidgetListDto } from "@/types/DeviceTypes";
-import { dragDashboardPlacement, isPlacementAvailable } from "@/utils/dashboardGrid";
+import {
+    dragDashboardPlacement,
+    fitGridRows,
+    GRID_GAP as GAP,
+    isPlacementAvailable,
+    MIN_GRID_CELL,
+} from "@/utils/dashboardGrid";
 import type { DashboardPlacement } from "@/utils/dashboardGrid";
 import type { GridDashboardConfiguration } from "../DashboardView";
 import { Move, MoveDiagonal2 } from "lucide-react-native";
@@ -23,8 +29,8 @@ interface WidgetPlacementCanvasProps {
     disabled?: boolean;
 }
 
-const GAP = 8;
-const ROW_HEIGHT = 96;
+// Below this the name and the resize handle no longer fit under each other.
+const COMPACT_HEIGHT = 96;
 
 const WidgetPlacementCanvas: FC<WidgetPlacementCanvasProps> = ({
     grid,
@@ -34,28 +40,36 @@ const WidgetPlacementCanvas: FC<WidgetPlacementCanvasProps> = ({
     disabled = false,
 }) => {
     const { colors } = useTheme().current;
-    const { width: windowWidth } = useWindowDimensions();
-    const [measured, setMeasured] = useState<{ windowWidth: number; width: number }>();
+    const { width: windowWidth, fontScale } = useWindowDimensions();
+    const [measured, setMeasured] = useState<{
+        windowWidth: number;
+        width: number;
+        height: number;
+    }>();
     const viewportWidth = measured?.windowWidth === windowWidth ? measured.width : windowWidth - 32;
-    const cellWidth = Math.max(48, (viewportWidth - GAP * (grid.columns - 1)) / grid.columns);
+    const cellWidth = Math.max(
+        MIN_GRID_CELL,
+        (viewportWidth - GAP * (grid.columns - 1)) / grid.columns,
+    );
     const gridWidth = cellWidth * grid.columns + GAP * (grid.columns - 1);
-    const gridHeight = ROW_HEIGHT * grid.rows + GAP * (grid.rows - 1);
+    // Same rows as the dashboard itself, so a placement looks here as it will there.
+    const { rowHeight, gridHeight } = fitGridRows(grid.rows, measured?.height ?? 0, fontScale);
     const [dragging, setDragging] = useState(false);
     const [focused, setFocused] = useState(false);
     const [blocked, setBlocked] = useState(false);
     const scroll = useRef<ScrollView>(null);
     const viewport = useRef({ height: 0, offset: 0 });
     const gestureActive = useRef(false);
-    const current = useRef({ grid, placement, onChange, disabled, cellWidth });
-    current.current = { grid, placement, onChange, disabled, cellWidth };
+    const current = useRef({ grid, placement, onChange, disabled, cellWidth, rowHeight });
+    current.current = { grid, placement, onChange, disabled, cellWidth, rowHeight };
     const origin = useRef(placement);
 
     const revealPlacement = (corner: boolean) => {
         const { height, offset } = viewport.current;
         if (height <= 0 || gestureActive.current) return;
         const value = current.current.placement;
-        const top = value.row * (ROW_HEIGHT + GAP);
-        const bottom = top + value.rowSpan * (ROW_HEIGHT + GAP) - GAP;
+        const top = value.row * (current.current.rowHeight + GAP);
+        const bottom = top + value.rowSpan * (current.current.rowHeight + GAP) - GAP;
         const next =
             bottom - top > height
                 ? corner
@@ -106,7 +120,7 @@ const WidgetPlacementCanvas: FC<WidgetPlacementCanvasProps> = ({
                             deltaX: gesture.dx,
                             deltaY: gesture.dy,
                             columnPitch: value.cellWidth + GAP,
-                            rowPitch: ROW_HEIGHT + GAP,
+                            rowPitch: value.rowHeight + GAP,
                         }),
                     );
                 },
@@ -135,21 +149,26 @@ const WidgetPlacementCanvas: FC<WidgetPlacementCanvasProps> = ({
                 placement: value.placement,
                 mode,
                 deltaX: deltaX * (value.cellWidth + GAP),
-                deltaY: deltaY * (ROW_HEIGHT + GAP),
+                deltaY: deltaY * (value.rowHeight + GAP),
                 columnPitch: value.cellWidth + GAP,
-                rowPitch: ROW_HEIGHT + GAP,
+                rowPitch: value.rowHeight + GAP,
             }),
         );
     };
     const draftWidth = placement.columnSpan * cellWidth + GAP * (placement.columnSpan - 1);
-    const draftHeight = placement.rowSpan * ROW_HEIGHT + GAP * (placement.rowSpan - 1);
+    const draftHeight = placement.rowSpan * rowHeight + GAP * (placement.rowSpan - 1);
+    const compact = draftHeight < COMPACT_HEIGHT;
 
     return (
         <View
-            style={styles.root}
+            style={[styles.root, !measured && styles.unmeasured]}
             onLayout={({ nativeEvent }) => {
                 if (nativeEvent.layout.width > 0)
-                    setMeasured({ windowWidth, width: nativeEvent.layout.width });
+                    setMeasured({
+                        windowWidth,
+                        width: nativeEvent.layout.width,
+                        height: nativeEvent.layout.height,
+                    });
             }}>
             <ScrollView
                 ref={scroll}
@@ -187,9 +206,9 @@ const WidgetPlacementCanvas: FC<WidgetPlacementCanvasProps> = ({
                                             styles.cell,
                                             {
                                                 left: column * (cellWidth + GAP),
-                                                top: row * (ROW_HEIGHT + GAP),
+                                                top: row * (rowHeight + GAP),
                                                 width: cellWidth,
-                                                height: ROW_HEIGHT,
+                                                height: rowHeight,
                                                 borderColor: colors.deviceTileBorder,
                                             },
                                         ]}
@@ -209,12 +228,12 @@ const WidgetPlacementCanvas: FC<WidgetPlacementCanvasProps> = ({
                                         styles.occupied,
                                         {
                                             left: position.column * (cellWidth + GAP),
-                                            top: position.row * (ROW_HEIGHT + GAP),
+                                            top: position.row * (rowHeight + GAP),
                                             width:
                                                 position.columnSpan * cellWidth +
                                                 GAP * (position.columnSpan - 1),
                                             height:
-                                                position.rowSpan * ROW_HEIGHT +
+                                                position.rowSpan * rowHeight +
                                                 GAP * (position.rowSpan - 1),
                                             borderColor: colors.deviceTileBorder,
                                             backgroundColor: colors.deviceTileSubtle,
@@ -233,7 +252,7 @@ const WidgetPlacementCanvas: FC<WidgetPlacementCanvasProps> = ({
                                 styles.draft,
                                 {
                                     left: placement.column * (cellWidth + GAP),
-                                    top: placement.row * (ROW_HEIGHT + GAP),
+                                    top: placement.row * (rowHeight + GAP),
                                     width: draftWidth,
                                     height: draftHeight,
                                     borderColor: blocked
@@ -271,13 +290,19 @@ const WidgetPlacementCanvas: FC<WidgetPlacementCanvasProps> = ({
                                     const move = moves[nativeEvent.actionName];
                                     if (move) adjust("move", ...move);
                                 }}
-                                style={styles.moveTarget}>
+                                style={[styles.moveTarget, compact && styles.compactMove]}>
                                 <Move size={20} color={colors.authMuted} accessible={false} />
-                                <Text
-                                    numberOfLines={draftWidth >= 100 ? 2 : 1}
-                                    style={[styles.name, { color: colors.authForeground }]}>
-                                    {widget.name}
-                                </Text>
+                                {(!compact || draftWidth >= 140) && (
+                                    <Text
+                                        numberOfLines={!compact && draftWidth >= 100 ? 2 : 1}
+                                        style={[
+                                            styles.name,
+                                            compact && styles.compactName,
+                                            { color: colors.authForeground },
+                                        ]}>
+                                        {widget.name}
+                                    </Text>
+                                )}
                             </View>
                             <View
                                 {...responders.resize.panHandlers}
@@ -338,6 +363,7 @@ export default WidgetPlacementCanvas;
 
 const styles = StyleSheet.create({
     root: { flex: 1, minHeight: 0, marginHorizontal: 16 },
+    unmeasured: { opacity: 0 },
     scroll: { flex: 1 },
     cell: { position: "absolute", borderWidth: 1, borderStyle: "dashed", borderRadius: 12 },
     occupied: {
@@ -359,6 +385,15 @@ const styles = StyleSheet.create({
         paddingHorizontal: 4,
         paddingBottom: 40,
     },
+    // Keeps the move icon clear of the resize handle in the opposite corner.
+    compactMove: {
+        flexDirection: "row",
+        alignItems: "flex-start",
+        justifyContent: "flex-start",
+        padding: 8,
+        paddingBottom: 8,
+    },
+    compactName: { flex: 1, textAlign: "left", paddingRight: 32 },
     name: { fontSize: 14, lineHeight: 20, fontWeight: "600", textAlign: "center" },
     resizeTarget: {
         position: "absolute",

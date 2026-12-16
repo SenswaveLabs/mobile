@@ -241,28 +241,36 @@ const WidgetList: FC<WidgetListProps> = ({
         <SectionList
             style={styles.list}
             stickySectionHeadersEnabled={false}
-            sections={groups.map((group) => {
+            sections={groups.map((group, index) => {
                 const available = group.widgets.filter(
                     (widget) => !excludedWidgetIds.includes(widget.id),
                 );
                 return {
+                    index,
                     operation: group.operation,
                     data: available.length > 0 ? available : [EmptyWidget],
                 };
             })}
             keyExtractor={(item, index) => `${item.id}-${index}`}
-            renderItem={({ item, index, section }) =>
-                displayWidget(item, index < section.data.length - 1)
-            }
+            renderItem={({ item, index, section }) => (
+                <View style={styles.widgetRow}>
+                    {displayWidget(item, index < section.data.length - 1)}
+                </View>
+            )}
             renderSectionHeader={({ section }) => (
-                <View style={styles.sectionHeader}>
+                <View
+                    style={[
+                        styles.sectionHeader,
+                        section.index > 0 && styles.sectionDivider,
+                        { borderTopColor: colors.deviceTileBorder },
+                    ]}>
                     <View style={styles.operation}>
                         <OperationTile
                             id={section.operation.id}
                             deviceId={deviceId}
                             name={section.operation.name}
                             type={section.operation.type}
-                            variant="list"
+                            variant="header"
                             disablePress={Boolean(overrideOnClick) || disabled || !canManage}
                             separator={false}
                         />
@@ -277,7 +285,10 @@ const WidgetList: FC<WidgetListProps> = ({
                             android_ripple={{ color: colors.deviceTileSubtle }}
                             style={[styles.addWidgetButton, disabled && styles.pressed]}
                             onPress={() => addWidgetClicked(section.operation.id)}>
-                            <Icon icon="add-outline" size={24} color="brand" />
+                            <Icon icon="add-outline" size={18} color="brand" />
+                            <Text style={[styles.addWidgetLabel, { color: colors.authForeground }]}>
+                                Widget
+                            </Text>
                         </Pressable>
                     )}
                 </View>
@@ -300,14 +311,18 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "space-between",
         gap: 10,
-        marginTop: 12,
-        marginBottom: 8,
+        marginTop: 16,
+        marginBottom: 4,
     },
+    sectionDivider: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 16, marginTop: 20 },
+    addWidgetLabel: { fontSize: 14, lineHeight: 20, fontWeight: "600" },
     operation: { flex: 1, minWidth: 0 },
+    widgetRow: { paddingLeft: 16 },
     addWidgetButton: {
-        width: 48,
-        height: 48,
-        borderRadius: 12,
+        minHeight: 48,
+        paddingHorizontal: 8,
+        flexDirection: "row",
+        gap: 4,
         alignItems: "center",
         justifyContent: "center",
     },

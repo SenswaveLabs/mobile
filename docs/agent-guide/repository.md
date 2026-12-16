@@ -35,7 +35,7 @@ src/
         widget/             #     add, details, list
       automation/           #   add, details, list; conditions/; results/
       dataSource/           #   add, details, list; brokers/
-      user/                 #   info, profile, privacy, terms
+      user/                 #   profile (Account, Data sources, About tabs), privacy, terms, info (redirect)
     _layout.tsx
     confirmEmail / resetPassword / consents / maintenance / privacy / terms
     +native-intent.ts      # native external-link canonicalization for confirmation

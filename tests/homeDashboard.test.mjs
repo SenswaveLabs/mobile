@@ -149,6 +149,7 @@ test("Display live reads reject malformed data without losing readings or replac
                 useLiveUpdate: () => ({
                     addDeviceTileCallback: (_id, value) => {
                         callback = value;
+                        return () => {};
                     },
                 }),
             },
@@ -165,15 +166,62 @@ test("Display live reads reject malformed data without losing readings or replac
         await callback();
         component.render();
         assert.match(component.text(), /21 °C/);
-        assert.match(component.text(), /Pull to refresh/);
+        assert.match(component.text(), /Couldn't update these readings/);
         assert.equal(updates.length, 0);
     }
     body = { ...device(), tile: { ...tile, value: 22 } };
     await callback();
     component.render();
     assert.match(component.text(), /22 °C/);
-    assert.doesNotMatch(component.text(), /Pull to refresh/);
+    assert.doesNotMatch(component.text(), /Couldn't update these readings/);
     assert.equal(updates.length, 1);
+});
+
+test("Display read failures go to the home snackbar instead of the tile", async () => {
+    let callback;
+    let fail = true;
+    const reports = [];
+    const tile = {
+        type: "Display",
+        value: 21,
+        configuration: { label: "Temperature", unit: "°C" },
+    };
+    const component = mountNativeComponent("src/components/device/tile/DisplayDeviceTile.tsx", {
+        props: { deviceId: "device-1", name: "Thermometer", tile },
+        modules: {
+            "@/contexts/domain/HomeProvider": { useHomes: () => ({ current: home() }) },
+            "@/contexts/HttpClientProvider": {
+                useHttpClient: () => ({
+                    get: async () => responseBody(fail ? null : { ...device(), tile }),
+                }),
+            },
+            "@/contexts/custom/DeviceListProvider": {
+                useDeviceList: () => ({ updateDeviceOperation: () => {} }),
+            },
+            "@/contexts/custom/TileFeedbackContext": {
+                useTileFeedback: () => ({
+                    report: (failure) => reports.push(failure),
+                    clear: () => {},
+                }),
+            },
+            "@/contexts/domain/LiveUpdateProvider": {
+                useLiveUpdate: () => ({
+                    addDeviceTileCallback: (_id, value) => {
+                        callback = value;
+                        return () => {};
+                    },
+                }),
+            },
+        },
+    });
+    component.flushEffects();
+    await callback();
+    component.render();
+    component.flushEffects();
+    assert.doesNotMatch(component.text(), /Couldn't update these readings/);
+    assert.equal(reports.at(-1).name, "Thermometer");
+    fail = false;
+    assert.equal(await reports.at(-1).retry(), true);
 });
 
 test("room filters include devices beyond the API's default first ten results", async () => {
@@ -840,7 +888,11 @@ test("shared switch uses explicit tile colors and preserves other callers' defau
                     onPress() {},
                     orientation: "horizontal",
                     ...(branded
-                        ? { trackColors: { on: "amber", off: "neutral" }, thumbColor: "thumb" }
+                        ? {
+                              trackColors: { on: "amber", off: "neutral" },
+                              thumbColor: "thumb",
+                              style: { width: 52, height: 32 },
+                          }
                         : {}),
                 },
                 modules: {
@@ -874,6 +926,10 @@ test("shared switch uses explicit tile colors and preserves other callers' defau
                 Object.assign({}, ...animated[1].props.style).backgroundColor,
                 branded ? "thumb" : "legacy-thumb",
             );
+            // Placed before any onLayout, so a remounted list shows the thumb at once.
+            const thumb = Object.assign({}, ...animated[1].props.style);
+            assert.equal(thumb.opacity, 1);
+            assert.equal(thumb.transform[0].translateX, on ? (branded ? 20 : 60) : 0);
         }
     }
 });
@@ -1398,7 +1454,7 @@ test("home header keeps accessible navigation beside a wrapping connected subtit
             .elements()
             .find(
                 (node) =>
-                    node.type === "Pressable" && node.props.accessibilityLabel === "Home details",
+                    node.type === "Pressable" && node.props.accessibilityLabel === "Home settings",
             );
     const flatten = (style) => Object.assign({}, ...(Array.isArray(style) ? style : [style]));
 
@@ -1430,6 +1486,7 @@ test("home header keeps accessible navigation beside a wrapping connected subtit
     assert.equal(
         header.elements().filter((node) => node.props?.accessibilityRole === "button").length,
         2,
+        "the home picker and Home settings are the header buttons beside the avatar",
     );
 
     const identity = header
@@ -1454,16 +1511,15 @@ test("home header keeps accessible navigation beside a wrapping connected subtit
     assert.equal(identity.props.style.minWidth, 0);
 
     const pickerStyle = flatten(homePicker().props.style({ pressed: false }));
-    const detailsStyle = flatten(homeDetails().props.style({ pressed: false }));
     assert.equal(pickerStyle.minHeight, 48);
-    assert.equal(detailsStyle.minHeight, 48);
-    assert.equal(detailsStyle.minWidth, 48);
+    const settingsStyle = flatten(homeDetails().props.style({ pressed: false }));
+    assert.equal(settingsStyle.width, 48);
+    assert.equal(settingsStyle.height, 48);
     homePicker().props.onPress();
     homeDetails().props.onPress();
     assert.deepEqual(navigation, ["home/list", "home/details"]);
     const avatar = header.elements().find((node) => node.type === "UserProfileImage");
     assert.equal(avatar.props.size, 48);
-    assert.equal(avatar.props.enableNavigation, true);
 
     homes.current.name = "A very long home name that needs room to shrink and wrap";
     header.render();
@@ -1605,7 +1661,7 @@ test("list layout retains every device and room filter without grid row packing"
             },
         },
     });
-    const list = component.output();
+    const list = component.elements().find((node) => node.type === "FlatList");
     assert.deepEqual(
         Array.from(list.props.data, (row) => Array.from(row, (d) => d.id)),
         [["first"], ["second"]],
@@ -1729,7 +1785,7 @@ test("Android fractional large-text scale uses one readable device column", () =
             "@/contexts/domain/HomeProvider": { useHomes: () => ({ current: home() }) },
         },
     });
-    const list = component.elements()[0];
+    const list = component.elements().find((node) => node.type === "FlatList");
     assert.equal(list.props.numColumns, 1);
     assert.equal(list.props.columnWrapperStyle, undefined);
     const row = list.props.renderItem({ item: list.props.data[0] });
@@ -1767,7 +1823,7 @@ test("mixed-width device rows preserve order with full-row sliders at every colu
                 },
             },
         });
-        const list = component.elements()[0];
+        const list = component.elements().find((node) => node.type === "FlatList");
         assert.deepEqual(
             JSON.parse(JSON.stringify(list.props.data.map((row) => row.map((d) => d.id)))),
             expected,
@@ -1818,7 +1874,9 @@ test("empty dashboard offers primary creation only to managers with a data sourc
                 },
             },
         });
-        const empty = component.elements()[0].props.ListEmptyComponent;
+        const empty = component
+            .elements()
+            .find((node) => node.props?.ListEmptyComponent !== undefined).props.ListEmptyComponent;
         const add = component
             .elements(empty)
             .find((node) => node.type === "Button" && node.props.name === "Add device");
@@ -1877,6 +1935,7 @@ test("home entry exists for Display without a source", () => {
             },
             "@/hooks/useDeviceLayout": {
                 useDeviceLayout: () => ({ layout: "list", setLayout() {} }),
+                useAutomationLayout: () => ({ layout: "grid", setLayout() {} }),
             },
             "@/components/common/Button": "Button",
             "@/components/common/ContentSection": "ContentSection",
@@ -1886,6 +1945,8 @@ test("home entry exists for Display without a source", () => {
             "@/components/common/ConfirmDialog": "ConfirmDialog",
             "@/components/common/WhatsNewModal": { WhatsNewModal: "WhatsNewModal" },
             "@/components/device/DeviceList": "DeviceList",
+            "@/components/automations/AutomationList": "AutomationList",
+            "@/components/common/BottomTabs": "BottomTabs",
             "@/components/device/DeviceLayoutToggle": "DeviceLayoutToggle",
             "@/components/home/NoHomeScreen": "NoHomeScreen",
             "@/components/home/widgets/HomeStateWidget": "HomeStateWidget",
@@ -1903,14 +1964,33 @@ test("home entry exists for Display without a source", () => {
         },
     });
 
-    const action = component
-        .elements()
-        .find((node) => node.type === "SectionHeaderAction" && node.props.label === "Automations");
-    assert.ok(action);
-    assert.equal(action.props.accessibilityLabel, "Automations");
-    action.props.onPress();
-    assert.deepEqual(navigation, ["automation/list"]);
+    const sections = () => component.elements().find((node) => node.type === "BottomTabs");
+    assert.deepEqual(
+        Array.from(sections().props.items, (item) => item.label),
+        ["Devices", "Automations"],
+    );
+    assert.equal(sections().props.value, "devices");
+    assert.ok(component.elements().some((node) => node.type === "DeviceList"));
+    sections().props.onChange("automations");
+    component.render();
+    const automations = component.elements().find((node) => node.type === "AutomationList");
+    assert.ok(automations);
+    assert.equal(automations.props.layout, "grid", "Home keeps the choice across remounts");
+    assert.ok(
+        component
+            .elements(automations.props.notice)
+            .some((node) => node.type === "HomeStateWidget"),
+        "data-source problems stay visible on Automations",
+    );
+    assert.equal(
+        component.elements().some((node) => node.type === "DeviceList"),
+        false,
+    );
+    assert.deepEqual(navigation, [], "Sections switch in place without navigation");
     assert.equal(component.text().includes("Add device"), false);
+    sections().props.onChange("devices");
+    component.render();
+    assert.ok(component.elements().some((node) => node.type === "DeviceList"));
 });
 
 for (const kind of ["Display"]) {
@@ -1937,7 +2017,10 @@ for (const kind of ["Display"]) {
                         },
                         "@/contexts/domain/LiveUpdateProvider": {
                             useLiveUpdate: () => ({
-                                addDeviceTileCallback: (_id, callback) => callbacks.push(callback),
+                                addDeviceTileCallback: (_id, callback) => {
+                                    callbacks.push(callback);
+                                    return () => {};
+                                },
                             }),
                         },
                         "@/contexts/custom/DeviceListProvider": { useDeviceList: () => ({}) },

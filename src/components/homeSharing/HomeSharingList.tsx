@@ -72,7 +72,6 @@ const HomeSharingList: FC<HomeSharingListProps> = ({ disabled = false }) => {
         <ContentSection
             title="Sharing"
             helper="People with access to this home."
-            separated
             headerAction={
                 sharings.length > 0 && (
                     <SectionHeaderAction

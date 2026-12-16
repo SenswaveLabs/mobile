@@ -384,6 +384,11 @@ test("canvas move and resize responders update grid geometry and block changes w
             },
         },
     );
+    const { rows } = props.grid;
+    canvas.output().props.onLayout({
+        nativeEvent: { layout: { width: 288, height: rows * 104 - 8 } },
+    });
+    canvas.render();
     const target = (label) =>
         canvas.elements().find((node) => node.props.accessibilityLabel === label);
     const move = target("Move Light");

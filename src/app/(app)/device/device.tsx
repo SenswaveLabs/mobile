@@ -1,9 +1,9 @@
-import BottomSheetSelect from "@/components/common/BottomSheetSelect";
+import BottomTabs from "@/components/common/BottomTabs";
 import Button from "@/components/common/Button";
-import Icon from "@/components/common/Icon";
 import Loading from "@/components/common/Loading";
-import SectionHeaderAction from "@/components/common/SectionHeaderAction";
 import DashboardView from "@/components/device/dashboards/DashboardView";
+import DevicePowerFrame from "@/components/device/DevicePowerFrame";
+import TileFeedbackProvider from "@/components/device/tile/TileFeedbackProvider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Text } from "@/components/ui/text";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
@@ -29,6 +29,7 @@ const Device: FC = () => {
     const router = useRouter();
     const { colors } = useTheme().current;
     const [refreshing, setRefreshing] = useState(false);
+    const [tabsHeight, setTabsHeight] = useState(0);
     const canManage = home.current?.isOwner === true || home.current?.canManage === true;
     const canManageRef = useRef(canManage);
     canManageRef.current = canManage;
@@ -63,16 +64,10 @@ const Device: FC = () => {
         }
     };
 
-    const showFallback = (
-        title: string,
-        message: string,
-        action?: ReactNode,
-        header?: ReactNode,
-    ) => (
+    const showFallback = (title: string, message: string, action?: ReactNode) => (
         <ScrollView
             contentContainerStyle={styles.fallbackScroll}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-            {header}
             <View style={styles.fallback}>
                 <Text style={[styles.fallbackTitle, { color: colors.authForeground }]}>
                     {title}
@@ -83,90 +78,33 @@ const Device: FC = () => {
         </ScrollView>
     );
 
-    const addDashboard = () => {
+    const openSettings = (tab?: "dashboards") => {
         if (!canManageRef.current || !deviceId || home.loading) return;
-        router.push({ pathname: "device/dashboard/add", params: { deviceId } });
-    };
-
-    const openDeviceDetails = () => {
-        if (!canManageRef.current || !deviceId || home.loading) return;
-        router.push({ pathname: "device/details", params: { deviceId } });
-    };
-
-    const openDashboardDetails = () => {
-        if (!canManageRef.current || !deviceId || !selected || home.loading) return;
-        router.push({
-            pathname: "device/dashboard/details",
-            params: { deviceId, dashboardId: selected.id },
-        });
+        router.push({ pathname: "device/details", params: { deviceId, ...(tab ? { tab } : {}) } });
     };
 
     if (!deviceId)
         return showFallback("Device not found", "Return to your home and choose a device.");
     if (home.loading || !screenMatchesDevice) return <Loading />;
 
-    const managerActions = canManage ? (
-        <View style={styles.managementActions}>
-            <SectionHeaderAction
-                label="Device"
-                accessibilityLabel="Device details"
-                icon={<Icon icon="settings-outline" size={20} color="brand" />}
-                onPress={openDeviceDetails}
-            />
-            {selected && (
-                <SectionHeaderAction
-                    label="Dashboard"
-                    accessibilityLabel="Dashboard details"
-                    icon={<Icon icon="settings-outline" size={20} color="brand" />}
-                    onPress={openDashboardDetails}
-                />
-            )}
-        </View>
-    ) : null;
+    const roomName = home.current?.rooms?.find((room) => room.id === currentDevice?.roomId)?.name;
 
-    const header = (
-        <View style={styles.header}>
-            <Text
-                accessibilityRole="header"
-                style={[styles.title, { color: colors.authForeground }]}>
-                {currentDevice?.name || "Device dashboard"}
-            </Text>
-            <View style={styles.sectionHeader}>
-                <Text
-                    accessibilityRole="header"
-                    style={[styles.sectionTitle, { color: colors.authForeground }]}>
-                    Dashboards
-                </Text>
-                {canManage && (
-                    <SectionHeaderAction
-                        label="Add"
-                        accessibilityLabel="Add dashboard"
-                        icon={<Icon icon="add-outline" size={20} color="brand" />}
-                        disabled={home.loading}
-                        onPress={addDashboard}
-                    />
-                )}
-            </View>
-            {dashboards.dashboards.length > 0 && (
-                <BottomSheetSelect
-                    title="Dashboard"
-                    sheetTitle="Choose dashboard"
-                    value={selectorSelection?.name ?? "Choose dashboard"}
-                    options={dashboards.dashboards.map((dashboard) => ({
-                        label: dashboard.name,
-                        selected: dashboard.id === selectorSelection?.id,
-                        onPress: () => dashboards.setCurrentDashboardId(dashboard.id),
-                    }))}
-                    disabled={dashboards.loading || refreshing}
-                />
-            )}
-            {managerActions}
-        </View>
-    );
+    const dashboardTabs =
+        dashboards.dashboards.length > 1 ? (
+            <BottomTabs
+                accessibilityLabel="Dashboards"
+                items={dashboards.dashboards.map((dashboard) => ({
+                    key: dashboard.id,
+                    label: dashboard.name,
+                }))}
+                value={selectorSelection?.id}
+                disabled={dashboards.loading || refreshing}
+                onChange={(id) => dashboards.setCurrentDashboardId(id)}
+            />
+        ) : null;
 
     const loadingContent = () => (
         <ScrollView contentContainerStyle={styles.fallbackScroll}>
-            {header}
             <Loading />
         </ScrollView>
     );
@@ -176,15 +114,12 @@ const Device: FC = () => {
             return showFallback(
                 "Device offline.",
                 "The live dashboard is unavailable until this device comes back online.",
-                undefined,
-                header,
             );
         if (dashboards.loadError && !hasLoadedSelection)
             return (
                 <ScrollView
                     contentContainerStyle={styles.fallbackScroll}
                     refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-                    {header}
                     <View style={styles.fallback}>
                         <Alert
                             icon={CircleAlert}
@@ -209,33 +144,56 @@ const Device: FC = () => {
             return showFallback(
                 "No dashboards yet.",
                 canManage
-                    ? "Add a dashboard to organize this device's controls."
+                    ? "Add dashboards in device settings to show this device's widgets."
                     : "Ask a home manager to add a dashboard.",
                 canManage ? (
                     <Button
-                        name="Create dashboard"
+                        name="Manage dashboards"
                         type="auth"
                         loading={false}
-                        onPress={addDashboard}
+                        onPress={() => openSettings("dashboards")}
                         style={styles.retryButton}
                     />
                 ) : undefined,
-                header,
             );
         if (!hasLoadedSelection) return loadingContent();
         return (
             <DashboardView
                 deviceId={deviceId}
                 dashboardId={dashboards.currentDashboardId}
-                canManage={canManage}
-                header={header}
+                canManage={false}
             />
         );
     };
 
     return (
         <View style={[styles.screen, { backgroundColor: colors.background }]}>
-            {dashboardContent()}
+            {/* Failed power commands report above the dashboard tabs, like widget commands. */}
+            <TileFeedbackProvider bottomInset={tabsHeight}>
+                {/* Name, status, power and settings live in the stack header. */}
+                <DevicePowerFrame
+                    device={currentDevice}
+                    roomName={roomName}
+                    home={home.current}
+                    onSettings={canManage ? () => openSettings() : undefined}
+                    settingsDisabled={home.loading}
+                    onRefresh={() =>
+                        Promise.all([
+                            deviceList.refreshDevice(deviceId),
+                            home.refreshCurrent({ background: true }),
+                        ])
+                    }>
+                    {dashboardContent()}
+                    {currentDevice?.presence?.value !== false && dashboardTabs && (
+                        <View
+                            onLayout={({ nativeEvent }) =>
+                                setTabsHeight(nativeEvent.layout.height)
+                            }>
+                            {dashboardTabs}
+                        </View>
+                    )}
+                </DevicePowerFrame>
+            </TileFeedbackProvider>
         </View>
     );
 };
@@ -244,17 +202,6 @@ export default Device;
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
-    header: { gap: 12 },
-    title: { fontSize: 20, lineHeight: 28, fontWeight: "600" },
-    sectionTitle: { fontSize: 16, lineHeight: 24, fontWeight: "600" },
-    sectionHeader: {
-        minHeight: 48,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 8,
-    },
-    managementActions: { flexDirection: "row", justifyContent: "flex-end", gap: 8 },
     fallbackScroll: { flexGrow: 1, padding: 16, gap: 24 },
     fallback: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 8, gap: 12 },
     fallbackTitle: { fontSize: 20, lineHeight: 28, fontWeight: "600", textAlign: "center" },

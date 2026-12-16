@@ -426,7 +426,7 @@ test("status readers expose local recovery by default", async () => {
 
 test("account source Add action stays available in list header", () => {
     const navigation = [];
-    const route = mountNativeComponent("src/app/(app)/dataSource/list.tsx", {
+    const route = mountNativeComponent("src/components/dataSource/DataSourcesPane.tsx", {
         modules: {
             "expo-router": { useRouter: () => ({ navigate: (path) => navigation.push(path) }) },
             "lucide-react-native": { Plus: "Plus" },

@@ -131,6 +131,7 @@ function mountForm({
             "@/components/common/Icon": { __esModule: true, default: "Icon", AllIcons: icons },
             "@/components//common/IconSelector": "IconSelector",
             "@/components/common/Input": "Input",
+            "@/components/common/TabBar": "TabBar",
             "@/components/common/Divider": "Divider",
             "@/components/common/ImageButton": "ImageButton",
             "@/components/automations/AutomationTile": "AutomationTile",
@@ -165,6 +166,12 @@ function mountForm({
         field,
         button,
         actions,
+        tab(key) {
+            const bar = form.elements().find((node) => node.type === "TabBar");
+            assert.ok(bar, "automation tabs exist");
+            bar.props.onChange(key);
+            form.render();
+        },
         change(title, value) {
             assert.ok(field(title), `${title} field exists`);
             field(title).props.setValue(value);
@@ -403,6 +410,7 @@ test("details form advances saved baseline without resetting an unsaved name dra
         onSubmit: async (values) => submitted.push(values),
     });
     const staleSave = form.button("Save changes");
+    form.tab("details");
     form.change("Name", "Draft name");
     form.elements()
         .find((node) => node.type === "ToggleGroup")
@@ -443,12 +451,30 @@ test("automation single-choice controls expose accessible 48 dp options", () => 
         },
         provider: makeAutomation({ automationId: "automation-1" }),
     });
-    const groups = form.elements().filter((node) => node.type === "ToggleGroup");
+    const tabs = form.elements().find((node) => node.type === "TabBar");
     assert.deepEqual(
-        groups.map((node) => node.props.accessibilityLabel),
-        ["Automation state", "Condition matching"],
+        Array.from(tabs.props.items, (item) => item.label),
+        ["Conditions & results", "Details"],
     );
-    const options = form.elements().filter((node) => node.type === "ToggleGroupItem");
+    assert.equal(tabs.props.value, "rules", "rules open first");
+    const rules = form.elements().filter((node) => node.type === "ToggleGroup");
+    const ruleOptions = form.elements().filter((node) => node.type === "ToggleGroupItem");
+    assert.ok(form.elements().some((node) => node.type === "AutomationConditions"));
+    assert.equal(form.field("Name"), undefined, "name lives on the Details tab");
+    form.tab("details");
+    const details = form.elements().filter((node) => node.type === "ToggleGroup");
+    assert.equal(
+        form.elements().some((node) => node.type === "AutomationConditions"),
+        false,
+    );
+    assert.deepEqual(
+        [...rules, ...details].map((node) => node.props.accessibilityLabel),
+        ["Condition matching", "Automation state"],
+    );
+    const options = [
+        ...ruleOptions,
+        ...form.elements().filter((node) => node.type === "ToggleGroupItem"),
+    ];
     assert.equal(options.length, 4);
     assert.ok(options.every((node) => node.props.accessibilityLabel));
     assert.ok(
@@ -513,38 +539,29 @@ test("both automation choices show selected states with theme colors and a check
                 isEnabled: true,
             },
         });
-        const state = form
-            .elements()
-            .find(
-                (node) =>
-                    node.type === "ToggleGroup" &&
-                    node.props.accessibilityLabel === "Automation state",
-            );
-        const matching = form
-            .elements()
-            .find(
-                (node) =>
-                    node.type === "ToggleGroup" &&
-                    node.props.accessibilityLabel === "Condition matching",
-            );
-        assert.ok(state, `${name} state control exists`);
+        const group = (label) =>
+            form
+                .elements()
+                .find(
+                    (node) =>
+                        node.type === "ToggleGroup" && node.props.accessibilityLabel === label,
+                );
+        const matching = group("Condition matching");
         assert.ok(matching, `${name} condition matching control exists`);
-
-        state.props.onValueChange("Disabled");
         matching.props.onValueChange("Or");
+        form.render();
+        form.tab("details");
+        const state = group("Automation state");
+        assert.ok(state, `${name} state control exists`);
+        state.props.onValueChange("Disabled");
         form.render();
 
         for (const [groupLabel, selectedValue] of [
             ["Automation state", "Disabled"],
             ["Condition matching", "Or"],
         ]) {
-            const group = form
-                .elements()
-                .find(
-                    (node) =>
-                        node.type === "ToggleGroup" && node.props.accessibilityLabel === groupLabel,
-                );
-            const items = flattenNodes(group.props.children).filter(
+            form.tab(groupLabel === "Automation state" ? "details" : "rules");
+            const items = flattenNodes(group(groupLabel).props.children).filter(
                 (node) => node.type === "ToggleGroupItem",
             );
             const selected = items.find((item) => item.props.value === selectedValue);
@@ -631,10 +648,17 @@ test("create actions grow to the scroll bottom while details keep normal action 
         },
         footer,
     });
-    const detailsRootChildren = childrenOf(details.output());
+    const scrollOf = () =>
+        childrenOf(details.output()).find((node) => node?.type === "KeyboardAwareScrollView");
+    assert.equal(
+        childrenOf(scrollOf()).includes(footer),
+        false,
+        "delete footer is not on the rules tab",
+    );
+    details.tab("details");
     const detailsSection = details.elements().find((node) => node.type === "FormSection");
     assert.ok(detailsSection.props.actions, "details actions remain with their form fields");
-    assert.equal(detailsRootChildren.at(-1), footer, "details footer stays after the form");
+    assert.equal(childrenOf(scrollOf()).at(-1), footer, "details footer stays after the form");
 });
 
 test("global icon sheet cancellation preserves an unknown stored key", () => {

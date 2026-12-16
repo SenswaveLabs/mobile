@@ -2,6 +2,7 @@ import Button from "../../common/Button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
+import { dataSourceStatus } from "@/utils/dataSourceStatus";
 import { useRouter } from "expo-router";
 import { CircleAlert, Info, Unplug } from "lucide-react-native";
 import React, { FC } from "react";
@@ -15,25 +16,23 @@ const HomeStateWidget: FC = () => {
 
     const source = home.dataSource;
     const sourceId = source?.id;
-    const hasSource = Boolean(sourceId);
-    const state = source?.state;
-    if (hasSource && (state === "Working" || state === "Connected")) return null;
+    const status = dataSourceStatus(home);
+    if (status === "ready") return null;
 
-    if (hasSource && (state === "Connecting" || state === "Restarting"))
+    if (status === "connecting" || status === "restarting")
         return (
             <Text
                 accessible
                 accessibilityRole="text"
                 accessibilityLiveRegion="polite"
                 style={[styles.pending, { color: colors.authMuted }]}>
-                {state === "Connecting" ? "Connecting to data source…" : "Restarting data source…"}
+                {status === "connecting" ? "Connecting to data source…" : "Restarting data source…"}
             </Text>
         );
 
-    const missing = !hasSource;
-    const disconnected =
-        hasSource && (state === "NotStarted" || state === "Stopped" || state === "Disconnected");
-    const error = hasSource && state === "Error";
+    const missing = status === "missing";
+    const disconnected = status === "disconnected";
+    const error = status === "error";
     const copy = missing
         ? `No data source connected. ${home.isOwner ? "Connect a data source to add devices." : "Ask the home owner to connect a data source."}`
         : error
@@ -60,7 +59,7 @@ const HomeStateWidget: FC = () => {
                     type="brand-outline"
                     loading={false}
                     onPress={() => {
-                        if (hasSource && sourceId) {
+                        if (sourceId) {
                             router.push({
                                 pathname: "dataSource/details",
                                 params: { id: sourceId },

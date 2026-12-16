@@ -1,18 +1,26 @@
 import React, { FC } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { CircleAlert } from "lucide-react-native";
 import { Switch } from "@/components/common/Switch";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useDeviceTileAction } from "@/hooks/useDeviceTileAction";
+import type { ActionFeedback } from "@/hooks/useDeviceTileAction";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { DeviceLayout } from "@/hooks/useDeviceLayout";
 
+interface SwitchTileAction {
+    value: unknown;
+    pending: boolean;
+    feedback: ActionFeedback;
+    send: (next: boolean) => unknown;
+}
+
+// Shared by device and automation tiles, so both use the same control.
 interface SwitchDeviceTileProps {
     name: string;
-    action: ReturnType<typeof useDeviceTileAction>;
+    action: SwitchTileAction;
     disablePress: boolean;
     inactive?: boolean;
     layout?: DeviceLayout;
+    /** Off when the tile already words the state itself, such as Enabled/Disabled. */
+    showValue?: boolean;
 }
 
 const SwitchDeviceTile: FC<SwitchDeviceTileProps> = ({
@@ -21,6 +29,7 @@ const SwitchDeviceTile: FC<SwitchDeviceTileProps> = ({
     disablePress,
     inactive = false,
     layout = "grid",
+    showValue = true,
 }) => {
     const { colors } = useTheme().current;
     const isOn = action.value === true;
@@ -40,20 +49,22 @@ const SwitchDeviceTile: FC<SwitchDeviceTileProps> = ({
                         )}
                     </View>
                 )}
-                <Text
-                    style={[
-                        styles.label,
-                        layout === "list" && styles.listLabel,
-                        { color: inactive ? colors.authMuted : colors.authForeground },
-                    ]}>
-                    {inactive
-                        ? "—"
-                        : action.value === true
-                          ? "On"
-                          : action.value === false
-                            ? "Off"
-                            : "—"}
-                </Text>
+                {showValue && (
+                    <Text
+                        style={[
+                            styles.label,
+                            layout === "list" && styles.listLabel,
+                            { color: inactive ? colors.authMuted : colors.authForeground },
+                        ]}>
+                        {inactive
+                            ? "—"
+                            : action.value === true
+                              ? "On"
+                              : action.value === false
+                                ? "Off"
+                                : "—"}
+                    </Text>
+                )}
                 {!inactive && (
                     <>
                         <Switch
@@ -69,24 +80,12 @@ const SwitchDeviceTile: FC<SwitchDeviceTileProps> = ({
                     </>
                 )}
             </View>
-            {!!action.error && (
-                <Alert
-                    icon={CircleAlert}
-                    compact
-                    variant="destructive"
-                    style={styles.actionError}
-                    accessibilityRole="alert"
-                    accessibilityLiveRegion="polite">
-                    <AlertDescription compact>{action.error}</AlertDescription>
-                </Alert>
-            )}
         </View>
     );
 };
 export default SwitchDeviceTile;
 const styles = StyleSheet.create({
     content: { gap: 0 },
-    actionError: { marginTop: 12 },
     row: {
         minHeight: 48,
         flexDirection: "row",

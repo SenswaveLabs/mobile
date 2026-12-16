@@ -24,10 +24,11 @@ const alertDialogPrimitives = {
 };
 const RouteDialogStub = function RemoveAccountDialog() {};
 
-function profileModules({ user, router, focus }) {
+function profileModules({ user, params, focus }) {
     return {
         "expo-router": {
-            useRouter: () => router,
+            Stack: { Screen: "StackScreen" },
+            useLocalSearchParams: () => params,
             useFocusEffect: (callback) => {
                 focus.effect = callback;
             },
@@ -55,18 +56,21 @@ function profileModules({ user, router, focus }) {
             useSession: () => user.session,
         },
         "@/components/common/ContentSection": defaultExport("ContentSection"),
-        "@/components/common/ListRow": defaultExport("ListRow"),
+        "@/components/common/ConfirmDialog": defaultExport("ConfirmDialog"),
+        "@/components/common/TabBar": defaultExport("TabBar"),
+        "@/components/headers/DefaultHeader": defaultExport("DefaultHeader"),
+        "@/components/dataSource/DataSourcesPane": defaultExport("DataSourcesPane"),
+        "@/components/user/AppInformation": defaultExport("AppInformation"),
         "@/components/common/BottomSheetSelect": defaultExport("BottomSheetSelect"),
         "@/components/common/Dropdown": defaultExport("Dropdown"),
         "@/components/common/Divider": defaultExport("Divider"),
         "@/components/common/Text": defaultExport("Text"),
         "@/components/common/Loading": defaultExport("Loading"),
         "@/components/common/Button": defaultExport("Button"),
-        "@/components/user/UserProfileImage": defaultExport("UserProfileImage"),
         "@/components/user/RemoveAccountDialog": defaultExport(RouteDialogStub),
         "@/components/ui/alert-dialog": alertDialogPrimitives,
         "@rn-primitives/portal": { PortalHost: "PortalHost" },
-        "lucide-react-native": { ChevronRight: "ChevronRight", CircleAlert: "CircleAlert" },
+        "lucide-react-native": { CircleAlert: "CircleAlert" },
         "react-native-gesture-handler": { ScrollView: "ScrollView" },
     };
 }
@@ -77,13 +81,12 @@ function mountProfile({
     updateLanguage = async () => success(),
     getUserData = async () => ({ isSuccess: true, data, errorMessage: null }),
     removeUserAccount = async () => success(),
+    params = {},
 } = {}) {
     let userData = data;
     let focusEffect;
     const focus = { effect: undefined };
-    const paths = [];
     let sessionLogoutCalls = 0;
-    const router = { push: (path) => paths.push(path) };
     const user = {
         session: { logout: () => sessionLogoutCalls++ },
         context: () => ({
@@ -99,14 +102,27 @@ function mountProfile({
         }),
     };
     const screen = mountNativeComponent("src/app/(app)/user/profile.tsx", {
-        modules: profileModules({ user, router, focus }),
+        modules: profileModules({ user, params, focus }),
     });
     focusEffect = focus.effect;
     let blur = focusEffect?.();
 
     return {
         ...screen,
-        paths,
+        has: (type) => screen.elements().some((node) => node.type === type),
+        tab: () => screen.elements().find((node) => node.type === "TabBar").props,
+        openTab: (key) => {
+            screen
+                .elements()
+                .find((node) => node.type === "TabBar")
+                .props.onChange(key);
+            screen.render();
+        },
+        header: () =>
+            screen
+                .elements()
+                .find((node) => node.type === "StackScreen")
+                .props.options.header(),
         sessionLogoutCalls: () => sessionLogoutCalls,
         userData: () => userData,
         focus: () => {
@@ -115,7 +131,6 @@ function mountProfile({
         },
         blur: () => blur?.(),
         themeField: () => screen.elements().find((node) => node.type === "BottomSheetSelect"),
-        listRows: () => screen.elements().filter((node) => node.type === "ListRow"),
         buttons: () => screen.elements().filter((node) => node.type === "Button"),
         dialogProps: () =>
             screen.elements().find((node) => node.type?.name === "RemoveAccountDialog")?.props,
@@ -245,9 +260,7 @@ test("profile preference saves preserve exact values and ignore unchanged select
     await flush();
     assert.deepEqual(themeRequests, [ThemeMode.Dark, ThemeMode.Default]);
     assert.deepEqual(languageRequests, []);
-    const language = screen.listRows().find((row) => row.props.title === "Language");
-    assert.equal(language?.props.description, "English");
-    assert.equal(language?.props.onPress, undefined);
+    assert.match(screen.text(), /Language[\s\S]*English/);
 });
 
 test("profile mutations share a synchronous pending lock", async () => {
@@ -378,6 +391,8 @@ test("profile deletion requires confirmation and cancellation sends no request",
         onConfirm: () => confirmCalls++,
         onCancel: () => cancelCalls++,
     });
+    for (const item of ["homes", "devices", "automations", "data sources", "lose"])
+        assert.match(dialog.text(), new RegExp(item), `names ${item} before deletion`);
     const modal = dialog.elements().find((node) => node.type === "Modal");
     assert.ok(modal, "The native confirmation must own Android Back cancellation");
     modal.props.onRequestClose();
@@ -427,7 +442,7 @@ test("profile avatar keeps its decorative initial inside the circle at large tex
     const avatar = mountProfileImage();
     const target = avatar.elements().find((node) => node.type === "Pressable");
     const initial = avatar.elements().find((node) => node.type === "Text");
-    assert.equal(target.props.accessibilityLabel, "Kamil");
+    assert.equal(target.props.accessibilityLabel, "My profile");
     assert.equal(initial.props.children[0], "K");
     assert.equal(initial.props.accessible, false);
     assert.equal(initial.props.maxFontSizeMultiplier, 1);
@@ -453,16 +468,60 @@ test("profile late completions release pending without stale feedback", async ()
     assert.doesNotMatch(screen.text(), /Late theme failure/);
 });
 
-test("profile navigation preserves data source and information routes", () => {
+test("profile opens on Account and reads data sources only after their tab is opened", () => {
     const screen = mountProfile();
-    const rows = screen.listRows();
-    const dataSources = rows.find((row) => row.props.title === "Data sources");
-    const information = rows.find((row) => row.props.title === "App information");
-    assert.ok(dataSources, "Data sources should remain a native navigation row");
-    assert.ok(information, "App information should remain a native navigation row");
-    dataSources.props.onPress();
-    information.props.onPress();
-    assert.deepEqual(screen.paths, ["dataSource/list", "user/info"]);
+    assert.deepEqual(
+        Array.from(screen.tab().items, (item) => item.label),
+        ["Account", "Data sources", "About"],
+    );
+    assert.equal(screen.tab().value, "account");
+    assert.equal(screen.header().props.titlePrefix, "My profile");
+    assert.equal(screen.header().props.subtitle, "kamil@example.com");
+    assert.equal(screen.has("DataSourcesPane"), false);
+    assert.equal(screen.has("AppInformation"), false);
+
+    screen.openTab("sources");
+    assert.equal(screen.tab().value, "sources");
+    assert.equal(screen.has("DataSourcesPane"), true);
+
+    screen.openTab("about");
+    assert.equal(screen.has("AppInformation"), true);
+    assert.equal(screen.has("DataSourcesPane"), true, "an opened list stays mounted");
+
+    screen.openTab("account");
+    const signOut = () => screen.elements().find((node) => node.type === "ConfirmDialog").props;
+    screen.pressButton("Sign out");
+    screen.render();
+    assert.equal(signOut().visible, true);
+    signOut().onCancel();
+    screen.render();
+    assert.equal(signOut().visible, false);
+    assert.equal(screen.sessionLogoutCalls(), 0, "Cancel keeps the session");
+    screen.pressButton("Sign out");
+    screen.render();
+    signOut().onConfirm();
+    assert.equal(screen.sessionLogoutCalls(), 1);
+});
+
+test("profile tab can be chosen by the route, and unknown values open Account", () => {
+    const open = (tab) => mountProfile({ params: { tab } });
+    assert.equal(open("sources").tab().value, "sources");
+    assert.equal(open("sources").has("DataSourcesPane"), true);
+    assert.equal(open(["about", "ignored"]).tab().value, "about");
+    assert.equal(open("unknown").tab().value, "account");
+});
+
+test("previous data source and app information routes open the matching tab", () => {
+    for (const [file, tab] of [
+        ["src/app/(app)/dataSource/list.tsx", "sources"],
+        ["src/app/(app)/user/info.tsx", "about"],
+    ]) {
+        const { href } = mountNativeComponent(file, {
+            modules: { "expo-router": { Redirect: "Redirect" } },
+        }).output().props;
+        assert.equal(href.pathname, "/user/profile");
+        assert.equal(href.params.tab, tab);
+    }
 });
 
 test("profile missing identity can retry without exposing account mutations", async () => {
@@ -496,6 +555,7 @@ test("profile missing identity can retry without exposing account mutations", as
         },
     });
     assert.match(screen.text(), /Retry account details/);
+    assert.match(screen.text(), /after the\s+details load/);
     assert.equal(screen.themeField()?.props.disabled, true);
     screen.themeField()?.props.options[1].onPress();
     const deleteButton = screen.buttons().find((button) => button.props.name === "Delete account");

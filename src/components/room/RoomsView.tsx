@@ -23,6 +23,7 @@ const RoomsView: FC = () => {
     return (
         <ScrollView
             horizontal
+            style={styles.filters}
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.content}>
             <RoomTile id="all" name="All" disableDetails />
@@ -34,6 +35,9 @@ const RoomsView: FC = () => {
 };
 export default RoomsView;
 const styles = StyleSheet.create({
+    // The 48 dp targets add 8 dp around each 32 dp chip. Offset that and the shared list
+    // header spacing so the visible gap is 16 dp both above and below the chips.
+    filters: { marginTop: -8, marginBottom: -12 },
     content: { gap: 8, alignItems: "center" },
     empty: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
     helper: { flex: 1, minWidth: 160, fontSize: 14, lineHeight: 20 },

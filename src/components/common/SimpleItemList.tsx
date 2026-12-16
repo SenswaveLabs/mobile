@@ -30,10 +30,24 @@ const SimlpleItemList: FC<SimlpleItemListProps> = ({ items, style, ...viewProps 
                                 size="medium"
                                 color="onBackground"
                                 numberOfLines={0}
-                                style={{ maxWidth: "55%", textAlign: "right" }}>
+                                // The value sits outside the row's press target: tap acts, hold copies.
+                                selectable
+                                onPress={item.onClick}
+                                style={{
+                                    maxWidth: "55%",
+                                    textAlign: "right",
+                                    textDecorationLine: item.onClick ? "underline" : "none",
+                                }}>
                                 {item.value}
                             </Text>
+                        ) : item.onClick ? (
+                            <Icon icon="chevron-forward-outline" size={20} color="brand" />
                         ) : undefined
+                    }
+                    accessibilityLabel={
+                        item.onClick
+                            ? [item.name, item.value].filter(Boolean).join(", ")
+                            : undefined
                     }
                     onPress={item.onClick}
                 />

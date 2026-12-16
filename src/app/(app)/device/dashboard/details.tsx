@@ -1,4 +1,5 @@
 import Button from "@/components/common/Button";
+import ResourceHeader from "@/components/headers/ResourceHeader";
 import ContentSection from "@/components/common/ContentSection";
 import Loading from "@/components/common/Loading";
 import DashboardForm, {
@@ -18,6 +19,7 @@ import {
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
+import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -56,6 +58,7 @@ const Details: FC = () => {
     }>();
     const dashboardId = normalizeId(dashboardParam);
     const deviceId = normalizeId(deviceParam);
+    const deviceList = useDeviceList();
     const resourceKey = dashboardId ?? "missing-dashboard";
     const router = useRouter();
     const httpClient = useHttpClient();
@@ -341,6 +344,7 @@ const Details: FC = () => {
     const isDeleted = deletedKey === resourceKey;
     const canDelete = !isBusy && !isDeleted;
     const returnLabel = origin.current.deviceId ? "Return to device" : "Return home";
+    const deviceName = deviceList.devices.find((item) => item.id === origin.current.deviceId)?.name;
 
     return (
         <AlertDialog
@@ -351,6 +355,7 @@ const Details: FC = () => {
             }}
             asChild>
             <View style={styles.screen}>
+                <ResourceHeader name={dashboard.name} kind="Dashboard" context={[deviceName]} />
                 <NativeModal
                     visible={showDeleteDialog}
                     transparent

@@ -1,5 +1,5 @@
-import React, { FC, ReactNode } from "react";
-import { Pressable, StyleSheet, Text as NativeText } from "react-native";
+import React, { FC, ReactNode, Ref } from "react";
+import { Pressable, StyleSheet, Text as NativeText, View } from "react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
 
 interface SectionHeaderActionProps {
@@ -9,6 +9,8 @@ interface SectionHeaderActionProps {
     disabled?: boolean;
     busy?: boolean;
     onPress: () => void;
+    /** Lets a screen move accessibility focus here. */
+    buttonRef?: Ref<View>;
 }
 
 const SectionHeaderAction: FC<SectionHeaderActionProps> = ({
@@ -18,10 +20,12 @@ const SectionHeaderAction: FC<SectionHeaderActionProps> = ({
     disabled = false,
     busy = false,
     onPress,
+    buttonRef,
 }) => {
     const { colors } = useTheme().current;
     return (
         <Pressable
+            ref={buttonRef}
             cssInterop={false}
             accessibilityRole="button"
             accessibilityLabel={accessibilityLabel}

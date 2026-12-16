@@ -328,6 +328,8 @@ export const AllIcons = [
 export type IconColor =
     | "brand"
     | "onPrimary"
+    /** On the amber accent, in both themes. */
+    | "onAccent"
     | "error"
     | "warning"
     | "success"
@@ -354,6 +356,8 @@ const Icon: FC<IconProps> = ({ icon, resource, size, color = "textOnPrimary", st
                 return theme.current.colors.authForeground;
             case "onPrimary":
                 return theme.current.colors.textOnPrimary;
+            case "onAccent":
+                return theme.current.colors.authOnPrimary;
             case "error":
                 return theme.current.colors.error;
             case "warning":

@@ -95,6 +95,14 @@ test("Device details updates the saved icon baseline before list refresh, preser
     const details = mountNativeComponent("src/app/(app)/device/details.tsx", {
         modules: {
             "@/components/device/DeviceForm": "DeviceForm",
+            "@/components/device/settings/DeviceDashboardsPane": "DeviceDashboardsPane",
+            "@/components/device/settings/DevicePowerSection": "DevicePowerSection",
+            "@/components/device/settings/DeviceWidgetsPane": "DeviceWidgetsPane",
+            "@/components/device/settings/SettingsTabs": {
+                __esModule: true,
+                default: "SettingsTabs",
+                toDeviceSettingsTab: () => "overview",
+            },
             "@/components/common/ConfirmDialog": "ConfirmDialog",
             "@/components/common/FAB": "FAB",
             "@/contexts/custom/DeviceListProvider": {
@@ -135,6 +143,7 @@ test("Device details updates the saved icon baseline before list refresh, preser
             },
             "@/contexts/ToastProvider": { useToast: () => ({ success() {}, error() {} }) },
             "expo-router": {
+                Stack: { Screen: "StackScreen" },
                 useFocusEffect: (callback) => callback(),
                 useLocalSearchParams: () => ({ deviceId: "device" }),
                 useRouter: () => ({}),

@@ -234,7 +234,7 @@ create/PATCH; `mqttVersion` and `tls` are not response aliases. Save updates thi
 same validated baseline. Accepted DELETE, including a 404, removes the entire
 Overview/Settings tree before return navigation. Retained overview callbacks
 cannot start actions after unmount; failed returns retry navigation only, with
-`/dataSource/list` as the direct-entry fallback. Subscription reads
+`/dataSource/list` (which redirects to the My profile Data sources tab) as the direct-entry fallback. Subscription reads
 require an array of string-ID/string-topic rows; failed reads retain the last valid
 collection for that broker and expose a GET-only Retry. Previous-broker rows stay
 hidden immediately after an ID change. These are client validation boundaries,
@@ -311,8 +311,8 @@ clients expect string arrays and reject the object catalogs.
 ## Authentication flow
 
 - Email/password, Google OAuth, register + email confirmation, forgot/reset password.
-- Token type: Bearer JWT. Access + refresh tokens stored in `expo-secure-store` when `rememberMe` is on.
-- App start: check API compatibility → auto-login via stored refresh token.
+- Token type: Bearer JWT. Access + refresh tokens stored in `expo-secure-store` only when `rememberMe` is on, including after a token refresh; app start deletes leftovers when it is off.
+- App start: check API compatibility → auto-login via stored refresh token. Restore `rememberMe` from storage first and store the returned tokens, otherwise the saved refresh token expires (14 days by default in ASP.NET Identity) despite regular use.
 - After any successful login → redirect to `/consents` (consent gate).
 
 **Consent flow**
@@ -356,4 +356,4 @@ Hub: `signalr/liveupdates/live`. Connects when authenticated. Auth via `accessTo
 | `dataSourceStateUpdate` | `{ dataSourceId, state }` | Update DataSource state in active home |
 
 Also `"AccessNotGrantedToHome"` `(homeId, message)` — logged only, no redirect.
-Context: `useLiveUpdate()` → `addDeviceTileCallback(deviceId, cb)`, `addHomeDataSourceCallback(cb)`.
+Context: `useLiveUpdate()` → `addDeviceTileCallback(deviceId, cb)` (several listeners per device; returns an unsubscribe), `addHomeDataSourceCallback(cb)`.

@@ -3,8 +3,9 @@ import Loading from "@/components/common/Loading";
 import BrokerClient from "@/components/dataSource/brokers/BrokerClient";
 import DataSourceDetailsSection from "@/components/dataSource/sections/DataSourceDetailsSection";
 import BrokerSubscriptions from "@/components/dataSource/subscriptions/BrokerSubscriptions";
+import ResourceHeader from "@/components/headers/ResourceHeader";
+import TabBar, { TabBarItem } from "@/components/common/TabBar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text } from "@/components/ui/text";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
@@ -15,6 +16,11 @@ import React, { FC, useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
 type DetailsTab = "Overview" | "Settings";
+
+const detailsTabs: TabBarItem<DetailsTab>[] = [
+    { key: "Overview", label: "Overview" },
+    { key: "Settings", label: "Settings" },
+];
 
 const isDataSource = (value: unknown, id: string): value is DataSourceDto => {
     if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -131,54 +137,12 @@ const DetailsPage: FC = () => {
         if (active.current && currentId.current === updated.id) setDataSource(updated);
     };
 
-    const detailsHeader = dataSource && (
-        <View style={styles.detailsHeader}>
-            <View style={styles.identity}>
-                <Text
-                    accessibilityRole="header"
-                    style={[styles.name, { color: colors.authForeground }]}
-                    selectable>
-                    {dataSource.name}
-                </Text>
-                <Text selectable style={[styles.endpoint, { color: colors.authMuted }]}>
-                    {dataSource.url}:{dataSource.port}
-                </Text>
-            </View>
-            <TabsList
-                className="h-auto min-h-12 w-full flex-row items-stretch justify-start rounded-none bg-transparent p-0"
-                style={styles.tabsList}>
-                {(["Overview", "Settings"] as const).map((item) => (
-                    <TabsTrigger
-                        key={item}
-                        value={item}
-                        accessibilityLabel={item}
-                        className="h-auto min-h-12 flex-1 rounded-none border-0 bg-transparent px-0 py-0 shadow-none active:opacity-70"
-                        android_ripple={{ color: colors.authBorder }}
-                        style={[
-                            styles.tabTrigger,
-                            tab === item && {
-                                borderBottomWidth: 2,
-                                borderBottomColor: colors.authForeground,
-                            },
-                        ]}>
-                        <Text
-                            style={[
-                                styles.tabLabel,
-                                { color: tab === item ? colors.authForeground : colors.authMuted },
-                            ]}>
-                            {item}
-                        </Text>
-                    </TabsTrigger>
-                ))}
-            </TabsList>
-        </View>
-    );
-
     if (deletedId && deletedId === id) {
         return (
             <ScrollView
                 style={[styles.screen, { backgroundColor: colors.background }]}
                 contentContainerStyle={styles.returnContent}>
+                <ResourceHeader kind="Data source" />
                 <Alert accessibilityRole="alert" accessibilityLiveRegion="polite" icon={Info}>
                     <AlertDescription>Data source deleted.</AlertDescription>
                 </Alert>
@@ -200,6 +164,7 @@ const DetailsPage: FC = () => {
     if (loading || (dataSource && dataSource.id !== id)) {
         return (
             <View style={[styles.stateContainer, { backgroundColor: colors.background }]}>
+                <ResourceHeader kind="Data source" />
                 <Loading activityColor="textOnBackground" />
                 <Text style={[styles.stateLabel, { color: colors.authForeground }]}>
                     Loading data source…
@@ -216,6 +181,7 @@ const DetailsPage: FC = () => {
                     styles.stateContent,
                     { backgroundColor: colors.background },
                 ]}>
+                <ResourceHeader kind="Data source" />
                 <Alert accessibilityRole="alert" variant="destructive" icon={CircleAlert}>
                     <AlertDescription>
                         {loadError || "Couldn't load this data source. Try again."}
@@ -234,51 +200,37 @@ const DetailsPage: FC = () => {
 
     return (
         <View style={[styles.screen, { backgroundColor: colors.background }]}>
+            <ResourceHeader name={dataSource.name} kind="Data source" />
+            <TabBar
+                items={detailsTabs}
+                value={tab}
+                onChange={setTab}
+                accessibilityLabel="Data source sections"
+            />
             <View style={styles.measure}>
-                <Tabs
-                    value={tab}
-                    onValueChange={(value) => setTab(value as DetailsTab)}
-                    style={styles.tabsRoot}>
-                    <TabsContent
-                        value="Overview"
-                        forceMount
-                        style={[styles.panel, tab === "Overview" ? styles.visible : styles.hidden]}
-                        accessibilityElementsHidden={tab !== "Overview"}
-                        importantForAccessibility={
-                            tab === "Overview" ? "auto" : "no-hide-descendants"
-                        }>
-                        <ScrollView
-                            style={styles.overviewScroll}
-                            contentContainerStyle={styles.overviewContent}
-                            keyboardShouldPersistTaps="handled">
-                            {detailsHeader}
-                            <BrokerClient id={dataSource.id} />
-                            <BrokerSubscriptions id={dataSource.id} />
-                        </ScrollView>
-                    </TabsContent>
+                <View style={tab === "Overview" ? styles.screen : styles.hidden}>
+                    <ScrollView
+                        style={styles.screen}
+                        contentContainerStyle={styles.overviewContent}
+                        keyboardShouldPersistTaps="handled">
+                        <BrokerClient id={dataSource.id} />
+                        <BrokerSubscriptions id={dataSource.id} />
+                    </ScrollView>
+                </View>
 
-                    <TabsContent
-                        value="Settings"
-                        forceMount
-                        style={[styles.panel, tab === "Settings" ? styles.visible : styles.hidden]}
-                        accessibilityElementsHidden={tab !== "Settings"}
-                        importantForAccessibility={
-                            tab === "Settings" ? "auto" : "no-hide-descendants"
-                        }>
-                        <DataSourceDetailsSection
-                            key={dataSource.id}
-                            dataSource={dataSource}
-                            header={detailsHeader}
-                            onSaved={saved}
-                            onDeleted={() => {
-                                if (!active.current || currentId.current !== dataSource.id) return;
-                                deleted.current = dataSource.id;
-                                setDeletedId(dataSource.id);
-                                returnToList();
-                            }}
-                        />
-                    </TabsContent>
-                </Tabs>
+                <View style={tab === "Settings" ? styles.screen : styles.hidden}>
+                    <DataSourceDetailsSection
+                        key={dataSource.id}
+                        dataSource={dataSource}
+                        onSaved={saved}
+                        onDeleted={() => {
+                            if (!active.current || currentId.current !== dataSource.id) return;
+                            deleted.current = dataSource.id;
+                            setDeletedId(dataSource.id);
+                            returnToList();
+                        }}
+                    />
+                </View>
             </View>
         </View>
     );
@@ -290,36 +242,8 @@ const styles = StyleSheet.create({
     screen: { flex: 1 },
     returnContent: { width: "100%", maxWidth: 448, alignSelf: "center", padding: 24, gap: 16 },
     measure: { flex: 1, width: "100%", maxWidth: 448, alignSelf: "center" },
-    tabsRoot: { flex: 1 },
-    detailsHeader: { gap: 24 },
-    identity: { gap: 8 },
-    tabsList: {
-        flexDirection: "row",
-        alignItems: "stretch",
-        justifyContent: "flex-start",
-        minHeight: 48,
-        gap: 24,
-        paddingHorizontal: 0,
-    },
-    tabTrigger: {
-        flex: 1,
-        minHeight: 48,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingHorizontal: 8,
-        paddingVertical: 4,
-        borderWidth: 0,
-        borderRadius: 0,
-        backgroundColor: "transparent",
-    },
-    tabLabel: { fontSize: 14, lineHeight: 20, fontWeight: "600", textAlign: "center" },
-    panel: { flex: 1, minHeight: 0 },
-    visible: { display: "flex" },
     hidden: { display: "none" },
-    overviewScroll: { flex: 1 },
-    overviewContent: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 16 },
-    name: { fontSize: 24, lineHeight: 32, fontWeight: "600", flexShrink: 1 },
-    endpoint: { fontSize: 14, lineHeight: 20, flexShrink: 1 },
+    overviewContent: { paddingHorizontal: 16, paddingVertical: 16 },
     stateContainer: {
         flex: 1,
         justifyContent: "center",

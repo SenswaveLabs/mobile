@@ -42,7 +42,6 @@ interface BrokerSettings {
 interface DataSourceFormProps {
     edit?: boolean;
     disabled?: boolean;
-    header?: React.ReactNode;
     onClick: (values: DataSourceFormValues) => Promise<void>;
     children?: React.ReactNode;
 
@@ -57,7 +56,6 @@ interface DataSourceFormProps {
 export const DataSourceForm: FC<DataSourceFormProps> = ({
     edit = false,
     disabled = false,
-    header,
     onClick,
     children,
     initServer,
@@ -389,11 +387,9 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
                 }>
                 {edit ? (
                     <View style={styles.settingsContent}>
-                        {header}
                         <FormSection
                             title="Connection"
                             helper="Update broker details. Credentials verify the connection and are not saved."
-                            separated
                             actions={
                                 <>
                                     {(!!submitError || !!success) && (
@@ -480,7 +476,7 @@ export const DataSourceForm: FC<DataSourceFormProps> = ({
 const styles = StyleSheet.create({
     container: { flex: 1 },
     scrollContainer: { flex: 1, margin: 0 },
-    settingsContentContainer: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 16 },
+    settingsContentContainer: { paddingHorizontal: 16, paddingVertical: 16 },
     settingsContent: { width: "100%" },
     createContent: {
         flexGrow: 1,

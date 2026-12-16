@@ -1,3 +1,4 @@
+import ResourceHeader from "@/components/headers/ResourceHeader";
 import AutomationForm from "@/components/automations/AutomationForm";
 import Button from "@/components/common/Button";
 import ContentSection from "@/components/common/ContentSection";
@@ -602,6 +603,11 @@ const Details: FC = () => {
             }}
             asChild>
             <View style={styles.screen}>
+                <ResourceHeader
+                    name={details?.name}
+                    kind="Automation"
+                    context={[details?.isEnabled ? "Enabled" : "Disabled"]}
+                />
                 <NativeModal
                     visible={deleteDialogOpen}
                     transparent

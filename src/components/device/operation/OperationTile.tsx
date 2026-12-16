@@ -1,4 +1,4 @@
-import { View, StyleSheet, Text } from "react-native";
+import { Pressable, View, StyleSheet, Text } from "react-native";
 import React, { FC } from "react";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { useRouter } from "expo-router";
@@ -11,7 +11,7 @@ interface OperationTileProps {
     name: string;
     type: OperationType;
     disablePress?: boolean;
-    variant?: "list";
+    variant?: "list" | "header";
     separator?: boolean;
 }
 
@@ -21,6 +21,7 @@ const OperationTile: FC<OperationTileProps> = ({
     name,
     type,
     disablePress = false,
+    variant = "list",
     separator = false,
 }: OperationTileProps) => {
     const router = useRouter();
@@ -53,14 +54,40 @@ const OperationTile: FC<OperationTileProps> = ({
         });
     };
 
+    if (variant === "header")
+        return (
+            <Pressable
+                cssInterop={false}
+                accessibilityRole={disablePress ? "header" : "button"}
+                accessibilityLabel={`${name}, operation, ${type}`}
+                accessibilityHint={disablePress ? undefined : "Opens operation details"}
+                disabled={disablePress}
+                onPress={onOperationClicked}
+                style={({ pressed }) => [styles.header, pressed && styles.pressed]}>
+                <View style={[styles.typeIcon, { backgroundColor: colors.authForeground }]}>
+                    <Text style={[styles.letter, { color: colors.authBackground }]}>{letter}</Text>
+                </View>
+                <View style={styles.headerText}>
+                    <Text
+                        style={[styles.headerTitle, { color: colors.authForeground }]}
+                        numberOfLines={2}>
+                        {name}
+                    </Text>
+                    <Text style={[styles.headerMeta, { color: colors.authMuted }]}>
+                        Operation · {type}
+                    </Text>
+                </View>
+            </Pressable>
+        );
+
     return (
         <ListRow
             title={name}
             separator={separator}
             description={type}
             leading={
-                <View style={[styles.typeIcon, { backgroundColor: colors.authFieldBackground }]}>
-                    <Text style={[styles.letter, { color: colors.authForeground }]}>{letter}</Text>
+                <View style={[styles.typeIcon, { backgroundColor: colors.authForeground }]}>
+                    <Text style={[styles.letter, { color: colors.authBackground }]}>{letter}</Text>
                 </View>
             }
             onPress={onOperationClicked}
@@ -70,11 +97,16 @@ const OperationTile: FC<OperationTileProps> = ({
 };
 
 const styles = StyleSheet.create({
-    letter: { fontSize: 14, lineHeight: 20 },
+    letter: { fontSize: 13, lineHeight: 18, fontWeight: "700" },
+    header: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12 },
+    headerText: { flex: 1, minWidth: 0 },
+    headerTitle: { fontSize: 16, lineHeight: 22, fontWeight: "600" },
+    headerMeta: { fontSize: 12, lineHeight: 16 },
+    pressed: { opacity: 0.72 },
     typeIcon: {
-        width: 40,
-        height: 40,
-        borderRadius: 8,
+        width: 28,
+        height: 28,
+        borderRadius: 14,
         justifyContent: "center",
         alignItems: "center",
     },

@@ -52,17 +52,17 @@ const ProfileHeader: FC = () => {
             ) : (
                 <View style={styles.spacer} />
             )}
-            {!homes.loading && home ? (
+            {!homes.loading && home && (
                 <Pressable
                     cssInterop={false}
                     accessibilityRole="button"
-                    accessibilityLabel="Home details"
+                    accessibilityLabel="Home settings"
                     onPress={() => router.push("home/details")}
-                    style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
+                    style={({ pressed }) => [styles.settings, pressed && styles.pressed]}>
                     <Icon icon="settings-outline" size={22} color="brand" />
                 </Pressable>
-            ) : null}
-            <UserProfileImage size={48} enableNavigation />
+            )}
+            <UserProfileImage size={48} />
         </View>
     );
 };
@@ -92,13 +92,7 @@ const styles = StyleSheet.create({
         minHeight: 20,
     },
     statusText: { flexShrink: 1, fontSize: 12, lineHeight: 18 },
-    iconButton: {
-        minWidth: 48,
-        minHeight: 48,
-        alignItems: "center",
-        justifyContent: "center",
-        borderRadius: 8,
-    },
+    settings: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
     spacer: { flex: 1 },
     pressed: { opacity: 0.72 },
 });

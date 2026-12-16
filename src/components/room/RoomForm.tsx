@@ -132,12 +132,7 @@ const RoomForm: FC<RoomFormProps> = ({
             style={styles.screen}
             contentContainerStyle={[styles.content, edit && styles.editContent]}>
             {edit ? (
-                <FormSection
-                    title="Room details"
-                    helper={`Update this room's name in “${homeName}”.`}
-                    actions={actions}>
-                    {field}
-                </FormSection>
+                <FormSection actions={actions}>{field}</FormSection>
             ) : (
                 <>
                     <View style={styles.fields}>

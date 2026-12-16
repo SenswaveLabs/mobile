@@ -105,11 +105,9 @@ const WidgetForm: FC<WidgetFormProps> = ({
             keyboardShouldPersistTaps="handled">
             <View style={styles.content}>
                 <FormSection
-                    title={edit ? "Widget details" : "Create widget"}
+                    title={edit ? undefined : "Create widget"}
                     helper={
-                        edit
-                            ? "View the saved configuration for this widget."
-                            : "Choose how this operation appears on your dashboards."
+                        edit ? undefined : "Choose how this operation appears on your dashboards."
                     }>
                     {field("Operation", operation.name, operation.type)}
                     {edit ? (

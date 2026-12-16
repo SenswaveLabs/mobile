@@ -262,19 +262,20 @@ const BrokerClient: FC<BrokerClientProps> = ({ id }) => {
     return (
         <ContentSection
             title="Broker client"
-            separated
             headerAction={
-                loading ? (
-                    <NativeText style={[styles.status, { color: colors.authMuted }]}>
-                        Loading status…
-                    </NativeText>
-                ) : client ? (
-                    <DataSourceState connectionStatus={client.connectionStatus} />
-                ) : (
-                    <NativeText style={[styles.status, { color: colors.error }]}>
-                        Status unavailable
-                    </NativeText>
-                )
+                <View style={styles.statusSlot}>
+                    {loading ? (
+                        <NativeText style={[styles.status, { color: colors.authMuted }]}>
+                            Loading status…
+                        </NativeText>
+                    ) : client ? (
+                        <DataSourceState connectionStatus={client.connectionStatus} />
+                    ) : (
+                        <NativeText style={[styles.status, { color: colors.error }]}>
+                            Status unavailable
+                        </NativeText>
+                    )}
+                </View>
             }>
             <View style={styles.body}>
                 {!!loadError && (
@@ -336,6 +337,8 @@ const BrokerClient: FC<BrokerClientProps> = ({ id }) => {
 export default BrokerClient;
 
 const styles = StyleSheet.create({
+    // ContentSection aligns its title with the middle of a 48 dp action.
+    statusSlot: { minHeight: 48, justifyContent: "center" },
     status: { fontSize: 14, lineHeight: 20, flexShrink: 1 },
     body: { gap: 16 },
     feedback: { gap: 16 },

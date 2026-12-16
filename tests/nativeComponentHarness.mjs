@@ -207,6 +207,21 @@ export function mountNativeComponent(
         Platform: { select: (values) => values.default },
         useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }),
         AccessibilityInfo: { announceForAccessibility: () => {} },
+        Keyboard: { dismiss: () => {} },
+    };
+    // Entrance builders chain; animated values settle at once.
+    const entrance = new Proxy({}, { get: (_target, _name, self) => () => self });
+    const reanimated = {
+        __esModule: true,
+        default: { View: "Animated.View", Text: "Animated.Text" },
+        Easing: { bezier: () => (value) => value },
+        ReduceMotion: { System: "system" },
+        FadeInLeft: entrance,
+        FadeInRight: entrance,
+        interpolateColor: (value, _input, output) => output[value ? 1 : 0],
+        useSharedValue: (value) => react.useRef({ value }).current,
+        useAnimatedStyle: (style) => style(),
+        withTiming: (value) => value,
     };
     const cache = new Map();
     function load(filePath) {
@@ -238,11 +253,14 @@ export function mountNativeComponent(
                         "List",
                     ].map((name) => [name, name]),
                 );
+            if (name === "react-native-reanimated") return reanimated;
             if (name === "react-native-keyboard-controller")
                 return {
                     KeyboardAwareScrollView: "KeyboardAwareScrollView",
                     KeyboardAvoidingView: "KeyboardAvoidingView",
                 };
+            if (name === "react-native-safe-area-context")
+                return { useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) };
             if (name.includes("ThemeProvider"))
                 return { useTheme: () => ({ current: { colors: {} } }) };
             if (name.endsWith("/ui/alert"))
@@ -276,6 +294,7 @@ export function mountNativeComponent(
             React: react,
             Error,
             requestAnimationFrame: (callback) => callback(),
+            cancelAnimationFrame: () => {},
             ...timers,
         });
         cache.set(path, module.exports);
