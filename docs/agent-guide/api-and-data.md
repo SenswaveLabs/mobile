@@ -214,6 +214,16 @@ dashboard and collection request. The context keeps its existing `refresh` and
 `smartRefresh` signatures. This identity and local recovery state do not change
 server contracts.
 
+Widget creation reads `GET v1/devices/widgets/types?operationId={operationId}`
+together with the operation. The response is `{ operationId, available: [{ type }],
+unavailable: [{ type, unavailabilityReasons: [{ code, description }] }] }`. The
+backend decides which types fit, including Slider range requirements; do not copy
+those rules into the app. `parseWidgetTypeAvailability` requires a matching
+operation ID and valid entries, and drops types without a creation form, such as
+`TimeSeriesGraph`. A failed or malformed read, or no remaining available type,
+blocks creation with local Retry. "Available" means only that the type fits, so the
+POST can still fail. Widget details do not read this endpoint.
+
 Dashboard placement uses `PUT v1/devices/dashboards/{dashboardId}/widgets` with
 `{ widgetId, row, column, rowSpan, columnSpan }`. This endpoint adds a placement;
 it rejects a widget ID already on the dashboard and does not update its geometry.

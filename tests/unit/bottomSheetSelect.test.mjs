@@ -471,3 +471,29 @@ test("compact color tiles retain the accessible value without clipping its text"
         true,
     );
 });
+
+test("a disabled option explains itself and neither selects nor closes the sheet", () => {
+    const chosen = [];
+    const form = mountSelect({
+        choices: [
+            { label: "Button", selected: true, onPress: () => {} },
+            {
+                label: "Slider",
+                description: "Range is missing.",
+                disabled: true,
+                selected: false,
+                onPress: () => chosen.push("Slider"),
+            },
+        ],
+    });
+    open(form);
+    const option = elements(form).find(
+        (node) => node.props?.accessibilityLabel === "Slider, Range is missing.",
+    );
+    assert.equal(option.props.disabled, true);
+    assert.equal(option.props.accessibilityState.disabled, true);
+    option.props.onPress();
+    form.render();
+    assert.deepEqual(chosen, []);
+    assert.equal(modal(form).props.visible, true);
+});

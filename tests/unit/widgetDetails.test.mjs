@@ -18,8 +18,21 @@ const widget = {
     configuration: { step: 1 },
 };
 const response = (value) => ({ isSuccess: true, response: { json: async () => value } });
+const typesPath = "v1/devices/widgets/types?operationId=";
+const widgetTypes = (operationId) => ({
+    operationId,
+    available: [{ type: "Button" }, { type: "Slider" }, { type: "TimeSeriesGraph" }],
+    unavailable: [
+        {
+            type: "Switch",
+            unavailabilityReasons: [{ code: "OperationTypeNotSupported", description: "No." }],
+        },
+    ],
+});
 
-function mountProvider(get) {
+function mountProvider(read, readTypes = async (id) => response(widgetTypes(id))) {
+    const get = (path) =>
+        path.startsWith(typesPath) ? readTypes(path.slice(typesPath.length)) : read(path);
     const provider = mountNativeComponent("src/contexts/custom/WidgetDetailsProvider.tsx", {
         exportName: "WidgetDetailsProvider",
         props: { children: null },
@@ -47,6 +60,60 @@ test("widget initialization exposes retryable failure and accepts a later valid 
     await context().initializeForAdd("operation-a");
     assert.equal(context().operation.id, "operation-a");
     assert.equal(context().loadError, "");
+});
+
+test("widget creation takes its types from the API and hides types without a form", async () => {
+    const { context } = mountProvider(async () => response(operation));
+    await context().initializeForAdd("operation-a");
+    assert.deepEqual(JSON.parse(JSON.stringify(context().widgetTypes)), {
+        available: ["Button", "Slider"],
+        unavailable: [{ type: "Switch", reason: "No." }],
+    });
+    assert.equal(context().widget.type, "Button");
+
+    const { context: withoutButton } = mountProvider(
+        async () => response(operation),
+        async (id) => response({ ...widgetTypes(id), available: [{ type: "Slider" }] }),
+    );
+    await withoutButton().initializeForAdd("operation-a");
+    assert.equal(withoutButton().widget.type, "Slider");
+});
+
+test("failed, malformed or foreign widget types block creation until Retry succeeds", async () => {
+    const valid = widgetTypes("operation-a");
+    for (const bad of [
+        { isSuccess: false },
+        response(null),
+        response({ ...valid, operationId: "operation-b" }),
+        response({ ...valid, available: undefined }),
+        response({ ...valid, available: [null] }),
+        response({ ...valid, available: [] }),
+        response({ ...valid, unavailable: [{ type: "Switch" }] }),
+        response({ ...valid, unavailable: [{ type: "Switch", unavailabilityReasons: [null] }] }),
+    ]) {
+        let result = bad;
+        const { context } = mountProvider(
+            async () => response(operation),
+            async () => result,
+        );
+        await context().initializeForAdd("operation-a");
+        assert.equal(context().widget, undefined);
+        assert.match(context().loadError, /load/);
+        result = response(valid);
+        await context().initializeForAdd("operation-a");
+        assert.equal(context().loadError, "");
+        assert.equal(context().widget.type, "Button");
+    }
+});
+
+test("widget details do not read widget types", async () => {
+    const { context } = mountProvider(
+        async (path) => response(path.includes("widgets/") ? widget : operation),
+        async () => assert.fail("Details must not read widget types"),
+    );
+    await context().initializeForDisplay("widget-a");
+    assert.equal(context().widget.id, "widget-a");
+    assert.equal(context().widgetTypes, undefined);
 });
 
 test("widget reads reject mismatched identity and missing configuration", async () => {

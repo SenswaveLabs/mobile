@@ -293,6 +293,8 @@ return recovery is scrollable and cannot repeat POST or list refresh.
   every widget type. Preserve exact operation option/icon keys and command
   values; trim Name to 3–64 characters. Pending requests guard draft changes and
   duplicates, errors stay inline, and accepted creation can only return once.
+  The type sheet lists the API's available types first, then unavailable types as
+  disabled options with the API's reason below the label.
   Read failures offer Retry. Display cannot mount configuration routes or their
   reads; retained mutations recheck current permission and routed identity.
 - Widget details remain read-only. Show configuration and Enabled/Disabled status,
@@ -617,6 +619,8 @@ hardware Back. Follow [Validation](validation.md) and report unverified behavior
   Keep the modal mounted until exit completes and restore accessibility focus
   after dismissal. Options have 56 dp minimum height with 8 dp gaps; the panel
   has 24 dp horizontal padding and 24 dp below its options plus the bottom safe area.
+  An option can be `disabled` with a muted `description` that explains why; the
+  description is part of its accessible name, and a tap neither selects nor closes.
 - Keep home-settings headings and descriptions together. Location and linked-source
   actions share wrapping rows; current-location lookup uses `brand-ghost`, and
   Delete/Leave spans the available width. Data-source loading has a visible label

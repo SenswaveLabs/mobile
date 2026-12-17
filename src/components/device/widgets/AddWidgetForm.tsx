@@ -106,7 +106,7 @@ const AddWidgetForm: FC<AddWidgetFormProps> = ({ operationId, deviceId }) => {
             <View style={styles.recovery}>
                 <Alert icon={CircleAlert} variant="destructive" accessibilityRole="alert">
                     <AlertDescription>
-                        {details.loadError || "Couldn't load the operation. Try again."}
+                        {details.loadError || "Couldn't load the widget options. Try again."}
                     </AlertDescription>
                 </Alert>
                 <Button

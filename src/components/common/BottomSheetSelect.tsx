@@ -31,6 +31,9 @@ import { useTheme } from "@/contexts/ThemeProvider";
 
 interface BottomSheetSelectOption {
     label: string;
+    /** Secondary line, for example why a disabled option cannot be chosen. */
+    description?: string;
+    disabled?: boolean;
     selected: boolean;
     onPress: () => void;
 }
@@ -316,15 +319,19 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
                                           key={`${option.label}-${index}`}
                                           ref={option.selected ? selectedOptionRef : undefined}
                                           cssInterop={false}
-                                          disabled={disabled}
+                                          disabled={disabled || option.disabled}
                                           onPress={() => {
-                                              if (disabled || !close()) return;
+                                              if (disabled || option.disabled || !close()) return;
                                               if (!option.selected) option.onPress();
                                           }}
                                           accessibilityRole="radio"
-                                          accessibilityLabel={option.label}
+                                          accessibilityLabel={
+                                              option.description
+                                                  ? `${option.label}, ${option.description}`
+                                                  : option.label
+                                          }
                                           accessibilityState={{
-                                              disabled,
+                                              disabled: disabled || !!option.disabled,
                                               selected: option.selected,
                                               checked: option.selected,
                                           }}
@@ -335,17 +342,34 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
                                               },
                                               pressed && !disabled && styles.pressed,
                                           ]}>
-                                          <Text
-                                              style={[
-                                                  styles.optionLabel,
-                                                  {
-                                                      color: option.selected
-                                                          ? colors.authOnPrimary
-                                                          : colors.authForeground,
-                                                  },
-                                              ]}>
-                                              {option.label}
-                                          </Text>
+                                          <View style={styles.optionText}>
+                                              <Text
+                                                  style={[
+                                                      styles.optionLabel,
+                                                      {
+                                                          color: option.selected
+                                                              ? colors.authOnPrimary
+                                                              : option.disabled
+                                                                ? colors.authMuted
+                                                                : colors.authForeground,
+                                                      },
+                                                  ]}>
+                                                  {option.label}
+                                              </Text>
+                                              {!!option.description && (
+                                                  <Text
+                                                      style={[
+                                                          styles.optionDescription,
+                                                          {
+                                                              color: option.selected
+                                                                  ? colors.authOnPrimary
+                                                                  : colors.authMuted,
+                                                          },
+                                                      ]}>
+                                                      {option.description}
+                                                  </Text>
+                                              )}
+                                          </View>
                                           {variant === "tile" ? (
                                               option.selected ? (
                                                   <CircleDot
@@ -471,6 +495,8 @@ const styles = StyleSheet.create({
         alignItems: "center",
         gap: 12,
     },
-    optionLabel: { flex: 1, fontSize: 16 },
+    optionText: { flex: 1, gap: 4 },
+    optionLabel: { fontSize: 16 },
+    optionDescription: { fontSize: 14, lineHeight: 20 },
     pressed: { opacity: 0.72 },
 });

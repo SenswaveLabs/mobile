@@ -5,11 +5,7 @@ import BottomSheetSelect from "@/components/common/BottomSheetSelect";
 import Button from "@/components/common/Button";
 import FormSection from "@/components/common/FormSection";
 import Input from "@/components/common/Input";
-import {
-    useWidgetDetails,
-    supportedWidgetTypes,
-    type AddWidgetDto,
-} from "@/contexts/custom/WidgetDetailsProvider";
+import { useWidgetDetails, type AddWidgetDto } from "@/contexts/custom/WidgetDetailsProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { keyboardOffset } from "@/styles/defaultStyles";
 import type { WidgetType } from "@/types/DeviceTypes";
@@ -49,7 +45,7 @@ const WidgetForm: FC<WidgetFormProps> = ({
     const busy = pending || submittingState;
     const widget = details.widget;
     const operation = details.operation;
-    const types = operation ? (supportedWidgetTypes[operation.type] ?? []) : [];
+    const { available = [], unavailable = [] } = details.widgetTypes ?? {};
 
     useEffect(() => {
         if (!edit) details.validateDto();
@@ -81,6 +77,7 @@ const WidgetForm: FC<WidgetFormProps> = ({
     const changeType = (type: WidgetType) => {
         if (edit || disabled || busy || submitting.current || !widget || type === widget.type)
             return;
+        if (!available.includes(type)) return;
         details.setAdditionalValidation(null);
         details.setWidget({ ...widget, type, configuration: {} });
         onChange?.();
@@ -140,11 +137,20 @@ const WidgetForm: FC<WidgetFormProps> = ({
                             sheetTitle="Choose widget type"
                             value={widget.type}
                             disabled={disabled || busy}
-                            options={types.map((type) => ({
-                                label: type,
-                                selected: widget.type === type,
-                                onPress: () => changeType(type),
-                            }))}
+                            options={[
+                                ...available.map((type) => ({
+                                    label: type,
+                                    selected: widget.type === type,
+                                    onPress: () => changeType(type),
+                                })),
+                                ...unavailable.map(({ type, reason }) => ({
+                                    label: type,
+                                    description: reason,
+                                    disabled: true,
+                                    selected: false,
+                                    onPress: () => {},
+                                })),
+                            ]}
                         />
                     )}
                     {edit && field("Status", widget.enabled ? "Enabled" : "Disabled")}
