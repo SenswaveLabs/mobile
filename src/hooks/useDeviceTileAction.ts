@@ -6,6 +6,7 @@ import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useOptimisticActions } from "@/contexts/OptimisticActionProvider";
 import { useTileFeedback } from "@/contexts/custom/TileFeedbackContext";
 import { isConsumedDevice } from "@/utils/deviceReadings";
+import { ApiErrorCodes, isConflictWithCode, operationNotLinkedMessage } from "@/utils/apiErrors";
 
 interface DeviceTileActionProps {
     deviceId: string;
@@ -133,7 +134,12 @@ export const useDeviceTileAction = ({
                 const result = await httpClient.post(`v1/devices/${deviceId}/tile/action`, {
                     value: next,
                 });
-                if (!result.isSuccess) throw new Error("Device action failed");
+                if (!result.isSuccess)
+                    throw new Error(
+                        (await isConflictWithCode(result, ApiErrorCodes.OperationNotLinked))
+                            ? operationNotLinkedMessage
+                            : "Device action failed",
+                    );
                 const response: unknown = result.response ? await result.response.json() : null;
                 if (currentIdentity.current !== identity) return;
                 if (result.response && !isConsumedDevice(response, deviceId))
@@ -145,12 +151,17 @@ export const useDeviceTileAction = ({
                         ...response,
                         tile: { ...response.tile, value: next },
                     });
-            } catch {
+            } catch (error) {
                 if (currentIdentity.current === identity)
-                    setError("Couldn't change this device. Previous value restored.", {
-                        kind: "command",
-                        value: next,
-                    });
+                    setError(
+                        error instanceof Error && error.message === operationNotLinkedMessage
+                            ? `${operationNotLinkedMessage} Previous value restored.`
+                            : "Couldn't change this device. Previous value restored.",
+                        {
+                            kind: "command",
+                            value: next,
+                        },
+                    );
             } finally {
                 version.current++;
                 submitting.current = false;

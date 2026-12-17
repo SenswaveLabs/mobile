@@ -11,6 +11,7 @@ import { useHttpClient } from "../HttpClientProvider";
 import { useHomes } from "../domain/HomeProvider";
 import { ListResponse } from "@/utils/httpClient";
 import { AutomationDto } from "@/types/AutomationsTypes";
+import { AutomationReviewEvent, isAutomationReviewField } from "@/utils/automationReview";
 
 const AutomationListUrl: string = "v1/automations/display?homeId=";
 const loadError = "Couldn't load automations. Try again.";
@@ -21,6 +22,15 @@ interface AutomationListContextProps {
     loading: boolean;
     error?: string;
     refresh(expectedHomeId?: string): Promise<boolean>;
+    /** Latest `automationRequiresReview` live update for the current home, until dismissed. */
+    reviewNotice?: ReviewNotice;
+    notifyReview(event: AutomationReviewEvent): void;
+    dismissReviewNotice(): void;
+}
+
+export interface ReviewNotice extends AutomationReviewEvent {
+    /** Increases with every accepted live update so repeated events are observable. */
+    sequence: number;
 }
 
 interface AutomationListState {
@@ -36,6 +46,9 @@ const AutomationListContext = createContext<AutomationListContextProps>({
     loading: false,
     error: undefined,
     refresh: async () => false,
+    reviewNotice: undefined,
+    notifyReview: () => {},
+    dismissReviewNotice: () => {},
 });
 
 export const useAutomationList = () => useContext(AutomationListContext);
@@ -51,6 +64,17 @@ const AutomationListProvider: FC<PropsWithChildren> = ({ children }) => {
         automations: [],
         loading: false,
     });
+    const [reviewNotice, setReviewNotice] = useState<ReviewNotice>();
+    const reviewSequence = useRef(0);
+
+    const notifyReview = (event: AutomationReviewEvent) => {
+        const currentHomeId = homeIdRef.current;
+        if (!currentHomeId || event.homeId !== currentHomeId) return;
+        setReviewNotice({ ...event, sequence: ++reviewSequence.current });
+        void refresh(currentHomeId);
+    };
+
+    const dismissReviewNotice = () => setReviewNotice(undefined);
 
     const refresh = async (expectedHomeId?: string): Promise<boolean> => {
         const currentHomeId = homeIdRef.current;
@@ -88,7 +112,8 @@ const AutomationListProvider: FC<PropsWithChildren> = ({ children }) => {
                                 item.conditionConnector === "Or") &&
                             typeof item.isEnabled === "boolean" &&
                             (item.conditions === undefined || Array.isArray(item.conditions)) &&
-                            (item.results === undefined || Array.isArray(item.results))
+                            (item.results === undefined || Array.isArray(item.results)) &&
+                            isAutomationReviewField(item.review)
                         );
                     })
                 )
@@ -121,6 +146,7 @@ const AutomationListProvider: FC<PropsWithChildren> = ({ children }) => {
             requestId.current++;
             setState({ automations: [], loading: false });
         }
+        setReviewNotice((current) => (current?.homeId === homeId ? current : undefined));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [homeId]);
 
@@ -132,6 +158,9 @@ const AutomationListProvider: FC<PropsWithChildren> = ({ children }) => {
                 loading: Boolean(homeId) && (state.homeId !== homeId || state.loading),
                 error: state.homeId === homeId ? state.error : undefined,
                 refresh,
+                reviewNotice: reviewNotice?.homeId === homeId ? reviewNotice : undefined,
+                notifyReview,
+                dismissReviewNotice,
             }}>
             {children}
         </AutomationListContext.Provider>

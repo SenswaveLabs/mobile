@@ -232,7 +232,7 @@ function Details() {
         setMutationPending(true);
         setDeleteError("");
         try {
-            const response = await httpClient.delete(`v1/devices/${target.deviceId}`);
+            const response = await httpClient.delete(`v2/devices/${target.deviceId}`);
             if (!response.isSuccess) throw new Error("Couldn't delete device. Try again.");
             acceptedDelete.current = target;
             refreshedAfterDelete.current = false;
@@ -497,7 +497,7 @@ function Details() {
                 <ConfirmDialog
                     visible={!!deleteConfirmation}
                     title="Delete Device"
-                    content="The device and all its dashboards, widgets, and operations will be permanently deleted. This action cannot be undone."
+                    content="The device is deleted with its operations and their history, widgets and dashboards. Automations that use its operations are disabled and must be fixed. This action cannot be undone."
                     confirmLabel="Delete"
                     onConfirm={() => confirmDelete(deleteConfirmation)}
                     onCancel={() => setDeleteConfirmation(null)}

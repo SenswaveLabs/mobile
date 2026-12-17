@@ -463,7 +463,7 @@ test("Cancel, Android Back, and stale role callbacks cannot delete an operation"
     assert.equal(mounted.dialog().props.open, true);
     assert.match(
         mounted.route.text(),
-        /Remove this operation from its widgets and device tiles first/,
+        /Its history and widgets are deleted, and the device tile may go back/,
     );
     const retainedConfirm = mounted.confirmDelete();
     const modal = mounted.route.elements().find((node) => node.type === "Modal");
@@ -518,7 +518,7 @@ test("retained confirmations cannot delete after focus or context changes", asyn
     }
 });
 
-test("failed and conflicting operation deletion keeps local recovery", async () => {
+test("failed operation deletion keeps local recovery", async () => {
     let deletes = 0;
     const mounted = mountDetails({
         delete: async () => {
@@ -541,11 +541,8 @@ test("failed and conflicting operation deletion keeps local recovery", async () 
     retry.props.onPress();
     await mounted.settle();
     assert.equal(deletes, 2);
-    assert.match(
-        mounted.route.text(),
-        /Remove this operation from widgets and device tiles before deleting it/,
-    );
-    assert.ok(mounted.form(), "A conflict retains the loaded configuration");
+    assert.match(mounted.route.text(), /Couldn't delete this operation\. Try again/);
+    assert.ok(mounted.form(), "A failed delete retains the loaded configuration");
     mounted.button("Retry").props.onPress();
     await mounted.settle();
     assert.equal(deletes, 3);

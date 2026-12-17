@@ -1,4 +1,5 @@
 import { useHttpClient } from "@/contexts/HttpClientProvider";
+import { ApiErrorCodes, isConflictWithCode, operationNotLinkedMessage } from "@/utils/apiErrors";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -97,15 +98,24 @@ export const useWidgetAction = ({
                     `v1/devices/widgets/${capturedWidgetId}/action`,
                     { value },
                 );
-                if (!response.isSuccess) throw new Error("Widget action failed");
+                if (!response.isSuccess)
+                    throw new Error(
+                        (await isConflictWithCode(response, ApiErrorCodes.OperationNotLinked))
+                            ? operationNotLinkedMessage
+                            : failureMessage,
+                    );
                 if (!isCurrent()) return false;
                 callbacksRef.current.onSuccess?.();
                 return true;
-            } catch {
+            } catch (error) {
                 if (isCurrent()) {
-                    setError(failureMessage);
+                    const message =
+                        error instanceof Error && error.message === operationNotLinkedMessage
+                            ? operationNotLinkedMessage
+                            : failureMessage;
+                    setError(message);
                     callbacksRef.current.onFailure?.({
-                        message: failureMessage,
+                        message,
                         retry: async () => {
                             if (!isCurrent() || pendingRef.current) return false;
                             return send(value);

@@ -3,6 +3,8 @@ import { useSignalR } from "../SignalRProvider";
 import { useHomes } from "./HomeProvider";
 import { useDevice } from "../custom/DeviceProvider";
 import { useDeviceList } from "../custom/DeviceListProvider";
+import { useAutomationList } from "../custom/AutomationListProvider";
+import { parseAutomationReviewEvent } from "@/utils/automationReview";
 
 interface LiveUpdateProperties {
     /** Home tile and device screen may both listen to one device. Returns an unsubscribe. */
@@ -25,6 +27,9 @@ export const LiveUpdateProvider = ({ children }: any) => {
     const home = useHomes();
     const device = useDevice();
     const deviceList = useDeviceList();
+    const automationList = useAutomationList();
+    const automationListRef = useRef(automationList);
+    automationListRef.current = automationList;
 
     const addDeviceTileCallback = useCallback(
         (deviceId: string, callback: (message: string) => Promise<any>) => {
@@ -92,6 +97,14 @@ export const LiveUpdateProvider = ({ children }: any) => {
                     homeDataSourceUpdate(data.dataSourceId, data.state);
                 } else if (updateType === "devicePresenceUpdate") {
                     deviceList.refreshDevice(data.deviceId);
+                } else if (updateType === "automationRequiresReview") {
+                    const event = parseAutomationReviewEvent(data);
+                    if (!event) {
+                        console.info("[Live Update] Ignored malformed automationRequiresReview.");
+                        return;
+                    }
+                    // The list provider ignores events for another home.
+                    automationListRef.current.notifyReview(event);
                 } else {
                     console.info(`[Live Update] Unknown update type: ${updateType}`);
                 }

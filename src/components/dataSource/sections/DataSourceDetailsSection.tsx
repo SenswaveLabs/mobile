@@ -118,7 +118,7 @@ const DataSourceDetailsSection: FC<DataSourceDetailsSectionProps> = ({
         changeDialog(false);
 
         try {
-            const response = await httpClient.delete(`v1/datasources/brokers/${dataSource.id}`);
+            const response = await httpClient.delete(`v2/datasources/brokers/${dataSource.id}`);
             if (!response.isSuccess && response.response?.status !== 404)
                 throw new Error(await getDeleteError(response.response));
             accepted.current = true;
@@ -157,8 +157,9 @@ const DataSourceDetailsSection: FC<DataSourceDetailsSectionProps> = ({
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete data source</AlertDialogTitle>
                             <AlertDialogDescription>
-                                This permanently removes the broker and its subscriptions. This
-                                action cannot be undone.
+                                The broker is disconnected and deleted with its subscriptions.
+                                Operations that used it stop receiving data, and its home is left
+                                without a broker. This action cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                     </ScrollView>
@@ -196,7 +197,7 @@ const DataSourceDetailsSection: FC<DataSourceDetailsSectionProps> = ({
                     onClick={saveSettings}>
                     <ContentSection
                         title="Delete data source"
-                        helper="Permanently remove this broker and its subscriptions."
+                        helper="Disconnect and permanently remove this broker and its subscriptions."
                         separated
                         actions={
                             <View style={styles.deleteActionSlot}>

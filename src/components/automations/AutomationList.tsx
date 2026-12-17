@@ -1,3 +1,4 @@
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import ContentSection from "@/components/common/ContentSection";
 import Icon from "@/components/common/Icon";
 import SectionHeaderAction from "@/components/common/SectionHeaderAction";
@@ -16,7 +17,14 @@ import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import type { ListLayout } from "@/hooks/useDeviceLayout";
 import type { AutomationDto } from "@/types/AutomationsTypes";
+import {
+    ApiErrorCodes,
+    automationMissingOperationsMessage,
+    isConflictWithCode,
+} from "@/utils/apiErrors";
+import { requiresReview } from "@/utils/automationReview";
 import { useRouter } from "expo-router";
+import { Info } from "lucide-react-native";
 import React, { FC, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
     ActivityIndicator,
@@ -58,6 +66,8 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
         loading,
         error,
         refresh: refreshAutomations,
+        reviewNotice,
+        dismissReviewNotice,
     } = useAutomationList();
     const homes = useHomes();
     const router = useRouter();
@@ -98,11 +108,16 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
         setOverrides((current) => ({ ...current, [item.id]: next }));
         feedback?.clear(item.id);
         let accepted = false;
+        let missingOperations = false;
         try {
             const response = await httpClient.put(`v1/automations/${item.id}/state`, {
                 isEnabled: next,
             });
             accepted = response.isSuccess;
+            missingOperations =
+                !accepted &&
+                next &&
+                (await isConflictWithCode(response, ApiErrorCodes.AutomationHasMissingOperations));
         } catch {
             accepted = false;
         }
@@ -114,7 +129,9 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
             feedback?.report({
                 source: item.id,
                 name: item.name,
-                message: "Couldn't update automation state.",
+                message: missingOperations
+                    ? automationMissingOperationsMessage
+                    : "Couldn't update automation state.",
                 retry: () => toggle(item, next),
             });
         }
@@ -153,6 +170,22 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
                     }
                 />
             </View>
+            {reviewNotice ? (
+                <View style={styles.notice}>
+                    <Alert icon={Info} accessibilityRole="alert" accessibilityLiveRegion="polite">
+                        <AlertDescription>
+                            An operation was deleted. Automations that used it were disabled and are
+                            marked for review.
+                        </AlertDescription>
+                    </Alert>
+                    <SectionHeaderAction
+                        label="Dismiss"
+                        accessibilityLabel="Dismiss automation review notice"
+                        icon={<Icon icon="close-outline" size={18} color="brand" />}
+                        onPress={dismissReviewNotice}
+                    />
+                </View>
+            ) : null}
             {error ? (
                 <View style={styles.error} accessibilityRole="alert">
                     <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
@@ -209,6 +242,7 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
                         automationName={item.name}
                         automationIcon={item.icon}
                         automationIsEnabled={overrides[item.id] ?? item.isEnabled}
+                        automationRequiresReview={requiresReview(item)}
                         isPressDisabled={false}
                         variant={layout}
                         separator={layout === "list" && index < automationItems.length - 1}
@@ -248,6 +282,7 @@ export default AutomationList;
 
 const styles = StyleSheet.create({
     gridRow: { gap: HOME_LIST_GAP, marginBottom: HOME_LIST_GAP },
+    notice: { gap: 4, alignItems: "flex-end" },
     error: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
     errorText: { flex: 1, fontSize: 14, lineHeight: 20 },
     empty: { minHeight: 96, alignItems: "center", justifyContent: "center" },

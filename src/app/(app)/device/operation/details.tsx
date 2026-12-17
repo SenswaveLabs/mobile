@@ -57,8 +57,6 @@ const operationTypes: OperationType[] = [
     "HexColor",
     "Options",
 ];
-const conflictMessage =
-    "Remove this operation from its widgets and device tiles before deleting it.";
 
 const normalizeId = (value?: string | string[]) => {
     const id = Array.isArray(value) ? value[0] : value;
@@ -439,10 +437,9 @@ const Details: FC = () => {
         let accepted = false;
         try {
             const response = await httpClient.delete(
-                `v1/devices/operations/${encodeURIComponent(target.operationId)}`,
+                `v2/devices/operations/${encodeURIComponent(target.operationId)}`,
             );
-            if (!response.isSuccess)
-                throw new Error(response.statusCode === 409 ? "conflict" : "delete");
+            if (!response.isSuccess) throw new Error("delete");
             acceptedDelete.current = target;
             accepted = true;
             refreshedAfterDelete.current = false;
@@ -459,13 +456,9 @@ const Details: FC = () => {
                     : previous,
             );
             setReturnError("");
-        } catch (error) {
+        } catch {
             if (sameFocus(generation) && hasTarget(target)) {
-                setDeleteError(
-                    error instanceof Error && error.message === "conflict"
-                        ? conflictMessage
-                        : "Couldn't delete this operation. Try again.",
-                );
+                setDeleteError("Couldn't delete this operation. Try again.");
                 setDeleteRetryTarget(target);
             }
         } finally {
@@ -633,7 +626,7 @@ const Details: FC = () => {
         canManage && deviceId ? (
             <ContentSection
                 title="Delete operation"
-                helper="Remove this operation from widgets and device tiles before deleting it. Automations that use it may stop working."
+                helper="Deletes its history and widgets. Automations that use it are disabled until fixed."
                 separated
                 actions={
                     <View style={styles.actionSlot}>
@@ -805,8 +798,9 @@ const Details: FC = () => {
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete “{operation.name}”?</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Remove this operation from its widgets and device tiles first.
-                                Automations that use it may stop working. Deletion is permanent.
+                                Its history and widgets are deleted, and the device tile may go back
+                                to the default one. Automations that use it are disabled and must be
+                                fixed. This action cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                     </ScrollView>

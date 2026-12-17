@@ -8,19 +8,34 @@ export type ConditionType =
 export type ConditionConnector = "And" | "Or";
 
 export type AutomationConditionDto = {
+    /** Saved conditions carry their ID; local drafts do not. */
+    id?: string;
     operationId: string;
     operationName: string;
     conditionType: ConditionType;
 
     conditionConfiguration: any;
+    /** True when the operation was deleted; `operationName` is then empty. */
+    operationMissing?: boolean;
 };
 
 export type AutomationResultDto = {
+    /** Saved results carry their ID; local drafts do not. */
+    id?: string;
     operationId: string;
     operationName: string;
 
     valueToSend: any;
+    /** True when the operation was deleted; `operationName` is then empty. */
+    operationMissing?: boolean;
 };
+
+/** `type` is a stable code ("None", "OperationDeleted", ...); unknown codes get a general text. */
+export interface AutomationReview {
+    requiresReview: boolean;
+    type: string;
+    description: string;
+}
 
 export type AutomationDto = {
     id: string;
@@ -32,6 +47,8 @@ export type AutomationDto = {
 
     conditions?: AutomationConditionDto[];
     results?: AutomationResultDto[];
+    /** Missing on older backends; treat as no review. */
+    review?: AutomationReview;
 };
 
 export type AutomationConditionInput =

@@ -17,6 +17,8 @@ interface AutomationConditionsProps {
     mode: "create" | "details";
     canAdd: boolean;
     disabled: boolean;
+    /** Deletes a saved child whose operation was deleted (details, owner only). */
+    onDeleteBroken?: (id: string) => void;
 }
 
 const AutomationConditions: FC<AutomationConditionsProps> = ({
@@ -26,6 +28,7 @@ const AutomationConditions: FC<AutomationConditionsProps> = ({
     mode,
     canAdd,
     disabled,
+    onDeleteBroken,
 }) => {
     const automation = useAutomation();
     const homes = useHomes();
@@ -87,6 +90,15 @@ const AutomationConditions: FC<AutomationConditionsProps> = ({
                             item={item}
                             canRemove={mode === "create" && allowed()}
                             onRemove={() => remove(index)}
+                            onDeleteBroken={
+                                mode === "details" &&
+                                !disabled &&
+                                onDeleteBroken &&
+                                item.operationMissing === true &&
+                                item.id
+                                    ? () => onDeleteBroken(item.id as string)
+                                    : undefined
+                            }
                         />
                     )}
                     keyExtractor={(item, index) => `${item.operationId}-${index}`}

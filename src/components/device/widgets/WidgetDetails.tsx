@@ -103,7 +103,7 @@ const WidgetDetails: FC<WidgetDetailsProps> = ({ widgetId, deviceId }) => {
         setPending(true);
         setFeedback("");
         try {
-            const response = await httpClient.delete(`v1/devices/widgets/${widgetId}`);
+            const response = await httpClient.delete(`v2/devices/widgets/${widgetId}`);
             if (!response.isSuccess) throw new Error("Widget deletion failed");
             accepted.current = true;
             setDeleted(true);
@@ -184,8 +184,8 @@ const WidgetDetails: FC<WidgetDetailsProps> = ({ widgetId, deviceId }) => {
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete “{details.widget?.name}”?</AlertDialogTitle>
                             <AlertDialogDescription>
-                                The widget definition will be permanently deleted. Its placements on
-                                dashboards may stop working. This action cannot be undone.
+                                The widget is permanently deleted and disappears from the
+                                dashboards. This action cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                     </ScrollView>

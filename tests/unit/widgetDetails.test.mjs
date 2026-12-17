@@ -256,7 +256,7 @@ test("widget definition deletion locks duplicates and recovers accepted navigati
     await confirm();
     await confirm();
     details.component.render();
-    assert.deepEqual(details.deletes, ["v1/devices/widgets/widget-a"]);
+    assert.deepEqual(details.deletes, ["v2/devices/widgets/widget-a"]);
     assert.match(details.component.text(), /Widget deleted/);
     assert.ok(
         details.component

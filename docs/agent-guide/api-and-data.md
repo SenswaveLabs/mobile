@@ -33,8 +33,8 @@ Display responses decorate the primary configuration with `label` and
 `operationType`; each additional reading receives `value`, `operationType` and
 its operation name when its configured label is empty. Keep native readings;
 never invent unit conversions. The existing tile update event covers primary
-and additional references. An operation referenced by a tile must be unassigned
-before deletion. Existing scalar consumers and V1/V2 configuration envelopes stay
+and additional references. Deleting an operation (V2) returns a tile whose
+primary operation it was to Default and drops it from additional readings. Existing scalar consumers and V1/V2 configuration envelopes stay
 compatible. The implementation is in the sibling backend checkout and must be
 integrated before clients rely on the additional metadata. Verify the backend
 solution build and Devices test projects when changing this shared contract.
@@ -44,6 +44,30 @@ reporting Off. Inactive summaries keep a disconnected icon beside the room in a 
 with em dashes and block commands; live subscriptions continue so they can
 recover. Missing presence remains Status unavailable and is not inferred as
 Inactive. No configured presence means no availability claim.
+
+## Deletes, reviews and unlinked operations
+
+Subscription, operation, widget, device and broker deletes call V2 on the same
+route (`DELETE v2/datasources/brokers/{id}/subscriptions/{id}`, `v2/devices/operations/{id}`,
+`v2/devices/widgets/{id}`, `v2/devices/{id}`, `v2/datasources/brokers/{id}`). V2
+returns 204 and cascades instead of the V1 conflicts, so every delete confirms
+what else is removed or unlinked. Home delete stays V1 (it cascades there);
+dashboard, room and automation deletes are unchanged.
+
+Automation list/details responses may carry `review: { requiresReview, type,
+description }`; a missing object means no review. `type` selects the warning text
+(`OperationDeleted`, otherwise a general text); `description` is shown as
+secondary text. Conditions/results carry `id` and optional `operationMissing`
+(missing = false; when true `operationName` is empty). Owners delete such a
+saved child with `DELETE v1/automations/conditions/{id}` or
+`v1/automations/results/{id}`. Enabling through `PUT v1/automations/{id}/state`
+returns 409 `AutomationHasMissingOperations` while one remains; a successful
+enable clears the review.
+
+After a subscription or broker delete, `GET v1/devices/operations/{id}` returns an
+empty `topic` ("Not linked to a topic"). Widget and tile actions on it return 409
+`OperationNotLinked`. Problem bodies carry codes in `errors[].code`; read them
+with `src/utils/apiErrors.ts`.
 
 ## Domain model
 
@@ -361,6 +385,7 @@ Hub: `signalr/liveupdates/live`. Connects when authenticated. Auth via `accessTo
 | `deviceTileActionUpdate` | `{ deviceId }` | Per-device registered callback (tile refresh) |
 | `widgetsActionUpdate` | `{ deviceId }` | `device.smartRefresh(deviceId)` |
 | `dataSourceStateUpdate` | `{ dataSourceId, state }` | Update DataSource state in active home |
+| `automationRequiresReview` | `{ eventId, homeId, automationId, reviewType, occurredAtUtc }` | Validated; for the current home, `AutomationListProvider.notifyReview` refreshes the list, shows a dismissible list notice and rereads matching open details |
 
 Also `"AccessNotGrantedToHome"` `(homeId, message)` — logged only, no redirect.
 Context: `useLiveUpdate()` → `addDeviceTileCallback(deviceId, cb)` (several listeners per device; returns an unsubscribe), `addHomeDataSourceCallback(cb)`.

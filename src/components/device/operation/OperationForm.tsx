@@ -281,7 +281,13 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                     contentContainerStyle={styles.content}>
                     <FormSection>
                         {field("Name", name)}
-                        {field("Topic", topic)}
+                        {topic
+                            ? field("Topic", topic)
+                            : field(
+                                  "Topic",
+                                  "Not linked to a topic",
+                                  "Its subscription or broker was deleted, so this operation receives no data.",
+                              )}
                         {field(
                             "Operation type",
                             typeOptions.find((option) => option.value === type)?.label ?? type,

@@ -25,7 +25,20 @@ import {
     AutomationFormValues,
     PatchAutomationRequest,
 } from "@/types/AutomationsTypes";
-import { CircleAlert } from "lucide-react-native";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
+import {
+    ApiErrorCodes,
+    automationMissingOperationsMessage,
+    isConflictWithCode,
+} from "@/utils/apiErrors";
+import {
+    isAutomationReviewField,
+    isOperationMissingField,
+    noAutomationReview,
+    requiresReview,
+    reviewMessage,
+} from "@/utils/automationReview";
+import { CircleAlert, TriangleAlert } from "lucide-react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { FC, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Modal as NativeModal, ScrollView, StyleSheet, View } from "react-native";
@@ -42,13 +55,14 @@ interface DetailVisit {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === "object" && value !== null && !Array.isArray(value);
 
+const isChildIdentity = (value: Record<string, unknown>): boolean =>
+    (value.id === undefined || typeof value.id === "string") &&
+    typeof value.operationId === "string" &&
+    typeof value.operationName === "string" &&
+    isOperationMissingField(value.operationMissing);
+
 const isCondition = (value: unknown): boolean => {
-    if (
-        !isRecord(value) ||
-        typeof value.operationId !== "string" ||
-        typeof value.operationName !== "string"
-    )
-        return false;
+    if (!isRecord(value) || !isChildIdentity(value)) return false;
     const configuration = value.conditionConfiguration;
     if (value.conditionType === "InvalidCondition")
         return configuration === undefined || isRecord(configuration);
@@ -67,8 +81,7 @@ const isCondition = (value: unknown): boolean => {
 
 const isResult = (value: unknown): boolean =>
     isRecord(value) &&
-    typeof value.operationId === "string" &&
-    typeof value.operationName === "string" &&
+    isChildIdentity(value) &&
     (typeof value.valueToSend === "string" ||
         typeof value.valueToSend === "number" ||
         typeof value.valueToSend === "boolean" ||
@@ -85,7 +98,13 @@ const isAutomation = (value: unknown, id: string, homeId: string): value is Auto
     (value.conditions === undefined ||
         (Array.isArray(value.conditions) && value.conditions.every(isCondition))) &&
     (value.results === undefined ||
-        (Array.isArray(value.results) && value.results.every(isResult)));
+        (Array.isArray(value.results) && value.results.every(isResult))) &&
+    isAutomationReviewField(value.review);
+
+interface BrokenChildTarget extends DetailVisit {
+    kind: "condition" | "result";
+    childId: string;
+}
 
 const Details: FC = () => {
     const params = useLocalSearchParams<{ automationId?: string | string[] }>();
@@ -121,6 +140,7 @@ const Details: FC = () => {
     const [pending, setPending] = useState(false);
     const [accepted, setAccepted] = useState(false);
     const [deleteVisit, setDeleteVisit] = useState<DetailVisit>();
+    const [childTarget, setChildTarget] = useState<BrokenChildTarget>();
     const dialogHost = useId();
     const savedRef = useRef<AutomationFormValues | undefined>(undefined);
     const tokenRef = useRef("");
@@ -308,13 +328,34 @@ const Details: FC = () => {
                 focused.current = false;
                 focusVersion.current++;
                 setDeleteVisit(undefined);
+                setChildTarget(undefined);
             };
         }, [returnAfterDelete]),
     );
 
     useEffect(() => {
-        if (!isOwner) setDeleteVisit(undefined);
+        if (!isOwner) {
+            setDeleteVisit(undefined);
+            setChildTarget(undefined);
+        }
     }, [isOwner]);
+
+    // A live `automationRequiresReview` for this automation rereads it, unless a write is running.
+    const reviewNotice = automations.reviewNotice;
+    const handledReview = useRef(reviewNotice?.sequence);
+    useEffect(() => {
+        if (!reviewNotice || handledReview.current === reviewNotice.sequence) return;
+        handledReview.current = reviewNotice.sequence;
+        if (
+            reviewNotice.automationId !== routeIdRef.current ||
+            reviewNotice.homeId !== homeIdRef.current ||
+            writeLock.current ||
+            pendingRef.current ||
+            deletionAccepted.current
+        )
+            return;
+        void load();
+    }, [reviewNotice, load]);
 
     const save = async (values: AutomationFormValues) => {
         const current = detailsRef.current;
@@ -384,13 +425,28 @@ const Details: FC = () => {
                     isEnabled: values.isEnabled,
                 });
                 if (!response.isSuccess) {
+                    const missingOperations =
+                        values.isEnabled &&
+                        (await isConflictWithCode(
+                            response,
+                            ApiErrorCodes.AutomationHasMissingOperations,
+                        ));
                     if (currentVisit(current.id, homeId, token))
-                        setActionError("Couldn't update automation state. Try again.");
+                        setActionError(
+                            missingOperations
+                                ? automationMissingOperationsMessage
+                                : "Couldn't update automation state. Try again.",
+                        );
                     return;
                 }
                 stateAccepted = true;
                 acceptedValues = { ...baseline, isEnabled: values.isEnabled };
-                acceptedDetails = { ...current, isEnabled: values.isEnabled };
+                // Enabling clears the review on the server; mirror it until the next read.
+                acceptedDetails = {
+                    ...current,
+                    isEnabled: values.isEnabled,
+                    ...(values.isEnabled && { review: noAutomationReview }),
+                };
                 if (sameVisit()) publishAcceptedBaseline(acceptedValues, acceptedDetails);
             }
 
@@ -491,6 +547,69 @@ const Details: FC = () => {
         if (deletionAccepted.current === visit) await returnAfterDelete(visit);
     };
 
+    const openBrokenChildDelete = (kind: "condition" | "result", childId: string) => {
+        const current = detailsRef.current;
+        const homeId = homeIdRef.current;
+        const token = tokenRef.current;
+        if (
+            !childId ||
+            writeLock.current ||
+            !focused.current ||
+            homesRef.current.current?.isOwner !== true ||
+            !current ||
+            !homeId ||
+            !token ||
+            !currentVisit(current.id, homeId, token)
+        )
+            return;
+        setChildTarget({ id: current.id, homeId, token, kind, childId });
+    };
+
+    const deleteBrokenChild = async (target: BrokenChildTarget) => {
+        const current = detailsRef.current;
+        if (
+            writeLock.current ||
+            pendingRef.current ||
+            !focused.current ||
+            homesRef.current.current?.isOwner !== true ||
+            !current ||
+            current.id !== target.id ||
+            tokenRef.current !== target.token ||
+            !currentVisit(target.id, target.homeId, target.token)
+        )
+            return;
+
+        activeWrite.current = target;
+        writeLock.current = true;
+        pendingRef.current = true;
+        setPending(true);
+        setActionError("");
+        const failure = `Couldn't delete this ${target.kind}. Try again.`;
+        let deleted = false;
+        try {
+            const collection = target.kind === "condition" ? "conditions" : "results";
+            const response = await httpRef.current.delete(
+                `${automationUrl}${collection}/${encodeURIComponent(target.childId)}`,
+            );
+            if (!response.isSuccess && response.statusCode !== 404) {
+                if (currentVisit(target.id, target.homeId, target.token)) setActionError(failure);
+                return;
+            }
+            deleted = true;
+        } catch {
+            if (currentVisit(target.id, target.homeId, target.token)) setActionError(failure);
+        } finally {
+            releaseWrite(target);
+        }
+        if (!deleted || !currentVisit(target.id, target.homeId, target.token)) return;
+        try {
+            await automationsRef.current.refresh(target.homeId);
+        } catch {
+            // The child is deleted; the details reread below shows the current rules.
+        }
+        await load();
+    };
+
     const openDeleteConfirmation = () => {
         const current = detailsRef.current;
         const homeId = homeIdRef.current;
@@ -545,6 +664,29 @@ const Details: FC = () => {
                 }
             />
         ) : undefined;
+
+    const review = details?.review;
+    const reviewAlert =
+        details && requiresReview(details) && review ? (
+            <Alert
+                icon={TriangleAlert}
+                variant="destructive"
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite">
+                <AlertDescription>{reviewMessage(review.type)}</AlertDescription>
+                {!!review.description && (
+                    <AlertDescription className="text-muted-foreground">
+                        {review.description}
+                    </AlertDescription>
+                )}
+            </Alert>
+        ) : undefined;
+
+    const childDialogOpen =
+        !!childTarget &&
+        focused.current &&
+        isOwner &&
+        currentVisit(childTarget.id, childTarget.homeId, childTarget.token);
 
     const currentHomeId = homeIdRef.current;
     const validDetails =
@@ -617,6 +759,18 @@ const Details: FC = () => {
                     onRequestClose={() => setDeleteVisit(undefined)}>
                     <PortalHost name={dialogHost} />
                 </NativeModal>
+                <ConfirmDialog
+                    visible={childDialogOpen}
+                    title={`Delete this ${childTarget?.kind ?? "condition"}?`}
+                    content={`Its operation was deleted, so this ${childTarget?.kind ?? "condition"} can't work. You can add a new one with another operation afterwards. This action cannot be undone.`}
+                    confirmLabel={`Delete ${childTarget?.kind ?? "condition"}`}
+                    onConfirm={() => {
+                        const target = childTarget;
+                        setChildTarget(undefined);
+                        if (target) void deleteBrokenChild(target);
+                    }}
+                    onCancel={() => setChildTarget(undefined)}
+                />
                 <AlertDialogContent
                     portalHost={dialogHost}
                     accessibilityViewIsModal
@@ -626,7 +780,7 @@ const Details: FC = () => {
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete this automation?</AlertDialogTitle>
                             <AlertDialogDescription>
-                                This also deletes all conditions and results. This action cannot be
+                                Its conditions and results are deleted too. This action cannot be
                                 undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
@@ -667,6 +821,8 @@ const Details: FC = () => {
                     accepted={accepted}
                     actionError={actionError}
                     footer={ownerFooter}
+                    notice={reviewAlert}
+                    onDeleteBrokenChild={isOwner && !accepted ? openBrokenChildDelete : undefined}
                     onSubmit={save}
                 />
             </View>

@@ -29,6 +29,10 @@ export interface AutomationFormProps {
     accepted?: boolean;
     actionError?: string;
     footer?: ReactNode;
+    /** Shown above both details tabs, e.g. the review warning. */
+    notice?: ReactNode;
+    /** Owner-only deletion of a saved condition/result whose operation was deleted. */
+    onDeleteBrokenChild?: (kind: "condition" | "result", childId: string) => void;
     onSubmit(values: AutomationFormValues): Promise<void>;
 }
 
@@ -42,6 +46,8 @@ const AutomationForm: FC<AutomationFormProps> = ({
     accepted = false,
     actionError,
     footer,
+    notice,
+    onDeleteBrokenChild,
     onSubmit,
 }) => {
     const { colors } = useTheme().current;
@@ -230,6 +236,7 @@ const AutomationForm: FC<AutomationFormProps> = ({
             keyboardShouldPersistTaps="handled"
             style={[styles.screen, { backgroundColor: colors.background }]}
             contentContainerStyle={styles.content}>
+            {!!notice && <View style={styles.notice}>{notice}</View>}
             <View style={mode === "create" ? styles.createLayout : undefined}>
                 <FormSection
                     title={mode === "create" ? "Create automation" : undefined}
@@ -401,6 +408,10 @@ const AutomationForm: FC<AutomationFormProps> = ({
                                 mode={mode}
                                 canAdd={childAddAllowed}
                                 disabled={pending || accepted || readOnly}
+                                onDeleteBroken={
+                                    onDeleteBrokenChild &&
+                                    ((id) => onDeleteBrokenChild("condition", id))
+                                }
                             />
                             {mode === "create" && createAttempted && conditions.length === 0 && (
                                 <Text style={{ color: colors.error }} accessibilityRole="alert">
@@ -419,6 +430,10 @@ const AutomationForm: FC<AutomationFormProps> = ({
                                 mode={mode}
                                 canAdd={childAddAllowed}
                                 disabled={pending || accepted || readOnly}
+                                onDeleteBroken={
+                                    onDeleteBrokenChild &&
+                                    ((id) => onDeleteBrokenChild("result", id))
+                                }
                             />
                             {mode === "create" && createAttempted && results.length === 0 && (
                                 <Text style={{ color: colors.error }} accessibilityRole="alert">
@@ -463,6 +478,7 @@ const styles = StyleSheet.create({
         paddingBottom: 16,
     },
     group: { gap: 8 },
+    notice: { marginBottom: 24 },
     fieldTitle: { fontSize: 16, lineHeight: 24, fontWeight: "600" },
     choice: {
         flex: 1,

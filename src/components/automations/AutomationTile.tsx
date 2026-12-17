@@ -11,6 +11,7 @@ interface AutomationTileProps {
     automationIcon: string;
     automationName: string;
     automationIsEnabled?: boolean;
+    automationRequiresReview?: boolean;
 
     isPressDisabled: boolean;
     variant?: "list" | "grid";
@@ -25,6 +26,7 @@ const AutomationTile: FC<AutomationTileProps> = ({
     automationIcon,
     automationName,
     automationIsEnabled,
+    automationRequiresReview = false,
     isPressDisabled,
     variant = "list",
     separator = false,
@@ -65,6 +67,14 @@ const AutomationTile: FC<AutomationTileProps> = ({
             <NativeText style={[styles.statusText, { color: colors.authMuted }]}>
                 {statusLabel}
             </NativeText>
+            {automationRequiresReview && (
+                <View style={styles.review}>
+                    <Icon icon="alert-circle-outline" size={14} color="error" />
+                    <NativeText style={[styles.statusText, { color: colors.error }]}>
+                        Needs review
+                    </NativeText>
+                </View>
+            )}
         </View>
     );
 
@@ -86,7 +96,7 @@ const AutomationTile: FC<AutomationTileProps> = ({
             <Pressable
                 cssInterop={false}
                 accessibilityRole="button"
-                accessibilityLabel={`${automationName}, ${statusLabel}`}
+                accessibilityLabel={`${automationName}, ${statusLabel}${automationRequiresReview ? ", Needs review" : ""}`}
                 disabled={isPressDisabled}
                 onPress={onPress}
                 style={({ pressed }) => [
@@ -139,7 +149,8 @@ const AutomationTile: FC<AutomationTileProps> = ({
 export default AutomationTile;
 
 const styles = StyleSheet.create({
-    statusDescription: { flexDirection: "row", alignItems: "center", gap: 6 },
+    statusDescription: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
+    review: { flexDirection: "row", alignItems: "center", gap: 4 },
     statusDot: { width: 8, height: 8, borderRadius: 4 },
     statusText: { fontSize: 12, lineHeight: 18 },
 });

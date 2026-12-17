@@ -141,7 +141,7 @@ const BrokerSubscriptions: FC<BrokerSubscriptionsProps> = ({ id }) => {
 
         try {
             const result = await httpClient.delete(
-                `v1/datasources/brokers/${id}/subscriptions/${subscriptionId}`,
+                `v2/datasources/brokers/${id}/subscriptions/${subscriptionId}`,
             );
             if (!result.isSuccess && result.response?.status !== 404)
                 throw new Error(
@@ -311,7 +311,7 @@ const BrokerSubscriptions: FC<BrokerSubscriptionsProps> = ({ id }) => {
             <ConfirmDialog
                 visible={pendingDeleteId !== null}
                 title="Remove subscription"
-                content="Broker will stop listening to this topic. This action cannot be undone."
+                content="The broker stops listening to this topic. Operations that used it stop receiving data, but keep their history and widgets. This action cannot be undone."
                 confirmLabel="Remove"
                 onConfirm={confirmRemove}
                 onCancel={cancelRemove}
