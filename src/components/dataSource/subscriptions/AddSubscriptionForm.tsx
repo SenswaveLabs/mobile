@@ -8,7 +8,7 @@ import { CreateSubscriptionRequest } from "@/types/DataSourcesTypes";
 import { useFocusEffect, useRouter } from "expo-router";
 import { CircleAlert, Info } from "lucide-react-native";
 import React, { FC, useCallback, useRef, useState } from "react";
-import { AccessibilityInfo, StyleSheet, TextInput, View } from "react-native";
+import { AccessibilityInfo, StyleSheet, View, type TextInputInstance } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 interface AddSubscriptionFormProps {
@@ -29,7 +29,7 @@ const AddSubscriptionForm: FC<AddSubscriptionFormProps> = ({ brokerId }) => {
     const [topicError, setTopicError] = useState("");
     const [actionFeedback, setActionFeedback] = useState<ActionFeedback | null>(null);
 
-    const topicRef = useRef<TextInput>(null);
+    const topicRef = useRef<TextInputInstance>(null);
     const submitLock = useRef(false);
     const accepted = useRef(false);
     const returning = useRef(false);

@@ -23,9 +23,12 @@ pnpm test:e2e:full --device <id> # the same, plus the journey that creates and d
 ```
 
 - Run `pnpm typecheck`, `pnpm lint`, and `pnpm test:poc` before committing.
-- Use pnpm only; commit `pnpm-lock.yaml`. Keep all `dependencies` and `devDependencies` versions in `package.json` exact; `saveExact` applies this to future additions. Project pnpm settings live in `pnpm-workspace.yaml`; keep its existing build approvals. The local `expo-dev-launcher@6.0.21` patch is tracked in `patches/` and initializes error-screen services before actions run.
-- Security fixes for transitive dependencies are pinned as `overrides` in `pnpm-workspace.yaml`. Check them with `pnpm audit`. After an Expo, React Native or other parent upgrade, remove entries that the new parent no longer needs. Keep Metro on the version Expo requires: 0.83.6 and later change the file-change event, which crashes the SDK 54 dev server. Do not add new releases to `minimumReleaseAgeExclude` just to clear an alert.
-- Four patches in `patches/` adapt parents to overridden major versions: `@expo/cli` passes its template stream to `tar` 8, `query-string` reads the default export of `decode-uri-component` 0.5, `babel-plugin-module-resolver` reads named exports of `glob` 14, and `metro` passes file contents to `image-size` 2. Recreate or drop each patch when its package version changes, then verify `expo export`, `expo prebuild`, the ARM64 debug build and a running dev server while files change.
+- Use pnpm only; commit `pnpm-lock.yaml`. Keep all `dependencies` and `devDependencies` versions in `package.json` exact; `saveExact` applies this to future additions. Project pnpm settings live in `pnpm-workspace.yaml`; keep its existing build approvals.
+- Security fixes for transitive dependencies are pinned as `overrides` in `pnpm-workspace.yaml`. Check them with `pnpm audit`. After an Expo, React Native or other parent upgrade, remove entries that the new parent no longer needs. Keep Metro on the version Expo requires, and keep the `@react-native/metro-config` override equal to the `react-native` version. Do not add new releases to `minimumReleaseAgeExclude` just to clear an alert.
+- `patches/` holds one patch: `babel-plugin-module-resolver` reads the named exports of `glob` 14. Recreate or drop it when the package version changes, then verify `expo export`, `expo prebuild`, the ARM64 debug build and a running dev server while files change.
+- Upgrade Expo one SDK at a time: use the versions `pnpm dlx expo-doctor` expects, regenerate `android/` with `expo prebuild` and build after each step. `expo prebuild` deletes and regenerates `android/`, so never keep manual changes there. Create a new development client after an upgrade.
+- `plugins/withCmakeVersion.js` applies the `CMAKE_VERSION` environment variable to every native module, because most libraries ignore it and their default CMake fails on long Windows paths. It changes nothing when the variable is not set, as in CI.
+- Release builds minify Java and Kotlin code with R8 (`android.enableMinifyInReleaseBuilds`), the default since SDK 58. Debug builds do not, so test a release build after adding a native library; a library that uses reflection may need ProGuard rules.
 - Dev URL override: `ConfigurationProvider.overrideUrl(url)` — only when `EXPO_PUBLIC_ENVIRONMENT=Development`.
 - Prereqs: Node.js **26.12.1** (`.nvmrc`), **pnpm 12.8.1** (`packageManager`), Android Studio + Java 17. Expo CLI comes from project dependencies.
 
@@ -127,6 +130,10 @@ The generated project's debug key signs the PR verification APK. All public
 `Mobile` jobs use GitHub-hosted runners; they never build on the VPS. PRs cannot
 request a release. `CI=true` disables interactive tooling; superseded PR runs
 are cancelled, while release requests finish.
+
+The `build` job first removes preinstalled toolchains it does not use (.NET, Haskell,
+CodeQL, Boost), because Expo SDK 58 native builds fill the default runner disk. A full
+disk shows up as a failed C++ file; search the log for `No space left on device`.
 
 Standard Linux runners are free and unlimited for public Mobile; they do not use
 the private-repository minute quota. See [GitHub runner billing](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).

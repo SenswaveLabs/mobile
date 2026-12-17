@@ -16,7 +16,7 @@ import { keyboardOffset } from "@/styles/defaultStyles";
 import { AutomationFormValues } from "@/types/AutomationsTypes";
 import { Check, CircleAlert } from "lucide-react-native";
 import React, { FC, ReactNode, useEffect, useRef, useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, View, type TextInputInstance } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 export interface AutomationFormProps {
@@ -61,7 +61,7 @@ const AutomationForm: FC<AutomationFormProps> = ({
     const draftRef = useRef(initialValues);
     const savedRef = useRef({ ...initialValues, name: initialValues.name.trim() });
     const previousInitialRef = useRef(initialValues);
-    const inputRef = useRef<TextInput>(null);
+    const inputRef = useRef<TextInputInstance>(null);
     const submitLock = useRef(false);
     const pendingRef = useRef(pending);
     const acceptedRef = useRef(accepted);

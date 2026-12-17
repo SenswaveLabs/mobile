@@ -1,5 +1,5 @@
 import React, { ReactNode, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, View, type TextInputInstance } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import BottomSheetSelect from "@/components/common/BottomSheetSelect";
 import Button from "@/components/common/Button";
@@ -129,8 +129,8 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
         const submitLock = useRef(false);
         const locked = useRef(false);
         locked.current = edit || disabled || pending;
-        const nameInput = useRef<TextInput>(null);
-        const topicInput = useRef<TextInput>(null);
+        const nameInput = useRef<TextInputInstance>(null);
+        const topicInput = useRef<TextInputInstance>(null);
         const options = operationForm.getOptions();
         const invalidBool = (valueType: BoolValueType, value: string | boolean) =>
             valueType !== "boolean" &&

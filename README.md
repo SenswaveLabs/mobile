@@ -28,8 +28,8 @@
 
 ### Built With
 
-![React Native](https://img.shields.io/badge/React%20Native%200.81-20232A?logo=react&logoColor=61DAFB&style=flat)
-![Expo](https://img.shields.io/badge/Expo%20SDK%2054-000020?logo=expo&logoColor=white&style=flat)
+![React Native](https://img.shields.io/badge/React%20Native%200.88-20232A?logo=react&logoColor=61DAFB&style=flat)
+![Expo](https://img.shields.io/badge/Expo%20SDK%2058-000020?logo=expo&logoColor=white&style=flat)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white&style=flat)
 ![NativeWind](https://img.shields.io/badge/NativeWind-06B6D4?logo=tailwindcss&logoColor=white&style=flat)
 ![SignalR](https://img.shields.io/badge/SignalR-512BD4?logo=dotnet&logoColor=white&style=flat)

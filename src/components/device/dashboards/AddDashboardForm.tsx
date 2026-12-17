@@ -11,7 +11,7 @@ import { keyboardOffset } from "@/styles/defaultStyles";
 import { useFocusEffect, useRouter } from "expo-router";
 import { CircleAlert, Info } from "lucide-react-native";
 import React, { FC, useCallback, useRef, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View, type TextInputInstance } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 interface AddDashboardFormProps {
@@ -67,9 +67,9 @@ const AddDashboardForm: FC<AddDashboardFormProps> = ({ deviceId }) => {
         variant: "default" | "destructive";
     } | null>(null);
 
-    const nameRef = useRef<TextInput>(null);
-    const rowsRef = useRef<TextInput>(null);
-    const columnsRef = useRef<TextInput>(null);
+    const nameRef = useRef<TextInputInstance>(null);
+    const rowsRef = useRef<TextInputInstance>(null);
+    const columnsRef = useRef<TextInputInstance>(null);
     const deviceRef = useRef(device);
     deviceRef.current = device;
     const canManageRef = useRef(home.current?.isOwner === true || home.current?.canManage === true);

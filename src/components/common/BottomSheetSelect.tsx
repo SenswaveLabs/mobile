@@ -2,7 +2,6 @@ import React, { FC, useEffect, useRef, useState } from "react";
 import {
     AccessibilityInfo,
     ActivityIndicator,
-    InteractionManager,
     Keyboard,
     Modal as NativeModal,
     Platform,
@@ -13,6 +12,8 @@ import {
     View,
     findNodeHandle,
     useWindowDimensions,
+    type TextInstance,
+    type ViewInstance,
 } from "react-native";
 import { Check, ChevronDown, Circle, CircleDot, X } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -42,8 +43,8 @@ export interface BottomSheetSelectProps {
     options: BottomSheetSelectOption[];
     leading?: React.ReactNode;
     renderOptions?: (close: () => boolean) => React.ReactNode;
-    initialFocusRef?: React.RefObject<View | null>;
-    triggerRef?: React.RefObject<View | null>;
+    initialFocusRef?: React.RefObject<ViewInstance | null>;
+    triggerRef?: React.RefObject<ViewInstance | null>;
     error?: string;
     disabled?: boolean;
     onClosed?: () => void;
@@ -56,9 +57,9 @@ export interface BottomSheetSelectProps {
     leadingOnly?: boolean;
 }
 
-const focusNativeElement = (element: View | Text | null) => {
+const focusNativeElement = (element: ViewInstance | TextInstance | null) => {
     const tag = findNodeHandle(element);
-    if (tag !== null) AccessibilityInfo.setAccessibilityFocus(tag);
+    if (tag != null) AccessibilityInfo.setAccessibilityFocus(tag);
 };
 
 const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
@@ -91,10 +92,10 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
     const sheetHeight = useSharedValue(height);
     const dismissing = useRef(false);
     const wasVisible = useRef(false);
-    const internalTriggerRef = useRef<View>(null);
+    const internalTriggerRef = useRef<ViewInstance>(null);
     const triggerRef = externalTriggerRef ?? internalTriggerRef;
-    const titleRef = useRef<Text>(null);
-    const selectedOptionRef = useRef<View>(null);
+    const titleRef = useRef<TextInstance>(null);
+    const selectedOptionRef = useRef<ViewInstance>(null);
     const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
     const sheetStyle = useAnimatedStyle(() => ({
         transform: [{ translateY: (1 - progress.value) * sheetHeight.value }],
@@ -104,7 +105,7 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
 
     useEffect(() => {
         if (!visible && wasVisible.current && Platform.OS === "android") {
-            InteractionManager.runAfterInteractions(() => focusNativeElement(triggerRef.current));
+            requestIdleCallback(() => focusNativeElement(triggerRef.current), { timeout: 500 });
         }
         wasVisible.current = visible;
     }, [visible, triggerRef]);

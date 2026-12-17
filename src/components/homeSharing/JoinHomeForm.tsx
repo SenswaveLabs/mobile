@@ -1,5 +1,5 @@
 import React, { FC, useCallback, useRef, useState } from "react";
-import { AccessibilityInfo, StyleSheet, TextInput, View } from "react-native";
+import { AccessibilityInfo, StyleSheet, View, type TextInputInstance } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { CircleAlert } from "lucide-react-native";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -23,7 +23,7 @@ const JoinHomeForm: FC = () => {
     const [submitError, setSubmitError] = useState("");
     const pending = useRef(false);
     const active = useRef(true);
-    const codeInput = useRef<TextInput>(null);
+    const codeInput = useRef<TextInputInstance>(null);
 
     useFocusEffect(
         useCallback(() => {

@@ -3,7 +3,14 @@ import React, { FC, useId, useState } from "react";
 import { Input as ReusableInput } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Text as NativeText } from "@/components/ui/text";
-import { TextInput, TextInputProps, View, StyleSheet, StyleProp, ViewStyle } from "react-native";
+import {
+    TextInputProps,
+    View,
+    StyleSheet,
+    StyleProp,
+    ViewStyle,
+    type TextInputInstance,
+} from "react-native";
 
 export interface InputProps extends Omit<TextInputProps, "value" | "onChangeText" | "style"> {
     value: string | number;
@@ -15,7 +22,7 @@ export interface InputProps extends Omit<TextInputProps, "value" | "onChangeText
     password?: boolean;
     trim?: boolean;
     variant?: "auth";
-    inputRef?: React.Ref<TextInput>;
+    inputRef?: React.Ref<TextInputInstance>;
     endAdornment?: React.ReactNode;
 }
 

@@ -4,9 +4,7 @@ appId: com.develite.senswave
 - tapOn: "Add widget to E2E Switch"
 - tapOn: "Name"
 - inputText: "E2E Widget"
-- tapOn:
-    text: "Create widget"
-    index: 0
+- tapOn: "Choose how this operation appears on your dashboards."
 - tapOn: "Widget type, .*"
 - tapOn: "Switch"
 - assertVisible: "Widget type, Switch"

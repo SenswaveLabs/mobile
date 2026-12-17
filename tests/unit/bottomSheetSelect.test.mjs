@@ -3,7 +3,7 @@ import test from "node:test";
 import { mountNativeComponent } from "./nativeComponentHarness.mjs";
 
 const accessibilityFocus = [];
-const afterInteractions = [];
+const idleCallbacks = [];
 const keyboardDismissals = [];
 const theme = {
     current: {
@@ -56,6 +56,7 @@ function mountSelect({
             error,
             triggerRef,
         },
+        requestIdleCallback: (callback) => idleCallbacks.push(callback),
         modules: {
             "react-native": {
                 Modal: "Modal",
@@ -67,9 +68,6 @@ function mountSelect({
                 View: "View",
                 AccessibilityInfo: {
                     setAccessibilityFocus: (node) => accessibilityFocus.push(node),
-                },
-                InteractionManager: {
-                    runAfterInteractions: (callback) => afterInteractions.push(callback),
                 },
                 Keyboard: { dismiss: () => keyboardDismissals.push(true) },
                 Platform: { OS: platform },
@@ -232,7 +230,7 @@ test("invalid selector names its error, announces supporting text and retains it
     modal(form).props.onRequestClose();
     form.render();
     form.flushEffects();
-    afterInteractions.at(-1)();
+    idleCallbacks.at(-1)();
     assert.equal(accessibilityFocus.at(-1).id, "external-trigger");
 });
 
@@ -395,7 +393,7 @@ test("disabled selector blocks opening and option callbacks but keeps cancellati
 });
 
 test("restores accessibility focus to trigger after Android modal closes", () => {
-    const scheduled = afterInteractions.length;
+    const scheduled = idleCallbacks.length;
     const form = mountSelect();
     open(form);
     form.flushEffects();
@@ -404,8 +402,8 @@ test("restores accessibility focus to trigger after Android modal closes", () =>
     form.render();
     form.flushEffects();
 
-    assert.equal(afterInteractions.length, scheduled + 1);
-    afterInteractions.at(-1)();
+    assert.equal(idleCallbacks.length, scheduled + 1);
+    idleCallbacks.at(-1)();
     assert.equal(accessibilityFocus.at(-1).id, "trigger");
 });
 

@@ -12,7 +12,13 @@ import { keyboardOffset } from "@/styles/defaultStyles";
 import { useFocusEffect, useRouter } from "expo-router";
 import { CircleAlert, Info } from "lucide-react-native";
 import React, { FC, useCallback, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Pressable, StyleSheet, TextInput, View } from "react-native";
+import {
+    AccessibilityInfo,
+    Pressable,
+    StyleSheet,
+    View,
+    type TextInputInstance,
+} from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import * as SecureStore from "expo-secure-store";
 
@@ -42,8 +48,8 @@ const StartBrokerClientForm: FC<StartBrokerClientFormProps> = ({ brokerId }) => 
     const [rememberCredentials, setRememberCredentials] = useState(false);
     const [actionFeedback, setActionFeedback] = useState<ActionFeedback | null>(null);
 
-    const usernameRef = useRef<TextInput>(null);
-    const passwordRef = useRef<TextInput>(null);
+    const usernameRef = useRef<TextInputInstance>(null);
+    const passwordRef = useRef<TextInputInstance>(null);
     const submitLock = useRef(false);
     const accepted = useRef(false);
     const returning = useRef(false);

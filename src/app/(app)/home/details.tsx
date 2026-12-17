@@ -9,6 +9,7 @@ import {
     ScrollView,
     StyleSheet,
     View,
+    type ViewInstance,
 } from "react-native";
 import { PortalHost } from "@rn-primitives/portal";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -87,8 +88,8 @@ const DetailsPage: FC = () => {
     }>();
     const [removedRoomIds, setRemovedRoomIds] = useState<Record<string, string[]>>({});
     const dialogHost = useId();
-    const roomActionRef = useRef<React.ElementRef<typeof Pressable> | null>(null);
-    const addRoomRef = useRef<React.ElementRef<typeof Pressable> | null>(null);
+    const roomActionRef = useRef<ViewInstance | null>(null);
+    const addRoomRef = useRef<ViewInstance | null>(null);
     const roomRemovalConfirmed = useRef(false);
     const previousConfirmAction = useRef(confirmAction);
     const [removeError, setRemoveError] = useState("");
@@ -116,7 +117,7 @@ const DetailsPage: FC = () => {
         roomRemovalConfirmed.current = false;
         const timeout = setTimeout(() => {
             const node = findNodeHandle(target);
-            if (node !== null) AccessibilityInfo.setAccessibilityFocus(node);
+            if (node != null) AccessibilityInfo.setAccessibilityFocus(node);
         }, 60);
         return () => clearTimeout(timeout);
     }, [confirmAction]);
@@ -571,9 +572,7 @@ const DetailsPage: FC = () => {
                                     <View style={styles.actionSlot}>
                                         <Button
                                             ref={
-                                                ((
-                                                    node: React.ElementRef<typeof Pressable> | null,
-                                                ) => {
+                                                ((node: ViewInstance | null) => {
                                                     addRoomRef.current = node;
                                                 }) as React.ComponentProps<typeof Button>["ref"]
                                             }

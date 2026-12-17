@@ -1,5 +1,5 @@
 import React, { FC, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Image, StyleSheet, TextInput, View } from "react-native";
+import { AccessibilityInfo, Image, StyleSheet, View, type TextInputInstance } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { ArrowLeft, CircleAlert, Info, Mail } from "lucide-react-native";
 import { useTheme } from "@/contexts/ThemeProvider";
@@ -52,10 +52,10 @@ const AuthPanel: FC<AuthPanelProps> = ({
     const [pending, setPending] = useState<string | null>(null);
     const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
     const actionInFlight = useRef(false);
-    const emailInput = useRef<TextInput>(null);
-    const passwordInput = useRef<TextInput>(null);
-    const confirmPasswordInput = useRef<TextInput>(null);
-    const serverInput = useRef<TextInput>(null);
+    const emailInput = useRef<TextInputInstance>(null);
+    const passwordInput = useRef<TextInputInstance>(null);
+    const confirmPasswordInput = useRef<TextInputInstance>(null);
+    const serverInput = useRef<TextInputInstance>(null);
 
     useEffect(() => setUrl(serverUrl), [serverUrl]);
 

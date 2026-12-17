@@ -4,9 +4,7 @@ import { createRequire } from "node:module";
 import { mountNativeComponent } from "./nativeComponentHarness.mjs";
 
 const require = createRequire(import.meta.url);
-const navigationRequire = createRequire(require.resolve("@react-navigation/native/package.json"));
-const coreRequire = createRequire(navigationRequire.resolve("@react-navigation/core/package.json"));
-const { StackRouter } = coreRequire("@react-navigation/routers");
+const { StackRouter } = require("expo-router/build/react-navigation/routers/StackRouter.js");
 
 function mountForm(submitClicked) {
     const form = mountNativeComponent("src/components/auth/ResetPasswordForm.tsx", {
@@ -100,17 +98,24 @@ test("reset recovers loading and exposes persistent error when callback rejects"
 test("successful reset leaves no old auth screens after the next login", async () => {
     const options = {
         routeNames: ["(auth)", "(app)", "resetPassword", "consents"],
-        routeParamList: {},
         routeGetIdList: {},
     };
     const router = StackRouter({ initialRouteName: "(auth)" });
-    let state = router.getInitialState(options);
+    let state = {
+        type: router.type,
+        key: "stack",
+        index: 0,
+        routeNames: options.routeNames,
+        routes: [{ key: "(auth)", name: "(auth)" }],
+    };
     const dispatch = (type, name, params) => {
-        state = router.getStateForAction(
+        const result = router.getStateForAction(
             state,
             { type, target: state.key, payload: { name, params } },
             options,
         );
+        assert.ok(result?.state, `${type} is handled`);
+        state = result.state;
     };
     dispatch("PUSH", "resetPassword");
     const form = mountNativeComponent("src/app/resetPassword.tsx", {

@@ -53,6 +53,14 @@ jobs:
     timeout-minutes: 45
     needs: quality
     steps:
+      # Expo SDK 58 native builds fill the default runner disk.
+      - name: 🧹 Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+
       - name: 🏗 Setup repo
         uses: actions/checkout@v4
 

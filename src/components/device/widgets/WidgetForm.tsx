@@ -1,5 +1,5 @@
 import React, { FC, ReactNode, useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View, type TextInputInstance } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import BottomSheetSelect from "@/components/common/BottomSheetSelect";
 import Button from "@/components/common/Button";
@@ -43,7 +43,7 @@ const WidgetForm: FC<WidgetFormProps> = ({
 }) => {
     const details = useWidgetDetails();
     const { colors } = useTheme().current;
-    const nameRef = useRef<TextInput>(null);
+    const nameRef = useRef<TextInputInstance>(null);
     const submitting = useRef(false);
     const [submittingState, setSubmittingState] = useState(false);
     const busy = pending || submittingState;

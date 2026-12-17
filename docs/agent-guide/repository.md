@@ -4,9 +4,9 @@
 
 | Layer | Tech |
 |-------|------|
-| Mobile | React Native 0.81.5 + Expo ~54, React 19 |
-| Routing | Expo Router 6 (file-based) |
-| Language | TypeScript 5.9 (strict) |
+| Mobile | React Native 0.88 + Expo SDK 58, React 19.3 |
+| Routing | Expo Router 58 (file-based); do not install or import `@react-navigation/*` |
+| Language | TypeScript 6.0 (strict); React Native refs use instance types such as `ViewInstance` and `TextInputInstance` |
 | State | Context API + custom hooks |
 | Real-time | SignalR (`@microsoft/signalr` 8.x) |
 | Auth storage | `expo-secure-store` |
@@ -110,7 +110,7 @@ recovery and the accepted-once write/return lifecycle.
 `src/App.tsx` through `registerRootComponent`. `App` preserves `Head.Provider` and
 passes the `require.context("./app")` routes and `OptimisticActionProvider` wrapper
 to `ExpoRoot`. Keep `useOptimistic` in that wrapper, above route Suspense
-boundaries. With the installed Fabric 0.81 renderer, a suspended route render can
+boundaries. With the Fabric renderer (observed on React Native 0.81), a suspended route render can
 call `completeRoot` and mount an uncommitted fallback, briefly blanking the home
 list when optimism lives inside a route. The root placement keeps action values
 available without replacing the route content. Keep the per-device action and

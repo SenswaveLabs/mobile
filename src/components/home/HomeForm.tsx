@@ -1,5 +1,5 @@
 import React, { FC, ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, View, type TextInputInstance } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { CircleAlert, Info } from "lucide-react-native";
@@ -67,7 +67,7 @@ const HomeForm: FC<HomeFormProps> = ({
     const pending = useRef(false);
     const locationPending = useRef(false);
     const active = useRef(true);
-    const nameInput = useRef<TextInput>(null);
+    const nameInput = useRef<TextInputInstance>(null);
     const unavailable = loading || disabled || readOnly;
     const isIconValid =
         (edit && values.icon === saved.icon) ||

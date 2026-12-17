@@ -1,13 +1,32 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { makeFocusLifecycle, mountNativeComponent } from "./nativeComponentHarness.mjs";
 
 const require = createRequire(import.meta.url);
-const { extractExpoPathFromURL } = require("expo-router/build/fork/extractPathFromURL.js");
+const extractPathFile = require.resolve("expo-router/build/fork/extractPathFromURL.js");
+const linkingFile = createRequire(extractPathFile).resolve("expo-linking");
+
+// expo-linking needs the native runtime, but the helper that the router uses is plain JavaScript.
+const runCommonJs = (source, load) => {
+    const module = { exports: {} };
+    const globals = { URL, URLSearchParams, console };
+    runInNewContext(source, { module, exports: module.exports, require: load, ...globals });
+    return module.exports;
+};
+const launchUrlFile = join(dirname(linkingFile), "devLaunchURL.js");
+const launchUrl = runCommonJs(
+    ts.transpileModule(readFileSync(launchUrlFile, "utf8"), {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText,
+);
+const { extractExpoPathFromURL } = runCommonJs(readFileSync(extractPathFile, "utf8"), (name) =>
+    name === "expo-linking" ? launchUrl : createRequire(extractPathFile)(name),
+);
 const { parseQueryParams } = require("expo-router/build/fork/getStateFromPath-forks.js");
 
 const flush = async () => {
@@ -27,18 +46,23 @@ function deferred() {
 
 let actualRouteParams;
 const actualHookModule = { exports: {} };
-runInNewContext(readFileSync(require.resolve("expo-router/build/hooks.js"), "utf8"), {
-    module: actualHookModule,
-    exports: actualHookModule.exports,
-    require(name) {
-        if (name === "react") return { use: () => actualRouteParams };
-        if (name === "./link/preview/PreviewRouteContext") return { usePreviewInfo: () => ({}) };
-        return {};
+runInNewContext(
+    readFileSync(require.resolve("expo-router/build/hooks/useLocalSearchParams.js"), "utf8"),
+    {
+        module: actualHookModule,
+        exports: actualHookModule.exports,
+        require(name) {
+            if (name === "react") return { use: () => actualRouteParams };
+            if (name === "../link/preview/PreviewRouteContext")
+                return { usePreviewInfo: () => ({}) };
+            if (name === "../Route") return { useRouteNode: () => ({ type: "route" }) };
+            return {};
+        },
+        URLSearchParams,
+        console,
+        process,
     },
-    URLSearchParams,
-    console,
-    process,
-});
+);
 
 const nativeIntentModule = { exports: {} };
 runInNewContext(
