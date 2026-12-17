@@ -131,6 +131,10 @@ The generated project's debug key signs the PR verification APK. All public
 request a release. `CI=true` disables interactive tooling; superseded PR runs
 are cancelled, while release requests finish.
 
+The `build` job first removes preinstalled toolchains it does not use (.NET, Haskell,
+CodeQL, Boost), because Expo SDK 58 native builds fill the default runner disk. A full
+disk shows up as a failed C++ file; search the log for `No space left on device`.
+
 Standard Linux runners are free and unlimited for public Mobile; they do not use
 the private-repository minute quota. See [GitHub runner billing](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
 
