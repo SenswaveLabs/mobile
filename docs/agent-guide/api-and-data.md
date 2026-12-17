@@ -346,7 +346,7 @@ mobile reader consumes them.
 
 ## Real-time (SignalR)
 
-Hub: `signalr/liveupdates/live`. Connects when authenticated. Auth via `accessTokenFactory` returning current `accessToken`. On failure: refresh token, retry after 15s. Context: `useSignalR()` → `{ data: { connection? } }`.
+Hub: `signalr/liveupdates/live`. Connects when authenticated. Auth via `accessTokenFactory` returning current `accessToken`. On failure: refresh the token when negotiation returned 401, then retry after 15s. Context: `useSignalR()` → `{ data: { connection? } }`.
 
 **Client → server**
 
