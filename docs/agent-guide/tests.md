@@ -12,7 +12,7 @@ New to the project? Follow the [setup guide](../setup.md) first. CI runs only th
 
 | Tool | Version | Needed for | Source of truth |
 |------|---------|------------|-----------------|
-| Node.js | 26.12.1 | all tests | `.nvmrc` |
+| Node.js | 26.15.1 | all tests | `.nvmrc` |
 | pnpm | 12.8.1 | all tests | `packageManager` in `package.json` |
 | Java | 17 | Android build, Maestro | this guide and CI |
 | Maestro CLI | 2.13.0 | end-to-end | this guide |
@@ -24,7 +24,7 @@ These are the versions the tests were last run with. Update this table when they
 ## Unit tests
 
 ```bash
-nvm use 26.12.1
+nvm use 26.15.1
 pnpm install --frozen-lockfile
 pnpm test
 ```
@@ -151,7 +151,7 @@ builds them into the app. The Google client secret belongs to the backend, not h
 Replace the JDK and Maestro paths with your own.
 
 ```powershell
-nvm use 26.12.1
+nvm use 26.15.1
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 $env:JAVA_HOME = "C:\path\to\jdk-17"
 $env:PATH += ";C:\path\to\maestro\bin;$env:ANDROID_HOME\platform-tools"
