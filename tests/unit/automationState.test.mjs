@@ -32,8 +32,8 @@ const resultDraft = (operationName = "Lamp", operationId = "operation-1") => ({
 const conditionDraft = (operationName = "Lamp", operationId = "operation-1") => ({
     operationId,
     operationName,
-    conditionType: "BooleanCondition",
-    conditionConfiguration: { isOn: true },
+    type: "Boolean",
+    configuration: { value: true },
 });
 
 function mountAutomationProvider(current = home()) {

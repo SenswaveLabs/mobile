@@ -10,8 +10,10 @@ import {
     AutomationConditionDto,
     AutomationConditionInput,
     AutomationFormValues,
+    AutomationResultInput,
     CreateAutomationRequest,
 } from "@/types/AutomationsTypes";
+import { isConditionDto } from "@/utils/automationValues";
 import { CircleAlert } from "lucide-react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -22,41 +24,14 @@ const automationUrl = "v1/automations/";
 const toConditionInput = (
     condition: AutomationConditionDto,
 ): AutomationConditionInput | undefined => {
-    const configuration = condition.conditionConfiguration;
-    switch (condition.conditionType) {
-        case "BooleanCondition":
-            return typeof configuration?.isOn === "boolean"
-                ? {
-                      operationId: condition.operationId,
-                      conditionType: condition.conditionType,
-                      conditionConfiguration: { isOn: configuration.isOn },
-                  }
-                : undefined;
-        case "NumberCondition":
-            return Number.isFinite(configuration?.minValue) &&
-                Number.isFinite(configuration?.maxValue) &&
-                configuration.minValue < configuration.maxValue
-                ? {
-                      operationId: condition.operationId,
-                      conditionType: condition.conditionType,
-                      conditionConfiguration: {
-                          minValue: configuration.minValue,
-                          maxValue: configuration.maxValue,
-                      },
-                  }
-                : undefined;
-        case "TextCondition":
-            return typeof configuration?.requiredValue === "string" &&
-                configuration.requiredValue.length > 0
-                ? {
-                      operationId: condition.operationId,
-                      conditionType: condition.conditionType,
-                      conditionConfiguration: { requiredValue: configuration.requiredValue },
-                  }
-                : undefined;
-        default:
-            return undefined;
-    }
+    if (!isConditionDto(condition)) return undefined;
+    if (
+        condition.type === "Number" &&
+        !(Number(condition.configuration.min) < Number(condition.configuration.max))
+    )
+        return undefined;
+    const { operationId, type, configuration } = condition;
+    return { operationId, type, configuration } as AutomationConditionInput;
 };
 
 const Add: FC = () => {
@@ -84,7 +59,12 @@ const Add: FC = () => {
     const returning = useRef(false);
     const canManage = homes.current?.isOwner === true || homes.current?.canManage === true;
     const initialValues = useMemo<AutomationFormValues>(
-        () => ({ name: "", icon: "flash-outline", conditionConnector: "And", isEnabled: true }),
+        () => ({
+            name: "",
+            icon: "flash-outline",
+            conditionConnector: "And",
+            isEnabled: true,
+        }),
         [],
     );
 
@@ -188,10 +168,11 @@ const Add: FC = () => {
             icon: values.icon,
             conditionConnector: values.conditionConnector,
             conditions,
-            results: current.results.map(({ operationId, valueToSend }) => ({
+            results: current.results.map(({ type, operationId, configuration }) => ({
+                type,
                 operationId,
-                valueToSend,
-            })),
+                configuration,
+            })) as AutomationResultInput[],
         };
 
         lock.current = true;

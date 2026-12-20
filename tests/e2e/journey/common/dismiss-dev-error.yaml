@@ -1,0 +1,9 @@
+# Closes the development error overlay of the debug build, if it covers the screen.
+# The app reports dropped live-update connections there.
+appId: com.develite.senswave
+---
+- runFlow:
+    when:
+        visible: "Console Error"
+    commands:
+        - tapOn: "Dismiss"

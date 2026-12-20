@@ -1,25 +1,24 @@
 import { OperationType } from "@/types/DeviceTypes";
+import type { OperationValue } from "@/utils/operationValue";
 
-export type ConditionType =
-    | "BooleanCondition"
-    | "NumberCondition"
-    | "TextCondition"
-    | "InvalidCondition";
+export type ConditionType = "Boolean" | "Number" | "Text" | "Option";
+export type ResultType = "Operation";
 export type ConditionConnector = "And" | "Or";
 
 export type AutomationConditionDto = {
+    id?: string;
     operationId: string;
     operationName: string;
-    conditionType: ConditionType;
-
-    conditionConfiguration: any;
+    type: string;
+    configuration: Record<string, unknown>;
 };
 
 export type AutomationResultDto = {
-    operationId: string;
+    id?: string;
+    type: string;
+    operationId: string | null;
     operationName: string;
-
-    valueToSend: any;
+    configuration: Record<string, unknown>;
 };
 
 export type AutomationDto = {
@@ -35,29 +34,20 @@ export type AutomationDto = {
 };
 
 export type AutomationConditionInput =
-    | {
-          operationId: string;
-          conditionType: "BooleanCondition";
-          conditionConfiguration: { isOn: boolean };
-      }
-    | {
-          operationId: string;
-          conditionType: "NumberCondition";
-          conditionConfiguration: { minValue: number; maxValue: number };
-      }
-    | {
-          operationId: string;
-          conditionType: "TextCondition";
-          conditionConfiguration: { requiredValue: string };
-      };
+    | { operationId: string; type: "Boolean"; configuration: { value: boolean } }
+    | { operationId: string; type: "Number"; configuration: { min: number; max: number } }
+    | { operationId: string; type: "Text"; configuration: { value: string } }
+    | { operationId: string; type: "Option"; configuration: { values: string[] } };
 
 export type AutomationConditionDraft = AutomationConditionInput & { operationName: string };
 
-export interface AutomationResultDraft {
+export interface AutomationResultInput {
+    type: "Operation";
     operationId: string;
-    operationName: string;
-    valueToSend: string;
+    configuration: { value: OperationValue };
 }
+
+export type AutomationResultDraft = AutomationResultInput & { operationName: string };
 
 export interface AutomationFormValues {
     name: string;
@@ -72,17 +62,15 @@ export interface CreateAutomationRequest {
     icon: string;
     conditionConnector: ConditionConnector;
     conditions: AutomationConditionInput[];
-    results: { operationId: string; valueToSend: string }[];
+    results: AutomationResultInput[];
 }
 
 export type PatchAutomationRequest = Partial<
     Pick<AutomationFormValues, "name" | "icon" | "conditionConnector">
 >;
 
-export interface PutAutomationResultRequest {
-    operationId: string;
-    value: string;
-}
+export type PutAutomationConditionRequest = AutomationConditionInput;
+export type PutAutomationResultRequest = AutomationResultInput;
 
 export interface AutomationSession {
     token: string;
@@ -92,14 +80,11 @@ export interface AutomationSession {
     results: AutomationResultDto[];
 }
 
-export const OperationToConditionMap: Record<
-    OperationType,
-    Exclude<ConditionType, "InvalidCondition">
-> = {
-    Boolean: "BooleanCondition",
-    Number: "NumberCondition",
-    Integer: "NumberCondition",
-    Text: "TextCondition",
-    HexColor: "TextCondition",
-    Options: "TextCondition",
+export const OperationToConditionMap: Record<OperationType, ConditionType> = {
+    Boolean: "Boolean",
+    Number: "Number",
+    Integer: "Number",
+    Text: "Text",
+    HexColor: "Text",
+    Options: "Option",
 };
