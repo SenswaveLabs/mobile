@@ -13,6 +13,8 @@ interface AutomationTileProps {
     automationIsEnabled?: boolean;
     /** False when the automation has no trigger and therefore never runs. */
     hasTrigger?: boolean;
+    /** True when the automation used all its runs for today. */
+    limitReached?: boolean;
 
     isPressDisabled: boolean;
     variant?: "list" | "grid";
@@ -28,6 +30,7 @@ const AutomationTile: FC<AutomationTileProps> = ({
     automationName,
     automationIsEnabled,
     hasTrigger = true,
+    limitReached = false,
     isPressDisabled,
     variant = "list",
     separator = false,
@@ -39,7 +42,12 @@ const AutomationTile: FC<AutomationTileProps> = ({
     const enabled = automationIsEnabled === true;
     const statusLabel = enabled ? "Enabled" : "Disabled";
     // The switch still shows the state; the text names the reason nothing happens.
-    const visibleStatus = hasTrigger ? statusLabel : "No trigger";
+    const problem = !hasTrigger
+        ? "No trigger"
+        : enabled && limitReached
+          ? "Daily limit reached"
+          : undefined;
+    const visibleStatus = problem ?? statusLabel;
 
     const { width, fontScale } = useWindowDimensions();
 
@@ -65,7 +73,7 @@ const AutomationTile: FC<AutomationTileProps> = ({
                 style={[
                     styles.statusDot,
                     {
-                        backgroundColor: !hasTrigger
+                        backgroundColor: problem
                             ? colors.error
                             : enabled
                               ? colors.success
@@ -98,9 +106,9 @@ const AutomationTile: FC<AutomationTileProps> = ({
                 cssInterop={false}
                 accessibilityRole="button"
                 accessibilityLabel={
-                    hasTrigger
-                        ? `${automationName}, ${statusLabel}`
-                        : `${automationName}, ${statusLabel}, No trigger`
+                    problem
+                        ? `${automationName}, ${statusLabel}, ${problem}`
+                        : `${automationName}, ${statusLabel}`
                 }
                 disabled={isPressDisabled}
                 onPress={onPress}

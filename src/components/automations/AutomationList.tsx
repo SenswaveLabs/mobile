@@ -221,6 +221,7 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
                         automationIcon={item.icon}
                         automationIsEnabled={overrides[item.id] ?? item.isEnabled}
                         hasTrigger={!Array.isArray(item.triggers) || item.triggers.length > 0}
+                        limitReached={dailyLimitReached(item.runLimits)}
                         isPressDisabled={false}
                         variant={layout}
                         separator={layout === "list" && index < automationItems.length - 1}

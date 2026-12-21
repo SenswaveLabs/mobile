@@ -321,6 +321,12 @@ test("automation rows name their visible status and keep one details target", ()
         "a tile without a trigger says why it never runs",
     );
     assert.ok(component.text().includes('"backgroundColor":"error"'));
+
+    component.render({ ...props, automationIsEnabled: true, limitReached: true });
+    assert.equal(target().props.accessibilityLabel, "Night lights, Enabled, Daily limit reached");
+    assert.ok(component.text().includes("Daily limit reached"));
+    component.render({ ...props, automationIsEnabled: false, limitReached: true });
+    assert.equal(target().props.accessibilityLabel, "Night lights, Disabled");
     component.render({ ...props, automationIsEnabled: true });
 
     const toggles = [];
@@ -481,4 +487,53 @@ test("list reads home run limits beside the items and rejects malformed limits",
     );
     const oldShape = { ...automation(), results: [{ operationId: "op", valueToSend: "on" }] };
     assert.equal((await mount(wrapped({}, oldShape))).automations.length, 0, "old result shape");
+});
+
+test("list states home runs today, warns at the home limit and marks limited automations", async () => {
+    const limits = (runsToday) => ({
+        cooldownSeconds: 30,
+        cooldownEndsAtUtc: null,
+        runsToday,
+        runsPerDay: 20,
+    });
+    const mount = async (homeRunLimits, items) => {
+        const provider = mountAutomationListProvider(async () => ({
+            isSuccess: true,
+            statusCode: 200,
+            response: { json: async () => ({ items, homeRunLimits }) },
+        }));
+        provider.component.flushEffects();
+        await settle(provider.component);
+        return mountAutomationList(provider);
+    };
+    const items = [
+        { ...automation("free"), runLimits: limits(3) },
+        { ...automation("spent"), runLimits: limits(20) },
+        automation("older-backend"),
+    ];
+    const helper = (list) =>
+        listHeader(list).find((node) => node.type === "ContentSection").props.helper;
+    const warning = "This home reached its daily run limit.";
+
+    const open = await mount({ runsToday: 12, runsPerDay: 100 }, items);
+    assert.match(helper(open), /12 of 100 runs today in this home\.$/);
+    assert.equal(JSON.stringify(listHeader(open)).includes(warning), false);
+    const { data, renderItem } = open.elements().find((node) => node.type === "FlatList").props;
+    assert.deepEqual(
+        Array.from(
+            data,
+            (item, index) =>
+                open
+                    .elements(renderItem({ item, index }))
+                    .find((node) => node.type === "AutomationTile").props.limitReached,
+        ),
+        [false, true, false],
+    );
+
+    const reached = await mount({ runsToday: 100, runsPerDay: 100 }, items);
+    assert.ok(JSON.stringify(listHeader(reached)).includes(warning));
+
+    const empty = await mount({ runsToday: 100, runsPerDay: 100 }, []);
+    assert.equal(helper(empty), undefined);
+    assert.equal(JSON.stringify(listHeader(empty)).includes(warning), false);
 });
