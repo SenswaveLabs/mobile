@@ -14,4 +14,5 @@ appId: com.develite.senswave
 - runFlow: steps/09-widget-command.yaml
 - runFlow: steps/10-tile.yaml
 - runFlow: steps/11-presence.yaml
-- runFlow: steps/12-delete.yaml
+- runFlow: steps/12-automation.yaml
+- runFlow: steps/13-delete.yaml

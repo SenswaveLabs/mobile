@@ -81,7 +81,8 @@ order in one session, because each needs the data of the steps before it:
 | `09-widget-command` | turns the widget on |
 | `10-tile` | sets a switch tile, which shows the new value on the home screen |
 | `11-presence` | sets presence; the device shows as inactive because nothing reports it |
-| `12-delete` | deletes the home with its contents, then the data source |
+| `12-automation` | creates an automation through the Overview, Triggers, Conditions and Results steps, then adds a second trigger and removes the first; needs a backend with automation triggers |
+| `13-delete` | deletes the home with its contents, then the data source |
 
 **Test data.** The backend limits each account, for example to two data sources and four
 homes. Everything the journey creates is named `E2E ...`. `tests/e2e/testData.mjs` deletes
