@@ -1,0 +1,14 @@
+# Chooses OPERATION of E2E Device on the open condition or result form.
+appId: com.develite.senswave
+---
+- runFlow: dismiss-dev-error.yaml
+- tapOn: "Device, .*"
+- tapOn: "E2E Device"
+- extendedWaitUntil:
+    visible: "Operation, .*"
+    timeout: 20000
+- tapOn: "Operation, .*"
+- tapOn: ${OPERATION}
+- extendedWaitUntil:
+    notVisible: "Loading operation…"
+    timeout: 20000

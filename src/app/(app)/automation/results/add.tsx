@@ -164,8 +164,9 @@ const AddAutomationResult: FC = () => {
             }
 
             const body: PutAutomationResultRequest = {
+                type: value.type,
                 operationId: value.operationId,
-                value: value.valueToSend,
+                configuration: value.configuration,
             };
             const response = await httpRef.current.put(
                 `${automationResultUrl}/${automationId}`,

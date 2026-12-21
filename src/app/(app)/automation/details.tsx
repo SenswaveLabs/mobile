@@ -25,6 +25,7 @@ import {
     AutomationFormValues,
     PatchAutomationRequest,
 } from "@/types/AutomationsTypes";
+import { isConditionDto, isResultDto } from "@/utils/automationValues";
 import { CircleAlert } from "lucide-react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { FC, useCallback, useEffect, useId, useRef, useState } from "react";
@@ -42,38 +43,6 @@ interface DetailVisit {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === "object" && value !== null && !Array.isArray(value);
 
-const isCondition = (value: unknown): boolean => {
-    if (
-        !isRecord(value) ||
-        typeof value.operationId !== "string" ||
-        typeof value.operationName !== "string"
-    )
-        return false;
-    const configuration = value.conditionConfiguration;
-    if (value.conditionType === "InvalidCondition")
-        return configuration === undefined || isRecord(configuration);
-    if (!isRecord(configuration)) return false;
-    if (value.conditionType === "BooleanCondition") return typeof configuration.isOn === "boolean";
-    if (value.conditionType === "NumberCondition")
-        return (
-            (typeof configuration.minValue === "number" &&
-                Number.isFinite(configuration.minValue)) ||
-            (typeof configuration.maxValue === "number" && Number.isFinite(configuration.maxValue))
-        );
-    if (value.conditionType === "TextCondition")
-        return typeof configuration.requiredValue === "string";
-    return false;
-};
-
-const isResult = (value: unknown): boolean =>
-    isRecord(value) &&
-    typeof value.operationId === "string" &&
-    typeof value.operationName === "string" &&
-    (typeof value.valueToSend === "string" ||
-        typeof value.valueToSend === "number" ||
-        typeof value.valueToSend === "boolean" ||
-        value.valueToSend === null);
-
 const isAutomation = (value: unknown, id: string, homeId: string): value is AutomationDto =>
     isRecord(value) &&
     value.id === id &&
@@ -83,9 +52,9 @@ const isAutomation = (value: unknown, id: string, homeId: string): value is Auto
     (value.conditionConnector === "And" || value.conditionConnector === "Or") &&
     typeof value.isEnabled === "boolean" &&
     (value.conditions === undefined ||
-        (Array.isArray(value.conditions) && value.conditions.every(isCondition))) &&
+        (Array.isArray(value.conditions) && value.conditions.every(isConditionDto))) &&
     (value.results === undefined ||
-        (Array.isArray(value.results) && value.results.every(isResult)));
+        (Array.isArray(value.results) && value.results.every(isResultDto)));
 
 const Details: FC = () => {
     const params = useLocalSearchParams<{ automationId?: string | string[] }>();

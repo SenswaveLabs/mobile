@@ -30,18 +30,19 @@ const theme = {
 };
 const condition = (
     operationId = "operation-1",
-    conditionType = "BooleanCondition",
-    conditionConfiguration = { isOn: false },
+    type = "Boolean",
+    configuration = { value: false },
 ) => ({
     operationId,
     operationName: "Door sensor",
-    conditionType,
-    conditionConfiguration,
+    type,
+    configuration,
 });
-const result = (operationId = "operation-2", valueToSend = "false") => ({
+const result = (operationId = "operation-2", value = true) => ({
+    type: "Operation",
     operationId,
     operationName: "Lamp",
-    valueToSend,
+    configuration: { value },
 });
 
 function makeAutomation({ token = "session-1", automationId, conditions = [], results = [] } = {}) {
@@ -68,7 +69,10 @@ function makeAutomation({ token = "session-1", automationId, conditions = [], re
                 removals.push(["result", candidate, index]);
                 if (candidate !== session?.token || session.automationId !== undefined)
                     return false;
-                session = { ...session, results: session.results.filter((_, i) => i !== index) };
+                session = {
+                    ...session,
+                    results: session.results.filter((_, i) => i !== index),
+                };
                 return true;
             },
         }),
@@ -123,10 +127,18 @@ function mountForm({
             "expo-router": {
                 useRouter: () => ({ push: (route) => navigation.push(route) }),
             },
-            "lucide-react-native": { CircleAlert: "CircleAlert", Check: "Check", Info: "Info" },
-            "@/contexts/custom/AutomationProvider": { useAutomation: provider.value },
+            "lucide-react-native": {
+                CircleAlert: "CircleAlert",
+                Check: "Check",
+                Info: "Info",
+            },
+            "@/contexts/custom/AutomationProvider": {
+                useAutomation: provider.value,
+            },
             "@/contexts/domain/HomeProvider": {
-                useHomes: () => ({ current: { id: "home-1", name: "Home 1", isOwner: true } }),
+                useHomes: () => ({
+                    current: { id: "home-1", name: "Home 1", isOwner: true },
+                }),
             },
             "@/contexts/ThemeProvider": { useTheme: () => themeValue },
             "@/styles/defaultStyles": { keyboardOffset: 48 },
@@ -135,7 +147,11 @@ function mountForm({
             "@/components/common/FormSection": "FormSection",
             "@/components/common/Icon": "Icon",
             "@/components/common/IconSelector": "IconSelector",
-            "@/components/common/Icon": { __esModule: true, default: "Icon", AllIcons: icons },
+            "@/components/common/Icon": {
+                __esModule: true,
+                default: "Icon",
+                AllIcons: icons,
+            },
             "@/components//common/IconSelector": "IconSelector",
             "@/components/common/Input": "Input",
             "@/components/common/TabBar": "TabBar",
@@ -200,7 +216,9 @@ function mountForm({
 }
 
 function mountAddRoute({
-    home = { current: { id: "home-1", name: "Home 1", isOwner: true, canManage: false } },
+    home = {
+        current: { id: "home-1", name: "Home 1", isOwner: true, canManage: false },
+    },
     post = async () => ({ isSuccess: true }),
     refresh = async () => true,
     canGoBack = true,
@@ -261,7 +279,10 @@ function mountAddRoute({
                 useFocusEffect: (callback) => (focusEffect = callback),
                 useRouter: () => router,
             },
-            "react-native": { StyleSheet: { create: (styles) => styles }, View: "View" },
+            "react-native": {
+                StyleSheet: { create: (styles) => styles },
+                View: "View",
+            },
             "lucide-react-native": { CircleAlert: "CircleAlert", Info: "Info" },
             "@/contexts/HttpClientProvider": {
                 useHttpClient: () => ({
@@ -271,7 +292,9 @@ function mountAddRoute({
                     },
                 }),
             },
-            "@/contexts/custom/AutomationListProvider": { useAutomationList: () => list },
+            "@/contexts/custom/AutomationListProvider": {
+                useAutomationList: () => list,
+            },
             "@/contexts/custom/AutomationProvider": { useAutomation: provider.value },
             "@/contexts/domain/HomeProvider": { useHomes: () => home },
             "@/contexts/ThemeProvider": { useTheme: () => theme },
@@ -282,7 +305,10 @@ function mountAddRoute({
             "@/components/common/Loading": "Loading",
             "@/components/common/SectionHeaderAction": "SectionHeaderAction",
             "@/components/automations/AutomationForm": "AutomationForm",
-            "@/components/ui/alert": { Alert: "Alert", AlertDescription: "AlertDescription" },
+            "@/components/ui/alert": {
+                Alert: "Alert",
+                AlertDescription: "AlertDescription",
+            },
         },
     });
     route.flushEffects();
@@ -311,7 +337,10 @@ function mountAddRoute({
 test("create form trims names, enforces 3–64 characters, and requires both collections", async () => {
     const submitted = [];
     const provider = makeAutomation();
-    const form = mountForm({ provider, onSubmit: async (values) => submitted.push(values) });
+    const form = mountForm({
+        provider,
+        onSubmit: async (values) => submitted.push(values),
+    });
 
     form.change("Name", "  ab ");
     await form.submit("Create automation");
@@ -366,7 +395,10 @@ test("create form trims names, enforces 3–64 characters, and requires both col
 
 test("create form keeps latest draft, exact global icon key, and failed-submit draft", async () => {
     const submitted = [];
-    const provider = makeAutomation({ conditions: [condition()], results: [result()] });
+    const provider = makeAutomation({
+        conditions: [condition()],
+        results: [result()],
+    });
     let attempts = 0;
     const form = mountForm({
         provider,
@@ -719,7 +751,7 @@ test("historical condition and result summaries preserve false, zero, and one-si
         "src/components/automations/conditions/AutomationConditionItem.tsx",
         {
             props: {
-                item: condition("switch", "BooleanCondition", { isOn: false }),
+                item: condition("switch", "Boolean", { value: false }),
                 canRemove: false,
                 onRemove() {},
             },
@@ -736,7 +768,7 @@ test("historical condition and result summaries preserve false, zero, and one-si
         "src/components/automations/conditions/AutomationConditionItem.tsx",
         {
             props: {
-                item: condition("sensor", "NumberCondition", { minValue: 0 }),
+                item: condition("sensor", "Number", { min: 0, max: 5 }),
                 canRemove: false,
                 onRemove() {},
             },
@@ -762,13 +794,13 @@ test("historical condition and result summaries preserve false, zero, and one-si
             },
         },
     );
-    assert.ok(falseCondition.text().includes("Is off"));
-    assert.ok(oneSided.text().includes("At least 0"));
+    assert.ok(falseCondition.text().includes("Is False"));
+    assert.ok(oneSided.text().includes("Between 0 and 5"));
     const resultTexts = resultRow
         .elements()
         .filter((node) => node.type === "Text")
         .map((node) => node.props.children.flat().join(""));
-    assert.ok(resultTexts.includes("Value: false"));
+    assert.ok(resultTexts.includes("Value: False"));
     assert.ok(
         mountNativeComponent("src/components/automations/results/AutomationResultItem.tsx", {
             props: { item: result("lamp", 0), canRemove: false, onRemove() {} },
@@ -790,7 +822,7 @@ test("historical condition and result summaries preserve false, zero, and one-si
 test("draft collection controls pass exact session identity and remove one row by index", () => {
     const provider = makeAutomation({
         conditions: [condition("repeated"), condition("repeated")],
-        results: [result("same"), result("same", "0")],
+        results: [result("same"), result("same", 0)],
     });
     const navigation = [];
     const conditions = mountNativeComponent(
@@ -804,13 +836,18 @@ test("draft collection controls pass exact session identity and remove one row b
                 disabled: false,
             },
             modules: {
-                "react-native": { FlatList: "FlatList", StyleSheet: { create: (v) => v } },
+                "react-native": {
+                    FlatList: "FlatList",
+                    StyleSheet: { create: (v) => v },
+                },
                 "expo-router": {
                     useRouter: () => ({
                         push: (route) => navigation.push(JSON.parse(JSON.stringify(route))),
                     }),
                 },
-                "@/contexts/custom/AutomationProvider": { useAutomation: provider.value },
+                "@/contexts/custom/AutomationProvider": {
+                    useAutomation: provider.value,
+                },
                 "@/contexts/domain/HomeProvider": {
                     useHomes: () => ({
                         current: { id: "home-1", isOwner: true, canManage: false },
@@ -838,7 +875,10 @@ test("draft collection controls pass exact session identity and remove one row b
 
     const flatList = conditions.elements().find((node) => node.type === "FlatList");
     assert.equal(flatList.props.data.length, 2, "duplicate operation IDs remain separate rows");
-    const row = flatList.props.renderItem({ item: provider.session.conditions[1], index: 1 });
+    const row = flatList.props.renderItem({
+        item: provider.session.conditions[1],
+        index: 1,
+    });
     const item = mountNativeComponent(
         "src/components/automations/conditions/AutomationConditionItem.tsx",
         {
@@ -846,7 +886,9 @@ test("draft collection controls pass exact session identity and remove one row b
             modules: {
                 "react-native": { StyleSheet: { create: (v) => v }, View: "View" },
                 "@/contexts/ThemeProvider": { useTheme: () => theme },
-                "@/contexts/custom/AutomationProvider": { useAutomation: provider.value },
+                "@/contexts/custom/AutomationProvider": {
+                    useAutomation: provider.value,
+                },
                 "@/components/common/Icon": "Icon",
                 "@/components/common/SectionHeaderAction": "SectionHeaderAction",
                 "@/components/common/Text": "Text",
@@ -909,9 +951,14 @@ test("condition and result Remove stays hidden and inert during pending or accep
                 disabled: false,
             };
             const modules = {
-                "react-native": { FlatList: "FlatList", StyleSheet: { create: (v) => v } },
+                "react-native": {
+                    FlatList: "FlatList",
+                    StyleSheet: { create: (v) => v },
+                },
                 "expo-router": { useRouter: () => ({ push() {} }) },
-                "@/contexts/custom/AutomationProvider": { useAutomation: provider.value },
+                "@/contexts/custom/AutomationProvider": {
+                    useAutomation: provider.value,
+                },
                 "@/contexts/domain/HomeProvider": {
                     useHomes: () => ({
                         current: { id: "home-1", isOwner: true, canManage: false },
@@ -922,11 +969,17 @@ test("condition and result Remove stays hidden and inert during pending or accep
                 "@/components/common/SectionHeaderAction": "SectionHeaderAction",
                 [collection.pathKey]: collection.itemName,
             };
-            const component = mountNativeComponent(collection.file, { props, modules });
+            const component = mountNativeComponent(collection.file, {
+                props,
+                modules,
+            });
             const firstRow = component
                 .elements()
                 .find((node) => node.type === "FlatList")
-                .props.renderItem({ item: provider.session[collection.itemsKey][0], index: 0 });
+                .props.renderItem({
+                    item: provider.session[collection.itemsKey][0],
+                    index: 0,
+                });
             const retainedRemove = firstRow.props.onRemove;
             component.render({ ...props, disabled });
             retainedRemove();
@@ -939,7 +992,10 @@ test("condition and result Remove stays hidden and inert during pending or accep
             const disabledRow = component
                 .elements()
                 .find((node) => node.type === "FlatList")
-                .props.renderItem({ item: provider.session[collection.itemsKey][0], index: 0 });
+                .props.renderItem({
+                    item: provider.session[collection.itemsKey][0],
+                    index: 0,
+                });
             assert.equal(disabledRow.props.canRemove, false);
 
             const item = mountNativeComponent(collection.itemFile, {
@@ -979,13 +1035,18 @@ test("saved child link includes session token and automation ID", () => {
                 disabled: false,
             },
             modules: {
-                "react-native": { FlatList: "FlatList", StyleSheet: { create: (v) => v } },
+                "react-native": {
+                    FlatList: "FlatList",
+                    StyleSheet: { create: (v) => v },
+                },
                 "expo-router": {
                     useRouter: () => ({
                         push: (route) => navigation.push(JSON.parse(JSON.stringify(route))),
                     }),
                 },
-                "@/contexts/custom/AutomationProvider": { useAutomation: provider.value },
+                "@/contexts/custom/AutomationProvider": {
+                    useAutomation: provider.value,
+                },
                 "@/contexts/domain/HomeProvider": {
                     useHomes: () => ({
                         current: { id: "home-1", isOwner: true, canManage: false },
@@ -1012,7 +1073,10 @@ test("saved child link includes session token and automation ID", () => {
 });
 
 test("saved result link includes session token and automation ID", () => {
-    const provider = makeAutomation({ automationId: "automation-8", results: [result()] });
+    const provider = makeAutomation({
+        automationId: "automation-8",
+        results: [result()],
+    });
     const navigation = [];
     const component = mountNativeComponent(
         "src/components/automations/results/AutomationResults.tsx",
@@ -1026,13 +1090,18 @@ test("saved result link includes session token and automation ID", () => {
                 disabled: false,
             },
             modules: {
-                "react-native": { FlatList: "FlatList", StyleSheet: { create: (v) => v } },
+                "react-native": {
+                    FlatList: "FlatList",
+                    StyleSheet: { create: (v) => v },
+                },
                 "expo-router": {
                     useRouter: () => ({
                         push: (route) => navigation.push(JSON.parse(JSON.stringify(route))),
                     }),
                 },
-                "@/contexts/custom/AutomationProvider": { useAutomation: provider.value },
+                "@/contexts/custom/AutomationProvider": {
+                    useAutomation: provider.value,
+                },
                 "@/contexts/domain/HomeProvider": {
                     useHomes: () => ({ current: { id: "home-1", isOwner: true } }),
                 },
@@ -1058,7 +1127,7 @@ test("saved result link includes session token and automation ID", () => {
 test("results keep 0 and false as strings and remove a single draft row", () => {
     const provider = makeAutomation({
         conditions: [condition()],
-        results: [result("same", "false"), result("same", "0")],
+        results: [result("same", false), result("same", 0)],
     });
     const component = mountNativeComponent(
         "src/components/automations/results/AutomationResults.tsx",
@@ -1071,9 +1140,14 @@ test("results keep 0 and false as strings and remove a single draft row", () => 
                 disabled: false,
             },
             modules: {
-                "react-native": { FlatList: "FlatList", StyleSheet: { create: (v) => v } },
+                "react-native": {
+                    FlatList: "FlatList",
+                    StyleSheet: { create: (v) => v },
+                },
                 "expo-router": { useRouter: () => ({ push() {} }) },
-                "@/contexts/custom/AutomationProvider": { useAutomation: provider.value },
+                "@/contexts/custom/AutomationProvider": {
+                    useAutomation: provider.value,
+                },
                 "@/contexts/domain/HomeProvider": {
                     useHomes: () => ({
                         current: { id: "home-1", isOwner: true, canManage: false },
@@ -1090,14 +1164,17 @@ test("results keep 0 and false as strings and remove a single draft row", () => 
     );
     const flatList = component.elements().find((node) => node.type === "FlatList");
     assert.deepEqual(
-        flatList.props.data.map((item) => item.valueToSend),
-        ["false", "0"],
+        flatList.props.data.map((item) => item.configuration.value),
+        [false, 0],
     );
     assert.notEqual(
         flatList.props.keyExtractor(flatList.props.data[0], 0),
         flatList.props.keyExtractor(flatList.props.data[1], 1),
     );
-    const row = flatList.props.renderItem({ item: provider.session.results[1], index: 1 });
+    const row = flatList.props.renderItem({
+        item: provider.session.results[1],
+        index: 1,
+    });
     const item = mountNativeComponent(
         "src/components/automations/results/AutomationResultItem.tsx",
         {
@@ -1129,9 +1206,14 @@ test("results warn against dangerous devices only while results can be added", (
                 ...props,
             },
             modules: {
-                "react-native": { FlatList: "FlatList", StyleSheet: { create: (v) => v } },
+                "react-native": {
+                    FlatList: "FlatList",
+                    StyleSheet: { create: (v) => v },
+                },
                 "expo-router": { useRouter: () => ({ push() {} }) },
-                "@/contexts/custom/AutomationProvider": { useAutomation: makeAutomation().value },
+                "@/contexts/custom/AutomationProvider": {
+                    useAutomation: makeAutomation().value,
+                },
                 "@/contexts/domain/HomeProvider": {
                     useHomes: () => ({ current: { id: "home-1", isOwner: true } }),
                 },
@@ -1147,8 +1229,13 @@ test("results warn against dangerous devices only while results can be added", (
     assert.equal(notices(mountResults({ canAdd: true })).length, 1);
     assert.equal(notices(mountResults({ canAdd: true, results: [result()] })).length, 1);
     assert.equal(
-        notices(mountResults({ canAdd: true, mode: "details", automationId: "automation-1" }))
-            .length,
+        notices(
+            mountResults({
+                canAdd: true,
+                mode: "details",
+                automationId: "automation-1",
+            }),
+        ).length,
         1,
     );
     // The notice must not disappear and move the form while a save is pending.
@@ -1201,9 +1288,14 @@ test("create result limit disables Add while saved lists remain uncapped", () =>
                     disabled: false,
                 },
                 modules: {
-                    "react-native": { FlatList: "FlatList", StyleSheet: { create: (v) => v } },
+                    "react-native": {
+                        FlatList: "FlatList",
+                        StyleSheet: { create: (v) => v },
+                    },
                     "expo-router": { useRouter: () => ({ push() {} }) },
-                    "@/contexts/custom/AutomationProvider": { useAutomation: provider.value },
+                    "@/contexts/custom/AutomationProvider": {
+                        useAutomation: provider.value,
+                    },
                     "@/contexts/domain/HomeProvider": {
                         useHomes: () => ({
                             current: { id: "home-1", isOwner: true, canManage: false },
@@ -1246,9 +1338,14 @@ test("condition Add caps drafts at seven and keeps larger saved collections read
                     disabled: false,
                 },
                 modules: {
-                    "react-native": { FlatList: "FlatList", StyleSheet: { create: (v) => v } },
+                    "react-native": {
+                        FlatList: "FlatList",
+                        StyleSheet: { create: (v) => v },
+                    },
                     "expo-router": { useRouter: () => ({ push() {} }) },
-                    "@/contexts/custom/AutomationProvider": { useAutomation: provider.value },
+                    "@/contexts/custom/AutomationProvider": {
+                        useAutomation: provider.value,
+                    },
                     "@/contexts/domain/HomeProvider": {
                         useHomes: () => ({ current: { id: "home-1", isOwner: true } }),
                     },
@@ -1280,11 +1377,18 @@ test("create route sends exact session children without isEnabled", async () => 
             {
                 operationId: "op-condition",
                 operationName: "Door",
-                conditionType: "BooleanCondition",
-                conditionConfiguration: { isOn: false },
+                type: "Boolean",
+                configuration: { value: false },
             },
         ],
-        results: [{ operationId: "op", operationName: "Lamp", valueToSend: "false" }],
+        results: [
+            {
+                type: "Operation",
+                operationId: "op",
+                operationName: "Lamp",
+                configuration: { value: true },
+            },
+        ],
     };
     route.render();
     await route.form().props.onSubmit({
@@ -1304,11 +1408,17 @@ test("create route sends exact session children without isEnabled", async () => 
                 conditions: [
                     {
                         operationId: "op-condition",
-                        conditionType: "BooleanCondition",
-                        conditionConfiguration: { isOn: false },
+                        type: "Boolean",
+                        configuration: { value: false },
                     },
                 ],
-                results: [{ operationId: "op", valueToSend: "false" }],
+                results: [
+                    {
+                        type: "Operation",
+                        operationId: "op",
+                        configuration: { value: true },
+                    },
+                ],
             },
         ],
     ]);
@@ -1324,8 +1434,8 @@ test("create route refuses an invalid condition instead of emitting unsupported 
             {
                 operationId: "bad-condition",
                 operationName: "Broken sensor",
-                conditionType: "InvalidCondition",
-                conditionConfiguration: {},
+                type: "BooleanCondition",
+                configuration: { isOn: false },
             },
         ],
         results: [result()],
@@ -1407,7 +1517,7 @@ test("create failure or thrown request keeps current session draft for retry", a
     route.provider.session = {
         ...route.provider.session,
         conditions: [condition()],
-        results: [result("op", "0")],
+        results: [result("op", 0)],
     };
     route.render();
     const submit = route.form().props.onSubmit;
@@ -1419,10 +1529,10 @@ test("create failure or thrown request keeps current session draft for retry", a
     };
     await submit(values);
     assert.equal(route.provider.session.conditions.length, 1);
-    assert.equal(route.provider.session.results[0].valueToSend, "0");
+    assert.equal(route.provider.session.results[0].configuration.value, 0);
     await route.form().props.onSubmit(values);
     assert.equal(attempt, 2);
-    assert.equal(route.provider.session.results[0].valueToSend, "0");
+    assert.equal(route.provider.session.results[0].configuration.value, 0);
     assert.deepEqual(route.refreshCalls, []);
 });
 
@@ -1511,7 +1621,12 @@ test("accepted create offers explicit return after permission loss without repea
         isEnabled: true,
     });
 
-    route.home.current = { id: "home-1", name: "Home 1", isOwner: false, canManage: false };
+    route.home.current = {
+        id: "home-1",
+        name: "Home 1",
+        isOwner: false,
+        canManage: false,
+    };
     route.provider.session = undefined;
     route.render();
     release({ isSuccess: true });

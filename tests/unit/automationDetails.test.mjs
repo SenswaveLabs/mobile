@@ -14,16 +14,19 @@ const theme = {
         },
     },
 };
-const condition = (operationId, conditionType, conditionConfiguration) => ({
+const condition = (operationId, type, configuration) => ({
+    id: `${operationId}-condition`,
     operationId,
     operationName: operationId,
-    conditionType,
-    conditionConfiguration,
+    type,
+    configuration,
 });
-const result = (operationId, valueToSend) => ({
+const result = (operationId, value) => ({
+    id: `${operationId}-result`,
+    type: "Operation",
     operationId,
     operationName: operationId,
-    valueToSend,
+    configuration: { value },
 });
 const saved = (overrides = {}) => ({
     id: "automation-1",
@@ -33,8 +36,8 @@ const saved = (overrides = {}) => ({
     conditionConnector: "And",
     isEnabled: true,
     conditions: [
-        condition("door", "BooleanCondition", { isOn: false }),
-        condition("temp", "NumberCondition", { minValue: 0 }),
+        condition("door", "Boolean", { value: false }),
+        condition("temp", "Number", { min: 0, max: 10 }),
     ],
     results: [result("lamp", false), result("heater", 0)],
     ...overrides,
@@ -61,7 +64,10 @@ async function settle(component, turns = 12) {
 function mountDetails({
     params = { automationId: "automation-1" },
     home = { current: { id: "home-1", isOwner: true, canManage: false } },
-    get = async () => ({ isSuccess: true, response: { json: async () => saved() } }),
+    get = async () => ({
+        isSuccess: true,
+        response: { json: async () => saved() },
+    }),
     put = async () => ({ isSuccess: true }),
     patch = async () => ({ isSuccess: true }),
     remove = async () => ({ isSuccess: true }),
@@ -139,7 +145,11 @@ function mountDetails({
                 Text: "Text",
             },
             "@rn-primitives/portal": { PortalHost: "PortalHost" },
-            "lucide-react-native": { CircleAlert: "CircleAlert", Info: "Info", Trash2: "Trash2" },
+            "lucide-react-native": {
+                CircleAlert: "CircleAlert",
+                Info: "Info",
+                Trash2: "Trash2",
+            },
             "@/contexts/HttpClientProvider": {
                 useHttpClient: () => ({
                     get: (path) => {
@@ -160,7 +170,9 @@ function mountDetails({
                     },
                 }),
             },
-            "@/contexts/custom/AutomationListProvider": { useAutomationList: () => list },
+            "@/contexts/custom/AutomationListProvider": {
+                useAutomationList: () => list,
+            },
             "@/contexts/custom/AutomationProvider": { useAutomation: provider.value },
             "@/contexts/domain/HomeProvider": { useHomes: () => home },
             "@/contexts/ToastProvider": {
@@ -175,7 +187,10 @@ function mountDetails({
             "@/components/common/Loading": "Loading",
             "@/components/common/SectionHeaderAction": "SectionHeaderAction",
             "@/components/automations/AutomationForm": "AutomationForm",
-            "@/components/ui/alert": { Alert: "Alert", AlertDescription: "AlertDescription" },
+            "@/components/ui/alert": {
+                Alert: "Alert",
+                AlertDescription: "AlertDescription",
+            },
             "@/components/ui/alert-dialog": {
                 AlertDialog: "AlertDialog",
                 AlertDialogAction: "AlertDialogAction",
@@ -255,7 +270,9 @@ test("details rejects missing or blank IDs and normalizes array IDs to first val
         assert.equal(invalid.form(), undefined);
     }
 
-    const array = mountDetails({ params: { automationId: ["automation-1", "other"] } });
+    const array = mountDetails({
+        params: { automationId: ["automation-1", "other"] },
+    });
     await array.load();
     assert.deepEqual(array.requests.get, ["v1/automations/automation-1"]);
     assert.ok(array.form());
@@ -267,7 +284,10 @@ test("details does not open an editor for failed, malformed, or mismatched reads
         get: async () => {
             attempt++;
             if (attempt === 1) return { isSuccess: false, statusCode: 503 };
-            return { isSuccess: true, response: { json: async () => saved({ name: undefined }) } };
+            return {
+                isSuccess: true,
+                response: { json: async () => saved({ name: undefined }) },
+            };
         },
     });
     await route.load();
@@ -287,6 +307,30 @@ test("details does not open an editor for failed, malformed, or mismatched reads
     assert.equal(mismatch.form(), undefined);
 });
 
+test("details treats an old-shape condition as an invalid read with local Retry", async () => {
+    const route = mountDetails({
+        get: async () => ({
+            isSuccess: true,
+            response: {
+                json: async () =>
+                    saved({
+                        conditions: [
+                            {
+                                operationId: "door",
+                                operationName: "door",
+                                conditionType: "BooleanCondition",
+                                conditionConfiguration: { isOn: false },
+                            },
+                        ],
+                    }),
+            },
+        }),
+    });
+    await route.load();
+    assert.equal(route.form(), undefined);
+    assert.ok(route.button("Retry"));
+});
+
 test("late details read cannot bind to a different selected home", async () => {
     const response = deferred();
     const home = { current: { id: "home-1", isOwner: true, canManage: false } };
@@ -295,7 +339,10 @@ test("late details read cannot bind to a different selected home", async () => {
     assert.deepEqual(route.requests.get, ["v1/automations/automation-1"]);
     home.current = { id: "home-2", isOwner: true, canManage: false };
     route.render();
-    response.resolve({ isSuccess: true, response: { json: async () => saved() } });
+    response.resolve({
+        isSuccess: true,
+        response: { json: async () => saved() },
+    });
     await settle(route);
     assert.equal(route.form(), undefined);
     assert.equal(route.provider.sessions.length, 0);
@@ -308,7 +355,10 @@ test("invalidated details reads leave home-change and blank-ID recovery visible"
     homeRoute.flushEffects();
     home.current = { id: "home-2", isOwner: true, canManage: false };
     homeRoute.render();
-    homeResponse.resolve({ isSuccess: true, response: { json: async () => saved() } });
+    homeResponse.resolve({
+        isSuccess: true,
+        response: { json: async () => saved() },
+    });
     await settle(homeRoute);
     assert.ok(homeRoute.button("Return to automations"));
     assert.equal(
@@ -320,7 +370,10 @@ test("invalidated details reads leave home-change and blank-ID recovery visible"
     const blankRoute = mountDetails({ get: () => blankResponse.promise });
     blankRoute.flushEffects();
     blankRoute.retarget({ automationId: "  " });
-    blankResponse.resolve({ isSuccess: true, response: { json: async () => saved() } });
+    blankResponse.resolve({
+        isSuccess: true,
+        response: { json: async () => saved() },
+    });
     await settle(blankRoute);
     assert.ok(blankRoute.button("Return to automations"));
     assert.equal(
@@ -352,7 +405,9 @@ test("older details read keeps newer valid automation loading until its read set
 
     second.resolve({
         isSuccess: true,
-        response: { json: async () => saved({ id: "automation-2", name: "Automation B" }) },
+        response: {
+            json: async () => saved({ id: "automation-2", name: "Automation B" }),
+        },
     });
     await settle(route);
     assert.equal(route.form().props.initialValues.name, "Automation B");
@@ -371,7 +426,10 @@ test("blurred details read cannot replace a newer same-home automation session",
         results: [],
     };
     route.provider.session = newerSession;
-    response.resolve({ isSuccess: true, response: { json: async () => saved() } });
+    response.resolve({
+        isSuccess: true,
+        response: { json: async () => saved() },
+    });
     await settle(route);
 
     assert.equal(route.provider.session, newerSession);
@@ -397,14 +455,15 @@ test("roles control details editing and owner-only children/delete while preserv
         assert.equal(route.form().props.canAddChildren, canAddChildren);
         assert.equal(route.form().props.initialValues.icon, "legacy-icon-key");
         assert.equal(Boolean(route.form().props.footer), hasDelete);
-        assert.deepEqual(route.provider.session.conditions[0].conditionConfiguration, {
-            isOn: false,
+        assert.deepEqual(route.provider.session.conditions[0].configuration, {
+            value: false,
         });
-        assert.deepEqual(route.provider.session.conditions[1].conditionConfiguration, {
-            minValue: 0,
+        assert.deepEqual(route.provider.session.conditions[1].configuration, {
+            min: 0,
+            max: 10,
         });
-        assert.equal(route.provider.session.results[0].valueToSend, false);
-        assert.equal(route.provider.session.results[1].valueToSend, 0);
+        assert.equal(route.provider.session.results[0].configuration.value, false);
+        assert.equal(route.provider.session.results[1].configuration.value, 0);
     }
 });
 
@@ -442,9 +501,12 @@ test("metadata-only save patches only dirty metadata and never rewrites historic
         conditionConnector: "And",
         isEnabled: true,
     });
-    assert.deepEqual(route.provider.session.conditions[1].conditionConfiguration, { minValue: 0 });
-    assert.equal(route.provider.session.results[0].valueToSend, false);
-    assert.equal(route.provider.session.results[1].valueToSend, 0);
+    assert.deepEqual(route.provider.session.conditions[1].configuration, {
+        min: 0,
+        max: 10,
+    });
+    assert.equal(route.provider.session.results[0].configuration.value, false);
+    assert.equal(route.provider.session.results[1].configuration.value, 0);
     assert.deepEqual(route.refreshCalls, ["home-1"]);
     await form.props.onSubmit(values);
     assert.equal(route.requests.patch.length, 1, "refresh failure does not repeat accepted write");
@@ -508,7 +570,9 @@ test("accepted state advances its original baseline but role loss stops the meta
 });
 
 test("failed state PUT stops metadata PATCH", async () => {
-    const route = mountDetails({ put: async () => ({ isSuccess: false, statusCode: 503 }) });
+    const route = mountDetails({
+        put: async () => ({ isSuccess: false, statusCode: 503 }),
+    });
     await route.load();
     await route.form().props.onSubmit({
         name: "New name",

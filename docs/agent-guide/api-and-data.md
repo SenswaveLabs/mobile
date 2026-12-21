@@ -85,21 +85,22 @@ type WidgetType = "Invalid" | "Empty" | "Button" | "Display" | "Switch" | "Radio
 
 **Automations**
 ```ts
-type ConditionType = "BooleanCondition" | "NumberCondition" | "TextCondition" | "InvalidCondition";
+type ConditionType = "Boolean" | "Number" | "Text" | "Option";
+type ResultType = "Operation";
 type ConditionConnector = "And" | "Or";  // joins all conditions in one automation
 
-const OperationToConditionMap: Record<OperationType, Exclude<ConditionType, "InvalidCondition">> = {
-    Boolean: "BooleanCondition",
-    Number:  "NumberCondition",
-    Integer: "NumberCondition",
-    Text:    "TextCondition",
-    HexColor: "TextCondition",
-    Options: "TextCondition",
+const OperationToConditionMap: Record<OperationType, ConditionType> = {
+    Boolean: "Boolean",
+    Number:  "Number",
+    Integer: "Number",
+    Text:    "Text",
+    HexColor: "Text",
+    Options: "Option",
 };
 ```
 An Automation has many `conditions` (joined by one `conditionConnector`) and many `results` (which Operations fire, with what value).
 
-Child operation choices use `GET v1/devices/operations/display?deviceId={deviceId}&size=2147483647`; keep both the selected device identity and full-collection limit. Map Boolean to `BooleanCondition`, Number/Integer to `NumberCondition`, and Text/HexColor/Options to `TextCondition`. A new automation keeps child drafts locally until its create POST. Adding to a saved automation is owner-only and uses `PUT v1/automations/conditions/{automationId}` with `{ operationId, conditionType, conditionConfiguration }`, or `PUT v1/automations/results/{automationId}` with `{ operationId, value }`. The result draft/read property remains `valueToSend`; preserve entered strings exactly. Number conditions require finite bounds with `minValue < maxValue`; Boolean `false`, zero and negative finite bounds are valid.
+Child operation choices use `GET v1/devices/operations/display?deviceId={deviceId}&size=2147483647`; keep both the selected device identity and full-collection limit. Map Boolean to `Boolean`, Number/Integer to `Number`, Text/HexColor to `Text` and Options to `Option`. A new automation keeps child drafts locally until its create POST. Child forms first read the selected operation with `GET v1/devices/operations/{id}` to learn its type, range and options. Adding to a saved automation is owner-only and uses `PUT v1/automations/conditions/{automationId}` with `{ operationId, type, configuration }`, or `PUT v1/automations/results/{automationId}` with `{ type: "Operation", operationId, configuration: { value } }`; `configuration` is typed per condition: Boolean `{ value: boolean }`, Text `{ value: string }`, Number `{ min, max }`, Option `{ values: string[] }` (at least one option name, in the operation's order). The automation GET returns conditions `{ id, operationId, operationName, type, configuration }` and results `{ id, type, operationId, operationName, configuration }`. Values are typed (Boolean true/false, finite numbers, exact strings); preserve entered strings exactly. Number conditions require finite bounds with `min < max`; Boolean `false`, zero and negative finite bounds are valid. `GET` of the automation list returns 200 for an empty list; the app treats 404 as a read error, not as empty.
 
 **DataSources**
 ```ts

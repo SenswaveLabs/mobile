@@ -1,0 +1,16 @@
+# Creates the operation NAME that open-operation-form.yaml started.
+appId: com.develite.senswave
+---
+- scrollUntilVisible:
+    element:
+        text: "Create operation"
+        below: "Data mapping, .*"
+- tapOn:
+    text: "Create operation"
+    below: "Data mapping, .*"
+- extendedWaitUntil:
+    visible: "Add a widget to an operation, or open a widget to view its configuration."
+    timeout: 20000
+# A long operation list puts the new operation below the screen.
+- scrollUntilVisible:
+    element: "Add widget to ${NAME}"

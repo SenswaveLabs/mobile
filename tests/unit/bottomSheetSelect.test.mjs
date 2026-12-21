@@ -35,6 +35,7 @@ function mountSelect({
     leading,
     error,
     triggerRef,
+    multiple,
 } = {}) {
     const animations = [];
     const options = choices ?? [
@@ -55,6 +56,7 @@ function mountSelect({
             leading,
             error,
             triggerRef,
+            multiple,
         },
         requestIdleCallback: (callback) => idleCallbacks.push(callback),
         modules: {
@@ -470,4 +472,65 @@ test("compact color tiles retain the accessible value without clipping its text"
         elements(form, trigger(form)).some((node) => node.type === "NativeText"),
         true,
     );
+});
+
+function checkboxes(form) {
+    return elements(form, modal(form)).filter(
+        (node) => node.props?.accessibilityRole === "checkbox",
+    );
+}
+
+test("multiple selector toggles checkbox options without closing the sheet", () => {
+    const toggled = [];
+    const form = mountSelect({
+        multiple: true,
+        choices: [
+            { label: "Required", selected: true, onPress: () => toggled.push("Required") },
+            { label: "Optional", selected: false, onPress: () => toggled.push("Optional") },
+        ],
+    });
+    open(form);
+    assert.equal(radios(form).length, 0, "multiple options are not radios");
+    const [current, optional] = checkboxes(form);
+    assert.equal(current.props.accessibilityState.checked, true);
+    assert.equal(optional.props.accessibilityState.checked, false);
+    for (const option of [current, optional])
+        assert.equal(
+            "selected" in option.props.accessibilityState,
+            false,
+            "checkboxes expose only their checked state",
+        );
+    assert.ok(elements(form, current).some((node) => node.type === "Check"));
+    optional.props.onPress();
+    current.props.onPress();
+    form.render();
+    assert.deepEqual(toggled, ["Optional", "Required"], "selected options toggle off too");
+    assert.equal(modal(form).props.visible, true, "the sheet stays open for more choices");
+    elements(form, modal(form))
+        .find((node) => node.props?.accessibilityLabel === "Close selector")
+        .props.onPress();
+    form.render();
+    assert.equal(modal(form).props.visible, false);
+    assert.deepEqual(toggled, ["Optional", "Required"], "closing chooses nothing");
+});
+
+test("disabled multiple selector blocks toggles", () => {
+    const toggled = [];
+    const form = mountSelect({
+        multiple: true,
+        disabled: true,
+        choices: [
+            { label: "Required", selected: true, onPress: () => toggled.push("Required") },
+            { label: "Optional", selected: false, onPress: () => toggled.push("Optional") },
+        ],
+    });
+    trigger(form).props.onPress();
+    form.render();
+    assert.equal(modal(form).props.visible, false);
+    assert.equal(checkboxes(form).length, 2);
+    for (const option of checkboxes(form)) {
+        assert.equal(option.props.accessibilityState.disabled, true);
+        option.props.onPress();
+    }
+    assert.deepEqual(toggled, []);
 });

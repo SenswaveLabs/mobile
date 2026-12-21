@@ -6,7 +6,7 @@ import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useAutomation } from "@/contexts/custom/AutomationProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
-import { AutomationConditionDraft, AutomationConditionInput } from "@/types/AutomationsTypes";
+import { AutomationConditionDraft, PutAutomationConditionRequest } from "@/types/AutomationsTypes";
 import { CircleAlert } from "lucide-react-native";
 import React, { FC, useCallback, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -163,30 +163,11 @@ const AddAutomationCondition: FC = () => {
                 return;
             }
 
-            let body: AutomationConditionInput;
-            switch (value.conditionType) {
-                case "BooleanCondition":
-                    body = {
-                        operationId: value.operationId,
-                        conditionType: value.conditionType,
-                        conditionConfiguration: value.conditionConfiguration,
-                    };
-                    break;
-                case "NumberCondition":
-                    body = {
-                        operationId: value.operationId,
-                        conditionType: value.conditionType,
-                        conditionConfiguration: value.conditionConfiguration,
-                    };
-                    break;
-                case "TextCondition":
-                    body = {
-                        operationId: value.operationId,
-                        conditionType: value.conditionType,
-                        conditionConfiguration: value.conditionConfiguration,
-                    };
-                    break;
-            }
+            const body = {
+                operationId: value.operationId,
+                type: value.type,
+                configuration: value.configuration,
+            } as PutAutomationConditionRequest;
             const response = await httpRef.current.put(
                 `${automationConditionUrl}/${automationId}`,
                 body,

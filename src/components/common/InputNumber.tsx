@@ -1,5 +1,5 @@
 import React, { FC, useEffect, useRef, useState } from "react";
-import { StyleProp, ViewStyle } from "react-native";
+import { StyleProp, ViewStyle, type TextInputInstance } from "react-native";
 import Input from "./Input";
 
 interface InputNumberProps {
@@ -16,6 +16,7 @@ interface InputNumberProps {
     disabled?: boolean;
     style?: StyleProp<ViewStyle>;
     variant?: "auth";
+    inputRef?: React.Ref<TextInputInstance>;
 }
 
 const FLOAT_RE = /^-?\d+\.?\d*$|^-?\d*\.?\d+$/;
@@ -35,6 +36,7 @@ const InputNumber: FC<InputNumberProps> = ({
     disabled = false,
     style,
     variant: _variant,
+    inputRef,
 }) => {
     const focused = useRef(false);
 
@@ -116,6 +118,7 @@ const InputNumber: FC<InputNumberProps> = ({
             onFocus={onFocus}
             onBlur={onBlur}
             style={style}
+            inputRef={inputRef}
         />
     );
 };

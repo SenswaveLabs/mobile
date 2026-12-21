@@ -3,6 +3,7 @@ import SectionHeaderAction from "@/components/common/SectionHeaderAction";
 import Text from "@/components/common/Text";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { AutomationConditionDto } from "@/types/AutomationsTypes";
+import { conditionSummary } from "@/utils/automationValues";
 import React, { FC } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -18,25 +19,6 @@ const AutomationConditionItem: FC<AutomationConditionItemProps> = ({
     onRemove,
 }) => {
     const { colors } = useTheme().current;
-    const configuration = item.conditionConfiguration;
-    let summary = "Configuration unavailable";
-
-    if (item.conditionType === "BooleanCondition" && typeof configuration?.isOn === "boolean") {
-        summary = configuration.isOn ? "Is on" : "Is off";
-    } else if (
-        item.conditionType === "TextCondition" &&
-        typeof configuration?.requiredValue === "string"
-    ) {
-        summary = `Equals ${configuration.requiredValue}`;
-    } else if (item.conditionType === "NumberCondition") {
-        const hasMin = typeof configuration?.minValue === "number";
-        const hasMax = typeof configuration?.maxValue === "number";
-        if (hasMin && hasMax)
-            summary = `Between ${configuration.minValue} and ${configuration.maxValue}`;
-        else if (hasMin) summary = `At least ${configuration.minValue}`;
-        else if (hasMax) summary = `At most ${configuration.maxValue}`;
-    }
-
     return (
         <View style={[styles.row, { borderBottomColor: colors.authBorder }]}>
             <View style={styles.text}>
@@ -44,7 +26,7 @@ const AutomationConditionItem: FC<AutomationConditionItemProps> = ({
                     {item.operationName}
                 </Text>
                 <Text color="onBackground" numberOfLines={0}>
-                    {summary}
+                    {conditionSummary(item)}
                 </Text>
             </View>
             {canRemove && (

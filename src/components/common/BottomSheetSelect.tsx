@@ -55,6 +55,8 @@ export interface BottomSheetSelectProps {
     scrollable?: boolean;
     /** Tile triggers: `leading` draws the whole trigger, including its own busy state. */
     leadingOnly?: boolean;
+    /** Checkbox options: each press toggles its option and the sheet stays open. */
+    multiple?: boolean;
 }
 
 const focusNativeElement = (element: ViewInstance | TextInstance | null) => {
@@ -81,6 +83,7 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
     keyboardAware = false,
     scrollable = true,
     leadingOnly = false,
+    multiple = false,
 }) => {
     const { colors } = useTheme().current;
     const insets = useSafeAreaInsets();
@@ -154,6 +157,7 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
 
     const SheetScroll = !scrollable ? View : keyboardAware ? KeyboardAwareScrollView : ScrollView;
     const compactLeading = variant === "tile" && !!leading && (leadingOnly || triggerWidth < 96);
+    const firstSelected = options.findIndex((option) => option.selected);
 
     return (
         <View style={styles.container}>
@@ -314,20 +318,33 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
                                 : options.map((option, index) => (
                                       <Pressable
                                           key={`${option.label}-${index}`}
-                                          ref={option.selected ? selectedOptionRef : undefined}
+                                          ref={
+                                              index === firstSelected
+                                                  ? selectedOptionRef
+                                                  : undefined
+                                          }
                                           cssInterop={false}
                                           disabled={disabled}
                                           onPress={() => {
-                                              if (disabled || !close()) return;
+                                              if (disabled) return;
+                                              if (multiple) {
+                                                  if (!dismissing.current) option.onPress();
+                                                  return;
+                                              }
+                                              if (!close()) return;
                                               if (!option.selected) option.onPress();
                                           }}
-                                          accessibilityRole="radio"
+                                          accessibilityRole={multiple ? "checkbox" : "radio"}
                                           accessibilityLabel={option.label}
-                                          accessibilityState={{
-                                              disabled,
-                                              selected: option.selected,
-                                              checked: option.selected,
-                                          }}
+                                          accessibilityState={
+                                              multiple
+                                                  ? { disabled, checked: option.selected }
+                                                  : {
+                                                        disabled,
+                                                        selected: option.selected,
+                                                        checked: option.selected,
+                                                    }
+                                          }
                                           style={({ pressed }) => [
                                               styles.option,
                                               option.selected && {

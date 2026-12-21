@@ -2,19 +2,25 @@ import BottomSheetSelect from "@/components/common/BottomSheetSelect";
 import { getOperationLabel } from "@/utils/operationLabels";
 import Button from "@/components/common/Button";
 import FormSection from "@/components/common/FormSection";
-import Input from "@/components/common/Input";
+import OptionSetField from "@/components/automations/conditions/OptionSetField";
+import OperationValueField from "@/components/device/widgets/forms/OperationValueField";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Text } from "@/components/ui/text";
 import { useDeviceList, OperationListDto } from "@/contexts/custom/DeviceListProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
-import {
-    AutomationConditionDraft,
-    ConditionType,
-    OperationToConditionMap,
-} from "@/types/AutomationsTypes";
+import { AutomationConditionDraft, OperationToConditionMap } from "@/types/AutomationsTypes";
+import type { OperationDto } from "@/types/DeviceTypes";
 import { ListResponse } from "@/utils/httpClient";
-import { CircleAlert, Check } from "lucide-react-native";
+import { isConsumedOperation } from "@/utils/operationValidation";
+import {
+    defaultOperationValue,
+    hasBoundedRange,
+    operationOptions as optionNames,
+    validateOperationValue,
+    type OperationValue,
+} from "@/utils/operationValue";
+import { CircleAlert } from "lucide-react-native";
 import React, { FC, useRef, useState } from "react";
 import {
     KeyboardAwareScrollView,
@@ -23,7 +29,6 @@ import {
 import {
     AccessibilityInfo,
     findNodeHandle,
-    Pressable,
     StyleSheet,
     View,
     type ViewInstance,
@@ -49,6 +54,12 @@ const isOperation = (value: unknown): value is OperationListDto => {
     );
 };
 
+const boundDefaults = (operation: OperationDto) => {
+    if (!hasBoundedRange(operation)) return { min: undefined, max: undefined };
+    const { min, max } = operation.configuration as { min: number; max: number };
+    return { min, max };
+};
+
 const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
     pending,
     accepted,
@@ -61,21 +72,24 @@ const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
     const [deviceId, setDeviceId] = useState("");
     const [operations, setOperations] = useState<OperationListDto[]>([]);
     const [operationId, setOperationId] = useState("");
-    const [conditionType, setConditionType] =
-        useState<Exclude<ConditionType, "InvalidCondition">>();
-    const [isOn, setIsOn] = useState(true);
-    const [minValue, setMinValue] = useState("");
-    const [maxValue, setMaxValue] = useState("");
-    const [requiredValue, setRequiredValue] = useState("");
+    const [configuration, setConfiguration] = useState<OperationDto | undefined>(undefined);
+    const [configStatus, setConfigStatus] = useState<"idle" | "loading" | "loaded" | "error">(
+        "idle",
+    );
+    const [value, setValue] = useState<OperationValue | undefined>(undefined);
+    const [minValue, setMinValue] = useState<number | undefined>(undefined);
+    const [maxValue, setMaxValue] = useState<number | undefined>(undefined);
+    const [optionValues, setOptionValues] = useState<string[]>([]);
     const [loadStatus, setLoadStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle");
     const [deviceError, setDeviceError] = useState("");
     const [operationError, setOperationError] = useState("");
+    const [valueError, setValueError] = useState("");
     const [minError, setMinError] = useState("");
     const [maxError, setMaxError] = useState("");
-    const [requiredError, setRequiredError] = useState("");
     const [localActionError, setLocalActionError] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const requestVersion = useRef(0);
+    const operationVersion = useRef(0);
     const selectedDevice = useRef(deviceId);
     selectedDevice.current = deviceId;
     const currentDevices = useRef(devices);
@@ -88,11 +102,16 @@ const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
     acceptedRef.current = accepted;
     const submittingRef = useRef(false);
     const submitLock = useRef(false);
+    const selectedOperation = useRef("");
     const lastSubmitted = useRef<AutomationConditionDraft | undefined>(undefined);
     const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
     const contentRef = useRef<ViewInstance>(null);
     const deviceInput = useRef<ViewInstance>(null);
     const operationInput = useRef<ViewInstance>(null);
+    const optionsInput = useRef<ViewInstance>(null);
+    const valueInput = useRef<ViewInstance>(null);
+    const minInput = useRef<ViewInstance>(null);
+    const maxInput = useRef<ViewInstance>(null);
 
     const locked = () => pendingRef.current || submittingRef.current || acceptedRef.current;
     const focusSelection = (input: ViewInstance | null) => {
@@ -105,17 +124,23 @@ const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
             if (tag != null) AccessibilityInfo.setAccessibilityFocus(tag);
         });
     };
-    const resetConfiguration = () => {
-        setOperationId("");
-        setConditionType(undefined);
-        setIsOn(true);
-        setMinValue("");
-        setMaxValue("");
-        setRequiredValue("");
-        setOperationError("");
+    const clearValues = () => {
+        setValue(undefined);
+        setMinValue(undefined);
+        setMaxValue(undefined);
+        setOptionValues([]);
+        setValueError("");
         setMinError("");
         setMaxError("");
-        setRequiredError("");
+    };
+    const resetValue = () => {
+        operationVersion.current++;
+        selectedOperation.current = "";
+        setOperationId("");
+        setConfiguration(undefined);
+        setConfigStatus("idle");
+        clearValues();
+        setOperationError("");
         setLocalActionError("");
     };
 
@@ -161,33 +186,64 @@ const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
         currentOperations.current = [];
         setLoadStatus(nextDeviceId ? "loading" : "idle");
         setDeviceError("");
-        resetConfiguration();
+        resetValue();
         if (currentDevices.current.some((device) => device.id === nextDeviceId))
             void loadOperations(nextDeviceId);
         else setLoadStatus("idle");
+    };
+
+    const loadConfiguration = async (requestedOperationId: string) => {
+        const version = ++operationVersion.current;
+        const current = () =>
+            version === operationVersion.current &&
+            selectedOperation.current === requestedOperationId;
+        setConfigStatus("loading");
+        setConfiguration(undefined);
+        clearValues();
+        try {
+            const response = await httpClient.get(
+                `v1/devices/operations/${encodeURIComponent(requestedOperationId)}`,
+            );
+            if (!current()) return;
+            if (!response.isSuccess || !response.response) throw new Error("operation read failed");
+            const data: unknown = await response.response.json();
+            if (!current()) return;
+            if (!isConsumedOperation(data, requestedOperationId))
+                throw new Error("invalid operation");
+            setConfiguration(data);
+            const { min, max } = boundDefaults(data);
+            setMinValue(min);
+            setMaxValue(max);
+            setValue(
+                data.type === "Boolean" || data.type === "Text" || data.type === "HexColor"
+                    ? defaultOperationValue(data)
+                    : undefined,
+            );
+            setOptionValues([]);
+            setOperationError("");
+            setConfigStatus("loaded");
+        } catch {
+            if (current()) {
+                setConfiguration(undefined);
+                setConfigStatus("error");
+            }
+        }
     };
 
     const selectOperation = (nextOperationId: string) => {
         if (locked()) return;
         const operation = currentOperations.current.find((item) => item.id === nextOperationId);
         if (!operation) return;
+        selectedOperation.current = operation.id;
         setOperationId(operation.id);
-        setConditionType(OperationToConditionMap[operation.type]);
         setOperationError("");
-        setMinValue("");
-        setMaxValue("");
-        setRequiredValue("");
-        setIsOn(true);
-        setMinError("");
-        setMaxError("");
-        setRequiredError("");
         setLocalActionError("");
+        void loadConfiguration(operation.id);
     };
 
-    const changeValue = (setValue: (value: string) => void, value: string, clear: () => void) => {
+    const edit = (apply: () => void) => {
         if (locked()) return;
-        setValue(value);
-        clear();
+        apply();
         setLocalActionError("");
     };
 
@@ -206,87 +262,94 @@ const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
         if (locked() || submitLock.current) return;
         setDeviceError("");
         setOperationError("");
+        setValueError("");
         setMinError("");
         setMaxError("");
-        setRequiredError("");
-
         const device = currentDevices.current.find((item) => item.id === selectedDevice.current);
         const operation = currentOperations.current.find((item) => item.id === operationId);
-        let valid = true;
-        if (!device) {
-            setDeviceError("Select a current device.");
-            valid = false;
-        }
-        if (!operation) {
-            setOperationError("Select an operation for this device.");
-            valid = false;
-        }
+        if (!device) setDeviceError("Select a current device.");
+        if (!operation) setOperationError("Select an operation for this device.");
         if (!device || !operation) {
             focusSelection(!device ? deviceInput.current : operationInput.current);
             return;
         }
-        if (!conditionType) return;
-
-        if (conditionType === "NumberCondition") {
-            const min = minValue.trim() ? Number(minValue) : Number.NaN;
-            const max = maxValue.trim() ? Number(maxValue) : Number.NaN;
-            if (!Number.isFinite(min)) {
-                setMinError("Enter a finite number.");
-                valid = false;
-            }
-            if (!Number.isFinite(max)) {
-                setMaxError("Enter a finite number.");
-                valid = false;
-            }
-            if (Number.isFinite(min) && Number.isFinite(max) && min >= max) {
-                setMinError("Minimum must be less than maximum.");
-                setMaxError("Maximum must be greater than minimum.");
-                valid = false;
-            }
-            if (!valid) return;
-        } else if (conditionType === "TextCondition" && requiredValue.length === 0) {
-            setRequiredError("Enter a required value.");
+        if (configStatus !== "loaded" || !configuration || configuration.id !== operation.id) {
+            setOperationError(
+                configStatus === "loading"
+                    ? "Wait for this operation to finish loading."
+                    : "Load this operation before adding the condition.",
+            );
+            focusSelection(operationInput.current);
             return;
         }
-        if (!valid) return;
 
-        let value: AutomationConditionDraft;
-        switch (conditionType) {
-            case "BooleanCondition":
-                value = {
-                    operationId: operation.id,
-                    operationName: operation.name,
-                    conditionType,
-                    conditionConfiguration: { isOn },
+        const identity = { operationId: operation.id, operationName: operation.name };
+        let draft: AutomationConditionDraft;
+        switch (OperationToConditionMap[configuration.type]) {
+            case "Number": {
+                const fromError = validateOperationValue(configuration, minValue);
+                const toError = validateOperationValue(configuration, maxValue);
+                if (!fromError && !toError && (minValue as number) >= (maxValue as number)) {
+                    setMinError("Minimum must be less than maximum.");
+                    setMaxError("Maximum must be greater than minimum.");
+                    focusSelection(minInput.current);
+                    return;
+                }
+                if (fromError || toError) {
+                    setMinError(fromError);
+                    setMaxError(toError);
+                    focusSelection(fromError ? minInput.current : maxInput.current);
+                    return;
+                }
+                draft = {
+                    ...identity,
+                    type: "Number",
+                    configuration: { min: minValue as number, max: maxValue as number },
                 };
                 break;
-            case "NumberCondition":
-                value = {
-                    operationId: operation.id,
-                    operationName: operation.name,
-                    conditionType,
-                    conditionConfiguration: {
-                        minValue: Number(minValue),
-                        maxValue: Number(maxValue),
-                    },
-                };
+            }
+            case "Option": {
+                const values = optionNames(configuration).filter((name) =>
+                    optionValues.includes(name),
+                );
+                if (!values.length) {
+                    setValueError("Choose at least one option.");
+                    focusSelection(optionsInput.current);
+                    return;
+                }
+                draft = { ...identity, type: "Option", configuration: { values } };
                 break;
-            case "TextCondition":
-                value = {
-                    operationId: operation.id,
-                    operationName: operation.name,
-                    conditionType,
-                    conditionConfiguration: { requiredValue },
-                };
+            }
+            case "Boolean":
+            case "Text": {
+                const invalid = validateOperationValue(configuration, value);
+                if (invalid) {
+                    setValueError(invalid);
+                    focusSelection(valueInput.current);
+                    return;
+                }
+                draft =
+                    configuration.type === "Boolean"
+                        ? {
+                              ...identity,
+                              type: "Boolean",
+                              configuration: { value: value as boolean },
+                          }
+                        : { ...identity, type: "Text", configuration: { value: value as string } };
                 break;
+            }
+            default:
+                setOperationError("This operation is not supported.");
+                return;
         }
-        lastSubmitted.current = value;
+
+        lastSubmitted.current = draft;
         submitLock.current = true;
         submittingRef.current = true;
         setSubmitting(true);
         setLocalActionError("");
         try {
-            await onSubmit(value);
+            await onSubmit(draft);
         } catch {
             setLocalActionError("Couldn't add this condition. Try again.");
         } finally {
@@ -311,14 +374,7 @@ const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
     const deviceName = devices.find((device) => device.id === deviceId)?.name ?? "Select a device";
     const operationName =
         operationOptions.find((option) => option.selected)?.label ?? "Select an operation";
-    const choiceStyle = (selected: boolean) => [
-        styles.choice,
-        {
-            backgroundColor: selected ? colors.authPrimary : colors.authFieldBackground,
-            borderColor: selected ? colors.authOnPrimary : colors.authBorder,
-            borderWidth: selected ? 2 : 1,
-        },
-    ];
+    const conditionType = configuration ? OperationToConditionMap[configuration.type] : undefined;
 
     return (
         <KeyboardAwareScrollView
@@ -330,7 +386,7 @@ const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
             <View ref={contentRef} collapsable={false} style={styles.layout}>
                 <FormSection
                     title="Add condition"
-                    helper="Choose a device operation and define when its value meets this condition.">
+                    helper="Choose a device operation and the value that meets this condition.">
                     <BottomSheetSelect
                         title="Device"
                         value={deviceName}
@@ -397,112 +453,122 @@ const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
                         </Text>
                     )}
                     {deviceId !== "" && loadStatus === "loaded" && operations.length > 0 && (
-                        <>
-                            <BottomSheetSelect
-                                title="Operation"
-                                value={operationName}
-                                multiline
-                                options={operationOptions}
-                                disabled={effectivePending || accepted}
-                                error={operationError}
-                                triggerRef={operationInput}
-                            />
-                        </>
-                    )}
-                    {conditionType === "BooleanCondition" && (
-                        <View style={styles.booleanField}>
-                            <Text style={[styles.label, { color: colors.authForeground }]}>
-                                Condition requirement
-                            </Text>
-                            <View
-                                accessibilityRole="radiogroup"
-                                accessibilityLabel="Condition requirement"
-                                style={styles.choices}>
-                                {[true, false].map((value) => {
-                                    const label = value ? "On" : "Off";
-                                    const selected = isOn === value;
-                                    return (
-                                        <Pressable
-                                            key={label}
-                                            accessibilityRole="radio"
-                                            accessibilityLabel={label}
-                                            accessibilityState={{
-                                                checked: selected,
-                                                selected,
-                                                disabled: effectivePending || accepted,
-                                            }}
-                                            disabled={effectivePending || accepted}
-                                            onPress={() => {
-                                                if (locked()) return;
-                                                setIsOn(value);
-                                                setLocalActionError("");
-                                            }}
-                                            style={choiceStyle(selected)}>
-                                            {selected && (
-                                                <Check
-                                                    size={18}
-                                                    color={colors.authOnPrimary}
-                                                    accessible={false}
-                                                />
-                                            )}
-                                            <Text
-                                                style={{
-                                                    color: selected
-                                                        ? colors.authOnPrimary
-                                                        : colors.authForeground,
-                                                }}>
-                                                {label}
-                                            </Text>
-                                        </Pressable>
-                                    );
-                                })}
-                            </View>
-                        </View>
-                    )}
-                    {conditionType === "NumberCondition" && (
-                        <View style={styles.numericFields}>
-                            <Input
-                                title="Min value"
-                                placeholder="0"
-                                value={minValue}
-                                setValue={(value) =>
-                                    changeValue(setMinValue, value, () => setMinError(""))
-                                }
-                                error={minError}
-                                variant="auth"
-                                keyboardType="numeric"
-                                editable={!accepted}
-                            />
-                            <Input
-                                title="Max value"
-                                placeholder="100"
-                                value={maxValue}
-                                setValue={(value) =>
-                                    changeValue(setMaxValue, value, () => setMaxError(""))
-                                }
-                                error={maxError}
-                                variant="auth"
-                                keyboardType="numeric"
-                                editable={!accepted}
-                            />
-                        </View>
-                    )}
-                    {conditionType === "TextCondition" && (
-                        <Input
-                            title="Required value"
-                            placeholder="Enter exact text"
-                            value={requiredValue}
-                            setValue={(value) =>
-                                changeValue(setRequiredValue, value, () => setRequiredError(""))
-                            }
-                            error={requiredError}
-                            variant="auth"
-                            editable={!accepted}
-                            returnKeyType="done"
-                            submitBehavior="submit"
-                            onSubmitEditing={submit}
+                        <BottomSheetSelect
+                            title="Operation"
+                            value={operationName}
+                            multiline
+                            options={operationOptions}
+                            disabled={effectivePending || accepted}
+                            error={operationError}
+                            triggerRef={operationInput}
                         />
                     )}
+                    {operationId !== "" && configStatus === "loading" && (
+                        <Text
+                            accessibilityLiveRegion="polite"
+                            style={[styles.message, { color: colors.authMuted }]}>
+                            Loading operation…
+                        </Text>
+                    )}
+                    {operationId !== "" && configStatus === "error" && (
+                        <View style={styles.feedback}>
+                            <Text
+                                accessibilityRole="alert"
+                                style={[styles.message, { color: colors.error }]}>
+                                Couldn't load this operation. Try again.
+                            </Text>
+                            <Button
+                                name="Retry"
+                                type="brand-outline"
+                                loading={false}
+                                disabled={effectivePending || accepted}
+                                onPress={() => {
+                                    if (!locked()) void loadConfiguration(operationId);
+                                }}
+                            />
+                        </View>
+                    )}
+                    {operationId !== "" &&
+                        configStatus === "loaded" &&
+                        configuration &&
+                        (conditionType === "Boolean" || conditionType === "Text") && (
+                            <OperationValueField
+                                operation={configuration}
+                                value={value}
+                                onChange={(next) =>
+                                    edit(() => {
+                                        setValue(next);
+                                        setValueError("");
+                                    })
+                                }
+                                title="Required value"
+                                error={valueError || undefined}
+                                disabled={effectivePending}
+                                readOnly={accepted}
+                                fieldRef={valueInput}
+                                onSubmitEditing={() => void submit()}
+                            />
+                        )}
+                    {operationId !== "" &&
+                        configStatus === "loaded" &&
+                        configuration &&
+                        conditionType === "Number" && (
+                            <View style={styles.numericFields}>
+                                <OperationValueField
+                                    operation={configuration}
+                                    value={minValue}
+                                    onChange={(next) =>
+                                        edit(() => {
+                                            setMinValue(
+                                                typeof next === "number" ? next : undefined,
+                                            );
+                                            setMinError("");
+                                        })
+                                    }
+                                    title="From"
+                                    error={minError || undefined}
+                                    disabled={effectivePending}
+                                    readOnly={accepted}
+                                    fieldRef={minInput}
+                                />
+                                <OperationValueField
+                                    operation={configuration}
+                                    value={maxValue}
+                                    onChange={(next) =>
+                                        edit(() => {
+                                            setMaxValue(
+                                                typeof next === "number" ? next : undefined,
+                                            );
+                                            setMaxError("");
+                                        })
+                                    }
+                                    title="To"
+                                    error={maxError || undefined}
+                                    disabled={effectivePending}
+                                    readOnly={accepted}
+                                    fieldRef={maxInput}
+                                />
+                            </View>
+                        )}
+                    {operationId !== "" &&
+                        configStatus === "loaded" &&
+                        configuration &&
+                        conditionType === "Option" && (
+                            <OptionSetField
+                                title="Required values"
+                                options={optionNames(configuration)}
+                                values={optionValues}
+                                onChange={(next) =>
+                                    edit(() => {
+                                        setOptionValues(next);
+                                        setValueError("");
+                                    })
+                                }
+                                error={valueError || undefined}
+                                disabled={effectivePending || accepted}
+                                triggerRef={optionsInput}
+                            />
+                        )}
                 </FormSection>
                 <View style={styles.actions}>
                     {!!activeActionError && (
@@ -542,22 +608,7 @@ const styles = StyleSheet.create({
     },
     layout: { flexGrow: 1 },
     actions: { marginTop: "auto", paddingTop: 24, gap: 12 },
-    choices: { flexDirection: "row", gap: 8 },
-    choice: {
-        flex: 1,
-        minWidth: 0,
-        minHeight: 48,
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: 8,
-        alignItems: "center",
-        justifyContent: "center",
-        flexDirection: "row",
-        gap: 8,
-    },
-    booleanField: { gap: 8 },
     numericFields: { gap: 24 },
-    label: { fontSize: 14, lineHeight: 20, fontWeight: "500" },
     message: { fontSize: 14, lineHeight: 20 },
     feedback: { gap: 12 },
 });

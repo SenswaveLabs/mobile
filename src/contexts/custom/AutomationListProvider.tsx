@@ -68,33 +68,27 @@ const AutomationListProvider: FC<PropsWithChildren> = ({ children }) => {
 
         try {
             const response = await httpClient.get(AutomationListUrl + currentHomeId);
-            let items: AutomationDto[];
-            if (response.statusCode === 404) {
-                items = [];
-            } else {
-                if (!response.isSuccess || !response.response) throw new Error(loadError);
-                const payload = (await response.response.json()) as ListResponse<AutomationDto>;
-                if (
-                    !Array.isArray(payload?.items) ||
-                    !payload.items.every((item) => {
-                        if (!item || typeof item !== "object") return false;
-                        return (
-                            typeof item.id === "string" &&
-                            item.id.length > 0 &&
-                            item.homeId === currentHomeId &&
-                            typeof item.name === "string" &&
-                            typeof item.icon === "string" &&
-                            (item.conditionConnector === "And" ||
-                                item.conditionConnector === "Or") &&
-                            typeof item.isEnabled === "boolean" &&
-                            (item.conditions === undefined || Array.isArray(item.conditions)) &&
-                            (item.results === undefined || Array.isArray(item.results))
-                        );
-                    })
-                )
-                    throw new Error(loadError);
-                items = payload.items;
-            }
+            if (!response.isSuccess || !response.response) throw new Error(loadError);
+            const payload = (await response.response.json()) as ListResponse<AutomationDto>;
+            if (
+                !Array.isArray(payload?.items) ||
+                !payload.items.every((item) => {
+                    if (!item || typeof item !== "object") return false;
+                    return (
+                        typeof item.id === "string" &&
+                        item.id.length > 0 &&
+                        item.homeId === currentHomeId &&
+                        typeof item.name === "string" &&
+                        typeof item.icon === "string" &&
+                        (item.conditionConnector === "And" || item.conditionConnector === "Or") &&
+                        typeof item.isEnabled === "boolean" &&
+                        (item.conditions === undefined || Array.isArray(item.conditions)) &&
+                        (item.results === undefined || Array.isArray(item.results))
+                    );
+                })
+            )
+                throw new Error(loadError);
+            const items = payload.items;
 
             if (!isCurrent()) return false;
             setState((previous) => ({

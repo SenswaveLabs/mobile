@@ -60,6 +60,10 @@ using their resulting controls, with shared-home permissions.
 - Devices expose typed operations and configurable per-device dashboards.
   Automations combine conditions and execute configured operation results, and
   owners/managers can enable or disable them directly from the Home list.
+- Automation condition and result values use the same typed operation values
+  and limits as widget commands: results run through the same operation
+  processing, so a value must match its operation's type and configuration
+  (boolean, number within min/max, option name, HEX color or text).
 - Using and configuring are separate: a device's dashboards are read-only, and
   owners/managers configure the device, its operations, widgets and dashboard
   layouts in Device settings.

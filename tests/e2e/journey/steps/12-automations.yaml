@@ -1,0 +1,306 @@
+appId: com.develite.senswave
+---
+# Operations of the remaining types, so every automation value control appears.
+- tapOn:
+    text: "E2E Device"
+    index: 0
+- tapOn: "Device settings"
+- tapOn: "Widgets"
+- runFlow:
+    file: ../common/open-operation-form.yaml
+    env:
+        NAME: E2E Mode
+        TOPIC: mode
+        TYPE: Options
+- runFlow:
+    file: ../common/add-operation-option.yaml
+    env:
+        NAME: Eco
+        VALUE: "1"
+- runFlow:
+    file: ../common/add-operation-option.yaml
+    env:
+        NAME: Comfort
+        VALUE: "2"
+- runFlow:
+    file: ../common/submit-operation-form.yaml
+    env:
+        NAME: E2E Mode
+- runFlow:
+    file: ../common/create-operation.yaml
+    env:
+        NAME: E2E Label
+        TOPIC: label
+        TYPE: Text
+- runFlow:
+    file: ../common/create-operation.yaml
+    env:
+        NAME: E2E Color
+        TOPIC: color
+        TYPE: Hex color
+# A limited range turns the value into a slider.
+- runFlow:
+    file: ../common/open-operation-form.yaml
+    env:
+        NAME: E2E Percent
+        TOPIC: percent
+        TYPE: Integer
+- scrollUntilVisible:
+    element: "Value range, Unlimited"
+- tapOn: "Value range, Unlimited"
+- tapOn: "Limited"
+- tapOn: "Minimum"
+- eraseText
+- inputText: "0"
+- tapOn: "Maximum"
+- eraseText
+- inputText: "100"
+- hideKeyboard
+- runFlow:
+    file: ../common/submit-operation-form.yaml
+    env:
+        NAME: E2E Percent
+- tapOn: "Go back"
+- tapOn: "Go back"
+
+- tapOn: "Automations"
+- extendedWaitUntil:
+    visible: "No automations yet. Add one to get started."
+    timeout: 20000
+- tapOn: "Add automation"
+- tapOn: "Name"
+- inputText: "E2E Automation"
+- tapOn: "Create an automation for .*"
+
+# Conditions: one of each type.
+- tapOn: "Add condition"
+- runFlow:
+    file: ../common/choose-automation-operation.yaml
+    env:
+        OPERATION: E2E Switch
+- tapOn: "Required value, .*"
+- tapOn: "True"
+- assertVisible: "Required value, True"
+- runFlow:
+    file: ../common/submit-automation-child.yaml
+    env:
+        KIND: condition
+        SUMMARY: "Is True"
+
+- tapOn: "Add condition"
+- runFlow:
+    file: ../common/choose-automation-operation.yaml
+    env:
+        OPERATION: E2E Level
+- tapOn: "From"
+- inputText: "5"
+- tapOn: "To"
+- inputText: "1"
+- tapOn: "Choose a device operation and the value .*"
+- tapOn:
+    text: "Add condition"
+    below: "Choose a device operation and the value .*"
+- assertVisible: "Minimum must be less than maximum."
+- tapOn: "To"
+- eraseText
+- inputText: "10"
+- runFlow:
+    file: ../common/submit-automation-child.yaml
+    env:
+        KIND: condition
+        SUMMARY: "Between 5 and 10"
+
+- tapOn: "Add condition"
+- runFlow:
+    file: ../common/choose-automation-operation.yaml
+    env:
+        OPERATION: E2E Mode
+- tapOn:
+    text: "Add condition"
+    below: "Choose a device operation and the value .*"
+- assertVisible: "Choose at least one option."
+- tapOn: "Required values, .*"
+- tapOn: "Eco"
+- tapOn: "Comfort"
+- tapOn: "Close selector"
+- assertVisible: "Required values, Eco, Comfort.*"
+- runFlow:
+    file: ../common/submit-automation-child.yaml
+    env:
+        KIND: condition
+        SUMMARY: "Is one of Eco, Comfort"
+
+- tapOn: "Add condition"
+- runFlow:
+    file: ../common/choose-automation-operation.yaml
+    env:
+        OPERATION: E2E Label
+- tapOn: "Required value"
+- inputText: "ready"
+- runFlow:
+    file: ../common/submit-automation-child.yaml
+    env:
+        KIND: condition
+        SUMMARY: "Equals ready"
+
+# Results: one of each value control.
+- scrollUntilVisible:
+    element: "Add result"
+- tapOn: "Add result"
+- runFlow:
+    file: ../common/choose-automation-operation.yaml
+    env:
+        OPERATION: E2E Switch
+- tapOn: "Value to send, .*"
+- tapOn: "True"
+- runFlow:
+    file: ../common/submit-automation-child.yaml
+    env:
+        KIND: result
+        SUMMARY: "Value: True"
+
+- scrollUntilVisible:
+    element: "Add result"
+    direction: UP
+- tapOn: "Add result"
+- runFlow:
+    file: ../common/choose-automation-operation.yaml
+    env:
+        OPERATION: E2E Percent
+# A swipe to the right moves the slider near its maximum; the swipe ends just before the edge.
+- swipe:
+    from:
+        text: "Value to send"
+        index: 1
+    direction: RIGHT
+- assertVisible: "(9[0-9]|100)"
+- runFlow:
+    file: ../common/submit-automation-child.yaml
+    env:
+        KIND: result
+        SUMMARY: "Value: (9[0-9]|100)"
+
+- scrollUntilVisible:
+    element: "Add result"
+    direction: UP
+- tapOn: "Add result"
+- runFlow:
+    file: ../common/choose-automation-operation.yaml
+    env:
+        OPERATION: E2E Mode
+- tapOn: "Value to send, .*"
+- tapOn: "Comfort"
+- assertVisible: "Value to send, Comfort"
+- runFlow:
+    file: ../common/submit-automation-child.yaml
+    env:
+        KIND: result
+        SUMMARY: "Value: Comfort"
+
+- scrollUntilVisible:
+    element: "Add result"
+    direction: UP
+- tapOn: "Add result"
+- runFlow:
+    file: ../common/choose-automation-operation.yaml
+    env:
+        OPERATION: E2E Color
+- tapOn: "Value to send, .*"
+- tapOn: "HEX"
+- eraseText
+- inputText: "#12AB34"
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Confirm color"
+- tapOn: "Confirm color"
+- assertVisible: "Value to send, #12AB34"
+- runFlow:
+    file: ../common/submit-automation-child.yaml
+    env:
+        KIND: result
+        SUMMARY: "Value: #12AB34"
+
+- scrollUntilVisible:
+    element: "Add result"
+    direction: UP
+- tapOn: "Add result"
+- runFlow:
+    file: ../common/choose-automation-operation.yaml
+    env:
+        OPERATION: E2E Reading
+- tapOn: "Value to send"
+- inputText: "21.5"
+- runFlow:
+    file: ../common/submit-automation-child.yaml
+    env:
+        KIND: result
+        SUMMARY: "Value: 21.5"
+
+- scrollUntilVisible:
+    element:
+        text: "Create automation"
+        below: "Results"
+- tapOn:
+    text: "Create automation"
+    below: "Results"
+- extendedWaitUntil:
+    visible: "E2E Automation.*"
+    timeout: 20000
+
+# The saved automation reads back every value, and accepts another result.
+# The card reads "E2E Automation, Enabled"; its switch alone is labelled "E2E Automation".
+# Right after saving, the list can ignore the first tap.
+- retry:
+    maxRetries: 2
+    commands:
+        - tapOn: "E2E Automation, .*"
+        - extendedWaitUntil:
+              visible: "Is True"
+              timeout: 10000
+- scrollUntilVisible:
+    element: "Between 5 and 10"
+- scrollUntilVisible:
+    element: "Is one of Eco, Comfort"
+- scrollUntilVisible:
+    element: "Equals ready"
+- scrollUntilVisible:
+    element: "Value: True"
+- scrollUntilVisible:
+    element: "Value: (9[0-9]|100)"
+- scrollUntilVisible:
+    element: "Value: Comfort"
+- scrollUntilVisible:
+    element: "Value: #12AB34"
+- scrollUntilVisible:
+    element: "Value: 21.5"
+- scrollUntilVisible:
+    element: "Add result"
+    direction: UP
+- tapOn: "Add result"
+- runFlow:
+    file: ../common/choose-automation-operation.yaml
+    env:
+        OPERATION: E2E Label
+- tapOn: "Value to send"
+- inputText: "hello"
+- runFlow:
+    file: ../common/submit-automation-child.yaml
+    env:
+        KIND: result
+        SUMMARY: "Value: hello"
+
+- tapOn: "Details"
+- scrollUntilVisible:
+    element:
+        text: "Delete automation"
+        index: 1
+- tapOn:
+    text: "Delete automation"
+    index: 1
+- tapOn:
+    text: "Delete automation"
+    below: "Delete this automation?"
+- extendedWaitUntil:
+    visible: "No automations yet. Add one to get started."
+    timeout: 20000
+- tapOn: "Devices"
