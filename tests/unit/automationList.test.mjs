@@ -14,7 +14,6 @@ const automation = (id = "automation-1", homeId = "home-1", results = []) => ({
     homeId,
     name: `Automation ${id}`,
     icon: "flash-outline",
-    conditionConnector: "And",
     isEnabled: true,
     conditions: [],
     results,
@@ -308,6 +307,17 @@ test("automation rows name their visible status and keep one details target", ()
     component.render({ ...props, automationIsEnabled: true });
     assert.equal(target().props.accessibilityLabel, "Night lights, Enabled");
 
+    component.render({ ...props, automationIsEnabled: true, hasTrigger: false });
+    assert.equal(target().props.accessibilityLabel, "Night lights, Enabled, No trigger");
+    assert.ok(
+        component
+            .elements()
+            .some((node) => node.type === "Text" && node.props.children[0] === "No trigger"),
+        "a tile without a trigger says why it never runs",
+    );
+    assert.ok(component.text().includes('"backgroundColor":"error"'));
+    component.render({ ...props, automationIsEnabled: true });
+
     const toggles = [];
     component.render({ ...props, variant: "grid", onToggle: (next) => toggles.push(next) });
     const control = () =>
@@ -405,4 +415,24 @@ test("refresh failure retains rows and exposes local recovery", async () => {
     const requestCount = mounted.requests.length;
     retry.props.onPress();
     assert.equal(mounted.requests.length, requestCount + 1);
+});
+
+test("list accepts triggers and last run, and rejects a malformed trigger", async () => {
+    const trigger = { id: "t-1", type: "Operation", operationId: "op", operationName: "Motion" };
+    const cases = [
+        [{ triggers: [trigger], lastTriggeredAtUtc: "2026-12-21T10:55:15Z" }, true],
+        [{ lastTriggeredAtUtc: null }, true],
+        [{ triggers: [{ id: "t-1", type: "Operation" }] }, false],
+        [{ triggers: {} }, false],
+        [{ lastTriggeredAtUtc: "soon" }, false],
+    ];
+    for (const [extra, valid] of cases) {
+        const provider = mountAutomationListProvider(async () =>
+            response([{ ...automation(), ...extra }]),
+        );
+        provider.component.flushEffects();
+        await settle(provider.component);
+        assert.equal(provider.value().automations.length, valid ? 1 : 0, JSON.stringify(extra));
+        assert.equal(provider.value().error === undefined, valid);
+    }
 });

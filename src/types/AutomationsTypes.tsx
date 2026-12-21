@@ -5,9 +5,34 @@ export type ConditionType =
     | "NumberCondition"
     | "TextCondition"
     | "InvalidCondition";
-export type ConditionConnector = "And" | "Or";
+
+export type TriggerType = "Operation";
+
+export type AutomationTriggerDto = {
+    /** Saved triggers carry their ID; local drafts do not. */
+    id?: string;
+    /** "Operation" today; other values are kept and shown as unsupported. */
+    type: string;
+    operationId: string;
+    operationName: string;
+    configuration?: Record<string, unknown>;
+};
+
+export interface AutomationTriggerDraft {
+    type: TriggerType;
+    operationId: string;
+    operationName: string;
+}
+
+export interface AutomationTriggerInput {
+    type: TriggerType;
+    operationId: string;
+    configuration: Record<string, never>;
+}
 
 export type AutomationConditionDto = {
+    /** Saved conditions carry their ID; local drafts do not. */
+    id?: string;
     operationId: string;
     operationName: string;
     conditionType: ConditionType;
@@ -16,6 +41,8 @@ export type AutomationConditionDto = {
 };
 
 export type AutomationResultDto = {
+    /** Saved results carry their ID; local drafts do not. */
+    id?: string;
     operationId: string;
     operationName: string;
 
@@ -27,9 +54,11 @@ export type AutomationDto = {
     homeId: string;
     name: string;
     icon: string;
-    conditionConnector: ConditionConnector;
     isEnabled: boolean;
+    /** Missing or null until the automation has run. */
+    lastTriggeredAtUtc?: string | null;
 
+    triggers?: AutomationTriggerDto[];
     conditions?: AutomationConditionDto[];
     results?: AutomationResultDto[];
 };
@@ -62,7 +91,6 @@ export interface AutomationResultDraft {
 export interface AutomationFormValues {
     name: string;
     icon: string;
-    conditionConnector: ConditionConnector;
     isEnabled: boolean;
 }
 
@@ -70,14 +98,12 @@ export interface CreateAutomationRequest {
     homeId: string;
     name: string;
     icon: string;
-    conditionConnector: ConditionConnector;
+    triggers: AutomationTriggerInput[];
     conditions: AutomationConditionInput[];
     results: { operationId: string; valueToSend: string }[];
 }
 
-export type PatchAutomationRequest = Partial<
-    Pick<AutomationFormValues, "name" | "icon" | "conditionConnector">
->;
+export type PatchAutomationRequest = Partial<Pick<AutomationFormValues, "name" | "icon">>;
 
 export interface PutAutomationResultRequest {
     operationId: string;
@@ -88,6 +114,7 @@ export interface AutomationSession {
     token: string;
     homeId: string;
     automationId?: string;
+    triggers: AutomationTriggerDto[];
     conditions: AutomationConditionDto[];
     results: AutomationResultDto[];
 }

@@ -38,14 +38,25 @@ const condition = (
     conditionType,
     conditionConfiguration,
 });
+const trigger = (operationId = "operation-3") => ({
+    type: "Operation",
+    operationId,
+    operationName: "Motion sensor",
+});
 const result = (operationId = "operation-2", valueToSend = "false") => ({
     operationId,
     operationName: "Lamp",
     valueToSend,
 });
 
-function makeAutomation({ token = "session-1", automationId, conditions = [], results = [] } = {}) {
-    let session = { token, homeId: "home-1", automationId, conditions, results };
+function makeAutomation({
+    token = "session-1",
+    automationId,
+    triggers = [],
+    conditions = [],
+    results = [],
+} = {}) {
+    let session = { token, homeId: "home-1", automationId, triggers, conditions, results };
     const removals = [];
     const pushes = [];
     const api = {
@@ -62,6 +73,13 @@ function makeAutomation({ token = "session-1", automationId, conditions = [], re
                     ...session,
                     conditions: session.conditions.filter((_, i) => i !== index),
                 };
+                return true;
+            },
+            removeDraftTrigger: (candidate, index) => {
+                removals.push(["trigger", candidate, index]);
+                if (candidate !== session?.token || session.automationId !== undefined)
+                    return false;
+                session = { ...session, triggers: session.triggers.filter((_, i) => i !== index) };
                 return true;
             },
             removeDraftResult: (candidate, index) => {
@@ -89,7 +107,6 @@ function mountForm({
     initialValues = {
         name: "",
         icon: "flash-outline",
-        conditionConnector: "And",
         isEnabled: true,
     },
     provider = makeAutomation(),
@@ -155,14 +172,23 @@ function mountForm({
                 AlertDescription: "AlertDescription",
             },
             "@/components/ui/text": { Text: "Text" },
+            "@/components/automations/AutomationOverviewPane": "AutomationOverviewPane",
+            "@/components/automations/triggers/AutomationTriggers": "AutomationTriggers",
             "@/components/automations/conditions/AutomationConditions": "AutomationConditions",
             "@/components/automations/results/AutomationResults": "AutomationResults",
         },
     });
     form.flushEffects();
 
-    const field = (title) =>
-        form.elements().find((node) => node.type === "Input" && node.props.title === title);
+    const tabs = () => form.elements().find((node) => node.type === "TabBar");
+    const pane = () => form.elements().find((node) => node.type === "AutomationOverviewPane");
+    // The Name field lives in the Overview pane; expose it in the shape of an Input.
+    const field = (title) => {
+        if (title !== "Name" || !pane()) return undefined;
+        const { name, nameError, onName, inputRef } = pane().props;
+        inputRef.current = { focus: () => form.focused.push("Name") };
+        return { props: { value: name, error: nameError, setValue: onName } };
+    };
     const button = (name) =>
         form.elements().find((node) => node.type === "Button" && node.props.name === name);
     const actions = () => form.elements().filter((node) => node.type === "SectionHeaderAction");
@@ -173,6 +199,8 @@ function mountForm({
         field,
         button,
         actions,
+        tabs,
+        pane,
         tab(key) {
             const bar = form.elements().find((node) => node.type === "TabBar");
             assert.ok(bar, "automation tabs exist");
@@ -180,14 +208,14 @@ function mountForm({
             form.render();
         },
         change(title, value) {
+            if (!field(title)) this.tab("overview");
             assert.ok(field(title), `${title} field exists`);
             field(title).props.setValue(value);
             form.render();
         },
         selectIcon(value) {
-            const selector = form.elements().find((node) => node.type === "IconSelector");
-            assert.ok(selector, "global icon selector exists");
-            selector.props.onIconSelected(value);
+            assert.ok(pane(), "overview pane exists");
+            pane().props.onIcon(value);
             form.render();
         },
         async submit(name) {
@@ -221,7 +249,7 @@ function mountAddRoute({
             beginSession: (homeId) => {
                 const token = "visit-1";
                 begins.push(homeId);
-                session = { token, homeId, conditions: [], results: [] };
+                session = { token, homeId, triggers: [], conditions: [], results: [] };
                 return token;
             },
             clearSession: (token) => {
@@ -308,65 +336,118 @@ function mountAddRoute({
     };
 }
 
-test("create form trims names, enforces 3–64 characters, and requires both collections", async () => {
+test("create steps validate their own tab and Create opens the first incomplete tab", async () => {
     const submitted = [];
     const provider = makeAutomation();
     const form = mountForm({ provider, onSubmit: async (values) => submitted.push(values) });
+    const labels = () => Array.from(form.tabs().props.items, (item) => item.label);
+    const spoken = () => Array.from(form.tabs().props.items, (item) => item.accessibilityLabel);
+
+    assert.deepEqual(labels(), ["Overview", "Triggers", "Conditions", "Results"]);
+    assert.equal(form.tabs().props.value, "overview", "create starts on Overview");
+    assert.equal(form.button("Create automation"), undefined, "Create is on the last tab only");
 
     form.change("Name", "  ab ");
-    await form.submit("Create automation");
-    assert.equal(submitted.length, 0);
-    assert.ok(form.field("Name").props.error);
+    await form.submit("Next");
+    assert.equal(form.tabs().props.value, "overview", "an invalid name blocks Next");
+    assert.equal(form.field("Name").props.error, "Use 3–64 characters.");
+    assert.deepEqual(form.focused, ["Name"]);
 
     form.change("Name", "abc");
-    await form.submit("Create automation");
-    assert.equal(
-        submitted.length,
-        0,
-        "three-character name passes while empty collections still block",
-    );
     assert.equal(form.field("Name").props.error, "");
+    await form.submit("Next");
+    assert.equal(form.tabs().props.value, "triggers");
+    assert.equal(form.text().includes("Add at least one trigger."), false, "no error before Next");
+
+    await form.submit("Next");
+    assert.equal(form.tabs().props.value, "triggers", "an empty trigger list blocks Next");
+    assert.ok(form.text().includes("Add at least one trigger."));
+    assert.deepEqual(labels(), ["Overview", "Triggers •", "Conditions", "Results"]);
+    assert.equal(spoken()[1], "Triggers, needs attention");
+
+    provider.session = { ...provider.session, triggers: [trigger()] };
+    form.render();
+    assert.deepEqual(labels(), ["Overview", "Triggers", "Conditions", "Results"]);
+    await form.submit("Next");
+    assert.equal(form.tabs().props.value, "conditions");
+    await form.submit("Next");
+    assert.equal(form.tabs().props.value, "results", "conditions are optional");
+    assert.equal(form.button("Next"), undefined);
+
+    await form.submit("Create automation");
+    assert.equal(submitted.length, 0, "an empty result list blocks create");
+    assert.ok(form.text().includes("Add at least one result."));
+
+    provider.session = { ...provider.session, triggers: [], results: [result()] };
+    form.render();
+    form.change("Name", "");
+    form.tab("results");
+    await form.submit("Create automation");
+    assert.equal(submitted.length, 0);
+    assert.equal(form.tabs().props.value, "overview", "Create opens the first incomplete tab");
+    assert.equal(form.field("Name").props.error, "Name is required.");
+    assert.deepEqual(labels(), ["Overview •", "Triggers •", "Conditions", "Results"]);
 
     form.change("Name", `  ${"a".repeat(64)}  `);
+    form.tab("results");
     await form.submit("Create automation");
-    assert.equal(submitted.length, 0, "empty condition and result lists block create");
+    assert.equal(form.tabs().props.value, "triggers");
+    assert.equal(submitted.length, 0);
 
-    provider.session = {
-        ...provider.session,
-        conditions: [condition()],
-        results: [result()],
-    };
+    provider.session = { ...provider.session, triggers: [trigger()] };
     form.render();
+    form.tab("results");
     await form.submit("Create automation");
     assert.equal(submitted.length, 1);
     assert.equal(submitted[0].name, "a".repeat(64));
-    assert.equal(submitted[0].conditionConnector, "And");
     assert.equal(submitted[0].isEnabled, true);
+    assert.equal("conditionConnector" in submitted[0], false);
 
     form.change("Name", ` ${"a".repeat(65)} `);
+    form.tab("results");
     await form.submit("Create automation");
     assert.equal(submitted.length, 1, "65 trimmed characters are rejected");
 
+    const seven = (make) => Array.from({ length: 7 }, (_, index) => make(`item-${index}`));
     provider.session = {
         ...provider.session,
-        conditions: Array.from({ length: 7 }, (_, index) => condition(`condition-${index}`)),
-        results: Array.from({ length: 7 }, (_, index) => result(`result-${index}`)),
+        triggers: seven(trigger),
+        conditions: seven(condition),
+        results: seven(result),
     };
     form.change("Name", "abc");
+    form.tab("results");
     await form.submit("Create automation");
-    assert.equal(submitted.length, 2, "seven rows in each create collection are accepted");
-    provider.session = {
-        ...provider.session,
-        results: Array.from({ length: 8 }, (_, index) => result(`r-${index}`)),
-    };
-    form.render();
-    await form.submit("Create automation");
-    assert.equal(submitted.length, 2, "eight rows are rejected");
+    assert.equal(submitted.length, 2, "seven rows in each collection are accepted");
+
+    for (const [key, make, message] of [
+        ["triggers", trigger, "Use no more than seven triggers."],
+        ["conditions", condition, "Use no more than seven conditions."],
+        ["results", result, "Use no more than seven results."],
+    ]) {
+        const previous = provider.session;
+        provider.session = {
+            ...previous,
+            [key]: Array.from({ length: 8 }, (_, index) => make(`extra-${index}`)),
+        };
+        form.render();
+        form.tab("results");
+        await form.submit("Create automation");
+        assert.equal(submitted.length, 2, `eight ${key} are rejected`);
+        assert.equal(form.tabs().props.value, key);
+        assert.ok(form.text().includes(message));
+        provider.session = previous;
+        form.render();
+    }
 });
 
-test("create form keeps latest draft, exact global icon key, and failed-submit draft", async () => {
+test("create form keeps latest draft, exact icon key, and failed-submit draft", async () => {
     const submitted = [];
-    const provider = makeAutomation({ conditions: [condition()], results: [result()] });
+    const provider = makeAutomation({
+        triggers: [trigger()],
+        conditions: [condition()],
+        results: [result()],
+    });
     let attempts = 0;
     const form = mountForm({
         provider,
@@ -376,25 +457,22 @@ test("create form keeps latest draft, exact global icon key, and failed-submit d
             if (attempts === 1) throw new Error("offline");
         },
     });
-    const originalSelector = form.elements().find((node) => node.type === "IconSelector");
-    assert.deepEqual(Array.from(originalSelector.props.iconList), icons);
-    assert.equal(originalSelector.props.variant, "brand");
-    assert.equal(originalSelector.props.defaultIcon, "flash-outline");
-    const originalAction = form.button("Create automation");
+    assert.equal(form.pane().props.icon, "flash-outline");
     form.change("Name", "  Night routine  ");
     form.selectIcon("plugin:stored-icon");
+    form.tab("results");
+    const originalAction = form.button("Create automation");
 
     await originalAction.props.onPress();
     form.render();
     assert.equal(submitted[0].name, "Night routine");
     assert.equal(submitted[0].icon, "plugin:stored-icon");
+    assert.ok(form.text().includes("Couldn't save this automation. Try again."));
+    form.tab("overview");
     assert.equal(form.field("Name").props.value, "  Night routine  ");
+    assert.equal(form.pane().props.icon, "plugin:stored-icon");
 
-    const selector = form.elements().find((node) => node.type === "IconSelector");
-    assert.deepEqual(Array.from(selector.props.iconList), icons);
-    assert.equal(selector.props.variant, "brand");
-    assert.equal(selector.props.defaultIcon, "plugin:stored-icon");
-
+    form.tab("results");
     await form.submit("Create automation");
     assert.equal(attempts, 2);
     assert.equal(submitted[1].name, "Night routine");
@@ -406,32 +484,19 @@ test("details form advances saved baseline without resetting an unsaved name dra
     const submitted = [];
     const form = mountForm({
         mode: "details",
-        initialValues: {
-            name: "Old name",
-            icon: "legacy-icon-key",
-            conditionConnector: "And",
-            isEnabled: true,
-        },
+        initialValues: { name: "Old name", icon: "legacy-icon-key", isEnabled: true },
         provider,
         canAddChildren: false,
         onSubmit: async (values) => submitted.push(values),
     });
     const staleSave = form.button("Save changes");
-    form.tab("details");
     form.change("Name", "Draft name");
-    form.elements()
-        .find((node) => node.type === "ToggleGroup")
-        .props.onValueChange("Disabled");
+    form.pane().props.onEnabled(false);
     form.render();
     const nextProps = {
         mode: "details",
         sessionToken: "session-1",
-        initialValues: {
-            name: "Old name",
-            icon: "legacy-icon-key",
-            conditionConnector: "And",
-            isEnabled: false,
-        },
+        initialValues: { name: "Old name", icon: "legacy-icon-key", isEnabled: false },
         readOnly: false,
         canAddChildren: false,
         pending: false,
@@ -447,194 +512,225 @@ test("details form advances saved baseline without resetting an unsaved name dra
     assert.equal(submitted[0].isEnabled, false);
 });
 
-test("automation single-choice controls expose accessible 48 dp options", () => {
+test("details tabs keep each rule part on its own tab and summarise them on Overview", () => {
+    const removed = [];
+    const provider = makeAutomation({
+        automationId: "automation-1",
+        triggers: [trigger("motion"), trigger("door")],
+        conditions: [condition()],
+        results: [result()],
+    });
     const form = mountForm({
         mode: "details",
-        initialValues: {
-            name: "Old name",
-            icon: "flash-outline",
-            conditionConnector: "And",
-            isEnabled: true,
-        },
-        provider: makeAutomation({ automationId: "automation-1" }),
+        initialValues: { name: "Old name", icon: "flash-outline", isEnabled: true },
+        provider,
+        lastTriggeredAtUtc: null,
+        onRemoveSavedChild: (kind, id) => removed.push([kind, id]),
     });
-    const tabs = form.elements().find((node) => node.type === "TabBar");
     assert.deepEqual(
-        Array.from(tabs.props.items, (item) => item.label),
-        ["Conditions & results", "Details"],
+        Array.from(form.tabs().props.items, (item) => item.label),
+        ["Overview", "Triggers", "Conditions", "Results"],
     );
-    assert.equal(tabs.props.value, "rules", "rules open first");
-    const rules = form.elements().filter((node) => node.type === "ToggleGroup");
-    const ruleOptions = form.elements().filter((node) => node.type === "ToggleGroupItem");
-    assert.ok(form.elements().some((node) => node.type === "AutomationConditions"));
-    assert.equal(form.field("Name"), undefined, "name lives on the Details tab");
-    form.tab("details");
-    const details = form.elements().filter((node) => node.type === "ToggleGroup");
+    assert.equal(form.tabs().props.accessibilityLabel, "Automation sections");
+    assert.equal(form.tabs().props.value, "overview");
+    assert.equal(form.pane().props.lastRun, "Has not run yet");
+    assert.equal(form.pane().props.summary.when, "Motion sensor or Motion sensor changes");
+    assert.equal(form.pane().props.summary.if, "1 condition must match");
+    assert.equal(form.pane().props.summary.then, "Lamp");
+    assert.ok(form.button("Save changes"));
+
+    const sections = {
+        triggers: "AutomationTriggers",
+        conditions: "AutomationConditions",
+        results: "AutomationResults",
+    };
+    for (const [key, type] of Object.entries(sections)) {
+        assert.equal(
+            form.elements().some((node) => Object.values(sections).includes(node.type)),
+            false,
+            "Overview shows no rule list",
+        );
+        form.pane().props.onOpenTab(key);
+        form.render();
+        assert.equal(form.tabs().props.value, key, "a summary row opens its tab");
+        const shown = form.elements().filter((node) => Object.values(sections).includes(node.type));
+        assert.deepEqual(
+            shown.map((node) => node.type),
+            [type],
+        );
+        assert.equal(shown[0].props.automationId, "automation-1");
+        assert.equal(shown[0].props.canAdd, true);
+        shown[0].props.onRemoveSaved("child-1");
+        assert.equal(form.pane(), undefined, "name and state live on Overview");
+        assert.equal(form.button("Save changes"), undefined, "Save is on Overview only");
+        form.tab("overview");
+    }
+    assert.deepEqual(removed, [
+        ["trigger", "child-1"],
+        ["condition", "child-1"],
+        ["result", "child-1"],
+    ]);
+
+    const create = mountForm();
+    assert.equal(create.pane().props.lastRun, undefined, "a draft has no run history");
+    create.tab("triggers");
     assert.equal(
-        form.elements().some((node) => node.type === "AutomationConditions"),
-        false,
-    );
-    assert.deepEqual(
-        [...rules, ...details].map((node) => node.props.accessibilityLabel),
-        ["Condition matching", "Automation state"],
-    );
-    const options = [
-        ...ruleOptions,
-        ...form.elements().filter((node) => node.type === "ToggleGroupItem"),
-    ];
-    assert.equal(options.length, 4);
-    assert.ok(options.every((node) => node.props.accessibilityLabel));
-    assert.ok(
-        options.every((node) =>
-            (Array.isArray(node.props.style) ? node.props.style.flat() : [node.props.style]).some(
-                (style) => style?.minHeight >= 48,
-            ),
-        ),
+        create.elements().find((node) => node.type === "AutomationTriggers").props.onRemoveSaved,
+        undefined,
     );
 });
 
-test("both automation choices show selected states with theme colors and a check in Light and Dark", () => {
-    const themes = [
-        {
-            name: "Light",
-            value: {
-                current: {
-                    colors: {
-                        ...theme.current.colors,
-                        authBackground: "#F9F7F1",
-                        authForeground: "#1B1610",
-                        authBorder: "#8C857A",
-                        authPrimary: "#F7B817",
-                        authOnPrimary: "#321A03",
-                    },
-                },
-            },
-        },
-        {
-            name: "Dark",
-            value: {
-                current: {
-                    colors: {
-                        ...theme.current.colors,
-                        authBackground: "#100D08",
-                        authForeground: "#EEEBE5",
-                        authBorder: "#847C70",
-                        authPrimary: "#FBC031",
-                        authOnPrimary: "#321A03",
-                    },
-                },
-            },
-        },
-    ];
+test("overview pane shows rule rows, last run and an accessible 48 dp state choice in both themes", () => {
     const flattenStyle = (style) =>
         (Array.isArray(style) ? style.flatMap(flattenStyle) : style ? [style] : []).filter(
             (entry) => typeof entry === "object",
         );
-    const flattenNodes = (nodes) =>
-        (Array.isArray(nodes) ? nodes.flatMap(flattenNodes) : nodes ? [nodes] : []).filter(
-            (node) => typeof node === "object",
+    const palettes = {
+        Light: {
+            authBackground: "#F9F7F1",
+            authForeground: "#1B1610",
+            authBorder: "#8C857A",
+            authPrimary: "#F7B817",
+            authOnPrimary: "#321A03",
+        },
+        Dark: {
+            authBackground: "#100D08",
+            authForeground: "#EEEBE5",
+            authBorder: "#847C70",
+            authPrimary: "#FBC031",
+            authOnPrimary: "#321A03",
+        },
+    };
+    for (const [name, palette] of Object.entries(palettes)) {
+        const colors = { ...theme.current.colors, ...palette };
+        const opened = [];
+        const states = [];
+        const props = {
+            mode: "details",
+            summary: { when: "Motion changes", if: "No conditions, always runs", then: "Lamp" },
+            lastRun: "Has not run yet",
+            name: "Night",
+            nameError: "",
+            icon: "legacy-icon-key",
+            isEnabled: false,
+            viewOnly: false,
+            pending: false,
+            inputRef: { current: null },
+            onOpenTab: (tab) => opened.push(tab),
+            onName() {},
+            onIcon() {},
+            onEnabled: (value) => states.push(value),
+            onSubmitName() {},
+        };
+        const mount = (overrides = {}) =>
+            mountNativeComponent("src/components/automations/AutomationOverviewPane.tsx", {
+                props: { ...props, ...overrides },
+                modules: {
+                    "lucide-react-native": { Check: "Check" },
+                    "@/contexts/ThemeProvider": { useTheme: () => ({ current: { colors } }) },
+                    "@/components/common/Icon": {
+                        __esModule: true,
+                        default: "Icon",
+                        AllIcons: icons,
+                    },
+                    "@/components/common/IconSelector": "IconSelector",
+                    "@/components/common/Input": "Input",
+                    "@/components/ui/text": { Text: "Text" },
+                    "@/components/ui/toggle-group": {
+                        ToggleGroup: "ToggleGroup",
+                        ToggleGroupItem: "ToggleGroupItem",
+                    },
+                },
+            });
+        const pane = mount();
+        const rows = pane.elements().filter((node) => node.type === "Pressable");
+        assert.deepEqual(
+            rows.map((row) => row.props.accessibilityLabel),
+            ["When: Motion changes", "If: No conditions, always runs", "Then: Lamp"],
+        );
+        assert.ok(rows.every((row) => row.props.accessibilityRole === "button"));
+        assert.ok(
+            rows.every((row) =>
+                flattenStyle(row.props.style({ pressed: false })).some(
+                    (style) => style.minHeight >= 48,
+                ),
+            ),
+        );
+        rows.forEach((row) => row.props.onPress());
+        assert.deepEqual(opened, ["triggers", "conditions", "results"]);
+        assert.ok(pane.text().includes("Has not run yet"));
+
+        const selector = pane.elements().find((node) => node.type === "IconSelector");
+        assert.deepEqual(Array.from(selector.props.iconList), icons);
+        assert.equal(selector.props.variant, "brand");
+        assert.equal(selector.props.defaultIcon, "legacy-icon-key");
+
+        const group = pane.elements().find((node) => node.type === "ToggleGroup");
+        assert.equal(group.props.accessibilityLabel, "Automation state");
+        group.props.onValueChange("Enabled");
+        group.props.onValueChange("Other");
+        assert.deepEqual(states, [true]);
+        const items = pane.elements().filter((node) => node.type === "ToggleGroupItem");
+        assert.equal(items.length, 2);
+        const selected = items.find((item) => item.props.value === "Disabled");
+        const unselected = items.find((item) => item.props.value === "Enabled");
+        const selectedStyle = flattenStyle(selected.props.style);
+        assert.ok(
+            selectedStyle.some((style) => style.backgroundColor === palette.authPrimary),
+            name,
+        );
+        assert.ok(selectedStyle.some((style) => style.borderColor === palette.authOnPrimary));
+        assert.ok(selectedStyle.some((style) => style.minHeight === 48));
+        assert.equal(
+            selectedStyle.some((style) => style.height !== undefined),
+            false,
+        );
+        assert.equal(selected.props.accessibilityState.selected, true);
+        assert.equal(selected.props.className.includes("h-12"), false);
+        assert.ok(pane.elements(selected).some((node) => node.type === "Check"));
+        assert.ok(
+            flattenStyle(unselected.props.style).some(
+                (style) => style.backgroundColor === palette.authBackground,
+            ),
+        );
+        assert.equal(
+            pane.elements(unselected).some((node) => node.type === "Check"),
+            false,
         );
 
-    for (const { name, value } of themes) {
-        const form = mountForm({
-            mode: "details",
-            themeValue: value,
-            initialValues: {
-                name: "Old name",
-                icon: "legacy-icon-key",
-                conditionConnector: "And",
-                isEnabled: true,
-            },
-        });
-        const group = (label) =>
-            form
-                .elements()
-                .find(
-                    (node) =>
-                        node.type === "ToggleGroup" && node.props.accessibilityLabel === label,
-                );
-        const matching = group("Condition matching");
-        assert.ok(matching, `${name} condition matching control exists`);
-        matching.props.onValueChange("Or");
-        form.render();
-        form.tab("details");
-        const state = group("Automation state");
-        assert.ok(state, `${name} state control exists`);
-        state.props.onValueChange("Disabled");
-        form.render();
+        const viewer = mount({ viewOnly: true });
+        assert.equal(
+            viewer.elements().some((node) => node.type === "ToggleGroup"),
+            false,
+        );
+        assert.ok(viewer.text().includes("Disabled"));
+        assert.equal(viewer.elements().find((node) => node.type === "Input").props.editable, false);
 
-        for (const [groupLabel, selectedValue] of [
-            ["Automation state", "Disabled"],
-            ["Condition matching", "Or"],
-        ]) {
-            form.tab(groupLabel === "Automation state" ? "details" : "rules");
-            const items = flattenNodes(group(groupLabel).props.children).filter(
-                (node) => node.type === "ToggleGroupItem",
-            );
-            const selected = items.find((item) => item.props.value === selectedValue);
-            const unselected = items.find((item) => item.props.value !== selectedValue);
-            const selectedStyle = flattenStyle(selected.props.style);
-            const selectedText = flattenNodes(selected.props.children).find(
-                (node) => node.type === "Text",
-            );
-            const unselectedStyle = flattenStyle(unselected.props.style);
-
-            assert.ok(
-                selectedStyle.some(
-                    (style) => style.backgroundColor === value.current.colors.authPrimary,
-                ),
-                `${name} ${groupLabel} selected option uses the theme's selected surface`,
-            );
-            assert.ok(
-                selectedStyle.some(
-                    (style) => style.borderColor === value.current.colors.authOnPrimary,
-                ),
-                `${name} ${groupLabel} selected option has a contrasting border`,
-            );
-            assert.ok(
-                flattenNodes(selected.props.children).some((node) => node.type === "Check"),
-                `${name} ${groupLabel} selected option has a non-color cue`,
-            );
-            assert.equal(selected.props.accessibilityState.selected, true);
-            assert.ok(
-                flattenStyle(selectedText.props.style).some(
-                    (style) => style.color === value.current.colors.authOnPrimary,
-                ),
-            );
-            assert.ok(
-                unselectedStyle.some(
-                    (style) => style.backgroundColor === value.current.colors.authBackground,
-                ),
-            );
-            assert.equal(
-                selectedStyle.some((style) => style.height !== undefined),
-                false,
-                "options can grow when labels wrap",
-            );
-            assert.equal(
-                selectedStyle.some((style) => style.minHeight === 48),
-                true,
-            );
-            assert.equal(selected.props.className.includes("h-12"), false);
-        }
+        const draft = mount({ mode: "create", lastRun: undefined });
+        assert.equal(
+            draft.elements().some((node) => node.type === "ToggleGroup"),
+            false,
+        );
+        assert.equal(draft.text().includes("Has not run yet"), false);
     }
 });
 
-test("create actions grow to the scroll bottom while details keep normal action and footer order", () => {
+test("create actions grow to the scroll bottom while details keep action and footer on Overview", () => {
     const childrenOf = (node) => (Array.isArray(node?.props?.children) ? node.props.children : []);
     const contains = (node, predicate) =>
         !!node && (predicate(node) || childrenOf(node).some((child) => contains(child, predicate)));
+    const scrollOf = (form) =>
+        childrenOf(form.output()).find((node) => node?.type === "KeyboardAwareScrollView");
     const create = mountForm();
-    const createRoot = create.output();
     const createSection = create.elements().find((node) => node.type === "FormSection");
-    const createLayout = childrenOf(createRoot).find(
+    const createLayout = childrenOf(scrollOf(create)).find(
         (node) => node?.type === "View" && contains(node, (child) => child.type === "FormSection"),
     );
     const actionLayout = childrenOf(createLayout).find(
         (node) => node?.type === "View" && contains(node, (child) => child.type === "Button"),
     );
 
-    assert.equal(createRoot.type, "KeyboardAwareScrollView");
+    assert.equal(createSection.props.title, "Create automation");
     assert.equal(
         createSection.props.actions,
         undefined,
@@ -642,30 +738,46 @@ test("create actions grow to the scroll bottom while details keep normal action 
     );
     assert.equal(createLayout.props.style.flexGrow, 1);
     assert.equal(actionLayout.props.style.marginTop, "auto");
-    assert.ok(contains(actionLayout, (node) => node.type === "Button"));
+    for (const key of ["triggers", "conditions", "results"]) {
+        create.tab(key);
+        assert.ok(
+            create.button(key === "results" ? "Create automation" : "Next"),
+            `${key} keeps the step action`,
+        );
+    }
 
     const footer = { type: "OwnerFooter", props: {} };
+    const notice = { type: "Notice", props: {} };
     const details = mountForm({
         mode: "details",
-        initialValues: {
-            name: "Old name",
-            icon: "legacy-icon-key",
-            conditionConnector: "And",
-            isEnabled: true,
-        },
+        initialValues: { name: "Old name", icon: "legacy-icon-key", isEnabled: true },
         footer,
+        notice,
     });
-    const scrollOf = () =>
-        childrenOf(details.output()).find((node) => node?.type === "KeyboardAwareScrollView");
-    assert.equal(
-        childrenOf(scrollOf()).includes(footer),
-        false,
-        "delete footer is not on the rules tab",
-    );
-    details.tab("details");
     const detailsSection = details.elements().find((node) => node.type === "FormSection");
+    assert.equal(detailsSection.props.title, undefined, "the header already names the automation");
     assert.ok(detailsSection.props.actions, "details actions remain with their form fields");
-    assert.equal(childrenOf(scrollOf()).at(-1), footer, "details footer stays after the form");
+    assert.equal(
+        childrenOf(scrollOf(details)).at(-1),
+        footer,
+        "details footer stays after the form",
+    );
+    const rootChildren = childrenOf(details.output());
+    const noticeIndex = rootChildren.findIndex((node) =>
+        contains(node, (child) => child === notice),
+    );
+    const tabsIndex = rootChildren.findIndex((node) => node?.type === "TabBar");
+    assert.ok(noticeIndex >= 0 && noticeIndex < tabsIndex, "the notice is above the tabs");
+    details.tab("triggers");
+    assert.equal(
+        contains(scrollOf(details), (node) => node === footer),
+        false,
+        "delete footer is on Overview only",
+    );
+    assert.ok(
+        contains(details.output(), (child) => child === notice),
+        "notice stays on all tabs",
+    );
 });
 
 test("global icon sheet cancellation preserves an unknown stored key", () => {
@@ -890,6 +1002,7 @@ test("condition and result Remove stays hidden and inert during pending or accep
                 results: [result()],
             });
             const parent = mountForm({ provider, ...state });
+            parent.tab(collection.itemsKey);
             const parentCollection = parent
                 .elements()
                 .find(
@@ -1284,13 +1397,15 @@ test("create route sends exact session children without isEnabled", async () => 
                 conditionConfiguration: { isOn: false },
             },
         ],
+        triggers: [
+            { type: "Operation", operationId: "op-trigger", operationName: "Motion", extra: 1 },
+        ],
         results: [{ operationId: "op", operationName: "Lamp", valueToSend: "false" }],
     };
     route.render();
     await route.form().props.onSubmit({
         name: "New name",
         icon: "plugin:stored-icon",
-        conditionConnector: "Or",
         isEnabled: true,
     });
     assert.deepEqual(route.requests, [
@@ -1300,7 +1415,7 @@ test("create route sends exact session children without isEnabled", async () => 
                 homeId: "home-1",
                 name: "New name",
                 icon: "plugin:stored-icon",
-                conditionConnector: "Or",
+                triggers: [{ type: "Operation", operationId: "op-trigger", configuration: {} }],
                 conditions: [
                     {
                         operationId: "op-condition",
@@ -1334,7 +1449,6 @@ test("create route refuses an invalid condition instead of emitting unsupported 
     await route.form().props.onSubmit({
         name: "New name",
         icon: "flash-outline",
-        conditionConnector: "And",
         isEnabled: true,
     });
     route.render();
@@ -1366,13 +1480,11 @@ test("accepted create recovers after blur or router failure without a second POS
     const first = submit({
         name: "New name",
         icon: "flash-outline",
-        conditionConnector: "And",
         isEnabled: true,
     });
     const duplicate = submit({
         name: "New name",
         icon: "flash-outline",
-        conditionConnector: "And",
         isEnabled: true,
     });
     route.blur();
@@ -1389,7 +1501,6 @@ test("accepted create recovers after blur or router failure without a second POS
     await route.form().props.onSubmit({
         name: "New name",
         icon: "flash-outline",
-        conditionConnector: "And",
         isEnabled: true,
     });
     assert.equal(postCount, 1, "return retry never repeats accepted POST");
@@ -1414,7 +1525,6 @@ test("create failure or thrown request keeps current session draft for retry", a
     const values = {
         name: "New name",
         icon: "flash-outline",
-        conditionConnector: "And",
         isEnabled: true,
     };
     await submit(values);
@@ -1442,7 +1552,6 @@ test("accepted create uses list fallback when history is empty and refresh fails
     await route.form().props.onSubmit({
         name: "New name",
         icon: "flash-outline",
-        conditionConnector: "And",
         isEnabled: true,
     });
     route.render();
@@ -1451,7 +1560,6 @@ test("accepted create uses list fallback when history is empty and refresh fails
     await route.form().props.onSubmit({
         name: "New name",
         icon: "flash-outline",
-        conditionConnector: "And",
         isEnabled: true,
     });
     assert.equal(route.requests.length, 1);
@@ -1472,7 +1580,6 @@ test("create draft stays bound to original home and cleanup cannot clear newer s
     await submit({
         name: "Old home draft",
         icon: "flash-outline",
-        conditionConnector: "And",
         isEnabled: true,
     });
     assert.equal(route.requests.length, 0);
@@ -1507,7 +1614,6 @@ test("accepted create offers explicit return after permission loss without repea
     const submit = route.form().props.onSubmit({
         name: "New name",
         icon: "flash-outline",
-        conditionConnector: "And",
         isEnabled: true,
     });
 
@@ -1525,4 +1631,201 @@ test("accepted create offers explicit return after permission loss without repea
     await returnButton.props.onPress();
     assert.deepEqual(route.navigation, [["replace", "/automation/list"]]);
     assert.equal(postCount, 1, "explicit return never repeats the accepted POST");
+});
+
+function mountSection(kind, { items, mode = "details", role = "Owner", onRemoveSaved, ...props }) {
+    const Kind = kind[0].toUpperCase() + kind.slice(1);
+    const provider = makeAutomation({
+        automationId: mode === "details" ? "automation-8" : undefined,
+        [`${kind}s`]: items,
+    });
+    const navigation = [];
+    const component = mountNativeComponent(
+        `src/components/automations/${kind}s/Automation${Kind}s.tsx`,
+        {
+            props: {
+                [`${kind}s`]: items,
+                sessionToken: "session-1",
+                automationId: mode === "details" ? "automation-8" : undefined,
+                mode,
+                canAdd: role !== "Display",
+                disabled: false,
+                onRemoveSaved,
+                ...props,
+            },
+            modules: {
+                "react-native": {
+                    FlatList: "FlatList",
+                    StyleSheet: { create: (v) => v },
+                    View: "View",
+                },
+                "expo-router": {
+                    useRouter: () => ({
+                        push: (route) => navigation.push(JSON.parse(JSON.stringify(route))),
+                    }),
+                },
+                "@/contexts/custom/AutomationProvider": { useAutomation: provider.value },
+                "@/contexts/domain/HomeProvider": {
+                    useHomes: () => ({
+                        current: {
+                            id: "home-1",
+                            isOwner: role === "Owner",
+                            canManage: role === "Manage",
+                        },
+                    }),
+                },
+                "@/contexts/ThemeProvider": { useTheme: () => theme },
+                "@/components/common/ContentSection": "ContentSection",
+                "@/components/common/Icon": "Icon",
+                "@/components/common/SectionHeaderAction": "SectionHeaderAction",
+                "@/components/common/Text": "Text",
+                "@/components/automations/AutomationSafetyNotice": "AutomationSafetyNotice",
+                [`@/components/automations/${kind}s/Automation${Kind}Item`]: "Item",
+            },
+        },
+    );
+    const section = () => component.elements().find((node) => node.type === "ContentSection");
+    const rows = () => {
+        const list = component.elements().find((node) => node.type === "FlatList");
+        return list
+            ? list.props.data.map((item, index) => list.props.renderItem({ item, index }))
+            : [];
+    };
+    return { component, provider, navigation, section, rows };
+}
+
+test("trigger section explains itself, links to the add route and removes draft rows", () => {
+    const empty = mountSection("trigger", { items: [], mode: "create" });
+    assert.equal(empty.section().props.title, "Triggers");
+    assert.equal(
+        empty.section().props.helper,
+        "Runs when any of these values changes. 0 of 7 added.",
+    );
+    assert.ok(empty.component.text().includes("No triggers yet."));
+    empty.section().props.headerAction.props.onPress();
+    assert.deepEqual(empty.navigation, [
+        { pathname: "/automation/triggers/add", params: { sessionToken: "session-1" } },
+    ]);
+
+    const draft = mountSection("trigger", {
+        items: [trigger("a"), trigger("b")],
+        mode: "create",
+        role: "Manage",
+    });
+    assert.deepEqual(
+        draft.rows().map((row) => row.props.canRemove),
+        [true, true],
+    );
+    draft.rows()[1].props.onRemove();
+    assert.deepEqual(draft.provider.removals, [["trigger", "session-1", 1]]);
+
+    const full = mountSection("trigger", {
+        items: Array.from({ length: 7 }, (_, index) => trigger(`t-${index}`)),
+        mode: "create",
+    });
+    assert.equal(full.section().props.headerAction.props.disabled, true);
+    full.section().props.headerAction.props.onPress();
+    assert.deepEqual(full.navigation, []);
+
+    const saved = mountSection("trigger", { items: [trigger("a")], role: "Manage" });
+    assert.equal(saved.section().props.helper, "Runs when any of these values changes.");
+    saved.section().props.headerAction.props.onPress();
+    assert.deepEqual(saved.navigation, [
+        {
+            pathname: "/automation/triggers/add",
+            params: { sessionToken: "session-1", automationId: "automation-8" },
+        },
+    ]);
+    const viewer = mountSection("trigger", { items: [trigger("a")], role: "Display" });
+    assert.equal(viewer.section().props.headerAction, undefined);
+
+    const item = (value) =>
+        mountNativeComponent("src/components/automations/triggers/AutomationTriggerItem.tsx", {
+            props: { item: value, canRemove: true, onRemove() {} },
+            modules: {
+                "react-native": { StyleSheet: { create: (v) => v }, View: "View" },
+                "@/contexts/ThemeProvider": { useTheme: () => theme },
+                "@/components/common/Icon": "Icon",
+                "@/components/common/SectionHeaderAction": "SectionHeaderAction",
+                "@/components/common/Text": "Text",
+            },
+        });
+    const known = item(trigger("a"));
+    assert.ok(known.text().includes("Motion sensor"));
+    assert.ok(known.text().includes("When the value changes"));
+    assert.equal(
+        known.elements().find((node) => node.type === "SectionHeaderAction").props
+            .accessibilityLabel,
+        "Remove Motion sensor trigger",
+    );
+    assert.ok(
+        item({ ...trigger("a"), type: "Schedule" })
+            .text()
+            .includes("Unsupported trigger"),
+    );
+});
+
+test("saved rows are removable by owners and managers, except the last trigger and result", () => {
+    const withId = (make, id) => ({ id, ...make(id) });
+    for (const role of ["Owner", "Manage"]) {
+        for (const [kind, make, keepsLast] of [
+            ["trigger", trigger, true],
+            ["condition", condition, false],
+            ["result", result, true],
+        ]) {
+            const removed = [];
+            const onRemoveSaved = (id) => removed.push(id);
+            const two = mountSection(kind, {
+                items: [withId(make, "one"), withId(make, "two")],
+                role,
+                onRemoveSaved,
+            });
+            assert.deepEqual(
+                two.rows().map((row) => row.props.canRemove),
+                [true, true],
+                `${role} removes saved ${kind}s`,
+            );
+            two.rows()[1].props.onRemove();
+            assert.deepEqual(removed, ["two"]);
+            assert.deepEqual(two.provider.removals, [], "a saved row is never removed locally");
+
+            const one = mountSection(kind, { items: [withId(make, "one")], role, onRemoveSaved });
+            assert.equal(one.rows()[0].props.canRemove, !keepsLast);
+            assert.equal(
+                one.component.text().includes(`Add another ${kind} before you remove this one.`),
+                keepsLast,
+            );
+            one.rows()[0].props.onRemove();
+            assert.equal(removed.length, keepsLast ? 1 : 2);
+
+            const busy = mountSection(kind, {
+                items: [withId(make, "one"), withId(make, "two")],
+                role,
+                onRemoveSaved,
+                disabled: true,
+            });
+            assert.equal(busy.rows()[0].props.canRemove, false, "no removal while a write runs");
+            const unsaved = mountSection(kind, {
+                items: [make("a"), make("b")],
+                role,
+                onRemoveSaved,
+            });
+            assert.equal(unsaved.rows()[0].props.canRemove, false, "a row without an ID stays");
+        }
+    }
+    const viewer = mountSection("condition", {
+        items: [withId(condition, "one")],
+        role: "Display",
+        onRemoveSaved() {},
+    });
+    assert.equal(viewer.rows()[0].props.canRemove, false);
+    const readOnly = mountSection("condition", { items: [withId(condition, "one")] });
+    assert.equal(readOnly.rows()[0].props.canRemove, false, "no handler, no removal");
+    assert.equal(readOnly.section().props.helper, "All conditions must match.");
+    const none = mountSection("condition", { items: [] });
+    assert.ok(
+        none.component
+            .text()
+            .includes("No conditions. This automation runs every time a trigger changes."),
+    );
 });

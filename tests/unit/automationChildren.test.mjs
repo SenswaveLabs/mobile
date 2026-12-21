@@ -67,12 +67,14 @@ function mountForm(
         deviceLoading = false,
         deviceError = null,
         refreshDevices = async () => {},
+        usedOperationIds = [],
     } = {},
 ) {
-    const formFile =
-        kind === "condition"
-            ? "src/components/automations/conditions/AutomationConditionForm.tsx"
-            : "src/components/automations/results/AutomationResultForm.tsx";
+    const formFile = {
+        condition: "src/components/automations/conditions/AutomationConditionForm.tsx",
+        result: "src/components/automations/results/AutomationResultForm.tsx",
+        trigger: "src/components/automations/triggers/AutomationTriggerForm.tsx",
+    }[kind];
     const requests = [];
     const accessibilityFocus = [];
     const deviceState = {
@@ -82,7 +84,7 @@ function mountForm(
         refresh: refreshDevices,
     };
     const form = mountNativeComponent(formFile, {
-        props: { pending, accepted, onSubmit },
+        props: { pending, accepted, onSubmit, ...(kind === "trigger" && { usedOperationIds }) },
         modules: {
             "react-native": {
                 StyleSheet: { create: (styles) => styles },
@@ -209,7 +211,7 @@ function change(component, title, value) {
 }
 
 function addButton(kind) {
-    return kind === "condition" ? "Add condition" : "Add result";
+    return `Add ${kind}`;
 }
 
 function submitRoute(child, value) {
@@ -236,6 +238,7 @@ function mountChildRoute(
         token: "session-1",
         homeId: "home-1",
         ...(automationId && { automationId }),
+        triggers: [],
         conditions: [],
         results: [],
     };
@@ -254,6 +257,19 @@ function mountChildRoute(
                 currentSession = {
                     ...currentSession,
                     conditions: [...currentSession.conditions, value],
+                };
+                return true;
+            },
+            appendTrigger: (token, value) => {
+                appendCalls.push(["trigger", token, value]);
+                if (
+                    token !== currentSession?.token ||
+                    currentSession.triggers.some((item) => item.operationId === value.operationId)
+                )
+                    return false;
+                currentSession = {
+                    ...currentSession,
+                    triggers: [...currentSession.triggers, value],
                 };
                 return true;
             },
@@ -282,11 +298,9 @@ function mountChildRoute(
             return replace(destination);
         },
     };
-    const formName = kind === "condition" ? "AutomationConditionForm" : "AutomationResultForm";
-    const file =
-        kind === "condition"
-            ? "src/app/(app)/automation/conditions/add.tsx"
-            : "src/app/(app)/automation/results/add.tsx";
+    const Kind = kind[0].toUpperCase() + kind.slice(1);
+    const formName = `Automation${Kind}Form`;
+    const file = `src/app/(app)/automation/${kind}s/add.tsx`;
     const route = mountNativeComponent(file, {
         modules: {
             "expo-router": {
@@ -319,9 +333,7 @@ function mountChildRoute(
             "@/components/common/FormSection": "FormSection",
             "@/components/common/Loading": "Loading",
             "@/components/ui/alert": { Alert: "Alert", AlertDescription: "AlertDescription" },
-            [kind === "condition"
-                ? "@/components/automations/conditions/AutomationConditionForm"
-                : "@/components/automations/results/AutomationResultForm"]: formName,
+            [`@/components/automations/${kind}s/${formName}`]: formName,
         },
     });
     route.flushEffects();
@@ -1145,4 +1157,163 @@ test("a deferred write for a retargeted child route cannot lock or accept the ne
         assert.equal(child.navigation.length, 1);
         assert.equal(child.toasts.length, 0);
     }
+});
+
+const triggerValue = { type: "Operation", operationId: "op", operationName: "Motion" };
+
+test("trigger form needs a device and an unused operation, and submits its exact identity", async () => {
+    const submitted = [];
+    const { form, requests } = mountForm("trigger", {
+        usedOperationIds: ["operation-2"],
+        onSubmit: async (value) => submitted.push(value),
+    });
+    assert.equal(field(form, "Value to send"), undefined, "a trigger has no value");
+    await submitForm(form, "trigger");
+    assert.equal(submitted.length, 0);
+    assert.equal(selector(form, "Device").props.error, "Select a current device.");
+
+    choose(form, "Device", "Device A");
+    await settle(form);
+    assert.equal(requests.length, 1);
+    assert.match(requests[0], /deviceId=device-a&size=2147483647$/);
+    const labels = selector(form, "Operation").props.options.map((option) => option.label);
+    assert.equal(labels.length, 10, "the operation that already triggers is not offered");
+    assert.equal(labels.includes("Operation 2"), false);
+
+    await submitForm(form, "trigger");
+    assert.equal(submitted.length, 0);
+    assert.equal(selector(form, "Operation").props.error, "Select an operation for this device.");
+
+    choose(form, "Operation", "Operation 11");
+    await submitForm(form, "trigger");
+    assert.deepEqual(plain(submitted), [
+        { type: "Operation", operationId: "operation-11", operationName: "Operation 11" },
+    ]);
+});
+
+test("trigger form explains a device whose operations all trigger already, and submit failures", async () => {
+    const used = mountForm("trigger", {
+        operationItems: [operation("only", "Boolean", "Only one")],
+        usedOperationIds: ["only"],
+    });
+    choose(used.form, "Device", "Device A");
+    await settle(used.form);
+    assert.equal(selector(used.form, "Operation"), undefined);
+    assert.match(
+        textContent(used.form),
+        /Every operation of this device already triggers this automation\./,
+    );
+
+    const failing = mountForm("trigger", {
+        onSubmit: async () => {
+            throw new Error("offline");
+        },
+    });
+    choose(failing.form, "Device", "Device A");
+    await settle(failing.form);
+    choose(failing.form, "Operation", "Operation 1");
+    await submitForm(failing.form, "trigger");
+    assert.match(textContent(failing.form), /Couldn't add this trigger\. Try again\./);
+    assert.equal(button(failing.form, "Add trigger").props.disabled, false);
+
+    const accepted = mountForm("trigger", { accepted: true });
+    assert.ok(button(accepted.form, "Return to automation"));
+});
+
+test("draft trigger route appends locally once and refuses a repeated operation", async () => {
+    const child = mountChildRoute("trigger");
+    child.focus();
+    assert.deepEqual(plain(child.form().props.usedOperationIds), []);
+    await submitRoute(child, triggerValue);
+    assert.deepEqual(child.requests, [], "a draft sends nothing");
+    assert.deepEqual(plain(child.appendCalls), [["trigger", "session-1", triggerValue]]);
+    assert.equal(child.navigation.length, 1);
+    await submitRoute(child, triggerValue);
+    assert.equal(child.appendCalls.length, 1, "an accepted add is not repeated");
+
+    const repeated = mountChildRoute("trigger", {
+        session: {
+            token: "session-1",
+            homeId: "home-1",
+            triggers: [triggerValue],
+            conditions: [],
+            results: [],
+        },
+    });
+    repeated.focus();
+    assert.deepEqual(plain(repeated.form().props.usedOperationIds), ["op"]);
+    await submitRoute(repeated, triggerValue);
+    repeated.route.render();
+    assert.equal(
+        repeated.form().props.actionError,
+        "This automation already has a trigger on this operation.",
+    );
+    assert.equal(repeated.navigation.length, 0);
+});
+
+test("saved trigger PUT sends the exact body, maps 409, and retries without a second accepted write", async () => {
+    const responses = [
+        { isSuccess: false, statusCode: 409 },
+        { isSuccess: false, statusCode: 500 },
+        { isSuccess: true, statusCode: 200 },
+    ];
+    const child = mountChildRoute("trigger", {
+        params: { sessionToken: "session-1", automationId: "automation-1" },
+        home: { current: { id: "home-1", isOwner: false, canManage: true } },
+        put: async () => responses.shift(),
+    });
+    child.focus();
+    await submitRoute(child, triggerValue);
+    child.route.render();
+    assert.deepEqual(child.requests[0], [
+        "v1/automations/triggers/automation-1",
+        { type: "Operation", operationId: "op", configuration: {} },
+    ]);
+    assert.equal(
+        child.form().props.actionError,
+        "This automation already has a trigger on this operation.",
+    );
+    assert.equal(child.appendCalls.length, 0);
+
+    await submitRoute(child, triggerValue);
+    child.route.render();
+    assert.equal(child.form().props.actionError, "Couldn't add this trigger. Try again.");
+    assert.equal(child.navigation.length, 0);
+
+    await submitRoute(child, triggerValue);
+    assert.equal(child.requests.length, 3);
+    assert.equal(child.appendCalls.length, 1);
+    assert.equal(child.navigation.length, 1);
+    await submitRoute(child, triggerValue);
+    assert.equal(child.requests.length, 3, "an accepted PUT is never repeated");
+});
+
+test("managers add saved children, viewers cannot, and a retargeted trigger route stays inert", async () => {
+    for (const kind of ["trigger", "condition", "result"]) {
+        const value = { trigger: triggerValue, condition: conditionValue, result: resultValue }[
+            kind
+        ];
+        const manager = mountChildRoute(kind, {
+            params: { sessionToken: "session-1", automationId: "automation-1" },
+            home: { current: { id: "home-1", isOwner: false, canManage: true } },
+        });
+        manager.focus();
+        await submitRoute(manager, value);
+        assert.equal(manager.requests.length, 1, `a manager adds a saved ${kind}`);
+
+        const viewer = mountChildRoute(kind, {
+            params: { sessionToken: "session-1", automationId: "automation-1" },
+            home: { current: { id: "home-1", isOwner: false, canManage: false } },
+        });
+        viewer.focus();
+        assert.equal(viewer.form(), undefined, `a viewer gets no ${kind} form`);
+    }
+    const child = mountChildRoute("trigger", {
+        params: { sessionToken: "session-1", automationId: "automation-1" },
+    });
+    child.focus();
+    const submit = child.form().props.onSubmit;
+    child.retarget({ sessionToken: "another-session", automationId: "automation-1" });
+    await submit(triggerValue);
+    assert.equal(child.requests.length, 0);
 });

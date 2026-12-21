@@ -10,6 +10,7 @@ import {
     AutomationConditionDto,
     AutomationConditionInput,
     AutomationFormValues,
+    AutomationTriggerInput,
     CreateAutomationRequest,
 } from "@/types/AutomationsTypes";
 import { CircleAlert } from "lucide-react-native";
@@ -84,7 +85,7 @@ const Add: FC = () => {
     const returning = useRef(false);
     const canManage = homes.current?.isOwner === true || homes.current?.canManage === true;
     const initialValues = useMemo<AutomationFormValues>(
-        () => ({ name: "", icon: "flash-outline", conditionConnector: "And", isEnabled: true }),
+        () => ({ name: "", icon: "flash-outline", isEnabled: true }),
         [],
     );
 
@@ -182,11 +183,23 @@ const Add: FC = () => {
             }
             conditions.push(input);
         }
+        const triggers: AutomationTriggerInput[] = [];
+        for (const trigger of current.triggers) {
+            if (trigger.type !== "Operation" || !trigger.operationId) {
+                if (validVisit()) setActionError("One or more triggers are invalid.");
+                return;
+            }
+            triggers.push({
+                type: "Operation",
+                operationId: trigger.operationId,
+                configuration: {},
+            });
+        }
         const body: CreateAutomationRequest = {
             homeId,
             name: values.name.trim(),
             icon: values.icon,
-            conditionConnector: values.conditionConnector,
+            triggers,
             conditions,
             results: current.results.map(({ operationId, valueToSend }) => ({
                 operationId,

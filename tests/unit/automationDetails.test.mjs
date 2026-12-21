@@ -30,7 +30,6 @@ const saved = (overrides = {}) => ({
     homeId: "home-1",
     name: "Old name",
     icon: "legacy-icon-key",
-    conditionConnector: "And",
     isEnabled: true,
     conditions: [
         condition("door", "BooleanCondition", { isOn: false }),
@@ -74,6 +73,7 @@ function mountDetails({
     const refreshCalls = [];
     const navigation = [];
     const sessions = [];
+    const removedChildren = [];
     const provider = {
         session: undefined,
         beginSession(homeId, automation) {
@@ -83,6 +83,7 @@ function mountDetails({
                 token,
                 homeId,
                 automationId: automation.id,
+                triggers: automation.triggers ?? [],
                 conditions: automation.conditions ?? [],
                 results: automation.results ?? [],
             };
@@ -100,6 +101,16 @@ function mountDetails({
                 beginSession: provider.beginSession.bind(provider),
                 clearSession: provider.clearSession.bind(provider),
                 isCurrentSession: provider.isCurrentSession.bind(provider),
+                removeSavedChild: (token, kind, id) => {
+                    removedChildren.push([token, kind, id]);
+                    const key = `${kind}s`;
+                    if (provider.session?.token !== token) return false;
+                    provider.session = {
+                        ...provider.session,
+                        [key]: provider.session[key].filter((item) => item.id !== id),
+                    };
+                    return true;
+                },
             };
         },
         sessions,
@@ -139,7 +150,13 @@ function mountDetails({
                 Text: "Text",
             },
             "@rn-primitives/portal": { PortalHost: "PortalHost" },
-            "lucide-react-native": { CircleAlert: "CircleAlert", Info: "Info", Trash2: "Trash2" },
+            "lucide-react-native": {
+                CircleAlert: "CircleAlert",
+                Info: "Info",
+                Trash2: "Trash2",
+                TriangleAlert: "TriangleAlert",
+            },
+            "@/components/common/ConfirmDialog": "ConfirmDialog",
             "@/contexts/HttpClientProvider": {
                 useHttpClient: () => ({
                     get: (path) => {
@@ -378,10 +395,10 @@ test("blurred details read cannot replace a newer same-home automation session",
     assert.equal(route.provider.sessions.length, 0, "stale read never starts a saved session");
 });
 
-test("roles control details editing and owner-only children/delete while preserving stored history", async () => {
+test("roles control details editing, manager children and owner-only delete while preserving stored history", async () => {
     for (const [role, readOnly, canAddChildren, hasDelete] of [
         ["Display", true, false, false],
-        ["Manage", false, false, false],
+        ["Manage", false, true, false],
         ["Owner", false, true, true],
     ]) {
         const home = {
@@ -397,6 +414,7 @@ test("roles control details editing and owner-only children/delete while preserv
         assert.equal(route.form().props.canAddChildren, canAddChildren);
         assert.equal(route.form().props.initialValues.icon, "legacy-icon-key");
         assert.equal(Boolean(route.form().props.footer), hasDelete);
+        assert.equal(Boolean(route.form().props.onRemoveSavedChild), canAddChildren);
         assert.deepEqual(route.provider.session.conditions[0].conditionConfiguration, {
             isOn: false,
         });
@@ -430,7 +448,6 @@ test("metadata-only save patches only dirty metadata and never rewrites historic
     const values = {
         name: "New name",
         icon: "legacy-icon-key",
-        conditionConnector: "And",
         isEnabled: true,
     };
     await form.props.onSubmit(values);
@@ -439,7 +456,6 @@ test("metadata-only save patches only dirty metadata and never rewrites historic
     assert.deepEqual(values, {
         name: "New name",
         icon: "legacy-icon-key",
-        conditionConnector: "And",
         isEnabled: true,
     });
     assert.deepEqual(route.provider.session.conditions[1].conditionConfiguration, { minValue: 0 });
@@ -461,7 +477,6 @@ test("state saves precede metadata and retry only metadata after a partial accep
     const values = {
         name: "New name",
         icon: "legacy-icon-key",
-        conditionConnector: "And",
         isEnabled: false,
     };
     await submit(values);
@@ -484,7 +499,6 @@ test("accepted state advances its original baseline but role loss stops the meta
     const saving = route.form().props.onSubmit({
         name: "New name",
         icon: "legacy-icon-key",
-        conditionConnector: "And",
         isEnabled: false,
     });
     assert.equal(route.requests.put.length, 1);
@@ -513,7 +527,6 @@ test("failed state PUT stops metadata PATCH", async () => {
     await route.form().props.onSubmit({
         name: "New name",
         icon: "legacy-icon-key",
-        conditionConnector: "And",
         isEnabled: false,
     });
     assert.equal(route.requests.put.length, 1);
@@ -538,7 +551,6 @@ test("late state PUT cannot publish its baseline into a retargeted details edito
     const saving = route.form().props.onSubmit({
         name: "Automation A draft",
         icon: "legacy-icon-key",
-        conditionConnector: "And",
         isEnabled: false,
     });
 
@@ -562,7 +574,6 @@ test("late state PUT cannot publish its baseline into a retargeted details edito
     await route.form().props.onSubmit({
         name: "Automation B renamed",
         icon: "legacy-icon-key",
-        conditionConnector: "And",
         isEnabled: true,
     });
     assert.deepEqual(route.requests.patch, [
@@ -588,7 +599,6 @@ test("late metadata PATCH cannot overwrite a retargeted details editor", async (
     const saving = route.form().props.onSubmit({
         name: "Automation A accepted name",
         icon: "legacy-icon-key",
-        conditionConnector: "And",
         isEnabled: true,
     });
     assert.deepEqual(route.requests.patch, [
@@ -611,7 +621,6 @@ test("late metadata PATCH cannot overwrite a retargeted details editor", async (
     await route.form().props.onSubmit({
         name: "Automation B renamed",
         icon: "legacy-icon-key",
-        conditionConnector: "And",
         isEnabled: true,
     });
     assert.deepEqual(route.requests.patch[1], [
@@ -628,7 +637,6 @@ test("retained details save callback cannot write after route blur", async () =>
     await submit({
         name: "New name",
         icon: "legacy-icon-key",
-        conditionConnector: "And",
         isEnabled: true,
     });
     assert.deepEqual(route.requests.put, []);
@@ -687,7 +695,6 @@ test("owner delete uses its named native modal; Cancel and Android Back issue no
     await retry({
         name: "Old name",
         icon: "legacy-icon-key",
-        conditionConnector: "And",
         isEnabled: true,
     });
     assert.equal(deleteCount, 1);
@@ -719,7 +726,6 @@ test("retained read Retry cannot release a pending automation write", async () =
         const values = {
             name: kind === "metadata" ? "New name" : "Old name",
             icon: "legacy-icon-key",
-            conditionConnector: "And",
             isEnabled: kind !== "state",
         };
         route.button("Delete automation").props.onPress();
@@ -875,7 +881,6 @@ test("late delete for A cannot accept or unlock B while B saves", async () => {
     const saveB = route.form().props.onSubmit({
         name: "Automation B renamed",
         icon: "legacy-icon-key",
-        conditionConnector: "And",
         isEnabled: true,
     });
     route.render();
@@ -894,7 +899,6 @@ test("late delete for A cannot accept or unlock B while B saves", async () => {
     await route.form().props.onSubmit({
         name: "Duplicate while B pending",
         icon: "legacy-icon-key",
-        conditionConnector: "And",
         isEnabled: true,
     });
     assert.equal(route.requests.patch.length, 1, "B stays locked until its save settles");
@@ -904,7 +908,6 @@ test("late delete for A cannot accept or unlock B while B saves", async () => {
     await route.form().props.onSubmit({
         name: "Automation B saved again",
         icon: "legacy-icon-key",
-        conditionConnector: "And",
         isEnabled: true,
     });
     assert.equal(route.requests.patch.length, 2, "B accepts a later save after its own request");
@@ -940,7 +943,6 @@ test("accepted A delete return failure does not lock B or suppress B save", asyn
     await route.form().props.onSubmit({
         name: "Automation B renamed",
         icon: "legacy-icon-key",
-        conditionConnector: "And",
         isEnabled: true,
     });
     assert.deepEqual(route.requests.patch, [
@@ -969,5 +971,201 @@ test("owner callback cannot delete after live role loss", async () => {
     staleConfirm.props.onPress();
     await settle(route);
     assert.equal(route.requests.delete.length, 0);
-    assert.equal(route.form().props.canAddChildren, false);
+    assert.equal(route.form().props.canAddChildren, true, "a manager still manages the rules");
+    assert.equal(route.form().props.footer, undefined, "only an owner deletes the automation");
+});
+
+const savedTrigger = (id, operationId = id) => ({
+    id,
+    type: "Operation",
+    operationId,
+    operationName: operationId,
+    configuration: {},
+});
+const withRules = (overrides = {}) =>
+    saved({
+        lastTriggeredAtUtc: "2026-12-21T10:55:15Z",
+        triggers: [savedTrigger("trigger-1"), savedTrigger("trigger-2")],
+        conditions: [
+            { id: "condition-1", ...condition("door", "BooleanCondition", { isOn: false }) },
+        ],
+        results: [
+            { id: "result-1", ...result("lamp", false) },
+            { id: "result-2", ...result("heater", 0) },
+        ],
+        ...overrides,
+    });
+const getRules = (overrides) => async () => ({
+    isSuccess: true,
+    response: { json: async () => withRules(overrides) },
+});
+const childDialog = (route) => route.elements().find((node) => node.type === "ConfirmDialog");
+
+test("details validate triggers and last run, and warn when an automation has no trigger", async () => {
+    const route = mountDetails({ get: getRules() });
+    await route.load();
+    assert.equal(route.form().props.lastTriggeredAtUtc, "2026-12-21T10:55:15Z");
+    assert.equal(route.form().props.notice, undefined);
+    assert.equal(route.provider.session.triggers.length, 2);
+
+    const legacy = mountDetails();
+    await legacy.load();
+    assert.equal(legacy.provider.session.triggers.length, 0, "a missing list is an empty list");
+    assert.ok(
+        JSON.stringify(legacy.form().props.notice).includes(
+            "This automation has no trigger, so it never runs. Add a trigger.",
+        ),
+    );
+    const viewer = mountDetails({
+        home: { current: { id: "home-1", isOwner: false, canManage: false } },
+    });
+    await viewer.load();
+    const viewerNotice = JSON.stringify(viewer.form().props.notice);
+    assert.ok(viewerNotice.includes("so it never runs."));
+    assert.equal(viewerNotice.includes("Add a trigger"), false, "a viewer cannot add one");
+
+    for (const overrides of [
+        { triggers: [{ id: "trigger-1", type: "Operation" }] },
+        { triggers: "none" },
+        { lastTriggeredAtUtc: "not a date" },
+        { conditions: [{ id: 4, ...condition("door", "BooleanCondition", { isOn: false }) }] },
+    ]) {
+        const invalid = mountDetails({ get: getRules(overrides) });
+        await invalid.load();
+        assert.equal(invalid.form(), undefined, JSON.stringify(overrides));
+        assert.ok(invalid.text().includes("Couldn't load this automation. Try again."));
+    }
+    const future = mountDetails({
+        get: getRules({ triggers: [{ ...savedTrigger("trigger-1"), type: "Schedule" }] }),
+    });
+    await future.load();
+    assert.ok(future.form(), "an unknown trigger type keeps the automation readable");
+});
+
+test("managers remove a saved trigger, condition or result after confirmation", async () => {
+    for (const [kind, id, path] of [
+        ["trigger", "trigger-1", "v1/automations/triggers/trigger-1"],
+        ["condition", "condition-1", "v1/automations/conditions/condition-1"],
+        ["result", "result-2", "v1/automations/results/result-2"],
+    ]) {
+        for (const statusCode of [200, 404]) {
+            const route = mountDetails({
+                home: { current: { id: "home-1", isOwner: false, canManage: true } },
+                get: getRules(),
+                remove: async () => ({ isSuccess: statusCode === 200, statusCode }),
+            });
+            await route.load();
+            assert.equal(childDialog(route).props.visible, false);
+            route.form().props.onRemoveSavedChild(kind, id);
+            route.render();
+            assert.equal(childDialog(route).props.visible, true);
+            assert.equal(childDialog(route).props.title, `Remove this ${kind}?`);
+            assert.equal(childDialog(route).props.confirmLabel, `Remove ${kind}`);
+            assert.equal(route.requests.delete.length, 0, "nothing is sent before confirmation");
+
+            childDialog(route).props.onCancel();
+            route.render();
+            assert.equal(childDialog(route).props.visible, false);
+            assert.equal(route.requests.delete.length, 0);
+
+            route.form().props.onRemoveSavedChild(kind, id);
+            route.render();
+            childDialog(route).props.onConfirm();
+            await settle(route);
+            assert.deepEqual(route.requests.delete, [path]);
+            assert.equal(
+                route.provider.session[`${kind}s`].some((item) => item.id === id),
+                false,
+                `${kind} leaves the session after status ${statusCode}`,
+            );
+            assert.deepEqual(route.refreshCalls, ["home-1"]);
+            assert.equal(route.form().props.actionError, "");
+            assert.equal(route.form().props.pending, false);
+            assert.deepEqual(route.requests.get, ["v1/automations/automation-1"], "no reread");
+        }
+    }
+});
+
+test("a refused or failed child removal keeps the row and explains it inline", async () => {
+    for (const [kind, response, message] of [
+        [
+            "trigger",
+            { isSuccess: false, statusCode: 400 },
+            "Add another trigger before you remove this one.",
+        ],
+        [
+            "trigger",
+            { isSuccess: false, statusCode: 500 },
+            "Couldn't remove this trigger. Try again.",
+        ],
+        [
+            "condition",
+            { isSuccess: false, statusCode: 400 },
+            "Couldn't remove this condition. Try again.",
+        ],
+        ["result", undefined, "Couldn't remove this result. Try again."],
+    ]) {
+        const route = mountDetails({
+            get: getRules(),
+            remove: async () => {
+                if (!response) throw new Error("offline");
+                return response;
+            },
+        });
+        await route.load();
+        route.form().props.onRemoveSavedChild(kind, `${kind}-1`);
+        route.render();
+        childDialog(route).props.onConfirm();
+        await settle(route);
+        assert.equal(route.form().props.actionError, message);
+        assert.equal(route.provider.session[`${kind}s`].length, kind === "condition" ? 1 : 2);
+        assert.deepEqual(route.refreshCalls, []);
+        assert.equal(route.form().props.pending, false, "the form unlocks for a retry");
+    }
+});
+
+test("child removal shares the write lock and needs a manager on the current visit", async () => {
+    const pendingDelete = deferred();
+    const home = { current: { id: "home-1", isOwner: true, canManage: false } };
+    const route = mountDetails({ home, get: getRules(), remove: () => pendingDelete.promise });
+    await route.load();
+    const open = route.form().props.onRemoveSavedChild;
+    open("trigger", "trigger-1");
+    route.render();
+    const confirm = childDialog(route).props.onConfirm;
+    confirm();
+    route.render();
+    assert.equal(route.form().props.pending, true);
+    assert.equal(route.requests.delete.length, 1);
+
+    open("result", "result-1");
+    route.render();
+    assert.equal(childDialog(route).props.visible, false, "no second removal opens while one runs");
+    await route.form().props.onSubmit({ name: "Other", icon: "legacy-icon-key", isEnabled: true });
+    assert.equal(route.requests.patch.length, 0, "a save cannot start during a removal");
+    pendingDelete.resolve({ isSuccess: true, statusCode: 200 });
+    await settle(route);
+    assert.equal(route.form().props.pending, false);
+
+    open("result", "result-1");
+    route.render();
+    assert.equal(childDialog(route).props.visible, true);
+    const staleConfirm = childDialog(route).props.onConfirm;
+    home.current = { id: "home-1", isOwner: false, canManage: false };
+    route.render();
+    route.flushEffects();
+    route.render();
+    assert.equal(childDialog(route).props.visible, false, "role loss closes the dialog");
+    assert.equal(route.form().props.onRemoveSavedChild, undefined);
+    staleConfirm();
+    open("result", "result-1");
+    await settle(route);
+    assert.equal(route.requests.delete.length, 1, "a viewer cannot remove");
+
+    home.current = { id: "home-1", isOwner: true, canManage: false };
+    route.render();
+    route.blur();
+    open("result", "result-1");
+    route.render();
+    assert.equal(childDialog(route).props.visible, false, "nothing opens while blurred");
 });

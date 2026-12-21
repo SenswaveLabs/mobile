@@ -11,6 +11,7 @@ import { useHttpClient } from "../HttpClientProvider";
 import { useHomes } from "../domain/HomeProvider";
 import { ListResponse } from "@/utils/httpClient";
 import { AutomationDto } from "@/types/AutomationsTypes";
+import { isAutomationTriggerList, isLastTriggered } from "@/utils/automationRules";
 
 const AutomationListUrl: string = "v1/automations/display?homeId=";
 const loadError = "Couldn't load automations. Try again.";
@@ -84,9 +85,9 @@ const AutomationListProvider: FC<PropsWithChildren> = ({ children }) => {
                             item.homeId === currentHomeId &&
                             typeof item.name === "string" &&
                             typeof item.icon === "string" &&
-                            (item.conditionConnector === "And" ||
-                                item.conditionConnector === "Or") &&
                             typeof item.isEnabled === "boolean" &&
+                            isAutomationTriggerList(item.triggers) &&
+                            isLastTriggered(item.lastTriggeredAtUtc) &&
                             (item.conditions === undefined || Array.isArray(item.conditions)) &&
                             (item.results === undefined || Array.isArray(item.results))
                         );

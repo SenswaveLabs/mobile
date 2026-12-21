@@ -18,6 +18,8 @@ interface AutomationResultsProps {
     mode: "create" | "details";
     canAdd: boolean;
     disabled: boolean;
+    /** Removes a saved result from a saved automation. */
+    onRemoveSaved?: (id: string) => void;
 }
 
 const AutomationResults: FC<AutomationResultsProps> = ({
@@ -27,6 +29,7 @@ const AutomationResults: FC<AutomationResultsProps> = ({
     mode,
     canAdd,
     disabled,
+    onRemoveSaved,
 }) => {
     const automation = useAutomation();
     const homes = useHomes();
@@ -43,10 +46,8 @@ const AutomationResults: FC<AutomationResultsProps> = ({
         canAddRef.current &&
         !disabledRef.current &&
         automationRef.current.isCurrentSession(sessionToken) &&
-        (automationId === undefined
-            ? homesRef.current.current?.isOwner === true ||
-              homesRef.current.current?.canManage === true
-            : homesRef.current.current?.isOwner === true);
+        (homesRef.current.current?.isOwner === true ||
+            homesRef.current.current?.canManage === true);
     const add = () => {
         if (!allowed() || (mode === "create" && results.length >= 7)) return;
         router.push({
@@ -58,6 +59,7 @@ const AutomationResults: FC<AutomationResultsProps> = ({
         if (mode !== "create" || !allowed()) return;
         automationRef.current.removeDraftResult(sessionToken, index);
     };
+    const canRemoveSaved = mode === "details" && !!onRemoveSaved && !disabled && canAdd;
     const count =
         mode === "create" ? `${results.length} of 7 results added` : `${results.length} results`;
 
@@ -86,18 +88,32 @@ const AutomationResults: FC<AutomationResultsProps> = ({
             ) : (
                 <FlatList
                     data={results}
-                    renderItem={({ item, index }) => (
-                        <AutomationResultItem
-                            item={item}
-                            canRemove={mode === "create" && allowed()}
-                            onRemove={() => remove(index)}
-                        />
-                    )}
+                    renderItem={({ item, index }) => {
+                        const savedId = canRemoveSaved
+                            ? results.length > 1
+                                ? item.id
+                                : undefined
+                            : undefined;
+                        return (
+                            <AutomationResultItem
+                                item={item}
+                                canRemove={mode === "create" ? allowed() : !!savedId}
+                                onRemove={() =>
+                                    savedId ? onRemoveSaved?.(savedId) : remove(index)
+                                }
+                            />
+                        );
+                    }}
                     keyExtractor={(item, index) => `${item.operationId}-${index}`}
                     scrollEnabled={false}
                     style={styles.list}
                     ItemSeparatorComponent={() => <View style={styles.separator} />}
                 />
+            )}
+            {canRemoveSaved && results.length === 1 && (
+                <Text color="onBackground" numberOfLines={0} style={styles.lastOne}>
+                    Add another result before you remove this one.
+                </Text>
             )}
         </ContentSection>
     );
@@ -108,5 +124,6 @@ export default AutomationResults;
 const styles = StyleSheet.create({
     notice: { marginBottom: 12 },
     list: { width: "100%" },
+    lastOne: { marginTop: 8, fontSize: 14, lineHeight: 20 },
     separator: { height: StyleSheet.hairlineWidth, backgroundColor: "transparent" },
 });

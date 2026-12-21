@@ -83,11 +83,9 @@ const AddAutomationResult: FC = () => {
         return !!(
             focused.current === identity &&
             isCurrentVisit() &&
-            (automationIdProvided
-                ? currentHome?.isOwner === true
-                : currentHome?.isOwner === true || currentHome?.canManage === true)
+            (currentHome?.isOwner === true || currentHome?.canManage === true)
         );
-    }, [automationIdProvided, identity, isCurrentVisit]);
+    }, [identity, isCurrentVisit]);
     const setVisitError = useCallback(
         (value: string) => {
             errorIdentity.current = identity;
@@ -208,10 +206,7 @@ const AddAutomationResult: FC = () => {
 
     const currentSession = isCurrentVisit();
     const canEdit =
-        currentSession &&
-        (automationIdProvided
-            ? homes.current?.isOwner === true
-            : homes.current?.isOwner === true || homes.current?.canManage === true);
+        currentSession && (homes.current?.isOwner === true || homes.current?.canManage === true);
     const acceptedForVisit = accepted && acceptedIdentity.current === identity;
     const routePending = pending && pendingIdentity.current === identity;
     const routeError = errorIdentity.current === identity ? actionError : "";

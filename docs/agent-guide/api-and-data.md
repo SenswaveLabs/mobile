@@ -86,7 +86,7 @@ type WidgetType = "Invalid" | "Empty" | "Button" | "Display" | "Switch" | "Radio
 **Automations**
 ```ts
 type ConditionType = "BooleanCondition" | "NumberCondition" | "TextCondition" | "InvalidCondition";
-type ConditionConnector = "And" | "Or";  // joins all conditions in one automation
+type TriggerType = "Operation";  // unknown types are kept and shown as unsupported
 
 const OperationToConditionMap: Record<OperationType, Exclude<ConditionType, "InvalidCondition">> = {
     Boolean: "BooleanCondition",
@@ -97,9 +97,18 @@ const OperationToConditionMap: Record<OperationType, Exclude<ConditionType, "Inv
     Options: "TextCondition",
 };
 ```
-An Automation has many `conditions` (joined by one `conditionConnector`) and many `results` (which Operations fire, with what value).
+An Automation has `triggers` (an Operation whose value change makes the backend check the automation), `conditions` (all must match; none means it always runs) and `results` (which Operations fire, with what value). There is no condition connector. Responses also carry `lastTriggeredAtUtc` (ISO string or `null`). Limits: 1–7 triggers with no repeated operation, 0–7 conditions, 1–7 results. An automation saved before triggers existed has none and does not run.
 
-Child operation choices use `GET v1/devices/operations/display?deviceId={deviceId}&size=2147483647`; keep both the selected device identity and full-collection limit. Map Boolean to `BooleanCondition`, Number/Integer to `NumberCondition`, and Text/HexColor/Options to `TextCondition`. A new automation keeps child drafts locally until its create POST. Adding to a saved automation is owner-only and uses `PUT v1/automations/conditions/{automationId}` with `{ operationId, conditionType, conditionConfiguration }`, or `PUT v1/automations/results/{automationId}` with `{ operationId, value }`. The result draft/read property remains `valueToSend`; preserve entered strings exactly. Number conditions require finite bounds with `minValue < maxValue`; Boolean `false`, zero and negative finite bounds are valid.
+| Call | Body or result |
+| --- | --- |
+| `POST v1/automations/` | `{ homeId, name, icon, triggers: [{ type: "Operation", operationId, configuration: {} }], conditions, results }` |
+| `PUT v1/automations/triggers/{automationId}` | `{ type: "Operation", operationId, configuration: {} }`; 409 when the operation already triggers it |
+| `DELETE v1/automations/triggers/{triggerId}` | 400 for the last trigger |
+| `DELETE v1/automations/conditions/{conditionId}`, `DELETE v1/automations/results/{resultId}` | Removes one saved child |
+
+A response trigger is `{ id, type, operationId, operationName, configuration }`. Validate `triggers` and `lastTriggeredAtUtc` in the list and details reads (`utils/automationRules`). The backend's run limits (cooldown and daily caps) are not exposed, so the app does not show them.
+
+Child operation choices use `GET v1/devices/operations/display?deviceId={deviceId}&size=2147483647`; keep both the selected device identity and full-collection limit. Map Boolean to `BooleanCondition`, Number/Integer to `NumberCondition`, and Text/HexColor/Options to `TextCondition`. A new automation keeps child drafts locally until its create POST. Owners and managers add to a saved automation with `PUT v1/automations/conditions/{automationId}` with `{ operationId, conditionType, conditionConfiguration }`, or `PUT v1/automations/results/{automationId}` with `{ operationId, value }`. The result draft/read property remains `valueToSend`; preserve entered strings exactly. Number conditions require finite bounds with `minValue < maxValue`; Boolean `false`, zero and negative finite bounds are valid.
 
 **DataSources**
 ```ts
