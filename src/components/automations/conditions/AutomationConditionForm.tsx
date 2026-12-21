@@ -1,5 +1,6 @@
 import BottomSheetSelect from "@/components/common/BottomSheetSelect";
 import { getOperationLabel } from "@/utils/operationLabels";
+import { readOperationOptions } from "@/components/automations/operationOptions";
 import Button from "@/components/common/Button";
 import FormSection from "@/components/common/FormSection";
 import Input from "@/components/common/Input";
@@ -61,12 +62,19 @@ const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
     const [deviceId, setDeviceId] = useState("");
     const [operations, setOperations] = useState<OperationListDto[]>([]);
     const [operationId, setOperationId] = useState("");
-    const [conditionType, setConditionType] =
-        useState<Exclude<ConditionType, "InvalidCondition">>();
+    const [conditionType, setConditionType] = useState<ConditionType>();
     const [isOn, setIsOn] = useState(true);
     const [minValue, setMinValue] = useState("");
     const [maxValue, setMaxValue] = useState("");
     const [requiredValue, setRequiredValue] = useState("");
+    const [optionNames, setOptionNames] = useState<string[]>([]);
+    const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
+    const [optionStatus, setOptionStatus] = useState<"idle" | "loading" | "loaded" | "error">(
+        "idle",
+    );
+    const [optionError, setOptionError] = useState("");
+    const optionVersion = useRef(0);
+    const selectedOperation = useRef("");
     const [loadStatus, setLoadStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle");
     const [deviceError, setDeviceError] = useState("");
     const [operationError, setOperationError] = useState("");
@@ -105,7 +113,30 @@ const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
             if (tag != null) AccessibilityInfo.setAccessibilityFocus(tag);
         });
     };
+    const resetOptions = () => {
+        optionVersion.current++;
+        setOptionNames([]);
+        setSelectedOptions([]);
+        setOptionStatus("idle");
+        setOptionError("");
+    };
+    const loadOptions = async (requestedOperationId: string) => {
+        const version = ++optionVersion.current;
+        const current = () =>
+            version === optionVersion.current && selectedOperation.current === requestedOperationId;
+        setOptionStatus("loading");
+        try {
+            const names = await readOperationOptions(httpClient, requestedOperationId);
+            if (!current()) return;
+            setOptionNames(names);
+            setOptionStatus("loaded");
+        } catch {
+            if (current()) setOptionStatus("error");
+        }
+    };
     const resetConfiguration = () => {
+        selectedOperation.current = "";
+        resetOptions();
         setOperationId("");
         setConditionType(undefined);
         setIsOn(true);
@@ -171,8 +202,11 @@ const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
         if (locked()) return;
         const operation = currentOperations.current.find((item) => item.id === nextOperationId);
         if (!operation) return;
+        selectedOperation.current = operation.id;
+        resetOptions();
         setOperationId(operation.id);
         setConditionType(OperationToConditionMap[operation.type]);
+        if (operation.type === "Options") void loadOptions(operation.id);
         setOperationError("");
         setMinValue("");
         setMaxValue("");
@@ -209,6 +243,7 @@ const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
         setMinError("");
         setMaxError("");
         setRequiredError("");
+        setOptionError("");
 
         const device = currentDevices.current.find((item) => item.id === selectedDevice.current);
         const operation = currentOperations.current.find((item) => item.id === operationId);
@@ -227,7 +262,7 @@ const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
         }
         if (!conditionType) return;
 
-        if (conditionType === "NumberCondition") {
+        if (conditionType === "Number") {
             const min = minValue.trim() ? Number(minValue) : Number.NaN;
             const max = maxValue.trim() ? Number(maxValue) : Number.NaN;
             if (!Number.isFinite(min)) {
@@ -244,39 +279,42 @@ const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
                 valid = false;
             }
             if (!valid) return;
-        } else if (conditionType === "TextCondition" && requiredValue.length === 0) {
+        } else if (conditionType === "Text" && requiredValue.length === 0) {
             setRequiredError("Enter a required value.");
             return;
+        } else if (conditionType === "Option") {
+            if (optionStatus !== "loaded") return;
+            if (selectedOptions.length === 0) {
+                setOptionError("Select at least one option.");
+                return;
+            }
         }
         if (!valid) return;
 
+        const identity = { operationId: operation.id, operationName: operation.name };
         let value: AutomationConditionDraft;
         switch (conditionType) {
-            case "BooleanCondition":
+            case "Boolean":
+                value = { ...identity, type: "Boolean", configuration: { value: isOn } };
+                break;
+            case "Number":
                 value = {
-                    operationId: operation.id,
-                    operationName: operation.name,
-                    conditionType,
-                    conditionConfiguration: { isOn },
+                    ...identity,
+                    type: "Number",
+                    configuration: { min: Number(minValue), max: Number(maxValue) },
                 };
                 break;
-            case "NumberCondition":
+            case "Text":
+                value = { ...identity, type: "Text", configuration: { value: requiredValue } };
+                break;
+            case "Option":
                 value = {
-                    operationId: operation.id,
-                    operationName: operation.name,
-                    conditionType,
-                    conditionConfiguration: {
-                        minValue: Number(minValue),
-                        maxValue: Number(maxValue),
+                    ...identity,
+                    type: "Option",
+                    // Keep the operation's own order, whatever order they were picked in.
+                    configuration: {
+                        values: optionNames.filter((name) => selectedOptions.includes(name)),
                     },
-                };
-                break;
-            case "TextCondition":
-                value = {
-                    operationId: operation.id,
-                    operationName: operation.name,
-                    conditionType,
-                    conditionConfiguration: { requiredValue },
                 };
                 break;
         }
@@ -409,7 +447,7 @@ const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
                             />
                         </>
                     )}
-                    {conditionType === "BooleanCondition" && (
+                    {conditionType === "Boolean" && (
                         <View style={styles.booleanField}>
                             <Text style={[styles.label, { color: colors.authForeground }]}>
                                 Condition requirement
@@ -459,7 +497,7 @@ const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
                             </View>
                         </View>
                     )}
-                    {conditionType === "NumberCondition" && (
+                    {conditionType === "Number" && (
                         <View style={styles.numericFields}>
                             <Input
                                 title="Min value"
@@ -487,7 +525,101 @@ const AutomationConditionForm: FC<AutomationConditionFormProps> = ({
                             />
                         </View>
                     )}
-                    {conditionType === "TextCondition" && (
+                    {conditionType === "Option" && optionStatus === "loading" && (
+                        <Text
+                            accessibilityLiveRegion="polite"
+                            style={[styles.message, { color: colors.authMuted }]}>
+                            Loading options…
+                        </Text>
+                    )}
+                    {conditionType === "Option" && optionStatus === "error" && (
+                        <View style={styles.feedback}>
+                            <Text
+                                accessibilityRole="alert"
+                                style={[styles.message, { color: colors.error }]}>
+                                Couldn't load the options of this operation. Try again.
+                            </Text>
+                            <Button
+                                name="Retry options"
+                                type="brand-outline"
+                                loading={false}
+                                disabled={effectivePending || accepted}
+                                onPress={() => void loadOptions(operationId)}
+                            />
+                        </View>
+                    )}
+                    {conditionType === "Option" && optionStatus === "loaded" && (
+                        <View style={styles.booleanField}>
+                            <Text style={[styles.label, { color: colors.authForeground }]}>
+                                Matching options
+                            </Text>
+                            <Text style={[styles.message, { color: colors.authMuted }]}>
+                                The condition matches when the operation shows any selected option.
+                            </Text>
+                            {optionNames.length === 0 ? (
+                                <Text style={[styles.message, { color: colors.authMuted }]}>
+                                    This operation has no options.
+                                </Text>
+                            ) : (
+                                <View accessibilityLabel="Matching options" style={styles.options}>
+                                    {optionNames.map((name) => {
+                                        const selected = selectedOptions.includes(name);
+                                        return (
+                                            <Pressable
+                                                key={name}
+                                                accessibilityRole="checkbox"
+                                                accessibilityLabel={name}
+                                                accessibilityState={{
+                                                    checked: selected,
+                                                    disabled: effectivePending || accepted,
+                                                }}
+                                                disabled={effectivePending || accepted}
+                                                onPress={() => {
+                                                    if (locked()) return;
+                                                    setSelectedOptions((previous) =>
+                                                        previous.includes(name)
+                                                            ? previous.filter(
+                                                                  (item) => item !== name,
+                                                              )
+                                                            : [...previous, name],
+                                                    );
+                                                    setOptionError("");
+                                                    setLocalActionError("");
+                                                }}
+                                                style={[choiceStyle(selected), styles.option]}>
+                                                {selected && (
+                                                    <Check
+                                                        size={18}
+                                                        color={colors.authOnPrimary}
+                                                        accessible={false}
+                                                    />
+                                                )}
+                                                <Text
+                                                    style={[
+                                                        styles.optionLabel,
+                                                        {
+                                                            color: selected
+                                                                ? colors.authOnPrimary
+                                                                : colors.authForeground,
+                                                        },
+                                                    ]}>
+                                                    {name}
+                                                </Text>
+                                            </Pressable>
+                                        );
+                                    })}
+                                </View>
+                            )}
+                            {!!optionError && (
+                                <Text
+                                    accessibilityRole="alert"
+                                    style={[styles.message, { color: colors.error }]}>
+                                    {optionError}
+                                </Text>
+                            )}
+                        </View>
+                    )}
+                    {conditionType === "Text" && (
                         <Input
                             title="Required value"
                             placeholder="Enter exact text"
@@ -556,6 +688,9 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     booleanField: { gap: 8 },
+    options: { gap: 8 },
+    option: { flex: 0, justifyContent: "flex-start" },
+    optionLabel: { flexShrink: 1 },
     numericFields: { gap: 24 },
     label: { fontSize: 14, lineHeight: 20, fontWeight: "500" },
     message: { fontSize: 14, lineHeight: 20 },

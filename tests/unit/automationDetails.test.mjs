@@ -14,16 +14,17 @@ const theme = {
         },
     },
 };
-const condition = (operationId, conditionType, conditionConfiguration) => ({
+const condition = (operationId, type, configuration) => ({
     operationId,
     operationName: operationId,
-    conditionType,
-    conditionConfiguration,
+    type,
+    configuration,
 });
-const result = (operationId, valueToSend) => ({
+const result = (operationId, value) => ({
+    type: "Operation",
     operationId,
     operationName: operationId,
-    valueToSend,
+    configuration: { value },
 });
 const saved = (overrides = {}) => ({
     id: "automation-1",
@@ -32,8 +33,8 @@ const saved = (overrides = {}) => ({
     icon: "legacy-icon-key",
     isEnabled: true,
     conditions: [
-        condition("door", "BooleanCondition", { isOn: false }),
-        condition("temp", "NumberCondition", { minValue: 0 }),
+        condition("door", "Boolean", { value: false }),
+        condition("temp", "Number", { min: -5, max: 0 }),
     ],
     results: [result("lamp", false), result("heater", 0)],
     ...overrides,
@@ -395,10 +396,10 @@ test("blurred details read cannot replace a newer same-home automation session",
     assert.equal(route.provider.sessions.length, 0, "stale read never starts a saved session");
 });
 
-test("roles control details editing, manager children and owner-only delete while preserving stored history", async () => {
+test("roles control details editing, children and delete for owners and managers while preserving stored history", async () => {
     for (const [role, readOnly, canAddChildren, hasDelete] of [
         ["Display", true, false, false],
-        ["Manage", false, true, false],
+        ["Manage", false, true, true],
         ["Owner", false, true, true],
     ]) {
         const home = {
@@ -415,14 +416,15 @@ test("roles control details editing, manager children and owner-only delete whil
         assert.equal(route.form().props.initialValues.icon, "legacy-icon-key");
         assert.equal(Boolean(route.form().props.footer), hasDelete);
         assert.equal(Boolean(route.form().props.onRemoveSavedChild), canAddChildren);
-        assert.deepEqual(route.provider.session.conditions[0].conditionConfiguration, {
-            isOn: false,
+        assert.deepEqual(route.provider.session.conditions[0].configuration, {
+            value: false,
         });
-        assert.deepEqual(route.provider.session.conditions[1].conditionConfiguration, {
-            minValue: 0,
+        assert.deepEqual(route.provider.session.conditions[1].configuration, {
+            min: -5,
+            max: 0,
         });
-        assert.equal(route.provider.session.results[0].valueToSend, false);
-        assert.equal(route.provider.session.results[1].valueToSend, 0);
+        assert.equal(route.provider.session.results[0].configuration.value, false);
+        assert.equal(route.provider.session.results[1].configuration.value, 0);
     }
 });
 
@@ -458,9 +460,9 @@ test("metadata-only save patches only dirty metadata and never rewrites historic
         icon: "legacy-icon-key",
         isEnabled: true,
     });
-    assert.deepEqual(route.provider.session.conditions[1].conditionConfiguration, { minValue: 0 });
-    assert.equal(route.provider.session.results[0].valueToSend, false);
-    assert.equal(route.provider.session.results[1].valueToSend, 0);
+    assert.deepEqual(route.provider.session.conditions[1].configuration, { min: -5, max: 0 });
+    assert.equal(route.provider.session.results[0].configuration.value, false);
+    assert.equal(route.provider.session.results[1].configuration.value, 0);
     assert.deepEqual(route.refreshCalls, ["home-1"]);
     await form.props.onSubmit(values);
     assert.equal(route.requests.patch.length, 1, "refresh failure does not repeat accepted write");
@@ -951,7 +953,7 @@ test("accepted A delete return failure does not lock B or suppress B save", asyn
     assert.deepEqual(route.requests.delete, ["v1/automations/automation-1"]);
 });
 
-test("owner callback cannot delete after live role loss", async () => {
+test("a retained delete confirmation cannot delete after live role loss", async () => {
     const home = { current: { id: "home-1", isOwner: true, canManage: false } };
     const route = mountDetails({ home });
     await route.load();
@@ -963,7 +965,7 @@ test("owner callback cannot delete after live role loss", async () => {
     const staleConfirm = route.confirmButton();
     assert.equal(route.nativeModal().props.visible, true);
 
-    home.current = { id: "home-1", isOwner: false, canManage: true };
+    home.current = { id: "home-1", isOwner: false, canManage: false };
     route.render();
     route.flushEffects();
     route.render();
@@ -971,8 +973,18 @@ test("owner callback cannot delete after live role loss", async () => {
     staleConfirm.props.onPress();
     await settle(route);
     assert.equal(route.requests.delete.length, 0);
-    assert.equal(route.form().props.canAddChildren, true, "a manager still manages the rules");
-    assert.equal(route.form().props.footer, undefined, "only an owner deletes the automation");
+    assert.equal(route.form().props.canAddChildren, false);
+    assert.equal(route.form().props.footer, undefined, "a viewer cannot delete the automation");
+
+    const manager = mountDetails({
+        home: { current: { id: "home-1", isOwner: false, canManage: true } },
+    });
+    await manager.load();
+    manager.button("Delete automation").props.onPress();
+    manager.render();
+    await manager.confirmButton().props.onPress();
+    await settle(manager);
+    assert.deepEqual(manager.requests.delete, ["v1/automations/automation-1"], "managers delete");
 });
 
 const savedTrigger = (id, operationId = id) => ({
@@ -986,9 +998,7 @@ const withRules = (overrides = {}) =>
     saved({
         lastTriggeredAtUtc: "2026-12-21T10:55:15Z",
         triggers: [savedTrigger("trigger-1"), savedTrigger("trigger-2")],
-        conditions: [
-            { id: "condition-1", ...condition("door", "BooleanCondition", { isOn: false }) },
-        ],
+        conditions: [{ id: "condition-1", ...condition("door", "Boolean", { value: false }) }],
         results: [
             { id: "result-1", ...result("lamp", false) },
             { id: "result-2", ...result("heater", 0) },
@@ -1028,7 +1038,7 @@ test("details validate triggers and last run, and warn when an automation has no
         { triggers: [{ id: "trigger-1", type: "Operation" }] },
         { triggers: "none" },
         { lastTriggeredAtUtc: "not a date" },
-        { conditions: [{ id: 4, ...condition("door", "BooleanCondition", { isOn: false }) }] },
+        { conditions: [{ id: 4, ...condition("door", "Boolean", { value: false }) }] },
     ]) {
         const invalid = mountDetails({ get: getRules(overrides) });
         await invalid.load();
@@ -1168,4 +1178,57 @@ test("child removal shares the write lock and needs a manager on the current vis
     open("result", "result-1");
     route.render();
     assert.equal(childDialog(route).props.visible, false, "nothing opens while blurred");
+});
+
+test("details pass run limits to the form and reject malformed typed children", async () => {
+    const runLimits = {
+        cooldownSeconds: 30,
+        cooldownEndsAtUtc: null,
+        runsToday: 3,
+        runsPerDay: 20,
+    };
+    const route = mountDetails({ get: getRules({ runLimits }) });
+    await route.load();
+    assert.deepEqual(JSON.parse(JSON.stringify(route.form().props.runLimits)), runLimits);
+
+    for (const overrides of [
+        { runLimits: { ...runLimits, runsToday: -1 } },
+        { runLimits: { cooldownSeconds: 30 } },
+        { conditions: [condition("door", "Boolean", { value: "false" })] },
+        { conditions: [condition("temp", "Number", { min: 0 })] },
+        { conditions: [condition("mode", "Option", { values: [] })] },
+        { results: [{ type: "Operation", operationId: "lamp", operationName: "lamp" }] },
+        { results: [result("lamp", null)] },
+    ]) {
+        const invalid = mountDetails({ get: getRules(overrides) });
+        await invalid.load();
+        assert.equal(invalid.form(), undefined, JSON.stringify(overrides));
+    }
+    for (const overrides of [
+        { conditions: [condition("mode", "Option", { values: ["Eco", "Night"] })] },
+        { conditions: [condition("clock", "Schedule", { at: "07:00" })] },
+        { results: [result("lamp", "Eco"), result("dimmer", 40), result("plug", true)] },
+    ]) {
+        const valid = mountDetails({ get: getRules(overrides) });
+        await valid.load();
+        assert.ok(valid.form(), JSON.stringify(overrides));
+    }
+});
+
+test("a rejected rename explains a name that already exists in the home", async () => {
+    const route = mountDetails({
+        patch: async () => ({
+            isSuccess: false,
+            statusCode: 409,
+            response: { json: async () => ({ errors: [{ code: "NameAlreadyExists" }] }) },
+        }),
+    });
+    await route.load();
+    await route.form().props.onSubmit({ name: "Taken", icon: "legacy-icon-key", isEnabled: true });
+    route.render();
+    assert.deepEqual(route.requests.patch, [["v1/automations/automation-1", { name: "Taken" }]]);
+    assert.equal(
+        route.form().props.actionError,
+        "An automation with this name already exists in this home.",
+    );
 });

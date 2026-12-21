@@ -7,58 +7,19 @@ import { useAutomation } from "@/contexts/custom/AutomationProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import {
-    AutomationConditionDto,
     AutomationConditionInput,
     AutomationFormValues,
+    AutomationResultInput,
     AutomationTriggerInput,
     CreateAutomationRequest,
 } from "@/types/AutomationsTypes";
+import { automationErrorMessage, toConditionInput, toResultInput } from "@/utils/automationRules";
 import { CircleAlert } from "lucide-react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 const automationUrl = "v1/automations/";
-
-const toConditionInput = (
-    condition: AutomationConditionDto,
-): AutomationConditionInput | undefined => {
-    const configuration = condition.conditionConfiguration;
-    switch (condition.conditionType) {
-        case "BooleanCondition":
-            return typeof configuration?.isOn === "boolean"
-                ? {
-                      operationId: condition.operationId,
-                      conditionType: condition.conditionType,
-                      conditionConfiguration: { isOn: configuration.isOn },
-                  }
-                : undefined;
-        case "NumberCondition":
-            return Number.isFinite(configuration?.minValue) &&
-                Number.isFinite(configuration?.maxValue) &&
-                configuration.minValue < configuration.maxValue
-                ? {
-                      operationId: condition.operationId,
-                      conditionType: condition.conditionType,
-                      conditionConfiguration: {
-                          minValue: configuration.minValue,
-                          maxValue: configuration.maxValue,
-                      },
-                  }
-                : undefined;
-        case "TextCondition":
-            return typeof configuration?.requiredValue === "string" &&
-                configuration.requiredValue.length > 0
-                ? {
-                      operationId: condition.operationId,
-                      conditionType: condition.conditionType,
-                      conditionConfiguration: { requiredValue: configuration.requiredValue },
-                  }
-                : undefined;
-        default:
-            return undefined;
-    }
-};
 
 const Add: FC = () => {
     const httpClient = useHttpClient();
@@ -183,6 +144,15 @@ const Add: FC = () => {
             }
             conditions.push(input);
         }
+        const results: AutomationResultInput[] = [];
+        for (const result of current.results) {
+            const input = toResultInput(result);
+            if (!input) {
+                if (validVisit()) setActionError("One or more results are invalid.");
+                return;
+            }
+            results.push(input);
+        }
         const triggers: AutomationTriggerInput[] = [];
         for (const trigger of current.triggers) {
             if (trigger.type !== "Operation" || !trigger.operationId) {
@@ -201,10 +171,7 @@ const Add: FC = () => {
             icon: values.icon,
             triggers,
             conditions,
-            results: current.results.map(({ operationId, valueToSend }) => ({
-                operationId,
-                valueToSend,
-            })),
+            results,
         };
 
         lock.current = true;
@@ -221,7 +188,11 @@ const Add: FC = () => {
                 return;
             const response = await httpClient.post(automationUrl, body);
             if (!response.isSuccess) {
-                if (validVisit()) setActionError("Couldn't create this automation. Try again.");
+                const message = await automationErrorMessage(
+                    response,
+                    "Couldn't create this automation. Try again.",
+                );
+                if (validVisit()) setActionError(message);
                 return;
             }
 

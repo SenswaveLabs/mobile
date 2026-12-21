@@ -11,7 +11,11 @@ import { useAutomation } from "@/contexts/custom/AutomationProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { keyboardOffset } from "@/styles/defaultStyles";
-import { AutomationFormValues, AutomationSession } from "@/types/AutomationsTypes";
+import {
+    AutomationFormValues,
+    AutomationRunLimits,
+    AutomationSession,
+} from "@/types/AutomationsTypes";
 import {
     AUTOMATION_CHILD_LIMIT,
     AutomationChildKind,
@@ -47,6 +51,8 @@ export interface AutomationFormProps {
     notice?: ReactNode;
     /** Details only; missing or null until the automation has run. */
     lastTriggeredAtUtc?: string | null;
+    /** Details only: the automation's cooldown and daily runs. */
+    runLimits?: AutomationRunLimits;
     /** Details only: removes a saved trigger, condition or result. */
     onRemoveSavedChild?: (kind: AutomationChildKind, id: string) => void;
     onSubmit(values: AutomationFormValues): Promise<void>;
@@ -96,6 +102,7 @@ const AutomationForm: FC<AutomationFormProps> = ({
     footer,
     notice,
     lastTriggeredAtUtc,
+    runLimits,
     onRemoveSavedChild,
     onSubmit,
 }) => {
@@ -317,6 +324,7 @@ const AutomationForm: FC<AutomationFormProps> = ({
                                 mode={mode}
                                 summary={ruleSummary({ triggers, conditions, results })}
                                 lastRun={create ? undefined : lastRunText(lastTriggeredAtUtc)}
+                                runLimits={create ? undefined : runLimits}
                                 name={name}
                                 nameError={nameError}
                                 icon={icon}

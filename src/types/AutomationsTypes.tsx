@@ -1,10 +1,10 @@
 import { OperationType } from "@/types/DeviceTypes";
 
-export type ConditionType =
-    | "BooleanCondition"
-    | "NumberCondition"
-    | "TextCondition"
-    | "InvalidCondition";
+/** Backend condition types; a condition with another type is kept and shown as unsupported. */
+export type ConditionType = "Boolean" | "Number" | "Text" | "Option";
+export type ResultType = "Operation";
+/** A result sends exactly what its operation accepts: JSON true/false, a number, or text. */
+export type AutomationValue = string | number | boolean;
 
 export type TriggerType = "Operation";
 
@@ -35,19 +35,35 @@ export type AutomationConditionDto = {
     id?: string;
     operationId: string;
     operationName: string;
-    conditionType: ConditionType;
-
-    conditionConfiguration: any;
+    type: string;
+    /** Boolean `{ value }`, Number `{ min, max }`, Text `{ value }`, Option `{ values }`. */
+    configuration: any;
 };
 
 export type AutomationResultDto = {
     /** Saved results carry their ID; local drafts do not. */
     id?: string;
+    type: string;
     operationId: string;
     operationName: string;
-
-    valueToSend: any;
+    /** Operation results: `{ value }`. */
+    configuration: any;
 };
+
+/** Limits of one automation. Days are UTC days. */
+export interface AutomationRunLimits {
+    cooldownSeconds: number;
+    /** Missing or null when the automation may run now. */
+    cooldownEndsAtUtc?: string | null;
+    runsToday: number;
+    runsPerDay: number;
+}
+
+/** Runs of all automations of one home, per UTC day. */
+export interface HomeRunLimits {
+    runsToday: number;
+    runsPerDay: number;
+}
 
 export type AutomationDto = {
     id: string;
@@ -57,6 +73,7 @@ export type AutomationDto = {
     isEnabled: boolean;
     /** Missing or null until the automation has run. */
     lastTriggeredAtUtc?: string | null;
+    runLimits?: AutomationRunLimits;
 
     triggers?: AutomationTriggerDto[];
     conditions?: AutomationConditionDto[];
@@ -64,29 +81,20 @@ export type AutomationDto = {
 };
 
 export type AutomationConditionInput =
-    | {
-          operationId: string;
-          conditionType: "BooleanCondition";
-          conditionConfiguration: { isOn: boolean };
-      }
-    | {
-          operationId: string;
-          conditionType: "NumberCondition";
-          conditionConfiguration: { minValue: number; maxValue: number };
-      }
-    | {
-          operationId: string;
-          conditionType: "TextCondition";
-          conditionConfiguration: { requiredValue: string };
-      };
+    | { operationId: string; type: "Boolean"; configuration: { value: boolean } }
+    | { operationId: string; type: "Number"; configuration: { min: number; max: number } }
+    | { operationId: string; type: "Text"; configuration: { value: string } }
+    | { operationId: string; type: "Option"; configuration: { values: string[] } };
 
 export type AutomationConditionDraft = AutomationConditionInput & { operationName: string };
 
-export interface AutomationResultDraft {
+export interface AutomationResultInput {
+    type: ResultType;
     operationId: string;
-    operationName: string;
-    valueToSend: string;
+    configuration: { value: AutomationValue };
 }
+
+export type AutomationResultDraft = AutomationResultInput & { operationName: string };
 
 export interface AutomationFormValues {
     name: string;
@@ -100,15 +108,10 @@ export interface CreateAutomationRequest {
     icon: string;
     triggers: AutomationTriggerInput[];
     conditions: AutomationConditionInput[];
-    results: { operationId: string; valueToSend: string }[];
+    results: AutomationResultInput[];
 }
 
 export type PatchAutomationRequest = Partial<Pick<AutomationFormValues, "name" | "icon">>;
-
-export interface PutAutomationResultRequest {
-    operationId: string;
-    value: string;
-}
 
 export interface AutomationSession {
     token: string;
@@ -119,14 +122,11 @@ export interface AutomationSession {
     results: AutomationResultDto[];
 }
 
-export const OperationToConditionMap: Record<
-    OperationType,
-    Exclude<ConditionType, "InvalidCondition">
-> = {
-    Boolean: "BooleanCondition",
-    Number: "NumberCondition",
-    Integer: "NumberCondition",
-    Text: "TextCondition",
-    HexColor: "TextCondition",
-    Options: "TextCondition",
+export const OperationToConditionMap: Record<OperationType, ConditionType> = {
+    Boolean: "Boolean",
+    Number: "Number",
+    Integer: "Number",
+    Text: "Text",
+    HexColor: "Text",
+    Options: "Option",
 };

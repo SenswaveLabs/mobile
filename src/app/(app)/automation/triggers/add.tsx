@@ -7,6 +7,7 @@ import { useAutomation } from "@/contexts/custom/AutomationProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { AutomationTriggerDraft, AutomationTriggerInput } from "@/types/AutomationsTypes";
+import { automationErrorMessage } from "@/utils/automationRules";
 import { CircleAlert } from "lucide-react-native";
 import React, { FC, useCallback, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -179,12 +180,14 @@ const AddAutomationTrigger: FC = () => {
                 body,
             );
             if (!response.isSuccess) {
-                if (focused.current === identity && isCurrentVisit())
-                    setVisitError(
-                        response.statusCode === 409
-                            ? duplicateTrigger
-                            : "Couldn't add this trigger. Try again.",
-                    );
+                const message =
+                    response.statusCode === 409
+                        ? duplicateTrigger
+                        : await automationErrorMessage(
+                              response,
+                              "Couldn't add this trigger. Try again.",
+                          );
+                if (focused.current === identity && isCurrentVisit()) setVisitError(message);
                 return;
             }
             if (!isCurrentVisit()) return;

@@ -3,6 +3,7 @@ import SectionHeaderAction from "@/components/common/SectionHeaderAction";
 import Text from "@/components/common/Text";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { AutomationResultDto } from "@/types/AutomationsTypes";
+import { resultSummary } from "@/utils/automationRules";
 import React, { FC } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -22,7 +23,7 @@ const AutomationResultItem: FC<AutomationResultItemProps> = ({ item, canRemove, 
                     {item.operationName}
                 </Text>
                 <Text color="onBackground" numberOfLines={0}>
-                    Value: {String(item.valueToSend)}
+                    {resultSummary(item)}
                 </Text>
             </View>
             {canRemove && (

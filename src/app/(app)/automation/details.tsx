@@ -28,8 +28,12 @@ import {
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import {
     AutomationChildKind,
+    automationErrorMessage,
     childCollection,
+    isAutomationConditionList,
+    isAutomationResultList,
     isAutomationTriggerList,
+    isRunLimits,
     isLastTriggered,
 } from "@/utils/automationRules";
 import { CircleAlert, TriangleAlert } from "lucide-react-native";
@@ -49,40 +53,6 @@ interface DetailVisit {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === "object" && value !== null && !Array.isArray(value);
 
-const isCondition = (value: unknown): boolean => {
-    if (
-        !isRecord(value) ||
-        (value.id !== undefined && typeof value.id !== "string") ||
-        typeof value.operationId !== "string" ||
-        typeof value.operationName !== "string"
-    )
-        return false;
-    const configuration = value.conditionConfiguration;
-    if (value.conditionType === "InvalidCondition")
-        return configuration === undefined || isRecord(configuration);
-    if (!isRecord(configuration)) return false;
-    if (value.conditionType === "BooleanCondition") return typeof configuration.isOn === "boolean";
-    if (value.conditionType === "NumberCondition")
-        return (
-            (typeof configuration.minValue === "number" &&
-                Number.isFinite(configuration.minValue)) ||
-            (typeof configuration.maxValue === "number" && Number.isFinite(configuration.maxValue))
-        );
-    if (value.conditionType === "TextCondition")
-        return typeof configuration.requiredValue === "string";
-    return false;
-};
-
-const isResult = (value: unknown): boolean =>
-    isRecord(value) &&
-    (value.id === undefined || typeof value.id === "string") &&
-    typeof value.operationId === "string" &&
-    typeof value.operationName === "string" &&
-    (typeof value.valueToSend === "string" ||
-        typeof value.valueToSend === "number" ||
-        typeof value.valueToSend === "boolean" ||
-        value.valueToSend === null);
-
 const isAutomation = (value: unknown, id: string, homeId: string): value is AutomationDto =>
     isRecord(value) &&
     value.id === id &&
@@ -92,10 +62,9 @@ const isAutomation = (value: unknown, id: string, homeId: string): value is Auto
     typeof value.isEnabled === "boolean" &&
     isAutomationTriggerList(value.triggers) &&
     isLastTriggered(value.lastTriggeredAtUtc) &&
-    (value.conditions === undefined ||
-        (Array.isArray(value.conditions) && value.conditions.every(isCondition))) &&
-    (value.results === undefined ||
-        (Array.isArray(value.results) && value.results.every(isResult)));
+    isRunLimits(value.runLimits) &&
+    isAutomationConditionList(value.conditions) &&
+    isAutomationResultList(value.results);
 
 interface ChildTarget extends DetailVisit {
     kind: AutomationChildKind;
@@ -331,9 +300,9 @@ const Details: FC = () => {
     );
 
     useEffect(() => {
-        if (!isOwner) setDeleteVisit(undefined);
+        if (!canManage) setDeleteVisit(undefined);
         if (!canManage) setChildTarget(undefined);
-    }, [isOwner, canManage]);
+    }, [canManage]);
 
     const save = async (values: AutomationFormValues) => {
         const current = detailsRef.current;
@@ -418,12 +387,13 @@ const Details: FC = () => {
                     metadata,
                 );
                 if (!response.isSuccess) {
-                    if (currentVisit(current.id, homeId, token))
-                        setActionError(
-                            stateAccepted
-                                ? "State saved, but other changes were not. Try again."
-                                : "Couldn't save automation changes. Try again.",
-                        );
+                    const message = await automationErrorMessage(
+                        response,
+                        stateAccepted
+                            ? "State saved, but other changes were not. Try again."
+                            : "Couldn't save automation changes. Try again.",
+                    );
+                    if (currentVisit(current.id, homeId, token)) setActionError(message);
                     return;
                 }
                 acceptedValues = { ...acceptedValues, ...metadata };
@@ -469,7 +439,8 @@ const Details: FC = () => {
             writeLock.current ||
             pendingRef.current ||
             !focused.current ||
-            homesRef.current.current?.isOwner !== true ||
+            (homesRef.current.current?.isOwner !== true &&
+                homesRef.current.current?.canManage !== true) ||
             !current ||
             current.id !== visit.id ||
             homeId !== visit.homeId ||
@@ -585,7 +556,8 @@ const Details: FC = () => {
         const token = tokenRef.current;
         if (
             !focused.current ||
-            homesRef.current.current?.isOwner !== true ||
+            (homesRef.current.current?.isOwner !== true &&
+                homesRef.current.current?.canManage !== true) ||
             !current ||
             !homeId ||
             !token ||
@@ -598,11 +570,11 @@ const Details: FC = () => {
     const deleteDialogOpen =
         !!deleteVisit &&
         focused.current &&
-        isOwner &&
+        canManage &&
         currentVisit(deleteVisit.id, deleteVisit.homeId, deleteVisit.token);
 
     const ownerFooter =
-        isOwner && !accepted ? (
+        canManage && !accepted ? (
             <ContentSection
                 title="Delete automation"
                 helper="Delete this automation and all its triggers, conditions and results."
@@ -793,6 +765,7 @@ const Details: FC = () => {
                     footer={ownerFooter}
                     notice={noTriggerAlert}
                     lastTriggeredAtUtc={details?.lastTriggeredAtUtc}
+                    runLimits={details?.runLimits}
                     onRemoveSavedChild={canManage && !accepted ? openChildRemoval : undefined}
                     onSubmit={save}
                 />

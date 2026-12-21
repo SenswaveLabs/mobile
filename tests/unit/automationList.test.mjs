@@ -224,7 +224,12 @@ test("empty differs from failure", async () => {
 
 test("one operation automation remains one visible list row", async () => {
     const item = automation("one-result", "home-1", [
-        { operationId: "operation-1", operationName: "Lamp", valueToSend: "on" },
+        {
+            type: "Operation",
+            operationId: "operation-1",
+            operationName: "Lamp",
+            configuration: { value: "on" },
+        },
     ]);
     const provider = mountAutomationListProvider(
         async () => response([item]),
@@ -435,4 +440,45 @@ test("list accepts triggers and last run, and rejects a malformed trigger", asyn
         assert.equal(provider.value().automations.length, valid ? 1 : 0, JSON.stringify(extra));
         assert.equal(provider.value().error === undefined, valid);
     }
+});
+
+test("list reads home run limits beside the items and rejects malformed limits", async () => {
+    const wrapped = (extra, item = automation()) => ({
+        isSuccess: true,
+        statusCode: 200,
+        response: { json: async () => ({ items: [item], ...extra }) },
+    });
+    const mount = async (payload) => {
+        const provider = mountAutomationListProvider(async () => payload);
+        provider.component.flushEffects();
+        await settle(provider.component);
+        return provider.value();
+    };
+    const loaded = await mount(wrapped({ homeRunLimits: { runsToday: 12, runsPerDay: 100 } }));
+    assert.equal(loaded.automations.length, 1);
+    assert.equal(loaded.homeRunLimits.runsToday, 12);
+    assert.equal(loaded.homeRunLimits.runsPerDay, 100);
+
+    const older = await mount(wrapped({}));
+    assert.equal(older.automations.length, 1, "a backend without limits still lists");
+    assert.equal(older.homeRunLimits, undefined);
+
+    const broken = await mount(wrapped({ homeRunLimits: { runsToday: -1, runsPerDay: 100 } }));
+    assert.equal(broken.automations.length, 0);
+    assert.ok(broken.error);
+
+    const runLimits = {
+        cooldownSeconds: 30,
+        cooldownEndsAtUtc: null,
+        runsToday: 1,
+        runsPerDay: 20,
+    };
+    assert.equal((await mount(wrapped({}, { ...automation(), runLimits }))).automations.length, 1);
+    assert.equal(
+        (await mount(wrapped({}, { ...automation(), runLimits: { runsToday: 1 } }))).automations
+            .length,
+        0,
+    );
+    const oldShape = { ...automation(), results: [{ operationId: "op", valueToSend: "on" }] };
+    assert.equal((await mount(wrapped({}, oldShape))).automations.length, 0, "old result shape");
 });

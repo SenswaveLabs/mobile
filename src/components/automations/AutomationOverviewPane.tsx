@@ -4,7 +4,8 @@ import Input from "@/components/common/Input";
 import { Text } from "@/components/ui/text";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useTheme } from "@/contexts/ThemeProvider";
-import { RuleSummary } from "@/utils/automationRules";
+import { AutomationRunLimits } from "@/types/AutomationsTypes";
+import { dailyLimitReached, RuleSummary, runsTodayText } from "@/utils/automationRules";
 import { Check } from "lucide-react-native";
 import React, { FC, RefObject } from "react";
 import { Pressable, StyleSheet, View, type TextInputInstance } from "react-native";
@@ -16,6 +17,8 @@ interface AutomationOverviewPaneProps {
     summary: RuleSummary;
     /** Details only: "Last run …" or "Has not run yet". */
     lastRun?: string;
+    /** Details only: daily runs and the pause between runs. */
+    runLimits?: AutomationRunLimits;
     name: string;
     nameError: string;
     icon: string;
@@ -41,6 +44,7 @@ const AutomationOverviewPane: FC<AutomationOverviewPaneProps> = ({
     mode,
     summary,
     lastRun,
+    runLimits,
     name,
     nameError,
     icon,
@@ -89,6 +93,18 @@ const AutomationOverviewPane: FC<AutomationOverviewPaneProps> = ({
                 </View>
                 {!!lastRun && (
                     <Text style={[styles.lastRun, { color: colors.authMuted }]}>{lastRun}</Text>
+                )}
+                {!!runLimits && (
+                    <Text style={[styles.lastRun, { color: colors.authMuted }]}>
+                        {`${runsTodayText(runLimits)}. Waits ${runLimits.cooldownSeconds} s between runs.`}
+                    </Text>
+                )}
+                {dailyLimitReached(runLimits) && (
+                    <Text
+                        accessibilityRole="alert"
+                        style={[styles.lastRun, { color: colors.error }]}>
+                        Daily run limit reached. It runs again tomorrow (UTC).
+                    </Text>
                 )}
             </View>
             <Input

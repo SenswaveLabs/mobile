@@ -32,10 +32,21 @@ const operations = Array.from({ length: 11 }, (_, index) =>
 const conditionValue = {
     operationId: "op",
     operationName: "Lamp",
-    conditionType: "TextCondition",
-    conditionConfiguration: { requiredValue: " exact text " },
+    type: "Text",
+    configuration: { value: " exact text " },
 };
-const resultValue = { operationId: "op", operationName: "Lamp", valueToSend: "0" };
+const resultValue = {
+    type: "Operation",
+    operationId: "op",
+    operationName: "Lamp",
+    configuration: { value: 0 },
+};
+const optionNames = ["Eco", "Night", "Away"];
+// The reply of GET v1/devices/operations/{id} for an Options operation.
+const operationDetails = (path) => ({
+    id: decodeURIComponent(path.split("/").at(-1)),
+    configuration: { options: optionNames.map((name) => ({ name, value: name.toLowerCase() })) },
+});
 
 function deferred() {
     let resolve;
@@ -115,7 +126,12 @@ function mountForm(
                             ? get(path)
                             : Promise.resolve({
                                   isSuccess: true,
-                                  response: { json: async () => ({ items: operationItems }) },
+                                  response: {
+                                      json: async () =>
+                                          path.includes("/display?")
+                                              ? { items: operationItems }
+                                              : operationDetails(path),
+                                  },
                               });
                     },
                 }),
@@ -387,8 +403,8 @@ test("condition form loads entire operation collection and can submit operation 
     change(form, "Required value", " exact text ");
     await submitForm(form, "condition");
     assert.equal(submitted[0].operationId, "operation-11");
-    assert.equal(submitted[0].conditionType, "TextCondition");
-    assert.deepEqual(plain(submitted[0].conditionConfiguration), { requiredValue: " exact text " });
+    assert.equal(submitted[0].type, "Text");
+    assert.deepEqual(plain(submitted[0].configuration), { value: " exact text " });
 });
 
 test("result form loads entire operation collection and preserves zero as exact text", async () => {
@@ -411,9 +427,10 @@ test("result form loads entire operation collection and preserves zero as exact 
     change(form, "Value to send", "0");
     await submitForm(form, "result");
     assert.deepEqual(plain(submitted[0]), {
+        type: "Operation",
         operationId: "operation-11",
         operationName: "Operation 11",
-        valueToSend: "0",
+        configuration: { value: "0" },
     });
 });
 
@@ -441,28 +458,60 @@ test("condition form maps all supported operation types and preserves Boolean fa
     off.props.onPress();
     form.render();
     await submitForm(form, "condition");
-    assert.deepEqual(plain(submitted[0].conditionConfiguration), { isOn: false });
+    assert.deepEqual(plain(submitted[0].configuration), { value: false });
 
     for (const [name, expectedType] of [
-        ["Number", "NumberCondition"],
-        ["Integer", "NumberCondition"],
-        ["Text", "TextCondition"],
-        ["Hex color", "TextCondition"],
-        ["Options", "TextCondition"],
+        ["Number", "Number"],
+        ["Integer", "Number"],
+        ["Text", "Text"],
+        ["Hex color", "Text"],
     ]) {
         choose(form, "Operation", name);
-        if (expectedType === "NumberCondition") {
+        if (expectedType === "Number") {
             change(form, "Min value", "-1");
             change(form, "Max value", "0");
         } else change(form, "Required value", " exact text ");
         await submitForm(form, "condition");
-        assert.equal(submitted.at(-1).conditionType, expectedType);
+        assert.equal(submitted.at(-1).type, expectedType);
     }
     assert.deepEqual(plain(submitted[0]), {
         operationId: "bool",
         operationName: "Boolean",
-        conditionType: "BooleanCondition",
-        conditionConfiguration: { isOn: false },
+        type: "Boolean",
+        configuration: { value: false },
+    });
+
+    // An Options operation is matched by option names, read from the operation itself.
+    choose(form, "Operation", "Options");
+    assert.match(textContent(form), /Loading options/);
+    await settle(form);
+    assert.equal(field(form, "Required value"), undefined);
+    const option = (name) =>
+        elements(form).find(
+            (node) =>
+                node.type === "Pressable" &&
+                node.props.accessibilityRole === "checkbox" &&
+                node.props.accessibilityLabel === name,
+        );
+    assert.deepEqual(
+        optionNames.map((name) => option(name).props.accessibilityState.checked),
+        [false, false, false],
+    );
+    const before = submitted.length;
+    await submitForm(form, "condition");
+    assert.equal(submitted.length, before);
+    assert.match(textContent(form), /Select at least one option\./);
+    for (const name of ["Away", "Eco", "Night", "Night"]) {
+        option(name).props.onPress();
+        form.render();
+    }
+    assert.equal(option("Night").props.accessibilityState.checked, false, "a second press clears");
+    await submitForm(form, "condition");
+    assert.deepEqual(plain(submitted.at(-1)), {
+        operationId: "options",
+        operationName: "Options",
+        type: "Option",
+        configuration: { values: ["Eco", "Away"] },
     });
 });
 
@@ -492,7 +541,7 @@ test("condition form rejects blank, nonfinite, equal, and reversed bounds but ac
     change(form, "Min value", "-1");
     change(form, "Max value", "0");
     await submitForm(form, "condition");
-    assert.deepEqual(plain(submitted[0].conditionConfiguration), { minValue: -1, maxValue: 0 });
+    assert.deepEqual(plain(submitted[0].configuration), { min: -1, max: 0 });
 });
 
 test("condition and result forms distinguish empty operation responses from load errors and retry", async () => {
@@ -570,10 +619,10 @@ test("both child forms retry device catalog locally and preserve entered values"
         assert.equal(field(form, inputTitle).props.value, draftValue);
         await submitForm(form, kind);
         if (kind === "condition")
-            assert.deepEqual(plain(submitted[0].conditionConfiguration), {
-                requiredValue: draftValue,
+            assert.deepEqual(plain(submitted[0].configuration), {
+                value: draftValue,
             });
-        else assert.equal(submitted[0].valueToSend, draftValue);
+        else assert.equal(submitted[0].configuration.value, draftValue);
     }
 });
 
@@ -677,7 +726,6 @@ test("both forms refuse an operation after its device disappears from the curren
         choose(form, "Device", "Device A");
         await settle(form);
         choose(form, "Operation", "Lamp");
-        if (kind === "result") change(form, "Value to send", "0");
         deviceState.items = devices.filter((device) => device.id !== "device-a");
         form.render();
         await submitForm(form, kind);
@@ -712,12 +760,10 @@ test("child forms distinguish duplicate operation names and retain exact submitt
         form.render();
         assert.equal(selector(form, "Operation").props.value, labels[1]);
         assert.equal(selector(form, "Operation").props.multiline, true);
-        if (kind === "result") change(form, "Value to send", " exact result ");
         await submitForm(form, kind);
         assert.equal(submitted[0].operationId, "12345678-second");
         assert.equal(submitted[0].operationName, "Same name");
-        if (kind === "condition") assert.equal(submitted[0].conditionConfiguration.isOn, true);
-        else assert.equal(submitted[0].valueToSend, " exact result ");
+        assert.equal(submitted[0].configuration.value, true, "a Boolean operation starts at On");
     }
 });
 
@@ -738,9 +784,10 @@ test("result form rejects missing operation and empty value, then preserves exac
     change(form, "Value to send", " exact result ");
     await submitForm(form, "result");
     assert.deepEqual(plain(submitted[0]), {
+        type: "Operation",
         operationId: "op",
         operationName: "Lamp",
-        valueToSend: " exact result ",
+        configuration: { value: " exact result " },
     });
 });
 
@@ -804,8 +851,8 @@ test("child forms recover to the first missing selector without submitting or lo
         assert.equal(submitted[0].operationId, "operation-11");
         assert.equal(
             kind === "condition"
-                ? submitted[0].conditionConfiguration.requiredValue
-                : submitted[0].valueToSend,
+                ? submitted[0].configuration.value
+                : submitted[0].configuration.value,
             " exact value ",
         );
         deviceState.items = devices.slice(1);
@@ -909,13 +956,14 @@ test("draft child return failures recover to the list without replacing the live
     const existingCondition = {
         operationId: "existing-condition",
         operationName: "Existing condition",
-        conditionType: "BooleanCondition",
-        conditionConfiguration: { isOn: true },
+        type: "Boolean",
+        configuration: { value: true },
     };
     const existingResult = {
         operationId: "existing-result",
         operationName: "Existing result",
-        valueToSend: "keep exactly",
+        type: "Operation",
+        configuration: { value: "keep exactly" },
     };
     const initialSession = {
         token: "session-1",
@@ -1009,14 +1057,14 @@ test("saved child PUT waits for acceptance, strips display names, and appends on
                 "v1/automations/conditions/automation-1",
                 {
                     operationId: "op",
-                    conditionType: "TextCondition",
-                    conditionConfiguration: { requiredValue: " exact text " },
+                    type: "Text",
+                    configuration: { value: " exact text " },
                 },
             ]);
         } else {
             assert.deepEqual(child.requests[0], [
                 "v1/automations/results/automation-1",
-                { operationId: "op", value: "0" },
+                { type: "Operation", operationId: "op", configuration: { value: 0 } },
             ]);
         }
         pendingPut.resolve({ isSuccess: true });
@@ -1316,4 +1364,150 @@ test("managers add saved children, viewers cannot, and a retargeted trigger rout
     child.retarget({ sessionToken: "another-session", automationId: "automation-1" });
     await submit(triggerValue);
     assert.equal(child.requests.length, 0);
+});
+
+test("result form sends the value type its operation accepts", async () => {
+    const submitted = [];
+    const { form } = mountForm("result", {
+        operationItems: [
+            operation("bool", "Boolean", "Switch"),
+            operation("number", "Number", "Level"),
+            operation("integer", "Integer", "Count"),
+            operation("color", "HexColor", "Color"),
+            operation("options", "Options", "Mode"),
+        ],
+        onSubmit: async (value) => submitted.push(value),
+    });
+    choose(form, "Device", "Device A");
+    await settle(form);
+    const sent = () => plain(submitted.at(-1).configuration.value);
+
+    choose(form, "Operation", "Switch");
+    assert.equal(field(form, "Value to send"), undefined, "a Boolean value is chosen, not typed");
+    const radio = (label) =>
+        elements(form).find(
+            (node) => node.type === "Pressable" && node.props.accessibilityLabel === label,
+        );
+    assert.equal(radio("On").props.accessibilityState.checked, true);
+    await submitForm(form, "result");
+    assert.equal(sent(), true);
+    radio("Off").props.onPress();
+    form.render();
+    await submitForm(form, "result");
+    assert.equal(sent(), false, "false is sent as JSON false, not as text");
+
+    choose(form, "Operation", "Level");
+    assert.equal(field(form, "Value to send").props.keyboardType, "numeric");
+    change(form, "Value to send", "abc");
+    await submitForm(form, "result");
+    assert.equal(field(form, "Value to send").props.error, "Enter a number.");
+    change(form, "Value to send", "2.5");
+    await submitForm(form, "result");
+    assert.equal(sent(), 2.5);
+
+    choose(form, "Operation", "Count");
+    change(form, "Value to send", "2.5");
+    await submitForm(form, "result");
+    assert.equal(field(form, "Value to send").props.error, "Enter a whole number.");
+    change(form, "Value to send", "0");
+    const count = submitted.length;
+    await submitForm(form, "result");
+    assert.equal(submitted.length, count + 1);
+    assert.equal(sent(), 0, "zero is a number here");
+
+    choose(form, "Operation", "Color");
+    change(form, "Value to send", "#00FF00");
+    await submitForm(form, "result");
+    assert.equal(sent(), "#00FF00");
+
+    choose(form, "Operation", "Mode");
+    await settle(form);
+    assert.equal(field(form, "Value to send"), undefined);
+    const options = selector(form, "Option to send");
+    assert.deepEqual(
+        options.props.options.map((item) => item.label),
+        optionNames,
+    );
+    const before = submitted.length;
+    await submitForm(form, "result");
+    assert.equal(submitted.length, before);
+    assert.equal(selector(form, "Option to send").props.error, "Select an option to send.");
+    choose(form, "Option to send", "Night");
+    await submitForm(form, "result");
+    assert.equal(sent(), "Night");
+    assert.equal(submitted.at(-1).type, "Operation");
+});
+
+test("both forms recover locally when the options of an operation cannot be read", async () => {
+    for (const kind of ["condition", "result"]) {
+        let fail = true;
+        const submitted = [];
+        const { form } = mountForm(kind, {
+            onSubmit: async (value) => submitted.push(value),
+            get: async (path) =>
+                path.includes("/display?")
+                    ? {
+                          isSuccess: true,
+                          response: {
+                              json: async () => ({ items: [operation("mode", "Options", "Mode")] }),
+                          },
+                      }
+                    : fail
+                      ? { isSuccess: false, statusCode: 500, response: null }
+                      : { isSuccess: true, response: { json: async () => operationDetails(path) } },
+        });
+        choose(form, "Device", "Device A");
+        await settle(form);
+        choose(form, "Operation", "Mode");
+        await settle(form);
+        assert.match(
+            textContent(form),
+            /Couldn't load the options of this operation\. Try again\./,
+        );
+        await submitForm(form, kind);
+        assert.equal(submitted.length, 0, "nothing is sent without the options");
+        fail = false;
+        button(form, "Retry options").props.onPress();
+        await settle(form);
+        assert.equal(button(form, "Retry options"), undefined);
+        assert.ok(
+            kind === "condition"
+                ? elements(form).some((node) => node.props?.accessibilityRole === "checkbox")
+                : selector(form, "Option to send"),
+        );
+    }
+});
+
+test("child routes explain a value or condition the backend refuses", async () => {
+    const refused = (code) => async () => ({
+        isSuccess: false,
+        statusCode: 400,
+        response: { json: async () => ({ errors: [{ code }] }) },
+    });
+    for (const [kind, value, code, message] of [
+        [
+            "result",
+            resultValue,
+            "ValueNotAcceptedByOperation",
+            "The operation does not accept this value.",
+        ],
+        [
+            "condition",
+            conditionValue,
+            "ConditionNotSupportedForOperation",
+            "This kind of condition does not fit the operation.",
+        ],
+        ["condition", conditionValue, "Unknown", "Couldn't add this condition. Try again."],
+    ]) {
+        const child = mountChildRoute(kind, {
+            params: { sessionToken: "session-1", automationId: "automation-1" },
+            put: refused(code),
+        });
+        child.focus();
+        await submitRoute(child, value);
+        child.route.render();
+        assert.equal(child.form().props.actionError, message);
+        assert.equal(child.appendCalls.length, 0);
+        assert.equal(child.navigation.length, 0);
+    }
 });

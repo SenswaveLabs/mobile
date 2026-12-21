@@ -6,7 +6,8 @@ import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useAutomation } from "@/contexts/custom/AutomationProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
-import { AutomationConditionDraft, AutomationConditionInput } from "@/types/AutomationsTypes";
+import { AutomationConditionDraft } from "@/types/AutomationsTypes";
+import { automationErrorMessage, toConditionInput } from "@/utils/automationRules";
 import { CircleAlert } from "lucide-react-native";
 import React, { FC, useCallback, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -161,37 +162,21 @@ const AddAutomationCondition: FC = () => {
                 return;
             }
 
-            let body: AutomationConditionInput;
-            switch (value.conditionType) {
-                case "BooleanCondition":
-                    body = {
-                        operationId: value.operationId,
-                        conditionType: value.conditionType,
-                        conditionConfiguration: value.conditionConfiguration,
-                    };
-                    break;
-                case "NumberCondition":
-                    body = {
-                        operationId: value.operationId,
-                        conditionType: value.conditionType,
-                        conditionConfiguration: value.conditionConfiguration,
-                    };
-                    break;
-                case "TextCondition":
-                    body = {
-                        operationId: value.operationId,
-                        conditionType: value.conditionType,
-                        conditionConfiguration: value.conditionConfiguration,
-                    };
-                    break;
+            const body = toConditionInput(value);
+            if (!body) {
+                setVisitError("This condition is invalid. Check its values.");
+                return;
             }
             const response = await httpRef.current.put(
                 `${automationConditionUrl}/${automationId}`,
                 body,
             );
             if (!response.isSuccess) {
-                if (focused.current === identity && isCurrentVisit())
-                    setVisitError("Couldn't add this condition. Try again.");
+                const message = await automationErrorMessage(
+                    response,
+                    "Couldn't add this condition. Try again.",
+                );
+                if (focused.current === identity && isCurrentVisit()) setVisitError(message);
                 return;
             }
             if (!isCurrentVisit()) return;

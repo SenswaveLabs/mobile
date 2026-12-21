@@ -23,7 +23,7 @@ appId: com.develite.senswave
 - tapOn: "Next"
 - assertVisible: "No results yet."
 - tapOn: "Add result"
-- assertVisible: "Choose a device operation and enter.*"
+- assertVisible: "Choose a device operation and the value.*"
 - tapOn: "Device, Select a device"
 - tapOn: "E2E Device"
 - extendedWaitUntil:
@@ -33,17 +33,17 @@ appId: com.develite.senswave
 - tapOn: "E2E Level"
 - tapOn: "Value to send"
 - inputText: "5"
-- tapOn: "Choose a device operation and enter.*"
+- tapOn: "Choose a device operation and the value.*"
 - tapOn:
     text: "Add result"
     below: "Value to send"
 - extendedWaitUntil:
-    visible: "Value: 5"
+    visible: "Sends 5"
     timeout: 20000
 # The header has the same text; the action is the one below the results.
 - tapOn:
     text: "Create automation"
-    below: "Value: 5"
+    below: "Sends 5"
 - extendedWaitUntil:
     visible: "E2E Automation, Enabled"
     timeout: 20000
@@ -53,7 +53,8 @@ appId: com.develite.senswave
     visible: "When: E2E Switch changes"
     timeout: 20000
 - assertVisible: "If: No conditions, always runs"
-- assertVisible: "Then: E2E Level"
+- assertVisible: "Then: E2E Level: sends 5"
+- assertVisible: "0 of .* runs today.*"
 - assertVisible: "Has not run yet"
 - tapOn: "Triggers"
 # An automation keeps at least one trigger.

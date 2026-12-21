@@ -30,23 +30,24 @@ const theme = {
 };
 const condition = (
     operationId = "operation-1",
-    conditionType = "BooleanCondition",
-    conditionConfiguration = { isOn: false },
+    type = "Boolean",
+    configuration = { value: false },
 ) => ({
     operationId,
     operationName: "Door sensor",
-    conditionType,
-    conditionConfiguration,
+    type,
+    configuration,
 });
 const trigger = (operationId = "operation-3") => ({
     type: "Operation",
     operationId,
     operationName: "Motion sensor",
 });
-const result = (operationId = "operation-2", valueToSend = "false") => ({
+const result = (operationId = "operation-2", value = "false") => ({
+    type: "Operation",
     operationId,
     operationName: "Lamp",
-    valueToSend,
+    configuration: { value },
 });
 
 function makeAutomation({
@@ -536,7 +537,7 @@ test("details tabs keep each rule part on its own tab and summarise them on Over
     assert.equal(form.pane().props.lastRun, "Has not run yet");
     assert.equal(form.pane().props.summary.when, "Motion sensor or Motion sensor changes");
     assert.equal(form.pane().props.summary.if, "1 condition must match");
-    assert.equal(form.pane().props.summary.then, "Lamp");
+    assert.equal(form.pane().props.summary.then, 'Lamp: sends "false"');
     assert.ok(form.button("Save changes"));
 
     const sections = {
@@ -706,6 +707,24 @@ test("overview pane shows rule rows, last run and an accessible 48 dp state choi
         assert.ok(viewer.text().includes("Disabled"));
         assert.equal(viewer.elements().find((node) => node.type === "Input").props.editable, false);
 
+        const limited = mount({
+            runLimits: {
+                cooldownSeconds: 30,
+                cooldownEndsAtUtc: null,
+                runsToday: 3,
+                runsPerDay: 20,
+            },
+        });
+        assert.ok(limited.text().includes("3 of 20 runs today. Waits 30 s between runs."));
+        assert.equal(limited.text().includes("Daily run limit reached"), false);
+        const exhausted = mount({
+            runLimits: { cooldownSeconds: 30, runsToday: 20, runsPerDay: 20 },
+        });
+        assert.ok(
+            exhausted.text().includes("Daily run limit reached. It runs again tomorrow (UTC)."),
+        );
+        assert.equal(pane.text().includes("runs today"), false, "no limits, no line");
+
         const draft = mount({ mode: "create", lastRun: undefined });
         assert.equal(
             draft.elements().some((node) => node.type === "ToggleGroup"),
@@ -826,12 +845,12 @@ test("global icon sheet cancellation preserves an unknown stored key", () => {
     assert.deepEqual(selected, []);
 });
 
-test("historical condition and result summaries preserve false, zero, and one-sided bounds", () => {
+test("condition and result summaries preserve false, zero, negative bounds and value types", () => {
     const falseCondition = mountNativeComponent(
         "src/components/automations/conditions/AutomationConditionItem.tsx",
         {
             props: {
-                item: condition("switch", "BooleanCondition", { isOn: false }),
+                item: condition("switch", "Boolean", { value: false }),
                 canRemove: false,
                 onRemove() {},
             },
@@ -848,7 +867,7 @@ test("historical condition and result summaries preserve false, zero, and one-si
         "src/components/automations/conditions/AutomationConditionItem.tsx",
         {
             props: {
-                item: condition("sensor", "NumberCondition", { minValue: 0 }),
+                item: condition("sensor", "Number", { min: -2.5, max: 0 }),
                 canRemove: false,
                 onRemove() {},
             },
@@ -875,12 +894,12 @@ test("historical condition and result summaries preserve false, zero, and one-si
         },
     );
     assert.ok(falseCondition.text().includes("Is off"));
-    assert.ok(oneSided.text().includes("At least 0"));
+    assert.ok(oneSided.text().includes("Between -2.5 and 0"));
     const resultTexts = resultRow
         .elements()
         .filter((node) => node.type === "Text")
         .map((node) => node.props.children.flat().join(""));
-    assert.ok(resultTexts.includes("Value: false"));
+    assert.ok(resultTexts.includes("Turns off"));
     assert.ok(
         mountNativeComponent("src/components/automations/results/AutomationResultItem.tsx", {
             props: { item: result("lamp", 0), canRemove: false, onRemove() {} },
@@ -895,7 +914,7 @@ test("historical condition and result summaries preserve false, zero, and one-si
             .elements()
             .filter((node) => node.type === "Text")
             .map((node) => node.props.children.flat().join(""))
-            .includes("Value: 0"),
+            .includes("Sends 0"),
     );
 });
 
@@ -1168,7 +1187,7 @@ test("saved result link includes session token and automation ID", () => {
     ]);
 });
 
-test("results keep 0 and false as strings and remove a single draft row", () => {
+test("results keep text 0 and false apart from their typed forms and remove a single draft row", () => {
     const provider = makeAutomation({
         conditions: [condition()],
         results: [result("same", "false"), result("same", "0")],
@@ -1203,7 +1222,7 @@ test("results keep 0 and false as strings and remove a single draft row", () => 
     );
     const flatList = component.elements().find((node) => node.type === "FlatList");
     assert.deepEqual(
-        flatList.props.data.map((item) => item.valueToSend),
+        flatList.props.data.map((item) => item.configuration.value),
         ["false", "0"],
     );
     assert.notEqual(
@@ -1393,14 +1412,21 @@ test("create route sends exact session children without isEnabled", async () => 
             {
                 operationId: "op-condition",
                 operationName: "Door",
-                conditionType: "BooleanCondition",
-                conditionConfiguration: { isOn: false },
+                type: "Boolean",
+                configuration: { value: false },
             },
         ],
         triggers: [
             { type: "Operation", operationId: "op-trigger", operationName: "Motion", extra: 1 },
         ],
-        results: [{ operationId: "op", operationName: "Lamp", valueToSend: "false" }],
+        results: [
+            {
+                type: "Operation",
+                operationId: "op",
+                operationName: "Lamp",
+                configuration: { value: false },
+            },
+        ],
     };
     route.render();
     await route.form().props.onSubmit({
@@ -1419,11 +1445,13 @@ test("create route sends exact session children without isEnabled", async () => 
                 conditions: [
                     {
                         operationId: "op-condition",
-                        conditionType: "BooleanCondition",
-                        conditionConfiguration: { isOn: false },
+                        type: "Boolean",
+                        configuration: { value: false },
                     },
                 ],
-                results: [{ operationId: "op", valueToSend: "false" }],
+                results: [
+                    { type: "Operation", operationId: "op", configuration: { value: false } },
+                ],
             },
         ],
     ]);
@@ -1439,8 +1467,8 @@ test("create route refuses an invalid condition instead of emitting unsupported 
             {
                 operationId: "bad-condition",
                 operationName: "Broken sensor",
-                conditionType: "InvalidCondition",
-                conditionConfiguration: {},
+                type: "Number",
+                configuration: { min: 5, max: 5 },
             },
         ],
         results: [result()],
@@ -1529,10 +1557,10 @@ test("create failure or thrown request keeps current session draft for retry", a
     };
     await submit(values);
     assert.equal(route.provider.session.conditions.length, 1);
-    assert.equal(route.provider.session.results[0].valueToSend, "0");
+    assert.equal(route.provider.session.results[0].configuration.value, "0");
     await route.form().props.onSubmit(values);
     assert.equal(attempt, 2);
-    assert.equal(route.provider.session.results[0].valueToSend, "0");
+    assert.equal(route.provider.session.results[0].configuration.value, "0");
     assert.deepEqual(route.refreshCalls, []);
 });
 
@@ -1828,4 +1856,51 @@ test("saved rows are removable by owners and managers, except the last trigger a
             .text()
             .includes("No conditions. This automation runs every time a trigger changes."),
     );
+});
+
+test("create route explains a taken name and a full home, and sends typed children", async () => {
+    for (const [code, message] of [
+        ["NameAlreadyExists", "An automation with this name already exists in this home."],
+        [
+            "AutomationsLimitReached",
+            "This home has reached its automation limit. Delete an automation to add another.",
+        ],
+        ["Unknown", "Couldn't create this automation. Try again."],
+    ]) {
+        const route = mountAddRoute({
+            post: async () => ({
+                isSuccess: false,
+                statusCode: 409,
+                response: { json: async () => ({ errors: [{ code }] }) },
+            }),
+        });
+        route.provider.session = {
+            ...route.provider.session,
+            triggers: [trigger()],
+            conditions: [condition("mode", "Option", { values: ["Eco", "Night"] })],
+            results: [result("level", 5), result("mode", "Eco")],
+        };
+        route.render();
+        await route.form().props.onSubmit({ name: "Name", icon: "flash-outline", isEnabled: true });
+        route.render();
+        assert.equal(route.form().props.actionError, message);
+        assert.deepEqual(route.requests[0][1].conditions, [
+            { operationId: "mode", type: "Option", configuration: { values: ["Eco", "Night"] } },
+        ]);
+        assert.deepEqual(route.requests[0][1].results, [
+            { type: "Operation", operationId: "level", configuration: { value: 5 } },
+            { type: "Operation", operationId: "mode", configuration: { value: "Eco" } },
+        ]);
+    }
+    const invalid = mountAddRoute();
+    invalid.provider.session = {
+        ...invalid.provider.session,
+        triggers: [trigger()],
+        results: [{ ...result("level"), type: "Notification" }],
+    };
+    invalid.render();
+    await invalid.form().props.onSubmit({ name: "Name", icon: "flash-outline", isEnabled: true });
+    invalid.render();
+    assert.deepEqual(invalid.requests, []);
+    assert.equal(invalid.form().props.actionError, "One or more results are invalid.");
 });

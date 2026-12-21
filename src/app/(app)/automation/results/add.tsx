@@ -6,7 +6,8 @@ import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useAutomation } from "@/contexts/custom/AutomationProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
-import { AutomationResultDraft, PutAutomationResultRequest } from "@/types/AutomationsTypes";
+import { AutomationResultDraft } from "@/types/AutomationsTypes";
+import { automationErrorMessage, toResultInput } from "@/utils/automationRules";
 import { CircleAlert } from "lucide-react-native";
 import React, { FC, useCallback, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -161,17 +162,21 @@ const AddAutomationResult: FC = () => {
                 return;
             }
 
-            const body: PutAutomationResultRequest = {
-                operationId: value.operationId,
-                value: value.valueToSend,
-            };
+            const body = toResultInput(value);
+            if (!body) {
+                setVisitError("This result is invalid. Check its value.");
+                return;
+            }
             const response = await httpRef.current.put(
                 `${automationResultUrl}/${automationId}`,
                 body,
             );
             if (!response.isSuccess) {
-                if (focused.current === identity && isCurrentVisit())
-                    setVisitError("Couldn't add this result. Try again.");
+                const message = await automationErrorMessage(
+                    response,
+                    "Couldn't add this result. Try again.",
+                );
+                if (focused.current === identity && isCurrentVisit()) setVisitError(message);
                 return;
             }
             if (!isCurrentVisit()) return;

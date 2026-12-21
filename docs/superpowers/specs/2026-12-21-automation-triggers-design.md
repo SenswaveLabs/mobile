@@ -181,3 +181,15 @@ the automation form, the connector or child permissions.
 - Review warnings and broken-child handling from `feat/refactor-deletes`.
 - Editing a trigger in place; remove it and add another.
 - Time and day conditions (backend sub-project 2).
+
+## Update after the backend review (2026-12-21)
+
+The backend branch changed after this design was written. The app now follows it:
+
+- Conditions and results are typed: `type` and `configuration` replace `conditionType`,
+  `conditionConfiguration` and `valueToSend`. There is a new `Option` condition, and a result sends
+  the value type its operation accepts.
+- `PATCH` changes only the name and the icon.
+- The list response is `{ items, homeRunLimits }` and each automation carries `runLimits`, so run
+  limits are shown after all: in the Automations heading and on details Overview.
+- Every automation call needs manage access only, so managers also delete automations.

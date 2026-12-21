@@ -1,8 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+    automationErrorMessage,
+    conditionSummary,
+    dailyLimitReached,
+    isAutomationCondition,
+    isAutomationResult,
     isAutomationTrigger,
     isAutomationTriggerList,
+    isHomeRunLimits,
+    isRunLimits,
+    parseResultValue,
+    resultSummary,
+    runsTodayText,
+    toConditionInput,
+    toResultInput,
     isLastTriggered,
     lastRunText,
     ruleSummary,
@@ -20,13 +32,14 @@ const trigger = (operationName = "Motion", overrides = {}) => ({
 const condition = () => ({
     operationId: "operation-1",
     operationName: "Light level",
-    conditionType: "BooleanCondition",
-    conditionConfiguration: { isOn: true },
+    type: "Boolean",
+    configuration: { value: true },
 });
-const result = (operationName = "Lamp") => ({
+const result = (operationName = "Lamp", value = true) => ({
+    type: "Operation",
     operationId: "operation-2",
     operationName,
-    valueToSend: "true",
+    configuration: { value },
 });
 
 test("trigger validation accepts saved, draft and unknown-type triggers only", () => {
@@ -79,7 +92,7 @@ test("rule summary reads as when, if and then for every collection size", () => 
     });
     assert.deepEqual(
         ruleSummary({ triggers: [trigger()], conditions: [condition()], results: [result()] }),
-        { when: "Motion changes", if: "1 condition must match", then: "Lamp" },
+        { when: "Motion changes", if: "1 condition must match", then: "Lamp: turns on" },
     );
     assert.deepEqual(
         ruleSummary({
@@ -100,5 +113,151 @@ test("rule summary reads as when, if and then for every collection size", () => 
             results: [],
         }).when,
         "3 triggers, any change",
+    );
+});
+
+const typed = (type, configuration) => ({
+    id: "condition-1",
+    operationId: "operation-1",
+    operationName: "Sensor",
+    type,
+    configuration,
+});
+
+test("conditions validate, summarise and convert by their type", () => {
+    const cases = [
+        [typed("Boolean", { value: false }), "Is off", { value: false }],
+        [typed("Number", { min: -2.5, max: 0 }), "Between -2.5 and 0", { min: -2.5, max: 0 }],
+        [typed("Text", { value: " exact " }), "Equals  exact ", { value: " exact " }],
+        [typed("Option", { values: ["Eco"] }), "Is Eco", { values: ["Eco"] }],
+        [
+            typed("Option", { values: ["Eco", "Night"] }),
+            "Is one of Eco, Night",
+            { values: ["Eco", "Night"] },
+        ],
+    ];
+    for (const [item, summary, configuration] of cases) {
+        assert.equal(isAutomationCondition(item), true, summary);
+        assert.equal(conditionSummary(item), summary);
+        assert.deepEqual(toConditionInput(item), {
+            operationId: "operation-1",
+            type: item.type,
+            configuration,
+        });
+    }
+    for (const item of [
+        typed("Boolean", { value: "false" }),
+        typed("Number", { min: 0 }),
+        typed("Number", { min: 0, max: Infinity }),
+        typed("Text", { value: 4 }),
+        typed("Option", { values: [] }),
+        typed("Option", { values: [{}] }),
+        { ...typed("Boolean", { value: true }), operationId: undefined },
+        { ...typed("Boolean", { value: true }), id: 3 },
+    ]) {
+        assert.equal(isAutomationCondition(item), false, JSON.stringify(item));
+        assert.equal(conditionSummary(item), "Configuration unavailable");
+        assert.equal(toConditionInput(item), undefined);
+    }
+    const future = typed("Schedule", { at: "07:00" });
+    assert.equal(isAutomationCondition(future), true, "an unknown type stays readable");
+    assert.equal(conditionSummary(future), "Unsupported condition");
+    assert.equal(toConditionInput(future), undefined, "but it is never sent");
+    assert.equal(toConditionInput(typed("Number", { min: 5, max: 5 })), undefined);
+    assert.equal(toConditionInput(typed("Text", { value: "" })), undefined);
+});
+
+test("results keep the type of their value in validation, summary and request", () => {
+    for (const [value, summary] of [
+        [true, "Turns on"],
+        [false, "Turns off"],
+        [0, "Sends 0"],
+        ["0", 'Sends "0"'],
+        ["Eco", 'Sends "Eco"'],
+    ]) {
+        const item = result("Lamp", value);
+        assert.equal(isAutomationResult(item), true);
+        assert.equal(resultSummary(item), summary);
+        assert.deepEqual(toResultInput(item), {
+            type: "Operation",
+            operationId: "operation-2",
+            configuration: { value },
+        });
+    }
+    for (const value of [null, {}, [1], NaN]) {
+        const item = result("Lamp", value);
+        assert.equal(isAutomationResult(item), false);
+        assert.equal(toResultInput(item), undefined);
+    }
+    const future = { ...result(), type: "Notification", configuration: { text: "Hi" } };
+    assert.equal(isAutomationResult(future), true);
+    assert.equal(resultSummary(future), "Unsupported result");
+    assert.equal(toResultInput(future), undefined);
+});
+
+test("entered result text becomes the value an operation type accepts", () => {
+    assert.deepEqual(parseResultValue("Number", " 2.5 "), { value: 2.5 });
+    assert.deepEqual(parseResultValue("Number", "-0"), { value: -0 });
+    assert.deepEqual(parseResultValue("Integer", "7"), { value: 7 });
+    assert.deepEqual(parseResultValue("Integer", "7.5"), { error: "Enter a whole number." });
+    assert.deepEqual(parseResultValue("Number", ""), { error: "Enter a number." });
+    assert.deepEqual(parseResultValue("Number", "abc"), { error: "Enter a number." });
+    assert.deepEqual(parseResultValue("Number", "Infinity"), { error: "Enter a number." });
+    assert.deepEqual(parseResultValue("Text", " 0 "), { value: " 0 " }, "text is never trimmed");
+    assert.deepEqual(parseResultValue("HexColor", "#FF0000"), { value: "#FF0000" });
+    assert.deepEqual(parseResultValue("Text", ""), { error: "Enter a value to send." });
+});
+
+test("run limits validate and read as runs today", () => {
+    const limits = { cooldownSeconds: 30, cooldownEndsAtUtc: null, runsToday: 3, runsPerDay: 20 };
+    assert.equal(isRunLimits(undefined), true);
+    assert.equal(isRunLimits(limits), true);
+    assert.equal(isRunLimits({ ...limits, cooldownEndsAtUtc: "2026-12-21T10:55:45Z" }), true);
+    assert.equal(isRunLimits({ ...limits, runsToday: 1.5 }), false);
+    assert.equal(isRunLimits({ ...limits, cooldownEndsAtUtc: "soon" }), false);
+    assert.equal(isRunLimits({ runsToday: 1, runsPerDay: 2 }), false);
+    assert.equal(isHomeRunLimits(undefined), true);
+    assert.equal(isHomeRunLimits({ runsToday: 12, runsPerDay: 100 }), true);
+    assert.equal(isHomeRunLimits({ runsToday: "12", runsPerDay: 100 }), false);
+    assert.equal(isHomeRunLimits(null), false);
+
+    assert.equal(runsTodayText(limits), "3 of 20 runs today");
+    assert.equal(dailyLimitReached(limits), false);
+    assert.equal(dailyLimitReached({ runsToday: 20, runsPerDay: 20 }), true);
+    assert.equal(dailyLimitReached({ runsToday: 0, runsPerDay: 0 }), false);
+    assert.equal(dailyLimitReached(undefined), false);
+});
+
+test("known backend error codes get their own text, everything else the fallback", async () => {
+    const failed = (body) => ({ response: { json: async () => body } });
+    assert.equal(
+        await automationErrorMessage(
+            failed({ errors: [{ code: "Other" }, { code: "ValueNotAcceptedByOperation" }] }),
+            "Fallback",
+        ),
+        "The operation does not accept this value.",
+    );
+    assert.equal(
+        await automationErrorMessage(
+            failed({ errors: [{ code: "AutomationsLimitReached" }] }),
+            "F",
+        ),
+        "This home has reached its automation limit. Delete an automation to add another.",
+    );
+    for (const body of [{ errors: [{ code: "toString" }] }, { errors: "x" }, null, "text"])
+        assert.equal(await automationErrorMessage(failed(body), "Fallback"), "Fallback");
+    assert.equal(await automationErrorMessage({ response: null }, "Fallback"), "Fallback");
+    assert.equal(
+        await automationErrorMessage(
+            {
+                response: {
+                    json: async () => {
+                        throw new Error("not JSON");
+                    },
+                },
+            },
+            "Fallback",
+        ),
+        "Fallback",
     );
 });
