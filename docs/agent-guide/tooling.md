@@ -44,7 +44,9 @@ The pre-commit hook runs `pnpm fix` across the whole repository, then requires
 passing end-to-end tests unless they are skipped explicitly; see [Running tests](tests.md). Run
 `pnpm hooks:install` once per clone to enable it.
 Launch backgrounds in `app.json` match the shared canvas: light `#F9F7F1`, dark
-`#100D08`. Splash/adaptive-icon changes require prebuild and a new native build;
+`#100D08`. The adaptive icon uses a gradient background image, a foreground and a
+monochrome layer from `src/assets`; the splash, favicon and launcher icon show the
+same five-cell mark. Splash/adaptive-icon changes require prebuild and a new native build;
 a JavaScript reload updates in-app colors but not an installed splash screen.
 
 The JavaScript entry is `index.js`, not `expo-router/entry`. It registers

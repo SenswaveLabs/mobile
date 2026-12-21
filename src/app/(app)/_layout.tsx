@@ -299,7 +299,7 @@ export default function RootLayout() {
 
     if (session.session.loading) {
         console.debug("[App Layout] Loading...");
-        return <Loading activityColor="textOnBackground" />;
+        return <Loading variant="brand" />;
     }
 
     SplashScreen.hide();
