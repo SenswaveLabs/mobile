@@ -81,13 +81,14 @@ order in one session, because each needs the data of the steps before it:
 | `09-widget-command` | turns the widget on |
 | `10-tile` | sets a switch tile, which shows the new value on the home screen |
 | `11-presence` | sets presence; the device shows as inactive because nothing reports it |
-| `12-automation` | creates an automation through the Overview, Triggers, Conditions and Results steps, then adds a second trigger and removes the first; needs a backend with automation triggers |
+| `12-automations` | creates Options, Text, Hex color and limited Integer operations, then an automation through the Overview, Triggers, Conditions and Results steps with a condition and a result of each value type; checks the validation messages and the saved values, adds a second trigger and removes the first, adds a result to the saved automation and deletes it |
 | `13-delete` | deletes the home with its contents, then the data source |
 
 **Test data.** The backend limits each account, for example to two data sources and four
 homes. Everything the journey creates is named `E2E ...`. `tests/e2e/testData.mjs` deletes
-that data through the API before and after the run, also when a step fails. It never deletes
-anything else. The journey stops before it starts when the account has another home or no
+that data through the API before and after the run, also when a step fails. It deletes the
+automations of an `E2E ...` home before the home, because the backend keeps them after the home
+is gone. It never deletes anything else. The journey stops before it starts when the account has another home or no
 free data source.
 
 **Broker.** `tests/mqtt/docker-compose.yaml` defines a local broker, and `.env.template`

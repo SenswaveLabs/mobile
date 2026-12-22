@@ -80,39 +80,33 @@ const AutomationListProvider: FC<PropsWithChildren> = ({ children }) => {
 
         try {
             const response = await httpClient.get(AutomationListUrl + currentHomeId);
-            let items: AutomationDto[];
-            let homeRunLimits: HomeRunLimits | undefined;
-            if (response.statusCode === 404) {
-                items = [];
-            } else {
-                if (!response.isSuccess || !response.response) throw new Error(loadError);
-                const payload = (await response.response.json()) as ListResponse<AutomationDto> & {
-                    homeRunLimits?: unknown;
-                };
-                if (
-                    !Array.isArray(payload?.items) ||
-                    !isHomeRunLimits(payload.homeRunLimits) ||
-                    !payload.items.every((item) => {
-                        if (!item || typeof item !== "object") return false;
-                        return (
-                            typeof item.id === "string" &&
-                            item.id.length > 0 &&
-                            item.homeId === currentHomeId &&
-                            typeof item.name === "string" &&
-                            typeof item.icon === "string" &&
-                            typeof item.isEnabled === "boolean" &&
-                            isAutomationTriggerList(item.triggers) &&
-                            isLastTriggered(item.lastTriggeredAtUtc) &&
-                            isRunLimits(item.runLimits) &&
-                            isAutomationConditionList(item.conditions) &&
-                            isAutomationResultList(item.results)
-                        );
-                    })
-                )
-                    throw new Error(loadError);
-                items = payload.items;
-                homeRunLimits = payload.homeRunLimits;
-            }
+            if (!response.isSuccess || !response.response) throw new Error(loadError);
+            const payload = (await response.response.json()) as ListResponse<AutomationDto> & {
+                homeRunLimits?: unknown;
+            };
+            if (
+                !Array.isArray(payload?.items) ||
+                !isHomeRunLimits(payload.homeRunLimits) ||
+                !payload.items.every((item) => {
+                    if (!item || typeof item !== "object") return false;
+                    return (
+                        typeof item.id === "string" &&
+                        item.id.length > 0 &&
+                        item.homeId === currentHomeId &&
+                        typeof item.name === "string" &&
+                        typeof item.icon === "string" &&
+                        typeof item.isEnabled === "boolean" &&
+                        isAutomationTriggerList(item.triggers) &&
+                        isLastTriggered(item.lastTriggeredAtUtc) &&
+                        isRunLimits(item.runLimits) &&
+                        isAutomationConditionList(item.conditions) &&
+                        isAutomationResultList(item.results)
+                    );
+                })
+            )
+                throw new Error(loadError);
+            const items = payload.items;
+            const homeRunLimits = payload.homeRunLimits as HomeRunLimits | undefined;
 
             if (!isCurrent()) return false;
             setState((previous) => ({

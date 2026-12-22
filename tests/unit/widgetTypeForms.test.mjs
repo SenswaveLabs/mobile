@@ -54,40 +54,60 @@ function mountForm(file, { operation, configuration = {}, props = {} } = {}) {
             return isValid;
         },
     };
+    const modules = {
+        "expo-router": { useFocusEffect: (callback) => callback() },
+        "@/contexts/custom/WidgetDetailsProvider": { useWidgetDetails: () => details },
+        "@/contexts/ToastProvider": {
+            useToast: () => ({ error: (value) => toasts.push(value) }),
+        },
+        ...Object.fromEntries(
+            [
+                "InputNumber",
+                "BottomSheetSelect",
+                "ColorPickerField",
+                "Slider",
+                "Dropdown",
+                "SwitchDropdown",
+                "UserNote",
+                "IconSelector",
+                "SenswaveModal",
+                "ListRow",
+                "SectionHeaderAction",
+                "FormSection",
+                "ImageButton",
+            ].map((name) => [`@/components/common/${name}`, name]),
+        ),
+        "reanimated-color-picker": {
+            __esModule: true,
+            default: "ColorPicker",
+            RedSlider: "RedSlider",
+            GreenSlider: "GreenSlider",
+            BlueSlider: "BlueSlider",
+            PreviewText: "PreviewText",
+        },
+    };
     const form = mountNativeComponent(`src/components/device/widgets/forms/${file}.tsx`, {
         props,
         modules: {
-            "expo-router": { useFocusEffect: (callback) => callback() },
-            "@/contexts/custom/WidgetDetailsProvider": { useWidgetDetails: () => details },
-            "@/contexts/ToastProvider": {
-                useToast: () => ({ error: (value) => toasts.push(value) }),
-            },
-            ...Object.fromEntries(
-                [
-                    "InputNumber",
-                    "BottomSheetSelect",
-                    "ColorPickerField",
-                    "Dropdown",
-                    "SwitchDropdown",
-                    "UserNote",
-                    "IconSelector",
-                    "SenswaveModal",
-                    "ListRow",
-                    "SectionHeaderAction",
-                    "FormSection",
-                    "ImageButton",
-                ].map((name) => [`@/components/common/${name}`, name]),
-            ),
-            "reanimated-color-picker": {
+            ...modules,
+            "@/components/device/widgets/forms/OperationValueField": {
                 __esModule: true,
-                default: "ColorPicker",
-                RedSlider: "RedSlider",
-                GreenSlider: "GreenSlider",
-                BlueSlider: "BlueSlider",
-                PreviewText: "PreviewText",
+                default: "OperationValueField",
             },
         },
     });
+    // Button renders the shared control as a child component; mount the real one with the
+    // props it received so its leaf controls stay visible to these tests.
+    const expand = (nodes) =>
+        nodes.flatMap((node) =>
+            node.type === "OperationValueField"
+                ? mountNativeComponent(
+                      "src/components/device/widgets/forms/OperationValueField.tsx",
+                      { props: node.props, modules },
+                  ).elements()
+                : [node],
+        );
+    const elements = () => expand(form.elements());
     const render = (nextProps = props) => {
         props = nextProps;
         form.render(props);
@@ -95,9 +115,10 @@ function mountForm(file, { operation, configuration = {}, props = {} } = {}) {
         form.render(props);
     };
     render();
-    const field = (title) => form.elements().find((node) => node.props.title === title);
+    const field = (title) => elements().find((node) => node.props.title === title);
     return {
         ...form,
+        elements,
         render,
         field,
         details,
@@ -118,7 +139,7 @@ function mountForm(file, { operation, configuration = {}, props = {} } = {}) {
 
 test("Button numeric invalid draft immediately clears its payload and validity", () => {
     const form = mountForm("ButtonForm", {
-        operation: { type: "Integer", configuration: { min: 0, max: 10 } },
+        operation: { type: "Integer", configuration: { min: 0 } },
         configuration: { value: 5 },
     });
     assert.equal(form.validate(), true);
@@ -128,6 +149,38 @@ test("Button numeric invalid draft immediately clears its payload and validity",
     form.change("Value to send", 0);
     assert.equal(form.widget().configuration.value, 0);
     assert.equal(form.validate(), true);
+});
+
+test("Button bounded numbers slide within the Slider cap and wide ranges use a number field", () => {
+    const small = mountForm("ButtonForm", {
+        operation: { type: "Integer", configuration: { min: 0, max: 100 } },
+        configuration: { value: 5 },
+    });
+    const slider = small.elements().find((node) => node.type === "Slider");
+    assert.ok(slider, "a small bounded range renders the slider");
+    assert.equal(
+        small.elements().find((node) => node.type === "InputNumber"),
+        undefined,
+    );
+    slider.props.onValueSlided(42);
+    small.render();
+    assert.equal(small.widget().configuration.value, 42);
+    assert.equal(small.validate(), true);
+
+    const wide = mountForm("ButtonForm", {
+        operation: { type: "Integer", configuration: { min: 0, max: 65535 } },
+        configuration: { value: 5 },
+    });
+    assert.equal(
+        wide.elements().find((node) => node.type === "Slider"),
+        undefined,
+    );
+    const input = wide.field("Value to send");
+    assert.equal(input.type, "InputNumber");
+    assert.equal(input.props.max, 65535);
+    wide.change("Value to send", 40000);
+    assert.equal(wide.widget().configuration.value, 40000);
+    assert.equal(wide.validate(), true);
 });
 
 test("Button rejects numeric values outside bounds or integer precision", () => {

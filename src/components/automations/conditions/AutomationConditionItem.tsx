@@ -19,8 +19,6 @@ const AutomationConditionItem: FC<AutomationConditionItemProps> = ({
     onRemove,
 }) => {
     const { colors } = useTheme().current;
-    const summary = conditionSummary(item);
-
     return (
         <View style={[styles.row, { borderBottomColor: colors.authBorder }]}>
             <View style={styles.text}>
@@ -28,7 +26,7 @@ const AutomationConditionItem: FC<AutomationConditionItemProps> = ({
                     {item.operationName}
                 </Text>
                 <Text color="onBackground" numberOfLines={0}>
-                    {summary}
+                    {conditionSummary(item)}
                 </Text>
             </View>
             {canRemove && (

@@ -193,3 +193,13 @@ The backend branch changed after this design was written. The app now follows it
 - The list response is `{ items, homeRunLimits }` and each automation carries `runLimits`, so run
   limits are shown after all: in the Automations heading and on details Overview.
 - Every automation call needs manage access only, so managers also delete automations.
+
+## Merge with typed values (#171)
+
+`main` received the typed condition and result forms in #171 while this branch was open. The merge
+keeps those forms (`OperationValueField`, `OptionSetField`, the operation read with Retry) and
+their row wording ("Is True", "Value: 5"), and drops this branch's own value forms. The shared
+validators and summaries live in `utils/automationRules`; it also tolerates unknown trigger,
+condition and result types. One e2e step, `12-automations`, now walks the four create tabs with a
+condition and a result of every value type, then adds and removes a trigger on the saved
+automation and deletes it.

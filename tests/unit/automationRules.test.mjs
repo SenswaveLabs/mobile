@@ -4,13 +4,13 @@ import {
     automationErrorMessage,
     conditionSummary,
     dailyLimitReached,
+    hexColor,
     isAutomationCondition,
     isAutomationResult,
     isAutomationTrigger,
     isAutomationTriggerList,
     isHomeRunLimits,
     isRunLimits,
-    parseResultValue,
     resultSummary,
     runsTodayText,
     toConditionInput,
@@ -92,7 +92,7 @@ test("rule summary reads as when, if and then for every collection size", () => 
     });
     assert.deepEqual(
         ruleSummary({ triggers: [trigger()], conditions: [condition()], results: [result()] }),
-        { when: "Motion changes", if: "1 condition must match", then: "Lamp: turns on" },
+        { when: "Motion changes", if: "1 condition must match", then: "Lamp: True" },
     );
     assert.deepEqual(
         ruleSummary({
@@ -126,10 +126,10 @@ const typed = (type, configuration) => ({
 
 test("conditions validate, summarise and convert by their type", () => {
     const cases = [
-        [typed("Boolean", { value: false }), "Is off", { value: false }],
+        [typed("Boolean", { value: false }), "Is False", { value: false }],
         [typed("Number", { min: -2.5, max: 0 }), "Between -2.5 and 0", { min: -2.5, max: 0 }],
         [typed("Text", { value: " exact " }), "Equals  exact ", { value: " exact " }],
-        [typed("Option", { values: ["Eco"] }), "Is Eco", { values: ["Eco"] }],
+        [typed("Option", { values: ["Eco"] }), "Is one of Eco", { values: ["Eco"] }],
         [
             typed("Option", { values: ["Eco", "Night"] }),
             "Is one of Eco, Night",
@@ -169,11 +169,11 @@ test("conditions validate, summarise and convert by their type", () => {
 
 test("results keep the type of their value in validation, summary and request", () => {
     for (const [value, summary] of [
-        [true, "Turns on"],
-        [false, "Turns off"],
-        [0, "Sends 0"],
-        ["0", 'Sends "0"'],
-        ["Eco", 'Sends "Eco"'],
+        [true, "Value: True"],
+        [false, "Value: False"],
+        [0, "Value: 0"],
+        ["0", "Value: 0"],
+        ["Eco", "Value: Eco"],
     ]) {
         const item = result("Lamp", value);
         assert.equal(isAutomationResult(item), true);
@@ -195,17 +195,11 @@ test("results keep the type of their value in validation, summary and request", 
     assert.equal(toResultInput(future), undefined);
 });
 
-test("entered result text becomes the value an operation type accepts", () => {
-    assert.deepEqual(parseResultValue("Number", " 2.5 "), { value: 2.5 });
-    assert.deepEqual(parseResultValue("Number", "-0"), { value: -0 });
-    assert.deepEqual(parseResultValue("Integer", "7"), { value: 7 });
-    assert.deepEqual(parseResultValue("Integer", "7.5"), { error: "Enter a whole number." });
-    assert.deepEqual(parseResultValue("Number", ""), { error: "Enter a number." });
-    assert.deepEqual(parseResultValue("Number", "abc"), { error: "Enter a number." });
-    assert.deepEqual(parseResultValue("Number", "Infinity"), { error: "Enter a number." });
-    assert.deepEqual(parseResultValue("Text", " 0 "), { value: " 0 " }, "text is never trimmed");
-    assert.deepEqual(parseResultValue("HexColor", "#FF0000"), { value: "#FF0000" });
-    assert.deepEqual(parseResultValue("Text", ""), { error: "Enter a value to send." });
+test("a result value that is a hex color gives a swatch", () => {
+    assert.equal(hexColor("#ff0000"), "#ff0000");
+    assert.equal(hexColor("#F00"), "#F00");
+    assert.equal(hexColor("red"), undefined);
+    assert.equal(hexColor(5), undefined);
 });
 
 test("run limits validate and read as runs today", () => {

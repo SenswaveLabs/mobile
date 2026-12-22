@@ -537,7 +537,7 @@ test("details tabs keep each rule part on its own tab and summarise them on Over
     assert.equal(form.pane().props.lastRun, "Has not run yet");
     assert.equal(form.pane().props.summary.when, "Motion sensor or Motion sensor changes");
     assert.equal(form.pane().props.summary.if, "1 condition must match");
-    assert.equal(form.pane().props.summary.then, 'Lamp: sends "false"');
+    assert.equal(form.pane().props.summary.then, "Lamp: false");
     assert.ok(form.button("Save changes"));
 
     const sections = {
@@ -893,13 +893,13 @@ test("condition and result summaries preserve false, zero, negative bounds and v
             },
         },
     );
-    assert.ok(falseCondition.text().includes("Is off"));
+    assert.ok(falseCondition.text().includes("Is False"));
     assert.ok(oneSided.text().includes("Between -2.5 and 0"));
     const resultTexts = resultRow
         .elements()
         .filter((node) => node.type === "Text")
         .map((node) => node.props.children.flat().join(""));
-    assert.ok(resultTexts.includes("Turns off"));
+    assert.ok(resultTexts.includes("Value: False"));
     assert.ok(
         mountNativeComponent("src/components/automations/results/AutomationResultItem.tsx", {
             props: { item: result("lamp", 0), canRemove: false, onRemove() {} },
@@ -914,7 +914,7 @@ test("condition and result summaries preserve false, zero, negative bounds and v
             .elements()
             .filter((node) => node.type === "Text")
             .map((node) => node.props.children.flat().join(""))
-            .includes("Sends 0"),
+            .includes("Value: 0"),
     );
 });
 

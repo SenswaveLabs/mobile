@@ -1,10 +1,8 @@
 import BottomSheetSelect from "@/components/common/BottomSheetSelect";
 import { getOperationLabel } from "@/utils/operationLabels";
-import { readOperationOptions } from "@/components/automations/operationOptions";
-import { parseResultValue } from "@/utils/automationRules";
 import Button from "@/components/common/Button";
 import FormSection from "@/components/common/FormSection";
-import Input from "@/components/common/Input";
+import OperationValueField from "@/components/device/widgets/forms/OperationValueField";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Text } from "@/components/ui/text";
 import { useDeviceList, OperationListDto } from "@/contexts/custom/DeviceListProvider";
@@ -12,8 +10,15 @@ import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { AutomationResultDraft } from "@/types/AutomationsTypes";
 import { OperationToConditionMap } from "@/types/AutomationsTypes";
+import type { OperationDto } from "@/types/DeviceTypes";
 import { ListResponse } from "@/utils/httpClient";
-import { Check, CircleAlert } from "lucide-react-native";
+import { isConsumedOperation } from "@/utils/operationValidation";
+import {
+    defaultOperationValue,
+    validateOperationValue,
+    type OperationValue,
+} from "@/utils/operationValue";
+import { CircleAlert } from "lucide-react-native";
 import React, { FC, useRef, useState } from "react";
 import {
     KeyboardAwareScrollView,
@@ -22,7 +27,6 @@ import {
 import {
     AccessibilityInfo,
     findNodeHandle,
-    Pressable,
     StyleSheet,
     View,
     type ViewInstance,
@@ -60,14 +64,11 @@ const AutomationResultForm: FC<AutomationResultFormProps> = ({
     const [deviceId, setDeviceId] = useState("");
     const [operations, setOperations] = useState<OperationListDto[]>([]);
     const [operationId, setOperationId] = useState("");
-    const [valueToSend, setValueToSend] = useState("");
-    const [isOn, setIsOn] = useState(true);
-    const [optionNames, setOptionNames] = useState<string[]>([]);
-    const [optionStatus, setOptionStatus] = useState<"idle" | "loading" | "loaded" | "error">(
+    const [configuration, setConfiguration] = useState<OperationDto | undefined>(undefined);
+    const [configStatus, setConfigStatus] = useState<"idle" | "loading" | "loaded" | "error">(
         "idle",
     );
-    const optionVersion = useRef(0);
-    const selectedOperation = useRef("");
+    const [value, setValue] = useState<OperationValue | undefined>(undefined);
     const [loadStatus, setLoadStatus] = useState<"idle" | "loading" | "loaded" | "error">("idle");
     const [deviceError, setDeviceError] = useState("");
     const [operationError, setOperationError] = useState("");
@@ -75,6 +76,7 @@ const AutomationResultForm: FC<AutomationResultFormProps> = ({
     const [localActionError, setLocalActionError] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const requestVersion = useRef(0);
+    const operationVersion = useRef(0);
     const selectedDevice = useRef(deviceId);
     selectedDevice.current = deviceId;
     const currentDevices = useRef(devices);
@@ -87,11 +89,13 @@ const AutomationResultForm: FC<AutomationResultFormProps> = ({
     acceptedRef.current = accepted;
     const submittingRef = useRef(false);
     const submitLock = useRef(false);
+    const selectedOperation = useRef("");
     const lastSubmitted = useRef<AutomationResultDraft | undefined>(undefined);
     const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
     const contentRef = useRef<ViewInstance>(null);
     const deviceInput = useRef<ViewInstance>(null);
     const operationInput = useRef<ViewInstance>(null);
+    const valueInput = useRef<ViewInstance>(null);
 
     const locked = () => pendingRef.current || submittingRef.current || acceptedRef.current;
     const focusSelection = (input: ViewInstance | null) => {
@@ -104,31 +108,13 @@ const AutomationResultForm: FC<AutomationResultFormProps> = ({
             if (tag != null) AccessibilityInfo.setAccessibilityFocus(tag);
         });
     };
-    const resetOptions = () => {
-        optionVersion.current++;
-        setOptionNames([]);
-        setOptionStatus("idle");
-    };
-    const loadOptions = async (requestedOperationId: string) => {
-        const version = ++optionVersion.current;
-        const current = () =>
-            version === optionVersion.current && selectedOperation.current === requestedOperationId;
-        setOptionStatus("loading");
-        try {
-            const names = await readOperationOptions(httpClient, requestedOperationId);
-            if (!current()) return;
-            setOptionNames(names);
-            setOptionStatus("loaded");
-        } catch {
-            if (current()) setOptionStatus("error");
-        }
-    };
     const resetValue = () => {
+        operationVersion.current++;
         selectedOperation.current = "";
-        resetOptions();
-        setIsOn(true);
         setOperationId("");
-        setValueToSend("");
+        setConfiguration(undefined);
+        setConfigStatus("idle");
+        setValue(undefined);
         setOperationError("");
         setValueError("");
         setLocalActionError("");
@@ -182,24 +168,51 @@ const AutomationResultForm: FC<AutomationResultFormProps> = ({
         else setLoadStatus("idle");
     };
 
+    const loadConfiguration = async (requestedOperationId: string) => {
+        const version = ++operationVersion.current;
+        const current = () =>
+            version === operationVersion.current &&
+            selectedOperation.current === requestedOperationId;
+        setConfigStatus("loading");
+        setConfiguration(undefined);
+        setValue(undefined);
+        try {
+            const response = await httpClient.get(
+                `v1/devices/operations/${encodeURIComponent(requestedOperationId)}`,
+            );
+            if (!current()) return;
+            if (!response.isSuccess || !response.response) throw new Error("operation read failed");
+            const data: unknown = await response.response.json();
+            if (!current()) return;
+            if (!isConsumedOperation(data, requestedOperationId))
+                throw new Error("invalid operation");
+            setConfiguration(data);
+            setValue(defaultOperationValue(data));
+            setOperationError("");
+            setConfigStatus("loaded");
+        } catch {
+            if (current()) {
+                setConfiguration(undefined);
+                setConfigStatus("error");
+            }
+        }
+    };
+
     const selectOperation = (nextOperationId: string) => {
         if (locked()) return;
         const operation = currentOperations.current.find((item) => item.id === nextOperationId);
         if (!operation) return;
         selectedOperation.current = operation.id;
-        resetOptions();
-        setIsOn(true);
         setOperationId(operation.id);
-        if (operation.type === "Options") void loadOptions(operation.id);
-        setValueToSend("");
         setOperationError("");
         setValueError("");
         setLocalActionError("");
+        void loadConfiguration(operation.id);
     };
 
-    const changeValue = (value: string) => {
+    const changeValue = (next: OperationValue | undefined) => {
         if (locked()) return;
-        setValueToSend(value);
+        setValue(next);
         setValueError("");
         setLocalActionError("");
     };
@@ -225,42 +238,38 @@ const AutomationResultForm: FC<AutomationResultFormProps> = ({
         if (!device) setDeviceError("Select a current device.");
         if (!operation) setOperationError("Select an operation for this device.");
         if (!device || !operation) {
-            if (valueToSend.length === 0) setValueError("Enter a value to send.");
             focusSelection(!device ? deviceInput.current : operationInput.current);
             return;
         }
-        // The backend accepts only what the operation accepts: true/false, a number, or text.
-        let sent: AutomationResultDraft["configuration"]["value"];
-        if (operation.type === "Boolean") sent = isOn;
-        else if (operation.type === "Options") {
-            if (optionStatus !== "loaded") return;
-            if (!optionNames.includes(valueToSend)) {
-                setValueError("Select an option to send.");
-                return;
-            }
-            sent = valueToSend;
-        } else {
-            const parsed = parseResultValue(operation.type, valueToSend);
-            if ("error" in parsed) {
-                setValueError(parsed.error);
-                return;
-            }
-            sent = parsed.value;
+        if (configStatus !== "loaded" || !configuration || configuration.id !== operation.id) {
+            setOperationError(
+                configStatus === "loading"
+                    ? "Wait for this operation to finish loading."
+                    : "Load this operation before adding the result.",
+            );
+            focusSelection(operationInput.current);
+            return;
+        }
+        const invalid = validateOperationValue(configuration, value);
+        if (invalid) {
+            setValueError(invalid);
+            focusSelection(valueInput.current);
+            return;
         }
 
-        const value: AutomationResultDraft = {
+        const draft: AutomationResultDraft = {
             type: "Operation",
             operationId: operation.id,
             operationName: operation.name,
-            configuration: { value: sent },
+            configuration: { value: value as OperationValue },
         };
-        lastSubmitted.current = value;
+        lastSubmitted.current = draft;
         submitLock.current = true;
         submittingRef.current = true;
         setSubmitting(true);
         setLocalActionError("");
         try {
-            await onSubmit(value);
+            await onSubmit(draft);
         } catch {
             setLocalActionError("Couldn't add this result. Try again.");
         } finally {
@@ -285,16 +294,6 @@ const AutomationResultForm: FC<AutomationResultFormProps> = ({
     const deviceName = devices.find((device) => device.id === deviceId)?.name ?? "Select a device";
     const operationName =
         operationOptions.find((option) => option.selected)?.label ?? "Select an operation";
-    const operationType = operations.find((operation) => operation.id === operationId)?.type;
-    const numeric = operationType === "Number" || operationType === "Integer";
-    const choiceStyle = (selected: boolean) => [
-        styles.choice,
-        {
-            backgroundColor: selected ? colors.authPrimary : colors.authFieldBackground,
-            borderColor: selected ? colors.authOnPrimary : colors.authBorder,
-            borderWidth: selected ? 2 : 1,
-        },
-    ];
 
     return (
         <KeyboardAwareScrollView
@@ -385,105 +384,42 @@ const AutomationResultForm: FC<AutomationResultFormProps> = ({
                             />
                         </>
                     )}
-                    {operationType === "Boolean" && (
-                        <View style={styles.valueField}>
-                            <Text style={[styles.label, { color: colors.authForeground }]}>
-                                Value to send
-                            </Text>
-                            <View
-                                accessibilityRole="radiogroup"
-                                accessibilityLabel="Value to send"
-                                style={styles.choices}>
-                                {[true, false].map((value) => {
-                                    const label = value ? "On" : "Off";
-                                    const selected = isOn === value;
-                                    return (
-                                        <Pressable
-                                            key={label}
-                                            accessibilityRole="radio"
-                                            accessibilityLabel={label}
-                                            accessibilityState={{
-                                                checked: selected,
-                                                selected,
-                                                disabled: effectivePending || accepted,
-                                            }}
-                                            disabled={effectivePending || accepted}
-                                            onPress={() => {
-                                                if (locked()) return;
-                                                setIsOn(value);
-                                                setLocalActionError("");
-                                            }}
-                                            style={choiceStyle(selected)}>
-                                            {selected && (
-                                                <Check
-                                                    size={18}
-                                                    color={colors.authOnPrimary}
-                                                    accessible={false}
-                                                />
-                                            )}
-                                            <Text
-                                                style={{
-                                                    color: selected
-                                                        ? colors.authOnPrimary
-                                                        : colors.authForeground,
-                                                }}>
-                                                {label}
-                                            </Text>
-                                        </Pressable>
-                                    );
-                                })}
-                            </View>
-                        </View>
-                    )}
-                    {operationType === "Options" && optionStatus === "loading" && (
+                    {operationId !== "" && configStatus === "loading" && (
                         <Text
                             accessibilityLiveRegion="polite"
                             style={[styles.message, { color: colors.authMuted }]}>
-                            Loading options…
+                            Loading operation…
                         </Text>
                     )}
-                    {operationType === "Options" && optionStatus === "error" && (
+                    {operationId !== "" && configStatus === "error" && (
                         <View style={styles.feedback}>
                             <Text
                                 accessibilityRole="alert"
                                 style={[styles.message, { color: colors.error }]}>
-                                Couldn't load the options of this operation. Try again.
+                                Couldn't load this operation. Try again.
                             </Text>
                             <Button
-                                name="Retry options"
+                                name="Retry"
                                 type="brand-outline"
                                 loading={false}
                                 disabled={effectivePending || accepted}
-                                onPress={() => void loadOptions(operationId)}
+                                onPress={() => {
+                                    if (!locked()) void loadConfiguration(operationId);
+                                }}
                             />
                         </View>
                     )}
-                    {operationType === "Options" && optionStatus === "loaded" && (
-                        <BottomSheetSelect
-                            title="Option to send"
-                            value={valueToSend || "Select an option"}
-                            options={optionNames.map((name) => ({
-                                label: name,
-                                selected: name === valueToSend,
-                                onPress: () => changeValue(name),
-                            }))}
-                            disabled={effectivePending || accepted}
-                            error={valueError}
-                        />
-                    )}
-                    {operationType !== "Boolean" && operationType !== "Options" && (
-                        <Input
+                    {operationId !== "" && configStatus === "loaded" && configuration && (
+                        <OperationValueField
+                            operation={configuration}
+                            value={value}
+                            onChange={changeValue}
                             title="Value to send"
-                            placeholder={numeric ? "Enter a number" : "Enter exact value"}
-                            value={valueToSend}
-                            setValue={changeValue}
-                            error={valueError}
-                            variant="auth"
-                            keyboardType={numeric ? "numeric" : undefined}
-                            editable={!accepted}
-                            returnKeyType="done"
-                            submitBehavior="submit"
-                            onSubmitEditing={submit}
+                            error={valueError || undefined}
+                            disabled={effectivePending}
+                            readOnly={accepted}
+                            fieldRef={valueInput}
+                            onSubmitEditing={() => void submit()}
                         />
                     )}
                 </FormSection>
@@ -526,20 +462,5 @@ const styles = StyleSheet.create({
     layout: { flexGrow: 1 },
     actions: { marginTop: "auto", paddingTop: 24, gap: 12 },
     message: { fontSize: 14, lineHeight: 20 },
-    label: { fontSize: 14, lineHeight: 20, fontWeight: "500" },
-    valueField: { gap: 8 },
-    choices: { flexDirection: "row", gap: 8 },
-    choice: {
-        flex: 1,
-        minWidth: 0,
-        minHeight: 48,
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        borderRadius: 8,
-        alignItems: "center",
-        justifyContent: "center",
-        flexDirection: "row",
-        gap: 8,
-    },
     feedback: { gap: 12 },
 });

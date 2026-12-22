@@ -3,7 +3,7 @@ import SectionHeaderAction from "@/components/common/SectionHeaderAction";
 import Text from "@/components/common/Text";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { AutomationResultDto } from "@/types/AutomationsTypes";
-import { resultSummary } from "@/utils/automationRules";
+import { hexColor, resultSummary } from "@/utils/automationRules";
 import React, { FC } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -15,6 +15,7 @@ interface AutomationResultItemProps {
 
 const AutomationResultItem: FC<AutomationResultItemProps> = ({ item, canRemove, onRemove }) => {
     const { colors } = useTheme().current;
+    const swatch = hexColor(item.configuration.value);
 
     return (
         <View style={[styles.row, { borderBottomColor: colors.authBorder }]}>
@@ -22,9 +23,20 @@ const AutomationResultItem: FC<AutomationResultItemProps> = ({ item, canRemove, 
                 <Text color="onBackground" bold numberOfLines={0}>
                     {item.operationName}
                 </Text>
-                <Text color="onBackground" numberOfLines={0}>
-                    {resultSummary(item)}
-                </Text>
+                <View style={styles.value}>
+                    {swatch !== undefined && (
+                        <View
+                            accessible={false}
+                            style={[
+                                styles.swatch,
+                                { backgroundColor: swatch, borderColor: colors.authBorder },
+                            ]}
+                        />
+                    )}
+                    <Text color="onBackground" numberOfLines={0} style={styles.valueText}>
+                        {resultSummary(item)}
+                    </Text>
+                </View>
             </View>
             {canRemove && (
                 <SectionHeaderAction
@@ -51,4 +63,12 @@ const styles = StyleSheet.create({
         borderBottomWidth: StyleSheet.hairlineWidth,
     },
     text: { flex: 1, minWidth: 0, gap: 2 },
+    value: { flexDirection: "row", alignItems: "center", gap: 8 },
+    valueText: { flexShrink: 1 },
+    swatch: {
+        width: 16,
+        height: 16,
+        borderRadius: 4,
+        borderWidth: StyleSheet.hairlineWidth,
+    },
 });

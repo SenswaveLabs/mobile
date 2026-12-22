@@ -209,7 +209,8 @@ test("empty differs from failure", async () => {
     notFound.component.flushEffects();
     await settle(notFound.component);
     assert.equal(notFound.value().automations.length, 0);
-    assert.equal(notFound.value().error, undefined);
+    assert.equal(notFound.value().error, "Couldn't load automations. Try again.");
+    assert.deepEqual(notFound.toasts, []);
 
     const malformed = mountAutomationListProvider(async () => ({
         isSuccess: true,
@@ -220,6 +221,26 @@ test("empty differs from failure", async () => {
     await settle(malformed.component);
     assert.equal(malformed.value().automations.length, 0);
     assert.ok(malformed.value().error);
+});
+
+test("404 after switching homes shows the read error and no stale items", async () => {
+    const mounted = mountAutomationListProvider(async (path) =>
+        path.endsWith("home-1")
+            ? response([automation("previous", "home-1")])
+            : { isSuccess: false, statusCode: 404 },
+    );
+    mounted.component.flushEffects();
+    await settle(mounted.component);
+    assert.equal(mounted.value().automations.length, 1);
+
+    mounted.homes.current = home("home-2", "Display");
+    mounted.component.render();
+    mounted.component.flushEffects();
+    await settle(mounted.component);
+
+    assert.equal(mounted.value().homeId, "home-2");
+    assert.equal(mounted.value().automations.length, 0);
+    assert.equal(mounted.value().error, "Couldn't load automations. Try again.");
 });
 
 test("one operation automation remains one visible list row", async () => {

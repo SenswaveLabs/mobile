@@ -4,9 +4,7 @@ import InputNumber from "@/components/common/InputNumber";
 import { OperationType } from "@/types/DeviceTypes";
 import { useWidgetDetails } from "@/contexts/custom/WidgetDetailsProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
-
-const INT32_MIN = -2147483648;
-const INT32_MAX = 2147483647;
+import { hasBoundedRange } from "@/utils/operationValue";
 
 interface Props {
     edit?: boolean;
@@ -21,20 +19,7 @@ const SliderForm: FC<Props> = ({ edit = false, disabled = false }) => {
     const { min, max } = widgetDetails.operation?.configuration ?? {};
     const integer = widgetDetails.operation?.type === "Integer";
     const span = max - min;
-    const rangeValid =
-        (integer || widgetDetails.operation?.type === "Number") &&
-        typeof min === "number" &&
-        typeof max === "number" &&
-        Number.isFinite(min) &&
-        Number.isFinite(max) &&
-        Number.isFinite(span) &&
-        min < max &&
-        (integer
-            ? Number.isInteger(min) &&
-              Number.isInteger(max) &&
-              min !== INT32_MIN &&
-              max !== INT32_MAX
-            : min !== -Number.MAX_VALUE && max !== Number.MAX_VALUE);
+    const rangeValid = !!widgetDetails.operation && hasBoundedRange(widgetDetails.operation);
     const [step, setStep] = useState<number | undefined>(widgetDetails.widget?.configuration?.step);
     const [stepError, setStepError] = useState("");
     const stepRef = useRef(step);

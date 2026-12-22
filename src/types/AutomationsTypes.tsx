@@ -1,10 +1,11 @@
 import { OperationType } from "@/types/DeviceTypes";
+import type { OperationValue } from "@/utils/operationValue";
 
 /** Backend condition types; a condition with another type is kept and shown as unsupported. */
 export type ConditionType = "Boolean" | "Number" | "Text" | "Option";
 export type ResultType = "Operation";
 /** A result sends exactly what its operation accepts: JSON true/false, a number, or text. */
-export type AutomationValue = string | number | boolean;
+export type AutomationValue = OperationValue;
 
 export type TriggerType = "Operation";
 
@@ -91,7 +92,7 @@ export type AutomationConditionDraft = AutomationConditionInput & { operationNam
 export interface AutomationResultInput {
     type: ResultType;
     operationId: string;
-    configuration: { value: AutomationValue };
+    configuration: { value: OperationValue };
 }
 
 export type AutomationResultDraft = AutomationResultInput & { operationName: string };
@@ -112,6 +113,9 @@ export interface CreateAutomationRequest {
 }
 
 export type PatchAutomationRequest = Partial<Pick<AutomationFormValues, "name" | "icon">>;
+
+export type PutAutomationConditionRequest = AutomationConditionInput;
+export type PutAutomationResultRequest = AutomationResultInput;
 
 export interface AutomationSession {
     token: string;

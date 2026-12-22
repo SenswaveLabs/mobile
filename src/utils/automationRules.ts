@@ -114,7 +114,8 @@ export const isHomeRunLimits = (value: unknown): value is HomeRunLimits | undefi
     value === undefined ||
     (isRecord(value) && isCount(value.runsToday) && isCount(value.runsPerDay));
 
-const quoted = (value: unknown) => (typeof value === "string" ? `"${value}"` : String(value));
+export const formatOperationValue = (value: unknown): string =>
+    value === true ? "True" : value === false ? "False" : String(value);
 
 /** One line that states when a saved or draft condition matches. */
 export const conditionSummary = (condition: AutomationConditionDto): string => {
@@ -122,26 +123,29 @@ export const conditionSummary = (condition: AutomationConditionDto): string => {
     const configuration = condition.configuration;
     switch (condition.type) {
         case "Boolean":
-            return configuration.value ? "Is on" : "Is off";
+            return `Is ${formatOperationValue(configuration.value)}`;
         case "Number":
             return `Between ${configuration.min} and ${configuration.max}`;
         case "Text":
             return `Equals ${configuration.value}`;
         case "Option":
-            return configuration.values.length === 1
-                ? `Is ${configuration.values[0]}`
-                : `Is one of ${configuration.values.join(", ")}`;
+            return `Is one of ${configuration.values.join(", ")}`;
         default:
             return "Unsupported condition";
     }
 };
 
-/** One line that states what a result sends; text is quoted so "5" and 5 differ. */
+/** The value a result sends, as shown after its operation name; a short note when unreadable. */
+const resultValueText = (result: AutomationResultDto): string =>
+    result.type === "Operation" && isAutomationResult(result)
+        ? formatOperationValue(result.configuration.value)
+        : resultSummary(result).toLowerCase();
+
+/** One line that states what a result sends. */
 export const resultSummary = (result: AutomationResultDto): string => {
     if (result.type !== "Operation") return "Unsupported result";
     if (!isAutomationResult(result)) return "Configuration unavailable";
-    const value = result.configuration.value;
-    return typeof value === "boolean" ? `Turns ${value ? "on" : "off"}` : `Sends ${quoted(value)}`;
+    return `Value: ${formatOperationValue(result.configuration.value)}`;
 };
 
 /** The request form of a condition, or undefined when it cannot be sent. */
@@ -183,25 +187,12 @@ export const toResultInput = (result: AutomationResultDto): AutomationResultInpu
           }
         : undefined;
 
-/**
- * Converts the entered text to the value an operation of this type accepts. Boolean and
- * Options values are chosen, not typed, so they never reach this function.
- */
-export const parseResultValue = (
-    operationType: string,
-    text: string,
-): { value: AutomationValue } | { error: string } => {
-    if (operationType === "Number" || operationType === "Integer") {
-        const number = text.trim() ? Number(text.trim()) : Number.NaN;
-        if (!Number.isFinite(number)) return { error: "Enter a number." };
-        if (operationType === "Integer" && !Number.isInteger(number))
-            return { error: "Enter a whole number." };
-        return { value: number };
-    }
-    return text.length > 0 ? { value: text } : { error: "Enter a value to send." };
-};
+/** A hex color a result sends, so the row can show a swatch; undefined for other values. */
+export const hexColor = (value: unknown): string | undefined =>
+    typeof value === "string" && /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(value)
+        ? value
+        : undefined;
 
-/** "3 of 20 runs today", for an automation or a whole home. */
 export const runsTodayText = (limits: { runsToday: number; runsPerDay: number }): string =>
     `${limits.runsToday} of ${limits.runsPerDay} runs today`;
 
@@ -255,7 +246,7 @@ export const ruleSummary = (rules: {
         results.length === 0
             ? "No result yet"
             : results.length === 1
-              ? `${results[0].operationName || "1 result"}: ${resultSummary(results[0]).toLowerCase()}`
+              ? `${results[0].operationName || "1 result"}: ${resultValueText(results[0])}`
               : `${results.length} results`;
     return { when, if: condition, then };
 };
