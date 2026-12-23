@@ -25,8 +25,18 @@ import {
     AutomationFormValues,
     PatchAutomationRequest,
 } from "@/types/AutomationsTypes";
-import { isConditionDto, isResultDto } from "@/utils/automationValues";
-import { CircleAlert } from "lucide-react-native";
+import ConfirmDialog from "@/components/common/ConfirmDialog";
+import {
+    AutomationChildKind,
+    automationErrorMessage,
+    childCollection,
+    isAutomationConditionList,
+    isAutomationResultList,
+    isAutomationTriggerList,
+    isRunLimits,
+    isLastTriggered,
+} from "@/utils/automationRules";
+import { CircleAlert, TriangleAlert } from "lucide-react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import React, { FC, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Modal as NativeModal, ScrollView, StyleSheet, View } from "react-native";
@@ -49,12 +59,19 @@ const isAutomation = (value: unknown, id: string, homeId: string): value is Auto
     value.homeId === homeId &&
     typeof value.name === "string" &&
     typeof value.icon === "string" &&
-    (value.conditionConnector === "And" || value.conditionConnector === "Or") &&
     typeof value.isEnabled === "boolean" &&
-    (value.conditions === undefined ||
-        (Array.isArray(value.conditions) && value.conditions.every(isConditionDto))) &&
-    (value.results === undefined ||
-        (Array.isArray(value.results) && value.results.every(isResultDto)));
+    isAutomationTriggerList(value.triggers) &&
+    isLastTriggered(value.lastTriggeredAtUtc) &&
+    isRunLimits(value.runLimits) &&
+    isAutomationConditionList(value.conditions) &&
+    isAutomationResultList(value.results);
+
+interface ChildTarget extends DetailVisit {
+    kind: AutomationChildKind;
+    childId: string;
+}
+
+const lastTrigger = "Add another trigger before you remove this one.";
 
 const Details: FC = () => {
     const params = useLocalSearchParams<{ automationId?: string | string[] }>();
@@ -90,6 +107,7 @@ const Details: FC = () => {
     const [pending, setPending] = useState(false);
     const [accepted, setAccepted] = useState(false);
     const [deleteVisit, setDeleteVisit] = useState<DetailVisit>();
+    const [childTarget, setChildTarget] = useState<ChildTarget>();
     const dialogHost = useId();
     const savedRef = useRef<AutomationFormValues | undefined>(undefined);
     const tokenRef = useRef("");
@@ -211,7 +229,6 @@ const Details: FC = () => {
             const values: AutomationFormValues = {
                 name: content.name,
                 icon: content.icon,
-                conditionConnector: content.conditionConnector,
                 isEnabled: content.isEnabled,
             };
             tokenRef.current = token;
@@ -277,13 +294,15 @@ const Details: FC = () => {
                 focused.current = false;
                 focusVersion.current++;
                 setDeleteVisit(undefined);
+                setChildTarget(undefined);
             };
         }, [returnAfterDelete]),
     );
 
     useEffect(() => {
-        if (!isOwner) setDeleteVisit(undefined);
-    }, [isOwner]);
+        if (!canManage) setDeleteVisit(undefined);
+        if (!canManage) setChildTarget(undefined);
+    }, [canManage]);
 
     const save = async (values: AutomationFormValues) => {
         const current = detailsRef.current;
@@ -317,8 +336,6 @@ const Details: FC = () => {
         const metadata: PatchAutomationRequest = {};
         if (values.name.trim() !== baseline.name) metadata.name = values.name.trim();
         if (values.icon !== baseline.icon) metadata.icon = values.icon;
-        if (values.conditionConnector !== baseline.conditionConnector)
-            metadata.conditionConnector = values.conditionConnector;
         const stateChanged = values.isEnabled !== baseline.isEnabled;
         if (!stateChanged && Object.keys(metadata).length === 0) return;
 
@@ -370,12 +387,13 @@ const Details: FC = () => {
                     metadata,
                 );
                 if (!response.isSuccess) {
-                    if (currentVisit(current.id, homeId, token))
-                        setActionError(
-                            stateAccepted
-                                ? "State saved, but other changes were not. Try again."
-                                : "Couldn't save automation changes. Try again.",
-                        );
+                    const message = await automationErrorMessage(
+                        response,
+                        stateAccepted
+                            ? "State saved, but other changes were not. Try again."
+                            : "Couldn't save automation changes. Try again.",
+                    );
+                    if (currentVisit(current.id, homeId, token)) setActionError(message);
                     return;
                 }
                 acceptedValues = { ...acceptedValues, ...metadata };
@@ -421,7 +439,8 @@ const Details: FC = () => {
             writeLock.current ||
             pendingRef.current ||
             !focused.current ||
-            homesRef.current.current?.isOwner !== true ||
+            (homesRef.current.current?.isOwner !== true &&
+                homesRef.current.current?.canManage !== true) ||
             !current ||
             current.id !== visit.id ||
             homeId !== visit.homeId ||
@@ -460,13 +479,85 @@ const Details: FC = () => {
         if (deletionAccepted.current === visit) await returnAfterDelete(visit);
     };
 
+    const canManageNow = () =>
+        homesRef.current.current?.isOwner === true || homesRef.current.current?.canManage === true;
+
+    const openChildRemoval = (kind: AutomationChildKind, childId: string) => {
+        const current = detailsRef.current;
+        const homeId = homeIdRef.current;
+        const token = tokenRef.current;
+        if (
+            !childId ||
+            writeLock.current ||
+            deletionAccepted.current ||
+            !focused.current ||
+            !canManageNow() ||
+            !current ||
+            !homeId ||
+            !token ||
+            !currentVisit(current.id, homeId, token)
+        )
+            return;
+        setChildTarget({ id: current.id, homeId, token, kind, childId });
+    };
+
+    const removeChild = async (target: ChildTarget) => {
+        const current = detailsRef.current;
+        if (
+            writeLock.current ||
+            pendingRef.current ||
+            deletionAccepted.current ||
+            !focused.current ||
+            !canManageNow() ||
+            !current ||
+            current.id !== target.id ||
+            tokenRef.current !== target.token ||
+            !currentVisit(target.id, target.homeId, target.token)
+        )
+            return;
+
+        activeWrite.current = target;
+        writeLock.current = true;
+        pendingRef.current = true;
+        setPending(true);
+        setActionError("");
+        const sameVisit = () => currentVisit(target.id, target.homeId, target.token);
+        const failure = `Couldn't remove this ${target.kind}. Try again.`;
+        let removed = false;
+        try {
+            const response = await httpRef.current.delete(
+                `${automationUrl}${childCollection[target.kind]}/${encodeURIComponent(target.childId)}`,
+            );
+            // 404: someone else already removed it, so the row is stale either way.
+            if (response.isSuccess || response.statusCode === 404) removed = true;
+            else if (sameVisit())
+                setActionError(
+                    target.kind === "trigger" && response.statusCode === 400
+                        ? lastTrigger
+                        : failure,
+                );
+        } catch {
+            if (sameVisit()) setActionError(failure);
+        } finally {
+            releaseWrite(target);
+        }
+        if (!removed || !sameVisit()) return;
+        automationRef.current.removeSavedChild(target.token, target.kind, target.childId);
+        try {
+            await automationsRef.current.refresh(target.homeId);
+        } catch {
+            // The removal was accepted; the list refreshes again on its next visit.
+        }
+    };
+
     const openDeleteConfirmation = () => {
         const current = detailsRef.current;
         const homeId = homeIdRef.current;
         const token = tokenRef.current;
         if (
             !focused.current ||
-            homesRef.current.current?.isOwner !== true ||
+            (homesRef.current.current?.isOwner !== true &&
+                homesRef.current.current?.canManage !== true) ||
             !current ||
             !homeId ||
             !token ||
@@ -479,14 +570,14 @@ const Details: FC = () => {
     const deleteDialogOpen =
         !!deleteVisit &&
         focused.current &&
-        isOwner &&
+        canManage &&
         currentVisit(deleteVisit.id, deleteVisit.homeId, deleteVisit.token);
 
     const ownerFooter =
-        isOwner && !accepted ? (
+        canManage && !accepted ? (
             <ContentSection
                 title="Delete automation"
-                helper="Delete this automation and all its conditions and results."
+                helper="Delete this automation and all its triggers, conditions and results."
                 separated
                 actions={
                     <>
@@ -513,6 +604,30 @@ const Details: FC = () => {
                     </>
                 }
             />
+        ) : undefined;
+
+    const childDialogOpen =
+        !!childTarget &&
+        focused.current &&
+        canManage &&
+        currentVisit(childTarget.id, childTarget.homeId, childTarget.token);
+    const childKind = childTarget?.kind ?? "trigger";
+
+    // Automations saved before triggers existed have none and never run.
+    const session = automation.session;
+    const noTriggerAlert =
+        !accepted && session?.token === sessionToken && session.triggers.length === 0 ? (
+            <Alert
+                icon={TriangleAlert}
+                variant="destructive"
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite">
+                <AlertDescription>
+                    {canManage
+                        ? "This automation has no trigger, so it never runs. Add a trigger."
+                        : "This automation has no trigger, so it never runs."}
+                </AlertDescription>
+            </Alert>
         ) : undefined;
 
     const currentHomeId = homeIdRef.current;
@@ -577,6 +692,18 @@ const Details: FC = () => {
                     kind="Automation"
                     context={[details?.isEnabled ? "Enabled" : "Disabled"]}
                 />
+                <ConfirmDialog
+                    visible={childDialogOpen}
+                    title={`Remove this ${childKind}?`}
+                    content="You can add another one afterwards. This action cannot be undone."
+                    confirmLabel={`Remove ${childKind}`}
+                    onConfirm={() => {
+                        const target = childTarget;
+                        setChildTarget(undefined);
+                        if (target) void removeChild(target);
+                    }}
+                    onCancel={() => setChildTarget(undefined)}
+                />
                 <NativeModal
                     visible={deleteDialogOpen}
                     transparent
@@ -595,8 +722,8 @@ const Details: FC = () => {
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete this automation?</AlertDialogTitle>
                             <AlertDialogDescription>
-                                This also deletes all conditions and results. This action cannot be
-                                undone.
+                                This also deletes its triggers, conditions and results. This action
+                                cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                     </ScrollView>
@@ -631,11 +758,15 @@ const Details: FC = () => {
                     sessionToken={sessionToken}
                     initialValues={initialValues}
                     readOnly={!canManage}
-                    canAddChildren={isOwner}
+                    canAddChildren={canManage}
                     pending={pending}
                     accepted={accepted}
                     actionError={actionError}
                     footer={ownerFooter}
+                    notice={noTriggerAlert}
+                    lastTriggeredAtUtc={details?.lastTriggeredAtUtc}
+                    runLimits={details?.runLimits}
+                    onRemoveSavedChild={canManage && !accepted ? openChildRemoval : undefined}
                     onSubmit={save}
                 />
             </View>

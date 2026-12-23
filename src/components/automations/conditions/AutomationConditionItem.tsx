@@ -3,7 +3,7 @@ import SectionHeaderAction from "@/components/common/SectionHeaderAction";
 import Text from "@/components/common/Text";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { AutomationConditionDto } from "@/types/AutomationsTypes";
-import { conditionSummary } from "@/utils/automationValues";
+import { conditionSummary } from "@/utils/automationRules";
 import React, { FC } from "react";
 import { StyleSheet, View } from "react-native";
 

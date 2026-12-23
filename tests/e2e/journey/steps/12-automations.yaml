@@ -68,9 +68,25 @@ appId: com.develite.senswave
     visible: "No automations yet. Add one to get started."
     timeout: 20000
 - tapOn: "Add automation"
+- assertVisible: "Create an automation for .*"
 - tapOn: "Name"
 - inputText: "E2E Automation"
 - tapOn: "Create an automation for .*"
+- scrollUntilVisible:
+    element: "Next"
+- tapOn: "Next"
+
+# Each step checks only its own tab: a trigger is required, conditions are not.
+- assertVisible: "No triggers yet."
+- tapOn: "Next"
+- assertVisible: "Add at least one trigger."
+- runFlow:
+    file: ../common/add-trigger.yaml
+    env:
+        OPERATION: E2E Switch
+- assertNotVisible: "Add at least one trigger."
+- tapOn: "Next"
+- assertVisible: "No conditions. This automation runs every time a trigger changes."
 
 # Conditions: one of each type.
 - tapOn: "Add condition"
@@ -145,7 +161,9 @@ appId: com.develite.senswave
 
 # Results: one of each value control.
 - scrollUntilVisible:
-    element: "Add result"
+    element: "Next"
+- tapOn: "Next"
+- assertVisible: "No results yet."
 - tapOn: "Add result"
 - runFlow:
     file: ../common/choose-automation-operation.yaml
@@ -255,14 +273,22 @@ appId: com.develite.senswave
     commands:
         - tapOn: "E2E Automation, .*"
         - extendedWaitUntil:
-              visible: "Is True"
+              visible: "When: E2E Switch changes"
               timeout: 10000
+# Details keep each part of the rule on its own tab; Overview sums them up.
+- assertVisible: "If: 4 conditions, all must match"
+- assertVisible: "Then: 5 results"
+- assertVisible: "0 of .* runs today.*"
+- assertVisible: "Has not run yet"
+- tapOn: "Conditions"
+- assertVisible: "Is True"
 - scrollUntilVisible:
     element: "Between 5 and 10"
 - scrollUntilVisible:
     element: "Is one of Eco, Comfort"
 - scrollUntilVisible:
     element: "Equals ready"
+- tapOn: "Results"
 - scrollUntilVisible:
     element: "Value: True"
 - scrollUntilVisible:
@@ -289,7 +315,24 @@ appId: com.develite.senswave
         KIND: result
         SUMMARY: "Value: hello"
 
-- tapOn: "Details"
+- tapOn: "Triggers"
+# An automation keeps at least one trigger.
+- assertVisible: "Add another trigger before you remove this one."
+- assertNotVisible: "Remove E2E Switch trigger"
+- runFlow:
+    file: ../common/add-trigger.yaml
+    env:
+        OPERATION: E2E Online
+- tapOn: "Remove E2E Switch trigger"
+- assertVisible: "Remove this trigger?"
+- tapOn: "Remove trigger"
+- extendedWaitUntil:
+    notVisible: "E2E Switch"
+    timeout: 20000
+- assertVisible: "E2E Online"
+- assertVisible: "Add another trigger before you remove this one."
+
+- tapOn: "Overview"
 - scrollUntilVisible:
     element:
         text: "Delete automation"

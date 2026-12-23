@@ -8,6 +8,8 @@ export interface TabBarItem<T extends string> {
     label: string;
     /** Relative width; long labels get more room. */
     grow?: number;
+    /** Spoken name, when the label carries a visual marker. */
+    accessibilityLabel?: string;
 }
 
 interface TabBarProps<T extends string> {
@@ -35,6 +37,7 @@ function TabBar<T extends string>({ items, value, onChange, accessibilityLabel }
                         key={item.key}
                         cssInterop={false}
                         accessibilityRole="tab"
+                        accessibilityLabel={item.accessibilityLabel}
                         accessibilityState={{ selected }}
                         onPress={() => {
                             if (!selected) select(item.key);

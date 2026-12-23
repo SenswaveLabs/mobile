@@ -81,7 +81,7 @@ order in one session, because each needs the data of the steps before it:
 | `09-widget-command` | turns the widget on |
 | `10-tile` | sets a switch tile, which shows the new value on the home screen |
 | `11-presence` | sets presence; the device shows as inactive because nothing reports it |
-| `12-automations` | creates Options, Text, Hex color and limited Integer operations, then an automation with a condition and a result of each value type; checks the validation messages and the saved values, adds a result to the saved automation and deletes it |
+| `12-automations` | creates Options, Text, Hex color and limited Integer operations, then an automation through the Overview, Triggers, Conditions and Results steps with a condition and a result of each value type; checks the validation messages and the saved values, adds a second trigger and removes the first, adds a result to the saved automation and deletes it |
 | `13-delete` | deletes the home with its contents, then the data source |
 
 **Test data.** The backend limits each account, for example to two data sources and four

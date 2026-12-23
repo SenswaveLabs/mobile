@@ -276,6 +276,14 @@ function InternalLayout() {
             />
 
             <Stack.Screen
+                name="automation/triggers/add"
+                options={{
+                    headerShown: true,
+                    header: () => <DefaultHeader titlePrefix="Add trigger" variant="brand" />,
+                }}
+            />
+
+            <Stack.Screen
                 name="automation/conditions/add"
                 options={{
                     headerShown: true,

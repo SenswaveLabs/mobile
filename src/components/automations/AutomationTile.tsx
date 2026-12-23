@@ -11,6 +11,10 @@ interface AutomationTileProps {
     automationIcon: string;
     automationName: string;
     automationIsEnabled?: boolean;
+    /** False when the automation has no trigger and therefore never runs. */
+    hasTrigger?: boolean;
+    /** True when the automation used all its runs for today. */
+    limitReached?: boolean;
 
     isPressDisabled: boolean;
     variant?: "list" | "grid";
@@ -25,6 +29,8 @@ const AutomationTile: FC<AutomationTileProps> = ({
     automationIcon,
     automationName,
     automationIsEnabled,
+    hasTrigger = true,
+    limitReached = false,
     isPressDisabled,
     variant = "list",
     separator = false,
@@ -35,6 +41,13 @@ const AutomationTile: FC<AutomationTileProps> = ({
     const router = useRouter();
     const enabled = automationIsEnabled === true;
     const statusLabel = enabled ? "Enabled" : "Disabled";
+    // The switch still shows the state; the text names the reason nothing happens.
+    const problem = !hasTrigger
+        ? "No trigger"
+        : enabled && limitReached
+          ? "Daily limit reached"
+          : undefined;
+    const visibleStatus = problem ?? statusLabel;
 
     const { width, fontScale } = useWindowDimensions();
 
@@ -59,11 +72,17 @@ const AutomationTile: FC<AutomationTileProps> = ({
             <View
                 style={[
                     styles.statusDot,
-                    { backgroundColor: enabled ? colors.success : colors.authMuted },
+                    {
+                        backgroundColor: problem
+                            ? colors.error
+                            : enabled
+                              ? colors.success
+                              : colors.authMuted,
+                    },
                 ]}
             />
             <NativeText style={[styles.statusText, { color: colors.authMuted }]}>
-                {statusLabel}
+                {visibleStatus}
             </NativeText>
         </View>
     );
@@ -86,7 +105,11 @@ const AutomationTile: FC<AutomationTileProps> = ({
             <Pressable
                 cssInterop={false}
                 accessibilityRole="button"
-                accessibilityLabel={`${automationName}, ${statusLabel}`}
+                accessibilityLabel={
+                    problem
+                        ? `${automationName}, ${statusLabel}, ${problem}`
+                        : `${automationName}, ${statusLabel}`
+                }
                 disabled={isPressDisabled}
                 onPress={onPress}
                 style={({ pressed }) => [

@@ -6,7 +6,8 @@ import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useAutomation } from "@/contexts/custom/AutomationProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
-import { AutomationResultDraft, PutAutomationResultRequest } from "@/types/AutomationsTypes";
+import { AutomationResultDraft } from "@/types/AutomationsTypes";
+import { automationErrorMessage, toResultInput } from "@/utils/automationRules";
 import { CircleAlert } from "lucide-react-native";
 import React, { FC, useCallback, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -83,11 +84,9 @@ const AddAutomationResult: FC = () => {
         return !!(
             focused.current === identity &&
             isCurrentVisit() &&
-            (automationIdProvided
-                ? currentHome?.isOwner === true
-                : currentHome?.isOwner === true || currentHome?.canManage === true)
+            (currentHome?.isOwner === true || currentHome?.canManage === true)
         );
-    }, [automationIdProvided, identity, isCurrentVisit]);
+    }, [identity, isCurrentVisit]);
     const setVisitError = useCallback(
         (value: string) => {
             errorIdentity.current = identity;
@@ -163,18 +162,21 @@ const AddAutomationResult: FC = () => {
                 return;
             }
 
-            const body: PutAutomationResultRequest = {
-                type: value.type,
-                operationId: value.operationId,
-                configuration: value.configuration,
-            };
+            const body = toResultInput(value);
+            if (!body) {
+                setVisitError("This result is invalid. Check its value.");
+                return;
+            }
             const response = await httpRef.current.put(
                 `${automationResultUrl}/${automationId}`,
                 body,
             );
             if (!response.isSuccess) {
-                if (focused.current === identity && isCurrentVisit())
-                    setVisitError("Couldn't add this result. Try again.");
+                const message = await automationErrorMessage(
+                    response,
+                    "Couldn't add this result. Try again.",
+                );
+                if (focused.current === identity && isCurrentVisit()) setVisitError(message);
                 return;
             }
             if (!isCurrentVisit()) return;
@@ -209,10 +211,7 @@ const AddAutomationResult: FC = () => {
 
     const currentSession = isCurrentVisit();
     const canEdit =
-        currentSession &&
-        (automationIdProvided
-            ? homes.current?.isOwner === true
-            : homes.current?.isOwner === true || homes.current?.canManage === true);
+        currentSession && (homes.current?.isOwner === true || homes.current?.canManage === true);
     const acceptedForVisit = accepted && acceptedIdentity.current === identity;
     const routePending = pending && pendingIdentity.current === identity;
     const routeError = errorIdentity.current === identity ? actionError : "";

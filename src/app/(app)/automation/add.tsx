@@ -7,32 +7,19 @@ import { useAutomation } from "@/contexts/custom/AutomationProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import {
-    AutomationConditionDto,
     AutomationConditionInput,
     AutomationFormValues,
     AutomationResultInput,
+    AutomationTriggerInput,
     CreateAutomationRequest,
 } from "@/types/AutomationsTypes";
-import { isConditionDto } from "@/utils/automationValues";
+import { automationErrorMessage, toConditionInput, toResultInput } from "@/utils/automationRules";
 import { CircleAlert } from "lucide-react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 const automationUrl = "v1/automations/";
-
-const toConditionInput = (
-    condition: AutomationConditionDto,
-): AutomationConditionInput | undefined => {
-    if (!isConditionDto(condition)) return undefined;
-    if (
-        condition.type === "Number" &&
-        !(Number(condition.configuration.min) < Number(condition.configuration.max))
-    )
-        return undefined;
-    const { operationId, type, configuration } = condition;
-    return { operationId, type, configuration } as AutomationConditionInput;
-};
 
 const Add: FC = () => {
     const httpClient = useHttpClient();
@@ -59,12 +46,7 @@ const Add: FC = () => {
     const returning = useRef(false);
     const canManage = homes.current?.isOwner === true || homes.current?.canManage === true;
     const initialValues = useMemo<AutomationFormValues>(
-        () => ({
-            name: "",
-            icon: "flash-outline",
-            conditionConnector: "And",
-            isEnabled: true,
-        }),
+        () => ({ name: "", icon: "flash-outline", isEnabled: true }),
         [],
     );
 
@@ -162,17 +144,34 @@ const Add: FC = () => {
             }
             conditions.push(input);
         }
+        const results: AutomationResultInput[] = [];
+        for (const result of current.results) {
+            const input = toResultInput(result);
+            if (!input) {
+                if (validVisit()) setActionError("One or more results are invalid.");
+                return;
+            }
+            results.push(input);
+        }
+        const triggers: AutomationTriggerInput[] = [];
+        for (const trigger of current.triggers) {
+            if (trigger.type !== "Operation" || !trigger.operationId) {
+                if (validVisit()) setActionError("One or more triggers are invalid.");
+                return;
+            }
+            triggers.push({
+                type: "Operation",
+                operationId: trigger.operationId,
+                configuration: {},
+            });
+        }
         const body: CreateAutomationRequest = {
             homeId,
             name: values.name.trim(),
             icon: values.icon,
-            conditionConnector: values.conditionConnector,
+            triggers,
             conditions,
-            results: current.results.map(({ type, operationId, configuration }) => ({
-                type,
-                operationId,
-                configuration,
-            })) as AutomationResultInput[],
+            results,
         };
 
         lock.current = true;
@@ -189,7 +188,11 @@ const Add: FC = () => {
                 return;
             const response = await httpClient.post(automationUrl, body);
             if (!response.isSuccess) {
-                if (validVisit()) setActionError("Couldn't create this automation. Try again.");
+                const message = await automationErrorMessage(
+                    response,
+                    "Couldn't create this automation. Try again.",
+                );
+                if (validVisit()) setActionError(message);
                 return;
             }
 

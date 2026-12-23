@@ -10,7 +10,15 @@ import React, {
 import { useHttpClient } from "../HttpClientProvider";
 import { useHomes } from "../domain/HomeProvider";
 import { ListResponse } from "@/utils/httpClient";
-import { AutomationDto } from "@/types/AutomationsTypes";
+import { AutomationDto, HomeRunLimits } from "@/types/AutomationsTypes";
+import {
+    isAutomationConditionList,
+    isAutomationResultList,
+    isAutomationTriggerList,
+    isHomeRunLimits,
+    isLastTriggered,
+    isRunLimits,
+} from "@/utils/automationRules";
 
 const AutomationListUrl: string = "v1/automations/display?homeId=";
 const loadError = "Couldn't load automations. Try again.";
@@ -18,6 +26,8 @@ const loadError = "Couldn't load automations. Try again.";
 interface AutomationListContextProps {
     homeId?: string;
     automations: AutomationDto[];
+    /** Runs of the whole home today; missing until the list has loaded. */
+    homeRunLimits?: HomeRunLimits;
     loading: boolean;
     error?: string;
     refresh(expectedHomeId?: string): Promise<boolean>;
@@ -26,6 +36,7 @@ interface AutomationListContextProps {
 interface AutomationListState {
     homeId?: string;
     automations: AutomationDto[];
+    homeRunLimits?: HomeRunLimits;
     loading: boolean;
     error?: string;
 }
@@ -63,15 +74,19 @@ const AutomationListProvider: FC<PropsWithChildren> = ({ children }) => {
         setState((previous) => ({
             homeId: currentHomeId,
             automations: previous.homeId === currentHomeId ? previous.automations : [],
+            homeRunLimits: previous.homeId === currentHomeId ? previous.homeRunLimits : undefined,
             loading: true,
         }));
 
         try {
             const response = await httpClient.get(AutomationListUrl + currentHomeId);
             if (!response.isSuccess || !response.response) throw new Error(loadError);
-            const payload = (await response.response.json()) as ListResponse<AutomationDto>;
+            const payload = (await response.response.json()) as ListResponse<AutomationDto> & {
+                homeRunLimits?: unknown;
+            };
             if (
                 !Array.isArray(payload?.items) ||
+                !isHomeRunLimits(payload.homeRunLimits) ||
                 !payload.items.every((item) => {
                     if (!item || typeof item !== "object") return false;
                     return (
@@ -80,21 +95,25 @@ const AutomationListProvider: FC<PropsWithChildren> = ({ children }) => {
                         item.homeId === currentHomeId &&
                         typeof item.name === "string" &&
                         typeof item.icon === "string" &&
-                        (item.conditionConnector === "And" || item.conditionConnector === "Or") &&
                         typeof item.isEnabled === "boolean" &&
-                        (item.conditions === undefined || Array.isArray(item.conditions)) &&
-                        (item.results === undefined || Array.isArray(item.results))
+                        isAutomationTriggerList(item.triggers) &&
+                        isLastTriggered(item.lastTriggeredAtUtc) &&
+                        isRunLimits(item.runLimits) &&
+                        isAutomationConditionList(item.conditions) &&
+                        isAutomationResultList(item.results)
                     );
                 })
             )
                 throw new Error(loadError);
             const items = payload.items;
+            const homeRunLimits = payload.homeRunLimits as HomeRunLimits | undefined;
 
             if (!isCurrent()) return false;
             setState((previous) => ({
                 ...previous,
                 homeId: currentHomeId,
                 automations: items,
+                homeRunLimits,
                 error: undefined,
             }));
             return true;
@@ -123,6 +142,7 @@ const AutomationListProvider: FC<PropsWithChildren> = ({ children }) => {
             value={{
                 homeId,
                 automations: state.homeId === homeId ? state.automations : [],
+                homeRunLimits: state.homeId === homeId ? state.homeRunLimits : undefined,
                 loading: Boolean(homeId) && (state.homeId !== homeId || state.loading),
                 error: state.homeId === homeId ? state.error : undefined,
                 refresh,
