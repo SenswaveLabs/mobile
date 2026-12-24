@@ -163,7 +163,9 @@ Result.success<T>(data) / Result.failure<T>("message") / Result.failureWithData<
 - Returns `HttpResponse`: `{ isSuccess, statusCode, response }`.
 - 15s request timeout.
 - **401** → auto token refresh, retry once with new token.
-- **403** → logout (`LegalMiddleware`: user has not accepted latest Terms/Privacy).
+- **403** with the problem `type` `https://senswave.com/docs/errors/forbidden/consents` → logout
+  (`LegalMiddleware`: user has not accepted latest Terms/Privacy). Any other 403 means that the user
+  sees the resource but lacks the right for the action; the caller handles it like other failures.
 - Path prefix `/api/v1/...` or `/api/v2/...`, built by `ConfigurationProvider.getApiUrl`.
 - Use the v2 endpoint where one exists. A v2 list answers 200 with no items when it is empty, so
   404 is a read error. The v1 lists of operations, rooms and home sharings do the same.
@@ -372,7 +374,7 @@ clients expect string arrays and reject the object catalogs.
 1. Login → redirect `/consents`.
 2. Fetch `v1/users` → check `hasActiveConsent`.
 3. False → show Terms + Privacy → `POST v1/users/consents`.
-4. Any 403 → logout (consent expired/revoked).
+4. A 403 of the consent type → logout (consent expired/revoked).
 5. Legal docs served versioned from API (summary + full markdown).
 
 The confirmation link accepts one nonempty scalar `userId` and `code`. Treat the
