@@ -74,38 +74,28 @@ function mountOperationTile({ id = "operation-a", deviceId = "device-a" } = {}) 
     return { tile, navigation };
 }
 
+const widgetsPath = (page = 1) =>
+    `v2/devices/widgets/display?deviceId=device-a&page=${page}&pageSize=100`;
+const ok = (body) => ({ isSuccess: true, statusCode: 200, response: { json: async () => body } });
+const operationA = { id: "operation-a", name: "Living room", type: "Boolean" };
+const widgetA = {
+    id: "widget-a",
+    operationId: "operation-a",
+    name: "Ceiling light",
+    type: "Switch",
+    enabled: true,
+};
+
 function mountWidgetList({
     deviceId = "device-a",
     providerDeviceId = "device-b",
     canManage = true,
-    results,
+    getWidgets = async () => ok({ items: [widgetA], operations: [operationA], totalCount: 1 }),
     excludedWidgetIds = [],
     onSelect = async () => {},
 } = {}) {
     const requests = [];
     const navigation = [];
-    const queuedResults = results ?? [
-        {
-            isSuccess: true,
-            response: {
-                json: async () => ({
-                    items: [
-                        {
-                            operation: { id: "operation-a", name: "Living room", type: "Boolean" },
-                            widgets: [
-                                {
-                                    id: "widget-a",
-                                    name: "Ceiling light",
-                                    type: "Switch",
-                                    enabled: true,
-                                },
-                            ],
-                        },
-                    ],
-                }),
-            },
-        },
-    ];
     let focusEffect;
     const component = mountNativeComponent("src/components/device/widgets/WidgetList.tsx", {
         props: {
@@ -144,32 +134,7 @@ function mountWidgetList({
                 useHttpClient: () => ({
                     get: async (path) => {
                         requests.push(path);
-                        return (
-                            queuedResults.shift() ?? {
-                                isSuccess: true,
-                                response: {
-                                    json: async () => ({
-                                        items: [
-                                            {
-                                                operation: {
-                                                    id: "operation-a",
-                                                    name: "Living room",
-                                                    type: "Boolean",
-                                                },
-                                                widgets: [
-                                                    {
-                                                        id: "widget-a",
-                                                        name: "Ceiling light",
-                                                        type: "Switch",
-                                                        enabled: true,
-                                                    },
-                                                ],
-                                            },
-                                        ],
-                                    }),
-                                },
-                            }
-                        );
+                        return getWidgets(path);
                     },
                 }),
             },
@@ -237,7 +202,7 @@ test("picker reads the captured device and disables operation navigation", async
     const list = mountWidgetList();
     await list.load();
 
-    assert.deepEqual(list.requests, ["v1/devices/widgets/display?deviceId=device-a"]);
+    assert.deepEqual(list.requests, [widgetsPath()]);
     const section = list.sectionList().props.sections[0];
     const header = list.sectionList().props.renderSectionHeader({ section });
     const operation = list.component.elements(header).find((node) => node.type === "OperationTile");
@@ -287,57 +252,91 @@ test("Display gets no widget-definition add action", async () => {
 });
 
 test("picker distinguishes a failed widget read from an empty device", async () => {
-    const failed = mountWidgetList({
-        results: [{ isSuccess: false, statusCode: 503 }],
-    });
-    await failed.load();
-    assert.match(failed.component.text(), /Couldn't load widgets\. Try again\./);
-    assert.equal(failed.sectionList(), undefined);
+    const unavailable = async () => ({ isSuccess: false, statusCode: 503 });
+    const missing = async () => ({ isSuccess: false, statusCode: 404 });
+    for (const reads of [
+        { getWidgets: unavailable },
+        { getWidgets: missing },
+        { getWidgets: async () => ok({ items: [widgetA], totalCount: 1 }) },
+        { getWidgets: async () => ok({ items: [widgetA], operations: [operationA] }) },
+        {
+            getWidgets: async () =>
+                ok({ items: [{ id: "widget-a" }], operations: [operationA], totalCount: 1 }),
+        },
+    ]) {
+        const failed = mountWidgetList(reads);
+        await failed.load();
+        assert.match(failed.component.text(), /Couldn't load widgets\. Try again\./);
+        assert.equal(failed.sectionList(), undefined);
+    }
 
     const empty = mountWidgetList({
-        results: [
-            {
-                isSuccess: true,
-                response: { json: async () => ({ items: [] }) },
-            },
-        ],
+        getWidgets: async () => ok({ items: [], operations: [], totalCount: 0 }),
     });
     await empty.load();
     assert.match(empty.component.text(), /No widgets available\./);
     assert.equal(empty.component.text().includes("Couldn't load widgets"), false);
 });
 
-test("picker retries a failed read locally", async () => {
+test("an operation without widgets keeps its section and its Add widget action", async () => {
     const list = mountWidgetList({
-        results: [
-            { isSuccess: false, statusCode: 503 },
-            {
-                isSuccess: true,
-                response: {
-                    json: async () => ({
-                        items: [
-                            {
-                                operation: {
-                                    id: "operation-a",
-                                    name: "Living room",
-                                    type: "Boolean",
-                                },
-                                widgets: [
-                                    {
-                                        id: "widget-a",
-                                        name: "Ceiling light",
-                                        type: "Switch",
-                                        enabled: true,
-                                    },
-                                ],
-                            },
-                        ],
-                    }),
-                },
-            },
-        ],
+        getWidgets: async () =>
+            ok({
+                items: [widgetA],
+                operations: [operationA, { id: "operation-b", name: "Kitchen", type: "Number" }],
+                totalCount: 1,
+            }),
     });
     await list.load();
+    const sections = list.sectionList().props.sections;
+
+    assert.deepEqual(
+        Array.from(sections, (section) => [section.operation.id, section.data[0].id]),
+        [
+            ["operation-a", "widget-a"],
+            ["operation-b", ""],
+        ],
+    );
+    assert.equal(sections[1].data[0].empty, true);
+    const header = list.sectionList().props.renderSectionHeader({ section: sections[1] });
+    list.component
+        .elements(header)
+        .find((node) => node.type === "Pressable")
+        .props.onPress();
+    assert.equal(list.navigation[0].params.operationId, "operation-b");
+});
+
+test("picker reads every page of widgets", async () => {
+    const widgets = Array.from({ length: 101 }, (_, index) => ({
+        ...widgetA,
+        id: `widget-${index}`,
+    }));
+    const list = mountWidgetList({
+        getWidgets: async (path) => {
+            const page = Number(new URL(path, "https://senswave.test").searchParams.get("page"));
+            return ok({
+                items: widgets.slice((page - 1) * 100, page * 100),
+                operations: [operationA],
+                totalCount: 101,
+            });
+        },
+    });
+    await list.load();
+
+    assert.deepEqual(list.requests, [widgetsPath(1), widgetsPath(2)]);
+    assert.equal(list.sectionList().props.sections[0].data.length, 101);
+});
+
+test("picker retries a failed read locally", async () => {
+    let available = false;
+    const list = mountWidgetList({
+        getWidgets: async () =>
+            available
+                ? ok({ items: [widgetA], operations: [operationA], totalCount: 1 })
+                : { isSuccess: false, statusCode: 503 },
+    });
+    await list.load();
+    available = true;
     const retry = list.component
         .elements()
         .find((node) => node.type === "Button" && node.props.name === "Retry");

@@ -59,7 +59,7 @@ const BrokerSubscriptions: FC<BrokerSubscriptionsProps> = ({ id }) => {
         const load = async () => {
             try {
                 const result = await httpClient.get(
-                    `v1/datasources/brokers/${id}/subscriptions?page=1&size=300`,
+                    `v2/datasources/brokers/${id}/subscriptions?page=1&size=300`,
                 );
                 if (!result.isSuccess || !result.response) {
                     if (result.response?.status === 404)

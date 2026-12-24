@@ -314,9 +314,10 @@ function Details() {
             setLoadedHomeId(undefined);
             setFailedDeviceId(undefined);
             try {
-                const response = await httpClient.get(`v1/devices/${deviceId}`);
+                const response = await httpClient.get(`v2/devices/${deviceId}`);
                 if (!response.isSuccess || !response.response) throw new Error();
-                const content: unknown = await response.response.json();
+                const { room, ...details } = await response.response.json();
+                const content: unknown = { ...details, roomId: room?.id };
                 if (
                     !isConsumedDevice(content, deviceId) ||
                     routeDeviceIdRef.current !== deviceId ||

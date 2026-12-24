@@ -9,8 +9,7 @@ import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
-import type { ListResponse } from "@/utils/httpClient";
-import type { OperationGroup, WidgetListDto } from "@/types/DeviceTypes";
+import type { OperationGroup, OperationGroupListDto, WidgetListDto } from "@/types/DeviceTypes";
 import { useFocusEffect, useRouter } from "expo-router";
 import { CircleAlert } from "lucide-react-native";
 import React, { FC, useCallback, useRef, useState } from "react";
@@ -24,6 +23,22 @@ const EmptyWidget: WidgetListDto = {
     empty: true,
 };
 
+interface WidgetPage {
+    items: ListedWidget[];
+    operations: OperationGroupListDto[];
+    totalCount: number;
+}
+
+const isWidgetPage = (value: unknown): value is WidgetPage => {
+    if (!value || typeof value !== "object") return false;
+    const page = value as Partial<WidgetPage>;
+    return (
+        isWidgetList(page.items) &&
+        isOperationList(page.operations) &&
+        typeof page.totalCount === "number"
+    );
+};
+
 interface WidgetListProps {
     overrideOnClick?: (widgetId: string, widget?: WidgetListDto) => Promise<void>;
     hideAddButtons?: boolean;
@@ -33,27 +48,32 @@ interface WidgetListProps {
     excludedWidgetIds?: string[];
 }
 
-const isOperationGroupList = (value: unknown): value is OperationGroup[] =>
+// The API rejects a larger page of widgets.
+const WidgetPageSize = 100;
+
+type ListedWidget = WidgetListDto & { operationId: string };
+
+const isOperationList = (value: unknown): value is OperationGroupListDto[] =>
     Array.isArray(value) &&
-    value.every((group) => {
-        if (!group || typeof group !== "object") return false;
-        const item = group as Partial<OperationGroup>;
-        return (
-            item.operation !== undefined &&
-            typeof item.operation.id === "string" &&
-            typeof item.operation.name === "string" &&
-            typeof item.operation.type === "string" &&
-            Array.isArray(item.widgets) &&
-            item.widgets.every(
-                (widget) =>
-                    widget &&
-                    typeof widget.id === "string" &&
-                    typeof widget.name === "string" &&
-                    typeof widget.type === "string" &&
-                    typeof widget.enabled === "boolean",
-            )
-        );
-    });
+    value.every(
+        (operation) =>
+            operation &&
+            typeof operation.id === "string" &&
+            typeof operation.name === "string" &&
+            typeof operation.type === "string",
+    );
+
+const isWidgetList = (value: unknown): value is ListedWidget[] =>
+    Array.isArray(value) &&
+    value.every(
+        (widget) =>
+            widget &&
+            typeof widget.id === "string" &&
+            typeof widget.operationId === "string" &&
+            typeof widget.name === "string" &&
+            typeof widget.type === "string" &&
+            typeof widget.enabled === "boolean",
+    );
 
 const WidgetList: FC<WidgetListProps> = ({
     overrideOnClick,
@@ -83,6 +103,29 @@ const WidgetList: FC<WidgetListProps> = ({
     const [groups, setGroups] = useState<OperationGroup[]>([]);
     const [loadError, setLoadError] = useState("");
 
+    const readGroups = useCallback(
+        async (targetDeviceId: string): Promise<OperationGroup[]> => {
+            const widgets: ListedWidget[] = [];
+            for (let page = 1; ; page++) {
+                const result = await httpClient.get(
+                    `v2/devices/widgets/display?deviceId=${targetDeviceId}&page=${page}&pageSize=${WidgetPageSize}`,
+                );
+                if (!result.isSuccess || !result.response)
+                    throw new Error("Widget list read failed");
+                const content: unknown = await result.response.json();
+                if (!isWidgetPage(content)) throw new Error("Widget list is invalid");
+                widgets.push(...content.items);
+                if (content.items.length > 0 && widgets.length < content.totalCount) continue;
+
+                return content.operations.map((operation) => ({
+                    operation,
+                    widgets: widgets.filter((widget) => widget.operationId === operation.id),
+                }));
+            }
+        },
+        [httpClient],
+    );
+
     const loadGroups = useCallback(
         async (showLoading = true) => {
             const targetDeviceId = deviceId;
@@ -103,27 +146,10 @@ const WidgetList: FC<WidgetListProps> = ({
             if (showLoading) setLoading(true);
             setLoadError("");
             try {
-                const result = await httpClient.get(
-                    `v1/devices/widgets/display?deviceId=${targetDeviceId}`,
-                );
-                if (result.statusCode === 404 && !result.isSuccess) {
-                    if (isCurrent()) {
-                        setGroups([]);
-                        setGroupsDeviceId(targetDeviceId);
-                    }
-                } else {
-                    if (!result.isSuccess || !result.response)
-                        throw new Error("Widget list read failed");
-                    const content: unknown = await result.response.json();
-                    const items =
-                        content && typeof content === "object" && "items" in content
-                            ? (content as ListResponse<OperationGroup>).items
-                            : undefined;
-                    if (!isOperationGroupList(items)) throw new Error("Widget list is invalid");
-                    if (isCurrent()) {
-                        setGroups(items);
-                        setGroupsDeviceId(targetDeviceId);
-                    }
+                const loadedGroups = await readGroups(targetDeviceId);
+                if (isCurrent()) {
+                    setGroups(loadedGroups);
+                    setGroupsDeviceId(targetDeviceId);
                 }
             } catch {
                 if (isCurrent()) setLoadError("Couldn't load widgets. Try again.");
@@ -131,7 +157,7 @@ const WidgetList: FC<WidgetListProps> = ({
                 if (isCurrent()) setLoading(false);
             }
         },
-        [deviceId, httpClient],
+        [deviceId, readGroups],
     );
 
     useFocusEffect(

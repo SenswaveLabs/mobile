@@ -287,6 +287,11 @@ test("device refresh preserves room selection and failed reads preserve data wit
     assert.equal(value().devices.length, 1);
     assert.equal(value().loading, false);
     result = { isSuccess: false, statusCode: 404 };
+    assert.equal(await value().refresh(), false);
+    component.render();
+    assert.ok(value().error);
+    assert.equal(value().devices.length, 1);
+    result = response([]);
     assert.equal(await value().refresh(), true);
     component.render();
     assert.equal(value().error, null);
@@ -403,7 +408,7 @@ test("per-device refresh reports only matching current-home reads and preserves 
     let result = responseBody(device("device-1", true));
     let transportError = false;
     const mounted = mountDevices(async (path) =>
-        path.startsWith("v1/devices/display?")
+        path.startsWith("v2/devices/display?")
             ? response([device()])
             : transportError
               ? Promise.reject(new Error("offline"))
@@ -449,7 +454,7 @@ test("device reads reject malformed consumed shapes and preserve valid historica
     let refreshed = responseBody(device());
     let collection = response([device()]);
     const mounted = mountDevices(async (path) =>
-        path.startsWith("v1/devices/display?") ? collection : refreshed,
+        path.startsWith("v2/devices/display?") ? collection : refreshed,
     );
     await settle(mounted.component);
     const cached = mounted.value().devices[0];
@@ -512,9 +517,9 @@ test("device reads reject malformed consumed shapes and preserve valid historica
 test("late per-device refresh returns false after the current home changes", async () => {
     const pending = deferred();
     const mounted = mountDevices((path) => {
-        if (path.startsWith("v1/devices/display?") && path.includes("homeId=home-1"))
+        if (path.startsWith("v2/devices/display?") && path.includes("homeId=home-1"))
             return response([device("device-1")]);
-        if (path.startsWith("v1/devices/display?") && path.includes("homeId=home-2"))
+        if (path.startsWith("v2/devices/display?") && path.includes("homeId=home-2"))
             return response([device("device-2")]);
         if (path === "v1/devices/device-1/display") return pending.promise;
         assert.fail(`Unexpected DeviceList request: ${path}`);
@@ -541,7 +546,7 @@ test("per-device refresh returns false when the device leaves the current collec
     const pending = deferred();
     let listedDevices = [device("device-1")];
     const mounted = mountDevices((path) => {
-        if (path.startsWith("v1/devices/display?")) return response(listedDevices);
+        if (path.startsWith("v2/devices/display?")) return response(listedDevices);
         if (path === "v1/devices/device-1/display") return pending.promise;
         assert.fail(`Unexpected DeviceList request: ${path}`);
     });
@@ -586,7 +591,7 @@ test("device reads distinguish unavailable, malformed, empty and missing-home st
         assert.equal(value().loading, false);
         assert.equal(value().devices.length, 0);
     }
-    const empty = mountDevices(async () => ({ isSuccess: false, statusCode: 404 }));
+    const empty = mountDevices(async () => response([]));
     await settle(empty.component);
     assert.equal(empty.value().error, null);
     assert.equal(empty.value().devices.length, 0);
@@ -676,6 +681,73 @@ test("compact device tiles preserve navigation, permissions, exact icons and sep
             assert.equal(navigation.length, manager ? 2 : 1);
         }
     }
+});
+
+test("a device the backend cannot read says so on its tile and still opens its settings", () => {
+    const parsingError = { code: "DeviceParsingFailed", description: "Tile is invalid." };
+    for (const unreadable of [
+        { ...device(), tile: { type: "", value: null }, error: parsingError },
+        { ...device(), tile: { type: "", value: null } },
+    ]) {
+        const navigation = [];
+        const component = mountNativeComponent("src/components/device/tile/DeviceTile.tsx", {
+            props: { device: unreadable },
+            modules: {
+                "expo-router": { useRouter: () => ({ push: (route) => navigation.push(route) }) },
+                "./DisplayDeviceTile": "DisplayDeviceTile",
+                "./SwitchDeviceTile": "SwitchDeviceTile",
+                "./ControlDeviceTile": "ControlDeviceTile",
+                "@/hooks/useDeviceTileAction": {
+                    useDeviceTileAction: () => ({ value: null, stale: false, send() {} }),
+                },
+                "lucide-react-native": {
+                    CircleAlert: "CircleAlert",
+                    CircleHelp: "CircleHelp",
+                    Clock3: "Clock3",
+                    Unplug: "Unplug",
+                },
+                "@/contexts/domain/HomeProvider": { useHomes: () => ({ current: home() }) },
+                "@/contexts/ThemeProvider": { useTheme: () => ({ current: { colors: {} } }) },
+            },
+        });
+        const target = component.elements().find((node) => node.type === "Pressable");
+        assert.match(component.text(), /Can't read device/);
+        assert.match(target.props.accessibilityLabel, /Can't read device/);
+        assert.ok(component.elements().some((node) => node.type === "CircleAlert"));
+        assert.equal(
+            component
+                .elements()
+                .some((node) =>
+                    ["SwitchDeviceTile", "ControlDeviceTile", "DisplayDeviceTile"].includes(
+                        node.type,
+                    ),
+                ),
+            false,
+        );
+        target.props.onLongPress();
+        assert.equal(navigation[0].pathname, "device/details");
+    }
+});
+
+test("one unreadable device does not hide the other devices of the home", async () => {
+    const broken = {
+        ...device("broken"),
+        tile: { type: "", value: null, configuration: null },
+        error: { code: "DeviceParsingFailed", description: "Tile is invalid." },
+    };
+    const { component, value } = mountDevices(async () =>
+        response([{ ...device("healthy"), error: null }, broken]),
+    );
+    await settle(component);
+    assert.equal(value().error, null);
+    assert.deepEqual(
+        value().devices.map((item) => item.id),
+        ["healthy", "broken"],
+    );
+
+    const malformed = mountDevices(async () => response([{ ...broken, error: "broken" }]));
+    await settle(malformed.component);
+    assert.ok(malformed.value().error);
 });
 
 test("native slider keeps a 48 dp target and sends only changed releases", () => {
@@ -1742,7 +1814,7 @@ test("the same measurement in two units uses a primary and secondary value witho
 test("retained live-update handlers still refresh the current home after initialization", async () => {
     const mounted = mountDevices(
         async (path) =>
-            new URL(path, "https://senswave.test").pathname === "/v1/devices/display"
+            new URL(path, "https://senswave.test").pathname === "/v2/devices/display"
                 ? response([device()])
                 : { isSuccess: true, response: { json: async () => device("device-1", true) } },
         { current: undefined },

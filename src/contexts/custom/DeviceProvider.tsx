@@ -146,17 +146,8 @@ const DeviceProvider: FC<PropsWithChildren> = ({ children }) => {
         setLoadError(null);
         try {
             const result = await httpClient.get(
-                `v1/devices/dashboards/display?deviceId=${targetDeviceId}`,
+                `v2/devices/dashboards/display?deviceId=${targetDeviceId}&pageSize=100`,
             );
-            if (result.statusCode === 404 && !result.isSuccess) {
-                if (!isCurrent()) return;
-                dashboardsRef.current = [];
-                setDashboards([]);
-                selectedDashboardIdRef.current = "";
-                setCurrentDashboardIdState("");
-                clearDashboard();
-                return;
-            }
             if (!result.isSuccess || !result.response) throw new Error("Dashboard list failed");
             const content: unknown = await result.response.json();
             const items =

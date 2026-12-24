@@ -1636,3 +1636,39 @@ test("accepted device deletion resumes after refresh settles in a newer focus ge
     assert.equal(refreshes, 1);
     assert.equal(backs, 1);
 });
+
+test("device settings read version 2 and pass its room, tile and presence to the form", async () => {
+    const paths = [];
+    for (const [room, roomId] of [
+        [{ id: "room-1", name: "Office" }, "room-1"],
+        [null, undefined],
+    ]) {
+        const { route } = mountDeviceDetails({
+            get: async (path) => {
+                paths.push(path);
+                return {
+                    isSuccess: true,
+                    response: {
+                        json: async () => ({
+                            id: "device-1",
+                            name: "Lamp",
+                            icon: "bulb-outline",
+                            room,
+                            home: { id: "home-1", name: "Home", icon: "house" },
+                            tile: { type: "Switch", operationId: "operation-1" },
+                            presence: { type: "BooleanOperation", operationId: "operation-2" },
+                        }),
+                    },
+                };
+            },
+        });
+        await new Promise((resolve) => setImmediate(resolve));
+        route.render();
+        const form = route.elements().find((node) => node.type === "DeviceForm");
+        assert.equal(form.props.initRoomId, roomId);
+        assert.equal(form.props.initTileType, "Switch");
+        assert.equal(form.props.initTileOperationId, "operation-1");
+        assert.equal(form.props.initPresenceOperationId, "operation-2");
+    }
+    assert.deepEqual(paths, ["v2/devices/device-1", "v2/devices/device-1"]);
+});

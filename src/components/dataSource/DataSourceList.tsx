@@ -67,32 +67,26 @@ const DataSourceList: FC<DataSourceListProps> = ({
         else setLoading(true);
         setError("");
         try {
-            const result = await httpClient.get("v1/datasources/brokers?page=1&size=2147483647");
-            let items: DataSource[];
-            if (!result.isSuccess && result.statusCode === 404) {
-                items = [];
-            } else {
-                if (!result.isSuccess || !result.response) throw new Error("Source read failed");
-                const content = (await result.response.json()) as ListResponse<DataSource>;
-                if (
-                    !content ||
-                    !Array.isArray(content.items) ||
-                    content.items.some(
-                        (item) =>
-                            !item ||
-                            typeof item.id !== "string" ||
-                            !item.id ||
-                            typeof item.name !== "string" ||
-                            typeof item.server !== "string",
-                    )
+            const result = await httpClient.get("v2/datasources/brokers?page=1&size=2147483647");
+            if (!result.isSuccess || !result.response) throw new Error("Source read failed");
+            const content = (await result.response.json()) as ListResponse<DataSource>;
+            if (
+                !content ||
+                !Array.isArray(content.items) ||
+                content.items.some(
+                    (item) =>
+                        !item ||
+                        typeof item.id !== "string" ||
+                        !item.id ||
+                        typeof item.name !== "string" ||
+                        typeof item.server !== "string",
                 )
-                    throw new Error("Invalid source response");
-                items = content.items;
-            }
+            )
+                throw new Error("Invalid source response");
             if (requestId !== request.current || sessionKey !== sessionKeyRef.current) return;
             loadedSession.current = sessionKey;
             hasLoaded.current = true;
-            setDataSources(items);
+            setDataSources(content.items);
         } catch {
             if (requestId === request.current && sessionKey === sessionKeyRef.current) {
                 hasLoaded.current = true;

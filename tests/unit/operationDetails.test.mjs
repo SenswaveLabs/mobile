@@ -602,7 +602,7 @@ test("accepted delete retries a malformed DeviceList refresh without repeating D
     const homeValue = home();
     const deviceGets = [];
     const deviceProvider = mountDeviceListProvider(async (path) => {
-        if (path.startsWith("v1/devices/display?")) return responseBody({ items: [device()] });
+        if (path.startsWith("v2/devices/display?")) return responseBody({ items: [device()] });
         if (path === "v1/devices/device-a/display") {
             deviceGets.push(path);
             return deviceGets.length === 1

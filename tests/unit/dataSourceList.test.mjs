@@ -131,7 +131,7 @@ test("source list loads all sources once per focus and keys rows by source ID", 
     const blur = list.focus();
     await settle(list.component);
 
-    assert.equal(list.reads[0], "v1/datasources/brokers?page=1&size=2147483647");
+    assert.equal(list.reads[0], "v2/datasources/brokers?page=1&size=2147483647");
     assert.equal(list.reads.length, 1);
     assert.equal(list.list().props.keyExtractor(source("source-11"), 0), "source-11");
     assert.equal(list.list().props.data[0].id, "source-11");
@@ -144,12 +144,13 @@ test("source list loads all sources once per focus and keys rows by source ID", 
     blur?.();
 });
 
-test("404 is an empty list while failed, malformed and thrown first reads show recovery", async () => {
+test("an empty response is an empty list while failed, malformed and thrown first reads show recovery", async () => {
     const cases = [
         {
-            get: async () => ({ isSuccess: false, statusCode: 404, response: null }),
+            get: async () => response([]),
             empty: true,
         },
+        { get: async () => ({ isSuccess: false, statusCode: 404, response: null }) },
         { get: async () => ({ isSuccess: false, statusCode: 503, response: null }) },
         {
             get: async () => ({
