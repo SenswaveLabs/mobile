@@ -31,6 +31,21 @@ const unauthorized: HttpResponse = {
     response: null,
 };
 
+const CONSENT_ERROR_TYPE = "https://senswave.com/docs/errors/forbidden/consents";
+
+// A 403 can also mean that a guest lacks a right, so only the type of the error decides.
+const isConsentRequired = async ({ statusCode, response }: HttpResponse): Promise<boolean> => {
+    if (statusCode !== 403 || !response) return false;
+
+    try {
+        // The caller may still read the body of this response.
+        const problem: { type?: unknown } | null = await response.clone().json();
+        return problem?.type === CONSENT_ERROR_TYPE;
+    } catch {
+        return false;
+    }
+};
+
 const HttpClientContext = createContext<HttpClientProviderProps>({
     get: async () => {
         console.error("[HttpClient] Not initialized.");
@@ -118,10 +133,9 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
                 return await executeTimeout(url, retryOptions, timeoutMs);
             }
 
-            // valid only when LegalMiddleware returns 403 for missing consents
-            if (response.statusCode === 403) {
+            if (await isConsentRequired(response)) {
                 s.logout();
-                console.warn("[HttpClient] Logged out due to 403 Forbidden.");
+                console.warn("[HttpClient] Logged out due to missing consents.");
                 return unauthorized;
             }
 

@@ -329,8 +329,25 @@ test("HTTP failures preserve caller recovery and session logout without keyboard
     token = "renewed";
     await client.get("v1/users");
     assert.equal(requests.at(-1).headers.Authorization, "Bearer renewed");
+    const forbidden = (body) => ({
+        isSuccess: false,
+        statusCode: 403,
+        response: new Response(body, { status: 403 }),
+    });
+    response = forbidden(
+        JSON.stringify({ type: "https://senswave.com/docs/errors/forbidden/consents" }),
+    );
+    assert.equal((await client.get("v1/homes")).statusCode, 401);
+    assert.equal(logout, 1);
+    const denied = JSON.stringify({ errors: [{ code: "AccessDenied" }] });
+    for (const body of [denied, "null", "not json", null]) {
+        response = forbidden(body);
+        const result = await client.patch("v1/homes/home-1", {});
+        assert.equal(result.statusCode, 403);
+        assert.equal(await result.response.text(), body ?? "");
+    }
     response = { isSuccess: false, statusCode: 403, response: null };
-    assert.equal((await client.get("v1/users")).statusCode, 401);
+    assert.equal((await client.get("v1/homes")).statusCode, 403);
     assert.equal(logout, 1);
     assert.equal(dismissed, 0);
 });
