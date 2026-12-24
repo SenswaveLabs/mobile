@@ -166,7 +166,7 @@ Result.success<T>(data) / Result.failure<T>("message") / Result.failureWithData<
 - **403** → logout (`LegalMiddleware`: user has not accepted latest Terms/Privacy).
 - Path prefix `/api/v1/...` or `/api/v2/...`, built by `ConfigurationProvider.getApiUrl`.
 - Use the v2 endpoint where one exists. A v2 list answers 200 with no items when it is empty, so
-  404 is a read error.
+  404 is a read error. The v1 lists of operations, rooms and home sharings do the same.
 - `auth/confirmEmail` stays on v1, because v2 can answer a failed confirmation with a redirect
   that looks like success ([issue 317](https://github.com/SenswaveLabs/backend/issues/317)).
 
@@ -252,6 +252,10 @@ A device in `GET v2/devices/display` that the backend cannot read has
 `error: { code: "DeviceParsingFailed", description }` and an empty tile type; otherwise `error` is
 null. Its tile shows "Can't read device" and has no control, and still opens the settings, where
 the tile can be chosen again.
+
+Device settings receive an empty `type` for a tile or a presence whose stored type the backend does
+not know. The form opens that section, asks for a new type and sends nothing for it until the user
+chooses one.
 
 `GET v2/devices/{id}` returns `room: { id, name }` instead of `roomId`; device settings map it.
 

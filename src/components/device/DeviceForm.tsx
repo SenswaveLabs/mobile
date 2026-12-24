@@ -27,6 +27,7 @@ import { useIconCatalog } from "@/hooks/useIconCatalog";
 import Text from "../common/Text";
 import { Text as UiText } from "@/components/ui/text";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { isUnreadableType } from "@/utils/deviceReadings";
 import { isConsumedOperation } from "@/utils/operationValidation";
 
 const DefaultDeviceIcon = "bulb-outline";
@@ -183,8 +184,10 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
     const tileUnitError = tileUnit.length > 5 ? "Unit must be at most 5 characters." : "";
     const [presenceType, setPresenceType] = useState(initial.presenceType);
     const [presenceOperationId, setPresenceOperationId] = useState(initial.presenceOperationId);
-    const [tileExpanded, setTileExpanded] = useState(false);
-    const [presenceExpanded, setPresenceExpanded] = useState(false);
+    const [tileExpanded, setTileExpanded] = useState(isUnreadableType(initial.tileType));
+    const [presenceExpanded, setPresenceExpanded] = useState(
+        isUnreadableType(initial.presenceType),
+    );
     const [operationErrors, setOperationErrors] = useState({
         tileOperation: "",
         displayOperation: "",
@@ -447,9 +450,14 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
         );
         setSubmitError("");
     };
-    const tileSummary = `${tileType} tile`;
-    const presenceSummary =
-        presenceType === "BooleanOperation" ? "Boolean operation" : "No presence";
+    const tileUnreadable = isUnreadableType(tileType);
+    const presenceUnreadable = isUnreadableType(presenceType);
+    const tileSummary = tileUnreadable ? "Can't read tile" : `${tileType} tile`;
+    const presenceSummary = presenceUnreadable
+        ? "Can't read presence"
+        : presenceType === "BooleanOperation"
+          ? "Boolean operation"
+          : "No presence";
     const tilePreview = (
         <View style={styles.tilePreview}>
             <DeviceTile
@@ -554,9 +562,16 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
                         if (canMutate()) setTileExpanded(expanded);
                     }}
                     padding={{ paddingTop: 4 }}>
+                    {tileUnreadable && (
+                        <Alert icon={CircleAlert} variant="destructive" accessibilityRole="alert">
+                            <AlertDescription>
+                                The saved tile can't be read. Choose a tile type to repair it.
+                            </AlertDescription>
+                        </Alert>
+                    )}
                     <BottomSheetSelect
                         title="Tile Type"
-                        value={tileType}
+                        value={tileUnreadable ? "Choose a tile type" : tileType}
                         options={TileTypeOptions.map((value) => ({
                             label: value,
                             selected: tileType === value,
@@ -777,11 +792,22 @@ const DeviceForm = forwardRef<DeviceFormRef, DeviceFormProps>(function DeviceFor
                         if (canMutate()) setPresenceExpanded(expanded);
                     }}
                     padding={{ paddingTop: 4 }}>
+                    {presenceUnreadable && (
+                        <Alert icon={CircleAlert} variant="destructive" accessibilityRole="alert">
+                            <AlertDescription>
+                                The saved presence can't be read. Choose a presence type to repair
+                                it.
+                            </AlertDescription>
+                        </Alert>
+                    )}
                     <BottomSheetSelect
                         title="Presence Type"
                         value={
-                            PresenceTypeOptions.find((option) => option.value === presenceType)
-                                ?.label ?? "Unavailable presence"
+                            presenceUnreadable
+                                ? "Choose a presence type"
+                                : (PresenceTypeOptions.find(
+                                      (option) => option.value === presenceType,
+                                  )?.label ?? "Unavailable presence")
                         }
                         options={PresenceTypeOptions.map((option) => ({
                             label: option.label,

@@ -301,20 +301,16 @@ const Details: FC = () => {
             const response = await httpClient.get(
                 `v1/devices/operations/display?deviceId=${encodeURIComponent(targetDeviceId)}&size=2147483647`,
             );
-            let items: OperationListDto[];
-            if (response.statusCode === 404) items = [];
-            else {
-                if (!response.isSuccess || !response.response)
-                    throw new Error("Operation catalog request failed");
-                const body: unknown = await response.response.json();
-                if (
-                    !isRecord(body) ||
-                    !Array.isArray(body.items) ||
-                    !body.items.every(isOperationListDto)
-                )
-                    throw new Error("Invalid operation catalog response");
-                items = body.items;
-            }
+            if (!response.isSuccess || !response.response)
+                throw new Error("Operation catalog request failed");
+            const body: unknown = await response.response.json();
+            if (
+                !isRecord(body) ||
+                !Array.isArray(body.items) ||
+                !body.items.every(isOperationListDto)
+            )
+                throw new Error("Invalid operation catalog response");
+            const items: OperationListDto[] = body.items;
             if (
                 !sameFocus(generation) ||
                 routeContextRef.current.deviceId !== targetDeviceId ||

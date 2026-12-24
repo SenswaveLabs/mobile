@@ -56,8 +56,12 @@ const isDeviceError = (value: unknown) =>
     value === null ||
     (isRecord(value) && typeof value.code === "string" && typeof value.description === "string");
 
-/** A live read of one device has no error field, so an empty tile type also means unreadable. */
-export const isUnreadableDevice = (device: Device) => !!device.error || device.tile.type === "";
+/** The backend sends an empty type for its Empty and Invalid tile and presence types. */
+export const isUnreadableType = (type: string) => ["", "Empty", "Invalid"].includes(type);
+
+/** A live read of one device has no error field, so an unreadable tile type counts as well. */
+export const isUnreadableDevice = (device: Device) =>
+    !!device.error || isUnreadableType(device.tile.type);
 
 export const isConsumedDevice = (value: unknown, expectedId?: string): value is Device => {
     if (!isRecord(value)) return false;

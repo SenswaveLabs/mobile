@@ -101,29 +101,24 @@ function OperationSelector({
                     const result = await httpClientRef.current.get(
                         `v1/devices/operations/display?deviceId=${requestDeviceId}&page=1&size=2147483647`,
                     );
-                    let operations: OperationListDto[];
-                    if (result.statusCode === 404) {
-                        operations = [];
-                    } else {
-                        if (!result.isSuccess || !result.response) throw new Error();
-                        const content =
-                            (await result.response.json()) as ListResponse<OperationListDto>;
-                        if (
-                            !Array.isArray(content?.items) ||
-                            content.items.some(
-                                (item) =>
-                                    !item ||
-                                    typeof item.id !== "string" ||
-                                    !item.id ||
-                                    typeof item.name !== "string" ||
-                                    typeof item.type !== "string",
-                            )
+                    if (!result.isSuccess || !result.response) throw new Error();
+                    const content =
+                        (await result.response.json()) as ListResponse<OperationListDto>;
+                    if (
+                        !Array.isArray(content?.items) ||
+                        content.items.some(
+                            (item) =>
+                                !item ||
+                                typeof item.id !== "string" ||
+                                !item.id ||
+                                typeof item.name !== "string" ||
+                                typeof item.type !== "string",
                         )
-                            throw new Error();
-                        operations = content.items.filter((item) =>
-                            requestTypes.includes(item.type),
-                        );
-                    }
+                    )
+                        throw new Error();
+                    const operations = content.items.filter((item) =>
+                        requestTypes.includes(item.type),
+                    );
                     if (!isCurrent()) return;
                     setCatalogState({
                         identity: requestIdentity,

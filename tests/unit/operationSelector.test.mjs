@@ -206,16 +206,22 @@ test("failed, thrown and malformed reads show local retry without clearing the s
     }
 });
 
-test("404 is an empty catalog, not a failed read", async () => {
-    const mounted = mountSelector({ responses: [failure(404)] });
-    await tick();
-    mounted.component.render();
-    assert.ok(getSelector(mounted).props.options.some((option) => option.label === "None"));
-    assert.doesNotMatch(mounted.text(), /Failed to load operations/);
-    assert.equal(
-        mounted.elements().some((node) => node.type === "Button" && node.props.name === "Retry"),
-        false,
-    );
+test("404 is a failed read, an empty success is an empty catalog", async () => {
+    for (const [response, failed] of [
+        [failure(404), true],
+        [success([]), false],
+    ]) {
+        const mounted = mountSelector({ responses: [response] });
+        await tick();
+        mounted.component.render();
+        assert.equal(/Failed to load operations/.test(mounted.text()), failed);
+        assert.equal(
+            mounted
+                .elements()
+                .some((node) => node.type === "Button" && node.props.name === "Retry"),
+            failed,
+        );
+    }
 });
 
 test("failed focus refresh keeps same-device choices and local recovery", async () => {
