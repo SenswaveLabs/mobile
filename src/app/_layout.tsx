@@ -52,7 +52,6 @@ const RootLayoutInner: FC = () => {
     useEffect(() => {
         GoogleSignin.configure({
             webClientId: process.env.EXPO_PUBLIC_API_GOOGLE_CLIENT_ID,
-            offlineAccess: true,
             scopes: ["profile", "email", "openid"],
         });
     }, []);

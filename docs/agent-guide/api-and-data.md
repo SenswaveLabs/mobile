@@ -138,7 +138,8 @@ Topic payloads parsed via per-Operation JSON path selectors to extract values.
 **Home**
 ```ts
 interface Home { id, name, icon, isOwner, canManage?, dataSource: HomeDataSource, location: Location, rooms: Room[] }
-// canManage is returned by GET v1/homes/{id} and v2 home lists; v1 list entries omit it.
+// canManage is returned by GET v1/homes/{id}. GET v2/homes returns permissions { manages, owns }
+// instead; the home picker maps owns to isOwner.
 interface HomeDataSource { id, name, state }  // state updated via SignalR
 ```
 
@@ -163,7 +164,11 @@ Result.success<T>(data) / Result.failure<T>("message") / Result.failureWithData<
 - 15s request timeout.
 - **401** → auto token refresh, retry once with new token.
 - **403** → logout (`LegalMiddleware`: user has not accepted latest Terms/Privacy).
-- Path prefix `/api/v1/...`, built by `ConfigurationProvider.getApiUrl`.
+- Path prefix `/api/v1/...` or `/api/v2/...`, built by `ConfigurationProvider.getApiUrl`.
+- Use the v2 endpoint where one exists. A v2 list answers 200 with no items when it is empty, so
+  404 is a read error.
+- `auth/confirmEmail` stays on v1, because v2 can answer a failed confirmation with a redirect
+  that looks like success ([issue 317](https://github.com/SenswaveLabs/backend/issues/317)).
 
 `HomeProvider.initializeCurrentHome()` returns success/failure and always releases
 its loading state, including location, request and response-parsing failures.
@@ -188,7 +193,7 @@ contract change. The captured-home guard is scoped to the authenticated app's
 rotation retains it for the same account. If the app later switches authenticated
 accounts without remounting the provider, add an account-generation guard.
 
-The home picker treats a 404 from `GET v1/homes` as an empty list, not as a failed read.
+The home picker reads `GET v2/homes`; no items means an account without homes.
 
 Failed `DELETE v1/datasources/brokers/{id}` responses carry `errors[].code`. Show the
 action the user needs: `ClientExists` means the broker client must be stopped, and
@@ -206,15 +211,15 @@ Every status-reader caller uses local error feedback and Retry; no global toast 
 not change the API contract.
 
 `DeviceListProvider` owns client-side device-list loading and error recovery. It
-requests the complete V1 collection with `size=2147483647` (the API's full-collection
+requests the complete collection from `GET v2/devices/display` with `size=2147483647` (the API's full-collection
 sentinel); omitting size returns only ten devices and gives incomplete room filters.
 It derives room filtering from the current home's device collection, preserves a
 valid selected room during refresh and resets to All on home changes. Collections
 from another home are hidden immediately and late list responses are ignored.
 Failed reads retain cached current-home devices and expose an inline error;
-`404` represents an empty collection. `refresh()` invokes the current home's
+a response with no items represents an empty collection. `refresh()` invokes the current home's
 full-collection loader and resolves only after the latest read settles. It returns
-`true` for a validated collection or `404` empty result, and `false` for transport,
+`true` for a validated collection, also an empty one, and `false` for transport,
 response, JSON, shape, stale-read, stale-home or missing-home outcomes. Failed reads
 preserve cached devices and expose the inline error; stale reads cannot change the
 current collection, error or loading state.
@@ -231,13 +236,24 @@ been accepted. These are client context behaviors; backend API contracts are
 unchanged.
 
 `DeviceProvider` owns the selected device's dashboard collection and display
-resource. It reads `GET v1/devices/dashboards/display?deviceId={deviceId}` and
+resource. It reads `GET v2/devices/dashboards/display?deviceId={deviceId}&pageSize=100` and
 `GET v1/devices/dashboards/{dashboardId}/display`; `loadError` carries dashboard
 read recovery to the screen. Binding another device clears the previous device's
 list and detail, and a detail response is accepted only for the active device,
 dashboard and collection request. The context keeps its existing `refresh` and
 `smartRefresh` signatures. This identity and local recovery state do not change
 server contracts.
+
+`WidgetList` reads `GET v2/devices/widgets/display` page by page, at most 100 widgets each. Every
+page also has `operations`, all operations of the device, so an operation without widgets keeps
+its section and its Add widget action.
+
+A device in `GET v2/devices/display` that the backend cannot read has
+`error: { code: "DeviceParsingFailed", description }` and an empty tile type; otherwise `error` is
+null. Its tile shows "Can't read device" and has no control, and still opens the settings, where
+the tile can be chosen again.
+
+`GET v2/devices/{id}` returns `room: { id, name }` instead of `roomId`; device settings map it.
 
 Dashboard placement uses `PUT v1/devices/dashboards/{dashboardId}/widgets` with
 `{ widgetId, row, column, rowSpan, columnSpan }`. This endpoint adds a placement;
@@ -312,8 +328,8 @@ clients expect string arrays and reject the object catalogs.
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
 | `v1/auth/login` | POST | Email/password login |
-| `v1/auth/login/google` | POST | Google OAuth login (always forces `rememberMe`) |
-| `v1/auth/register` | POST | Register |
+| `v2/auth/login/google` | POST | Google login with the ID token as `{ token }` (always forces `rememberMe`) |
+| `v2/auth/register` | POST | Register with `source: "mobile"` |
 | `v1/auth/refresh` | POST | Refresh access token |
 | `v1/auth/confirmEmail` | POST | Confirm email (`userId` + opaque `code` query parameters) |
 | `v1/auth/resendConfirmationEmail` | POST | Resend confirmation |

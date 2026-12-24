@@ -134,7 +134,7 @@ checks, including their native keyboard and large-text limits.
   deletes and changed route/home bindings.
 - Device-list collection refresh is covered by `pnpm test:dashboard`
   (`tests/unit/homeDashboard.test.mjs`). It checks that `refresh()` waits through HTTP
-  and JSON, returns true for valid and 404 reads and false for failed, malformed,
+  and JSON, returns true for valid reads, also empty ones, and false for failed, malformed,
   stale or missing-home reads, preserves cached rows on failure and prevents older
   or previous-home requests from changing current data, error or loading state.
   Matching-ID display reads and collection entries with malformed consumed tile,

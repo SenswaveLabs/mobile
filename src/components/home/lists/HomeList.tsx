@@ -8,7 +8,16 @@ import React, { FC, useCallback, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import HomeListItem from "./HomeListItem";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Home } from "@/types/HomeTypes";
+import { Home, HomeListEntry } from "@/types/HomeTypes";
+
+type ListedHome = Pick<Home, "id" | "name" | "icon" | "isOwner">;
+
+const isHomeListEntry = (item: HomeListEntry) =>
+    !!item &&
+    typeof item.id === "string" &&
+    typeof item.name === "string" &&
+    typeof item.icon === "string" &&
+    typeof item.permissions?.owns === "boolean";
 
 interface HomeListProps {
     onCreateHome: () => void;
@@ -21,10 +30,10 @@ const HomeList: FC<HomeListProps> = ({ onCreateHome, onJoinHome }) => {
     const router = useRouter();
     const { colors } = useTheme().current;
     const [loading, setLoading] = useState(true);
-    const [homesList, setHomesList] = useState<Home[]>([]);
+    const [homesList, setHomesList] = useState<ListedHome[]>([]);
     const [refreshing, setRefreshing] = useState(false);
     const [loadError, setLoadError] = useState("");
-    const [homeBeforeSwitch, setHomeBeforeSwitch] = useState<Home>();
+    const [homeBeforeSwitch, setHomeBeforeSwitch] = useState<ListedHome>();
     const [switchError, setSwitchError] = useState<{ homeId: string; message: string }>();
     const [switchingId, setSwitchingId] = useState<string>();
     const requestId = useRef(0);
@@ -38,16 +47,20 @@ const HomeList: FC<HomeListProps> = ({ onCreateHome, onJoinHome }) => {
             setRefreshing(refresh);
             setLoadError("");
             try {
-                const result = await httpClient.get("v1/homes");
-                // The API answers 404 when the user has no homes.
-                if (result.statusCode === 404) {
-                    if (id === requestId.current) setHomesList([]);
-                    return;
-                }
+                const result = await httpClient.get("v2/homes");
                 if (!result.isSuccess || !result.response) throw new Error("Homes unavailable");
-                const data = (await result.response.json()) as ListResponse<Home>;
-                if (!Array.isArray(data.items)) throw new Error("Invalid homes response");
-                if (id === requestId.current) setHomesList(data.items);
+                const data = (await result.response.json()) as ListResponse<HomeListEntry>;
+                if (!Array.isArray(data.items) || !data.items.every(isHomeListEntry))
+                    throw new Error("Invalid homes response");
+                if (id === requestId.current)
+                    setHomesList(
+                        data.items.map(({ permissions, ...home }) => ({
+                            id: home.id,
+                            name: home.name,
+                            icon: home.icon,
+                            isOwner: permissions.owns,
+                        })),
+                    );
             } catch {
                 if (id === requestId.current) setLoadError("Couldn't load homes. Try again.");
             } finally {
@@ -74,7 +87,7 @@ const HomeList: FC<HomeListProps> = ({ onCreateHome, onJoinHome }) => {
         else router.replace("/");
     };
 
-    const selectHome = async (home: Home) => {
+    const selectHome = async (home: ListedHome) => {
         if (switching.current) return;
         if (home.id === homes.current?.id) {
             returnToDashboard();
