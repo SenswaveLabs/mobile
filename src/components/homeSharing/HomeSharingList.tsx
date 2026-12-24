@@ -48,7 +48,6 @@ const HomeSharingList: FC<HomeSharingListProps> = ({ disabled = false }) => {
             const load = async () => {
                 try {
                     const response = await httpClient.get("v1/homes/sharings?homeId=" + homeId);
-                    if (response.statusCode === 404) return;
                     if (!response.isSuccess || !response.response) throw new Error();
                     const data = (await response.response.json()) as ListResponse<HomeSharingDto>;
                     if (!Array.isArray(data.items)) throw new Error();

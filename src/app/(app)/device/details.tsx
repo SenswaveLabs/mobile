@@ -13,7 +13,7 @@ import SettingsTabs, {
 import DefaultHeader from "@/components/headers/DefaultHeader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Device, useDeviceList } from "@/contexts/custom/DeviceListProvider";
-import { isConsumedDevice } from "@/utils/deviceReadings";
+import { isConsumedDevice, isUnreadableType } from "@/utils/deviceReadings";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -317,6 +317,9 @@ function Details() {
                 const response = await httpClient.get(`v2/devices/${deviceId}`);
                 if (!response.isSuccess || !response.response) throw new Error();
                 const { room, ...details } = await response.response.json();
+                // The configuration of an unreadable tile has no meaning, so it must not block the form.
+                if (isUnreadableType(details.tile?.type))
+                    details.tile = { ...details.tile, configuration: undefined };
                 const content: unknown = { ...details, roomId: room?.id };
                 if (
                     !isConsumedDevice(content, deviceId) ||
