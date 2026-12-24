@@ -255,7 +255,8 @@ the tile can be chosen again.
 
 Device settings receive an empty `type` for a tile or a presence whose stored type the backend does
 not know. The form opens that section, asks for a new type and sends nothing for it until the user
-chooses one.
+chooses one. When the stored types are known but the device list reports the device as unreadable, its
+operation is the cause; the settings show the `error` description and ask for another operation.
 
 `GET v2/devices/{id}` returns `room: { id, name }` instead of `roomId`; device settings map it.
 

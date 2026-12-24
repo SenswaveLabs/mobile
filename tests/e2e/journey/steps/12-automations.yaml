@@ -55,7 +55,6 @@ appId: com.develite.senswave
 - tapOn: "Maximum"
 - eraseText
 - inputText: "100"
-- hideKeyboard
 - runFlow:
     file: ../common/submit-operation-form.yaml
     env:

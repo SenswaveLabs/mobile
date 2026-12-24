@@ -13,7 +13,7 @@ import SettingsTabs, {
 import DefaultHeader from "@/components/headers/DefaultHeader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Device, useDeviceList } from "@/contexts/custom/DeviceListProvider";
-import { isConsumedDevice, isUnreadableType } from "@/utils/deviceReadings";
+import { isConsumedDevice, isUnreadableDevice, isUnreadableType } from "@/utils/deviceReadings";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -467,6 +467,12 @@ function Details() {
     // Same header shape as the device screen: device name with a quiet status line.
     const roomName = home.current?.rooms?.find((room) => room.id === device.roomId)?.name;
     const headerSubtitle = ["Settings", roomName].filter(Boolean).join(" · ");
+    // The form explains an unreadable type itself. Here the type is fine, but its operation is not.
+    const hasUnreadableOperation =
+        !!listedDevice &&
+        isUnreadableDevice(listedDevice) &&
+        !isUnreadableType(device.tile.type) &&
+        !isUnreadableType(device.presence?.type ?? "Default");
 
     return (
         <View style={styles.screen}>
@@ -506,6 +512,21 @@ function Details() {
                     onConfirm={() => confirmDelete(deleteConfirmation)}
                     onCancel={() => setDeleteConfirmation(null)}
                 />
+                {hasUnreadableOperation && (
+                    <View style={styles.notice}>
+                        <Alert icon={CircleAlert} variant="destructive" accessibilityRole="alert">
+                            <AlertDescription>
+                                {[
+                                    "This device can't be read.",
+                                    listedDevice.error?.description,
+                                    "Choose another operation for its tile or presence.",
+                                ]
+                                    .filter(Boolean)
+                                    .join(" ")}
+                            </AlertDescription>
+                        </Alert>
+                    </View>
+                )}
                 <DeviceForm
                     ref={formRef}
                     deviceId={deviceId as string}
@@ -580,6 +601,7 @@ export default Details;
 const styles = StyleSheet.create({
     screen: { flex: 1 },
     hidden: { display: "none" },
+    notice: { paddingHorizontal: 16, paddingTop: 16 },
     recovery: {
         flex: 1,
         width: "100%",

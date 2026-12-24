@@ -1745,3 +1745,28 @@ test("device settings open for an unreadable tile, whatever its configuration is
     assert.equal(form.props.initPresenceType, "");
     assert.equal(form.props.initTileUnit, undefined);
 });
+
+test("device settings explain a device whose operation can't be read", async () => {
+    const stored = {
+        id: "device-1",
+        name: "Lamp",
+        icon: "bulb-outline",
+        tile: { type: "Switch", operationId: "operation-1" },
+        presence: { type: "Default" },
+    };
+    const error = { code: "DeviceParsingFailed", description: "Failed to create device tile." };
+    const unreadable = { ...stored, tile: { type: "" } };
+    for (const [device, listed, expected] of [
+        [stored, { ...unreadable, error }, /can't be read\. Failed to create device tile\./],
+        [stored, unreadable, /can't be read\. Choose another operation/],
+        [stored, { ...stored, error: null }, null],
+        [{ ...stored, tile: { type: "" } }, { ...unreadable, error }, null],
+    ]) {
+        const mounted = mountDeviceDetails({ device, devices: [listed] });
+        await mounted.ready();
+
+        assert.ok(mounted.form());
+        if (expected) assert.match(mounted.route.text(), expected);
+        else assert.doesNotMatch(mounted.route.text(), /can't be read/);
+    }
+});

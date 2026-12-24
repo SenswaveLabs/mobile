@@ -11,6 +11,11 @@ appId: com.develite.senswave
 - extendedWaitUntil:
     visible: "Add a widget to an operation, or open a widget to view its configuration."
     timeout: 20000
-# A long operation list puts the new operation below the screen.
+# The list is sorted by name, so the new operation may be below or above the visible part.
 - scrollUntilVisible:
     element: "Add widget to ${NAME}"
+    timeout: 10000
+    optional: true
+- scrollUntilVisible:
+    element: "Add widget to ${NAME}"
+    direction: UP
