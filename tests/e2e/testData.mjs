@@ -5,6 +5,7 @@ const MAX_BROKERS = 2;
 
 export class TestData {
     #address;
+    #credentials;
     #token;
 
     constructor(address) {
@@ -12,8 +13,9 @@ export class TestData {
     }
 
     async signIn(email, password) {
-        const response = await this.#request("POST", "v1/auth/login", { email, password });
+        const response = await this.#send("POST", "v1/auth/login", { email, password });
         if (!response.ok) throw new Error(`The test account cannot sign in (${response.status}).`);
+        this.#credentials = { email, password };
         this.#token = (await response.json()).accessToken;
     }
 
@@ -53,8 +55,6 @@ export class TestData {
     async #list(path) {
         const query = `${path.includes("?") ? "&" : "?"}page=1&size=1000`;
         const response = await this.#request("GET", `${path}${query}`);
-        // Some lists answer 404 when they are empty.
-        if (response.status === 404) return [];
         if (!response.ok) throw new Error(`GET ${path} failed (${response.status}).`);
         return (await response.json()).items;
     }
@@ -66,7 +66,15 @@ export class TestData {
         }
     }
 
-    #request(method, path, body) {
+    async #request(method, path, body) {
+        const response = await this.#send(method, path, body);
+        if (response.status !== 401) return response;
+        // The journey takes longer than an access token is valid.
+        await this.signIn(this.#credentials.email, this.#credentials.password);
+        return this.#send(method, path, body);
+    }
+
+    #send(method, path, body) {
         return fetch(new URL(`/api/${path}`, this.#address), {
             method,
             headers: {
