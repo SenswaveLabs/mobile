@@ -164,7 +164,8 @@ Result.success<T>(data) / Result.failure<T>("message") / Result.failureWithData<
 - 15s request timeout.
 - **401** → auto token refresh, retry once with new token.
 - **451** → logout (`LegalMiddleware`: user has not accepted latest Terms/Privacy).
-- **403** → the user sees the resource but lacks the right for the action. Never log out. A screen that
+- **403** with the error code `NoConsents` → the same logout, for backends that do not send 451 yet.
+- Any other **403** → the user sees the resource but lacks the right for the action. Never log out. A screen that
   changes something in a home builds its failure text with `requestFailure(response, fallback)`
   (`src/utils/requestFailure.ts`), which explains the missing right.
 - Path prefix `/api/v1/...` or `/api/v2/...`, built by `ConfigurationProvider.getApiUrl`.
@@ -375,7 +376,7 @@ clients expect string arrays and reject the object catalogs.
 1. Login → redirect `/consents`.
 2. Fetch `v1/users` → check `hasActiveConsent`.
 3. False → show Terms + Privacy → `POST v1/users/consents`.
-4. Any 451 → logout (consent expired/revoked).
+4. Any 451, or a 403 `NoConsents` → logout (consent expired/revoked).
 5. Legal docs served versioned from API (summary + full markdown).
 
 The confirmation link accepts one nonempty scalar `userId` and `code`. Treat the
