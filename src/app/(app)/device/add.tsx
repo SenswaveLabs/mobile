@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import Button from "@/components/common/Button";
 import Loading from "@/components/common/Loading";
 import DeviceForm from "@/components/device/DeviceForm";
@@ -75,7 +76,10 @@ const Add: FC = () => {
             const response = await httpClient.post("v1/devices", values);
             if (!response.isSuccess)
                 throw new Error(
-                    "Couldn't create this device. Check your connection and try again.",
+                    requestFailure(
+                        response,
+                        "Couldn't create this device. Check your connection and try again.",
+                    ),
                 );
             created.current = true;
             setAccepted(true);

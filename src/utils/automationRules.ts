@@ -252,6 +252,8 @@ export const ruleSummary = (rules: {
 };
 
 const errorMessages: Record<string, string> = {
+    // The same text as in requestFailure.ts; Node loads this file directly in tests, without imports.
+    AccessDenied: "You don't have permission to do this. Ask the home owner for access.",
     NameAlreadyExists: "An automation with this name already exists in this home.",
     AutomationsLimitReached:
         "This home has reached its automation limit. Delete an automation to add another.",

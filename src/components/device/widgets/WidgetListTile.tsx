@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import React, { FC, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -83,15 +84,18 @@ const WidgetListTile: FC<WidgetListTileProps> = ({
         setLoading(true);
         setError("");
         const nextEnabled = !enabledState;
+        let failure = "Couldn't change this widget's status. Try again.";
         try {
             const result = await httpClient.put(`v1/devices/widgets/${id}/state`, {
                 enabled: nextEnabled,
             });
-            if (!result.isSuccess) throw new Error("Widget state update failed");
+            if (!result.isSuccess) {
+                failure = requestFailure(result, failure);
+                throw new Error("Widget state update failed");
+            }
             if (active.current && current.current.id === id) setEnabledState(nextEnabled);
         } catch {
-            if (active.current && current.current.id === id)
-                setError("Couldn't change this widget's status. Try again.");
+            if (active.current && current.current.id === id) setError(failure);
         } finally {
             locked.current = false;
             if (active.current) setLoading(false);

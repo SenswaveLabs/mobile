@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import React, { FC, useCallback, useEffect, useId, useRef, useState } from "react";
 import {
     AccessibilityInfo,
@@ -194,7 +195,8 @@ const DetailsPage: FC = () => {
         setBusy("save");
         try {
             const response = await httpClient.patch("v1/homes/" + home.id, values);
-            if (!response.isSuccess) throw new Error("Couldn't save your home. Try again.");
+            if (!response.isSuccess)
+                throw new Error(requestFailure(response, "Couldn't save your home. Try again."));
             if (!active.current) return;
             try {
                 if (await homes.setCurrent(home.id)) {
@@ -219,7 +221,10 @@ const DetailsPage: FC = () => {
         setSourceActionError("");
         try {
             const response = await httpClient.delete("/v1/homes/" + home.id + "/datasource");
-            if (!response.isSuccess) throw new Error("Couldn't unlink the data source. Try again.");
+            if (!response.isSuccess)
+                throw new Error(
+                    requestFailure(response, "Couldn't unlink the data source. Try again."),
+                );
             if (!active.current) return;
             setUnlinked(true);
             try {
@@ -284,9 +289,12 @@ const DetailsPage: FC = () => {
             const response = await httpClient.delete(path);
             if (!response.isSuccess)
                 throw new Error(
-                    home.isOwner
-                        ? "Couldn't delete your home. Try again."
-                        : "Couldn't leave this home. Try again.",
+                    requestFailure(
+                        response,
+                        home.isOwner
+                            ? "Couldn't delete your home. Try again."
+                            : "Couldn't leave this home. Try again.",
+                    ),
                 );
             let ready = false;
             try {
@@ -336,7 +344,8 @@ const DetailsPage: FC = () => {
         let accepted = false;
         try {
             const response = await httpClient.delete(`v1/homes/${homeId}/rooms/${room.id}`);
-            if (!response.isSuccess) throw new Error("Couldn't remove room. Try again.");
+            if (!response.isSuccess)
+                throw new Error(requestFailure(response, "Couldn't remove room. Try again."));
             accepted = true;
             if (homeRef.current?.id !== homeId) return;
             setRemovedRoomIds((ids) => ({

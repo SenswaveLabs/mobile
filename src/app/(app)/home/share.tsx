@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import React, { FC, useCallback, useRef, useState } from "react";
 import {
     AccessibilityInfo,
@@ -149,7 +150,10 @@ const ShareHomePage: FC = () => {
                 announceError(
                     !result.response
                         ? "Couldn't connect. Check your connection and try again."
-                        : "Couldn't create the invitation. Check the email and try again.",
+                        : requestFailure(
+                              result,
+                              "Couldn't create the invitation. Check the email and try again.",
+                          ),
                 );
                 return;
             }

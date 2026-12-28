@@ -31,6 +31,24 @@ const unauthorized: HttpResponse = {
     response: null,
 };
 
+// The backend answers 451 when the latest Terms or Privacy Policy are not accepted (LegalMiddleware).
+// Older versions answer 403, which also means a missing right, so there the error code decides.
+const isConsentRequired = async ({ statusCode, response }: HttpResponse): Promise<boolean> => {
+    if (statusCode === 451) return true;
+    if (statusCode !== 403 || !response) return false;
+
+    try {
+        // The caller may still read the body of this response.
+        const problem: { errors?: unknown } | null = await response.clone().json();
+        return (
+            Array.isArray(problem?.errors) &&
+            problem.errors.some((error) => error?.code === "NoConsents")
+        );
+    } catch {
+        return false;
+    }
+};
+
 const HttpClientContext = createContext<HttpClientProviderProps>({
     get: async () => {
         console.error("[HttpClient] Not initialized.");
@@ -118,10 +136,9 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
                 return await executeTimeout(url, retryOptions, timeoutMs);
             }
 
-            // valid only when LegalMiddleware returns 403 for missing consents
-            if (response.statusCode === 403) {
+            if (await isConsentRequired(response)) {
                 s.logout();
-                console.warn("[HttpClient] Logged out due to 403 Forbidden.");
+                console.warn("[HttpClient] Logged out due to missing consents.");
                 return unauthorized;
             }
 

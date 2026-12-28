@@ -477,6 +477,18 @@ test("failed commands report to the home snackbar and Retry resends the failed v
     assert.ok(action.cleared.includes("home-1:device-1:Switch"));
 });
 
+test("a tile command without the right explains it in the snackbar", async () => {
+    const action = mountAction("Switch");
+    const first = action.value().send(true);
+    action.resolve({ isSuccess: false, statusCode: 403 });
+    await first;
+    action.render();
+    assert.equal(
+        action.reports.at(-1).message,
+        "You don't have permission to do this. Ask the home owner for access.",
+    );
+});
+
 test("snackbar Retry reports failure when the resend fails again", async () => {
     const action = mountAction("Slider");
     const first = action.value().send(25);

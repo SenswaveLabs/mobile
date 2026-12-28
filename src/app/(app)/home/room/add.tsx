@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import Loading from "@/components/common/Loading";
 import RoomForm, { RoomFormValues } from "@/components/room/RoomForm";
 import { useHomes } from "@/contexts/domain/HomeProvider";
@@ -48,7 +49,8 @@ const Add: FC = () => {
         pending.current = true;
         try {
             const response = await httpClient.post(`v1/homes/${homeId}/rooms`, values);
-            if (!response.isSuccess) throw new Error("Couldn't create this room. Try again.");
+            if (!response.isSuccess)
+                throw new Error(requestFailure(response, "Couldn't create this room. Try again."));
             created.current = homeId;
             if (homeRef.current?.id !== homeId) return;
             try {

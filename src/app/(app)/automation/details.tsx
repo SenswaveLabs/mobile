@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import ResourceHeader from "@/components/headers/ResourceHeader";
 import AutomationForm from "@/components/automations/AutomationForm";
 import Button from "@/components/common/Button";
@@ -371,7 +372,12 @@ const Details: FC = () => {
                 });
                 if (!response.isSuccess) {
                     if (currentVisit(current.id, homeId, token))
-                        setActionError("Couldn't update automation state. Try again.");
+                        setActionError(
+                            requestFailure(
+                                response,
+                                "Couldn't update automation state. Try again.",
+                            ),
+                        );
                     return;
                 }
                 stateAccepted = true;
@@ -458,7 +464,9 @@ const Details: FC = () => {
             const response = await httpRef.current.delete(`${automationUrl}${current.id}`);
             if (!response.isSuccess) {
                 if (currentVisit(current.id, homeId, token))
-                    setDeleteError("Couldn't delete this automation. Try again.");
+                    setDeleteError(
+                        requestFailure(response, "Couldn't delete this automation. Try again."),
+                    );
                 return;
             }
             if (currentVisit(visit.id, visit.homeId, visit.token)) {
@@ -534,7 +542,7 @@ const Details: FC = () => {
                 setActionError(
                     target.kind === "trigger" && response.statusCode === 400
                         ? lastTrigger
-                        : failure,
+                        : requestFailure(response, failure),
                 );
         } catch {
             if (sameVisit()) setActionError(failure);
