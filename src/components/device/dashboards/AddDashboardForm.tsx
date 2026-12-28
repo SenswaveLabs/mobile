@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import Button from "@/components/common/Button";
 import FormSection from "@/components/common/FormSection";
 import IconSelector from "@/components/common/IconSelector";
@@ -175,8 +176,10 @@ const AddDashboardForm: FC<AddDashboardFormProps> = ({ deviceId }) => {
             if (!result.isSuccess) {
                 if (focused.current) {
                     setActionFeedback({
-                        message:
+                        message: requestFailure(
+                            result,
                             "Couldn't create the dashboard. Check your connection and try again.",
+                        ),
                         variant: "destructive",
                     });
                 }

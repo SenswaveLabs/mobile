@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import Button from "@/components/common/Button";
 import ResourceHeader from "@/components/headers/ResourceHeader";
 import ContentSection from "@/components/common/ContentSection";
@@ -190,8 +191,8 @@ const Details: FC = () => {
 
     const mutate = async (values?: DashboardFormValues) => {
         const key = resourceKey;
-        const saveError = "Couldn't save this dashboard. Try again.";
-        const removeError = "Couldn't delete this dashboard. Try again.";
+        let saveError = "Couldn't save this dashboard. Try again.";
+        let removeError = "Couldn't delete this dashboard. Try again.";
         if (
             !dashboardId ||
             details?.key !== key ||
@@ -217,7 +218,11 @@ const Details: FC = () => {
             const response = values
                 ? await httpClient.patch(path, values)
                 : await httpClient.delete(path);
-            if (!response.isSuccess) throw new Error();
+            if (!response.isSuccess) {
+                saveError = requestFailure(response, saveError);
+                removeError = requestFailure(response, removeError);
+                throw new Error();
+            }
 
             if (values) {
                 if (resourceRef.current === key)

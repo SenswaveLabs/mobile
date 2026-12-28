@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import Button from "@/components/common/Button";
 import Icon from "@/components/common/Icon";
 import Loading from "@/components/common/Loading";
@@ -114,7 +115,7 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
     const [refreshing, setRefreshing] = useState(false);
     const [selectedWidgetId, setSelectedWidgetId] = useState<string>();
     const [unlinkTarget, setUnlinkTarget] = useState<UnlinkTarget>();
-    const [failedUnlink, setFailedUnlink] = useState<UnlinkTarget>();
+    const [failedUnlink, setFailedUnlink] = useState<UnlinkTarget & { message: string }>();
     const [unlinking, setUnlinking] = useState(false);
     const [positionOverride, setPositionOverride] = useState<{
         grid: NonNullable<ReturnType<typeof readGridConfiguration>>;
@@ -336,10 +337,15 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
         setFailedUnlink(undefined);
         setUnlinkTarget(undefined);
 
+        let message = "Couldn't remove this widget. Try again.";
         const accepted = await unlinkDashboardWidget({
             dashboardId: target.dashboardId,
             widgetId: target.widgetId,
-            deleteWidget: (path) => httpClient.delete(path),
+            deleteWidget: async (path) => {
+                const response = await httpClient.delete(path);
+                message = requestFailure(response, message);
+                return response;
+            },
             onRemoved: () => {
                 if (grid && isCurrentUnlink(target)) {
                     placementGenerations.current[target.widgetId] =
@@ -360,7 +366,7 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
         });
 
         if (!accepted) {
-            if (isCurrentUnlink(target)) setFailedUnlink(target);
+            if (isCurrentUnlink(target)) setFailedUnlink({ ...target, message });
         } else if (isCurrentUnlink(target)) {
             try {
                 await deviceRef.current.refresh(false);
@@ -495,9 +501,7 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
                                 variant="destructive"
                                 accessibilityRole="alert"
                                 accessibilityLiveRegion="polite">
-                                <AlertDescription compact>
-                                    Couldn't remove this widget. Try again.
-                                </AlertDescription>
+                                <AlertDescription compact>{failedUnlink.message}</AlertDescription>
                             </Alert>
                             <Button
                                 name="Retry"

@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import Button from "@/components/common/Button";
 import Loading from "@/components/common/Loading";
 import OperationForm from "@/components/device/operation/OperationForm";
@@ -97,8 +98,10 @@ const Add: FC = () => {
                 if (focused.current && current.current.identity === identity)
                     setFeedback({
                         identity,
-                        message:
+                        message: requestFailure(
+                            response,
                             "Couldn't create the operation. Check your connection and try again.",
+                        ),
                         accepted: false,
                     });
                 return;

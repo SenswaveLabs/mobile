@@ -334,9 +334,7 @@ test("HTTP failures preserve caller recovery and session logout without keyboard
         statusCode: 403,
         response: new Response(body, { status: 403 }),
     });
-    response = forbidden(
-        JSON.stringify({ type: "https://senswave.com/docs/errors/forbidden/consents" }),
-    );
+    response = { isSuccess: false, statusCode: 451, response: null };
     assert.equal((await client.get("v1/homes")).statusCode, 401);
     assert.equal(logout, 1);
     const denied = JSON.stringify({ errors: [{ code: "AccessDenied" }] });

@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -92,20 +93,24 @@ export const useWidgetAction = ({
                 activeRef.current &&
                 !disabledRef.current;
 
+            let message = failureMessage;
             try {
                 const response = await httpClient.post(
                     `v1/devices/widgets/${capturedWidgetId}/action`,
                     { value },
                 );
-                if (!response.isSuccess) throw new Error("Widget action failed");
+                if (!response.isSuccess) {
+                    message = requestFailure(response, failureMessage);
+                    throw new Error("Widget action failed");
+                }
                 if (!isCurrent()) return false;
                 callbacksRef.current.onSuccess?.();
                 return true;
             } catch {
                 if (isCurrent()) {
-                    setError(failureMessage);
+                    setError(message);
                     callbacksRef.current.onFailure?.({
-                        message: failureMessage,
+                        message,
                         retry: async () => {
                             if (!isCurrent() || pendingRef.current) return false;
                             return send(value);

@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import React, { FC, useCallback, useId, useRef, useState } from "react";
 import {
     ActivityIndicator,
@@ -69,12 +70,16 @@ const HomeSharingListItem: FC<HomeSharingListItemProps> = ({
         setLoading(true);
         setError("");
         setShowRemoveDialog(false);
+        let failure = "Couldn't remove access. Try again.";
         try {
             const response = await httpClient.delete("/v1/homes/sharings/" + id);
-            if (!response.isSuccess) throw new Error();
+            if (!response.isSuccess) {
+                failure = requestFailure(response, failure);
+                throw new Error();
+            }
             if (active.current) onRemove();
         } catch {
-            if (active.current) setError("Couldn't remove access. Try again.");
+            if (active.current) setError(failure);
         } finally {
             pending.current = false;
             setLoading(false);

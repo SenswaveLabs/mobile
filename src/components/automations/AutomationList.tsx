@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import ContentSection from "@/components/common/ContentSection";
 import Icon from "@/components/common/Icon";
 import SectionHeaderAction from "@/components/common/SectionHeaderAction";
@@ -100,11 +101,13 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
         setOverrides((current) => ({ ...current, [item.id]: next }));
         feedback?.clear(item.id);
         let accepted = false;
+        let failure = "Couldn't update automation state.";
         try {
             const response = await httpClient.put(`v1/automations/${item.id}/state`, {
                 isEnabled: next,
             });
             accepted = response.isSuccess;
+            failure = requestFailure(response, failure);
         } catch {
             accepted = false;
         }
@@ -116,7 +119,7 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
             feedback?.report({
                 source: item.id,
                 name: item.name,
-                message: "Couldn't update automation state.",
+                message: failure,
                 retry: () => toggle(item, next),
             });
         }

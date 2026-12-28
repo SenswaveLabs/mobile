@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import Button from "@/components/common/Button";
 import ResourceHeader from "@/components/headers/ResourceHeader";
 import ContentSection from "@/components/common/ContentSection";
@@ -433,12 +434,18 @@ const Details: FC = () => {
         setDeleteError("");
         setDeleteRetryTarget(null);
         let accepted = false;
+        let failure = "Couldn't delete this operation. Try again.";
         try {
             const response = await httpClient.delete(
                 `v1/devices/operations/${encodeURIComponent(target.operationId)}`,
             );
-            if (!response.isSuccess)
-                throw new Error(response.statusCode === 409 ? "conflict" : "delete");
+            if (!response.isSuccess) {
+                failure =
+                    response.statusCode === 409
+                        ? conflictMessage
+                        : requestFailure(response, failure);
+                throw new Error("Operation deletion failed");
+            }
             acceptedDelete.current = target;
             accepted = true;
             refreshedAfterDelete.current = false;
@@ -455,13 +462,9 @@ const Details: FC = () => {
                     : previous,
             );
             setReturnError("");
-        } catch (error) {
+        } catch {
             if (sameFocus(generation) && hasTarget(target)) {
-                setDeleteError(
-                    error instanceof Error && error.message === "conflict"
-                        ? conflictMessage
-                        : "Couldn't delete this operation. Try again.",
-                );
+                setDeleteError(failure);
                 setDeleteRetryTarget(target);
             }
         } finally {

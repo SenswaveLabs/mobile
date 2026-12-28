@@ -90,6 +90,21 @@ test("failed and thrown widget commands keep one inline retry path and release t
     assert.equal(mounted.requests.length, 3);
 });
 
+test("a command without the right explains it instead of the general failure", async () => {
+    const failures = [];
+    const mounted = mountAction({
+        results: [Promise.resolve({ isSuccess: false, statusCode: 403 })],
+        onFailure: (failure) => failures.push(failure.message),
+    });
+    mounted.focus();
+
+    assert.equal(await mounted.action().send(true), false);
+    mounted.component.render();
+    const expected = "You don't have permission to do this. Ask the home owner for access.";
+    assert.equal(mounted.action().error, expected);
+    assert.deepEqual(failures, [expected]);
+});
+
 test("blur and widget identity changes suppress stale command results", async () => {
     let resolve;
     const mounted = mountAction({

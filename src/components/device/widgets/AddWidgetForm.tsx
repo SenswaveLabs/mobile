@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import React, { FC, useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -78,9 +79,13 @@ const AddWidgetForm: FC<AddWidgetFormProps> = ({ operationId, deviceId }) => {
         locked.current = true;
         setPending(true);
         setFeedback("");
+        let failure = "Couldn't create this widget. Check your connection and try again.";
         try {
             const result = await httpClient.post("v1/devices/widgets", values);
-            if (!result.isSuccess) throw new Error("Widget creation failed");
+            if (!result.isSuccess) {
+                failure = requestFailure(result, failure);
+                throw new Error("Widget creation failed");
+            }
             accepted.current = true;
             setCreated(true);
             if (deviceId && deviceRef.current.deviceId === deviceId) {
@@ -92,8 +97,7 @@ const AddWidgetForm: FC<AddWidgetFormProps> = ({ operationId, deviceId }) => {
             }
             await returnToWidgets();
         } catch {
-            if (!accepted.current && focused.current)
-                setFeedback("Couldn't create this widget. Check your connection and try again.");
+            if (!accepted.current && focused.current) setFeedback(failure);
         } finally {
             locked.current = false;
             setPending(false);
