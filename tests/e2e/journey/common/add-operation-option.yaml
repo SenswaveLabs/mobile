@@ -1,0 +1,22 @@
+# Adds the option NAME that sends the number VALUE to the open Options operation form.
+appId: com.develite.senswave
+---
+- scrollUntilVisible:
+    element: "Add operation option"
+- tapOn: "Add operation option"
+- tapOn: "Option name"
+- inputText: ${NAME}
+- tapOn:
+    text: "Value"
+    below: "Value type, Number"
+- eraseText
+- inputText: ${VALUE}
+- tapOn: "Choose a name and the value sent for this option."
+- tapOn:
+    text: "Add option"
+    below: "Choose a name and the value sent for this option."
+- extendedWaitUntil:
+    notVisible: "Choose a name and the value sent for this option."
+    timeout: 10000
+- scrollUntilVisible:
+    element: ${NAME}

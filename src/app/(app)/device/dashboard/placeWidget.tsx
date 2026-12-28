@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import Button from "@/components/common/Button";
 import Loading from "@/components/common/Loading";
 import Icon from "@/components/common/Icon";
@@ -288,12 +289,16 @@ const PlaceWidget: FC = () => {
             columnSpan: draft.placement.columnSpan,
         };
 
+        let failure = "Couldn't place this widget. Try again.";
         try {
             const response = await httpClient.put(
                 `v1/devices/dashboards/${dashboardId}/widgets`,
                 values,
             );
-            if (!response.isSuccess) throw new Error("Widget placement failed");
+            if (!response.isSuccess) {
+                failure = requestFailure(response, failure);
+                throw new Error("Widget placement failed");
+            }
             acceptedRef.current = true;
             acceptedResourceRef.current = capturedResource;
             returnPendingRef.current = true;
@@ -302,7 +307,7 @@ const PlaceWidget: FC = () => {
             if (resourceRef.current === capturedResource) returnAfterAcceptedPlacement();
         } catch {
             if (resourceRef.current === capturedResource && canManageRef.current)
-                setActionError("Couldn't place this widget. Try again.");
+                setActionError(failure);
         } finally {
             submitPendingRef.current = false;
             if (resourceRef.current === capturedResource) setSubmitting(false);

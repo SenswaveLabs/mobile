@@ -51,6 +51,18 @@ const isDeviceConfiguration = (value: unknown) => {
     );
 };
 
+const isDeviceError = (value: unknown) =>
+    value === undefined ||
+    value === null ||
+    (isRecord(value) && typeof value.code === "string" && typeof value.description === "string");
+
+/** The backend sends an empty type for its Empty and Invalid tile and presence types. */
+export const isUnreadableType = (type: string) => ["", "Empty", "Invalid"].includes(type);
+
+/** A live read of one device has no error field, so an unreadable tile type counts as well. */
+export const isUnreadableDevice = (device: Device) =>
+    !!device.error || isUnreadableType(device.tile.type);
+
 export const isConsumedDevice = (value: unknown, expectedId?: string): value is Device => {
     if (!isRecord(value)) return false;
     const tile = value.tile;
@@ -62,6 +74,7 @@ export const isConsumedDevice = (value: unknown, expectedId?: string): value is 
         typeof value.name === "string" &&
         typeof value.icon === "string" &&
         isOptionalString(value.roomId) &&
+        isDeviceError(value.error) &&
         isRecord(tile) &&
         typeof tile.type === "string" &&
         isOptionalString(tile.operationId) &&

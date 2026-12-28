@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import ContentSection from "@/components/common/ContentSection";
 import Icon from "@/components/common/Icon";
 import SectionHeaderAction from "@/components/common/SectionHeaderAction";
@@ -16,6 +17,7 @@ import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import type { ListLayout } from "@/hooks/useDeviceLayout";
 import type { AutomationDto } from "@/types/AutomationsTypes";
+import { dailyLimitReached, runsTodayText } from "@/utils/automationRules";
 import { useRouter } from "expo-router";
 import React, { FC, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -58,6 +60,7 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
         loading,
         error,
         refresh: refreshAutomations,
+        homeRunLimits,
     } = useAutomationList();
     const homes = useHomes();
     const router = useRouter();
@@ -98,11 +101,13 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
         setOverrides((current) => ({ ...current, [item.id]: next }));
         feedback?.clear(item.id);
         let accepted = false;
+        let failure = "Couldn't update automation state.";
         try {
             const response = await httpClient.put(`v1/automations/${item.id}/state`, {
                 isEnabled: next,
             });
             accepted = response.isSuccess;
+            failure = requestFailure(response, failure);
         } catch {
             accepted = false;
         }
@@ -114,7 +119,7 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
             feedback?.report({
                 source: item.id,
                 name: item.name,
-                message: "Couldn't update automation state.",
+                message: failure,
                 retry: () => toggle(item, next),
             });
         }
@@ -130,9 +135,11 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
                     helper={
                         automationItems.length === 0
                             ? undefined
-                            : canManage
-                              ? "Tap to edit. Use the switch to enable or disable it."
-                              : "Tap to see its conditions and results."
+                            : `${
+                                  canManage
+                                      ? "Tap to edit. Use the switch to enable or disable it."
+                                      : "Tap to see its triggers, conditions and results."
+                              }${homeRunLimits ? ` ${runsTodayText(homeRunLimits)} in this home.` : ""}`
                     }
                     headerAction={
                         <View style={homeListStyles.headingActions}>
@@ -153,6 +160,13 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
                     }
                 />
             </View>
+            {automationItems.length > 0 && dailyLimitReached(homeRunLimits) && (
+                <Text
+                    accessibilityRole="alert"
+                    style={[styles.errorText, styles.limit, { color: colors.error }]}>
+                    This home reached its daily run limit. Automations run again tomorrow (UTC).
+                </Text>
+            )}
             {error ? (
                 <View style={styles.error} accessibilityRole="alert">
                     <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
@@ -209,6 +223,8 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
                         automationName={item.name}
                         automationIcon={item.icon}
                         automationIsEnabled={overrides[item.id] ?? item.isEnabled}
+                        hasTrigger={!Array.isArray(item.triggers) || item.triggers.length > 0}
+                        limitReached={dailyLimitReached(item.runLimits)}
                         isPressDisabled={false}
                         variant={layout}
                         separator={layout === "list" && index < automationItems.length - 1}
@@ -250,6 +266,7 @@ const styles = StyleSheet.create({
     gridRow: { gap: HOME_LIST_GAP, marginBottom: HOME_LIST_GAP },
     error: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
     errorText: { flex: 1, fontSize: 14, lineHeight: 20 },
+    limit: { flex: 0 },
     empty: { minHeight: 96, alignItems: "center", justifyContent: "center" },
     noHome: { alignItems: "center", gap: 8 },
     emptyText: { fontSize: 14, lineHeight: 20, textAlign: "center" },

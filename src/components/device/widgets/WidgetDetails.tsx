@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import React, { FC, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Modal, ScrollView, StyleSheet, View } from "react-native";
 import { PortalHost } from "@rn-primitives/portal";
@@ -102,9 +103,13 @@ const WidgetDetails: FC<WidgetDetailsProps> = ({ widgetId, deviceId }) => {
         setShowDialog(false);
         setPending(true);
         setFeedback("");
+        let failure = "Couldn't delete this widget. Try again.";
         try {
             const response = await httpClient.delete(`v1/devices/widgets/${widgetId}`);
-            if (!response.isSuccess) throw new Error("Widget deletion failed");
+            if (!response.isSuccess) {
+                failure = requestFailure(response, failure);
+                throw new Error("Widget deletion failed");
+            }
             accepted.current = true;
             setDeleted(true);
             if (deviceRef.current.deviceId === widgetRef.current?.deviceId) {
@@ -116,8 +121,7 @@ const WidgetDetails: FC<WidgetDetailsProps> = ({ widgetId, deviceId }) => {
             }
             await returnToWidgets();
         } catch {
-            if (!accepted.current && focused.current)
-                setFeedback("Couldn't delete this widget. Try again.");
+            if (!accepted.current && focused.current) setFeedback(failure);
         } finally {
             locked.current = false;
             setPending(false);

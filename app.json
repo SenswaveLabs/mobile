@@ -15,7 +15,9 @@
       "softwareKeyboardLayoutMode": "pan",
       "adaptiveIcon": {
         "foregroundImage": "./src/assets/adaptive.png",
-        "backgroundColor": "#F9F7F1"
+        "backgroundImage": "./src/assets/adaptive-background.png",
+        "monochromeImage": "./src/assets/adaptive-monochrome.png",
+        "backgroundColor": "#4A3714"
       },
       "package": "com.develite.senswave",
       "intentFilters": [

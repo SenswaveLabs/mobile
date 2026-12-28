@@ -1,6 +1,7 @@
 import { useTheme } from "@/contexts/ThemeProvider";
 import React, { FC } from "react";
 import { View, ActivityIndicator, StyleSheet } from "react-native";
+import BrandLoader from "./BrandLoader";
 
 interface SenswaveLoadingProperties {
     size?: number;
@@ -18,12 +19,15 @@ interface SenswaveLoadingProperties {
         | "success"
         | "warning"
         | "info";
+    // "brand" shows the animated Senswave mark, for the screen that follows the splash.
+    variant?: "indicator" | "brand";
 }
 
 const Loading: FC<SenswaveLoadingProperties> = ({
     size = 32,
     useBackgroundColor = true,
     activityColor = "authForeground",
+    variant = "indicator",
 }) => {
     const theme = useTheme();
 
@@ -33,12 +37,16 @@ const Loading: FC<SenswaveLoadingProperties> = ({
 
     return (
         <View style={[styles.container, { backgroundColor: background }]}>
-            <ActivityIndicator
-                accessibilityRole="progressbar"
-                accessibilityLabel="Loading"
-                size={size}
-                color={activity}
-            />
+            {variant === "brand" ? (
+                <BrandLoader gapColor={theme.current.colors.background} />
+            ) : (
+                <ActivityIndicator
+                    accessibilityRole="progressbar"
+                    accessibilityLabel="Loading"
+                    size={size}
+                    color={activity}
+                />
+            )}
         </View>
     );
 };

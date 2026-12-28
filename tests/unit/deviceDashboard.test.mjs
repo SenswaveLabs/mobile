@@ -141,7 +141,7 @@ test("device provider clears mismatched selection and ignores late dashboard rea
     const dashboardA = deferred();
     const dashboardB = deferred();
     const mounted = mountDeviceProvider((path) => {
-        if (path.endsWith("display?deviceId=device-a"))
+        if (path.includes("display?deviceId=device-a&"))
             return Promise.resolve(
                 success({ items: [dashboard("dashboard-a"), dashboard("dashboard-b")] }),
             );
@@ -174,8 +174,8 @@ test("device provider clears old-device data and ignores its late collection res
     const listA = deferred();
     const detailB = deferred();
     const mounted = mountDeviceProvider((path) => {
-        if (path.endsWith("display?deviceId=device-a")) return listA.promise;
-        if (path.endsWith("display?deviceId=device-b"))
+        if (path.includes("display?deviceId=device-a&")) return listA.promise;
+        if (path.includes("display?deviceId=device-b&"))
             return Promise.resolve(success({ items: [dashboard("dashboard-b")] }));
         if (path.endsWith("/dashboard-b/display")) return detailB.promise;
         if (path.endsWith("/dashboard-a/display"))
@@ -185,7 +185,9 @@ test("device provider clears old-device data and ignores its late collection res
     mounted.value().setDeviceId("device-a");
     mounted.provider.render();
     mounted.provider.flushEffects();
-    assert.deepEqual(mounted.requests, ["v1/devices/dashboards/display?deviceId=device-a"]);
+    assert.deepEqual(mounted.requests, [
+        "v2/devices/dashboards/display?deviceId=device-a&pageSize=100",
+    ]);
 
     mounted.value().setDeviceId("device-b");
     mounted.provider.render();

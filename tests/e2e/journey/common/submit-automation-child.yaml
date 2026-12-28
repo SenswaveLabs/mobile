@@ -1,0 +1,19 @@
+# Submits the open condition or result form. KIND is "condition" or "result";
+# SUMMARY is the row the automation then shows.
+appId: com.develite.senswave
+---
+- runFlow: dismiss-dev-error.yaml
+- tapOn: "Choose a device operation and the value .*"
+- scrollUntilVisible:
+    element:
+        text: "Add ${KIND}"
+        below: "Choose a device operation and the value .*"
+- tapOn:
+    text: "Add ${KIND}"
+    below: "Choose a device operation and the value .*"
+- extendedWaitUntil:
+    notVisible: "Choose a device operation and the value .*"
+    timeout: 20000
+# Later rows sit below the screen.
+- scrollUntilVisible:
+    element: ${SUMMARY}

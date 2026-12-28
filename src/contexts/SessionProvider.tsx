@@ -47,7 +47,7 @@ interface SessionProperties {
     confirmEmail: (userId: string, code: string) => Promise<SimpleResult>;
     refresh: () => Promise<string | null>;
     login: (username: string, password: string) => Promise<Result<boolean>>;
-    loginGoogle: (code: string) => Promise<SimpleResult>;
+    loginGoogle: (token: string) => Promise<SimpleResult>;
     logout: () => void;
     resendEmailConfirmationMessage: (email: string) => Promise<SimpleResult>;
 
@@ -248,11 +248,11 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
         return Result.failureWithData<boolean>("Login failed unexpectedly.", false);
     };
 
-    const loginGoogle = async (code: string): Promise<SimpleResult> => {
+    const loginGoogle = async (token: string): Promise<SimpleResult> => {
         try {
-            const url = configuration.getApiUrl("v1/auth/login/google");
+            const url = configuration.getApiUrl("v2/auth/login/google");
 
-            const body = JSON.stringify({ code });
+            const body = JSON.stringify({ token });
             const options: RequestInit = {
                 method: "POST",
                 headers: {
@@ -357,9 +357,9 @@ export const SessionProvider: FC<PropsWithChildren> = ({ children }) => {
         try {
             setSession({ ...session, loading: true });
 
-            const url = configuration.getApiUrl("v1/auth/register");
+            const url = configuration.getApiUrl("v2/auth/register");
 
-            const body = JSON.stringify({ email, password });
+            const body = JSON.stringify({ email, password, source: "mobile" });
             const options: RequestInit = {
                 method: "POST",
                 headers: {

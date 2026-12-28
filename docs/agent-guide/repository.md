@@ -98,7 +98,7 @@ membership in that device's complete operation catalog. `/device/operation/list`
 replaces itself with `/device/widget/list`, preserving a valid routed device ID;
 there is no second operation-list component.
 
-Automation state is held in the token-bound `AutomationProvider` session; it performs no implicit detail read. Parent routes own create/detail requests and metadata form state. Child forms own device/operation selection and typed drafts, while child routes validate session/home identity, recheck mutation permission, await saved-child PUT acceptance and append once. New-automation child additions append locally; saved automation additions remain owner-only. Keep API reads and writes on `useHttpClient()`.
+Automation state is held in the token-bound `AutomationProvider` session; it performs no implicit detail read. Parent routes own create/detail requests and metadata form state. Child forms own device/operation selection and typed drafts, while child routes validate session/home identity, recheck mutation permission, await saved-child PUT acceptance and append once. New-automation child additions append locally; owners and managers add to and remove from a saved automation. Keep API reads and writes on `useHttpClient()`.
 
 `dashboards/Grid/GridDashboardView` always renders the dashboard canvas and routes
 free-cell taps directly to the picker. `WidgetPlacementCanvas` owns native move and

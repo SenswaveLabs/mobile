@@ -85,21 +85,46 @@ type WidgetType = "Invalid" | "Empty" | "Button" | "Display" | "Switch" | "Radio
 
 **Automations**
 ```ts
-type ConditionType = "BooleanCondition" | "NumberCondition" | "TextCondition" | "InvalidCondition";
-type ConditionConnector = "And" | "Or";  // joins all conditions in one automation
+type ConditionType = "Boolean" | "Number" | "Text" | "Option";  // unknown types are kept and shown as unsupported
+type ResultType = "Operation";
+type TriggerType = "Operation";  // unknown types are kept and shown as unsupported
 
-const OperationToConditionMap: Record<OperationType, Exclude<ConditionType, "InvalidCondition">> = {
-    Boolean: "BooleanCondition",
-    Number:  "NumberCondition",
-    Integer: "NumberCondition",
-    Text:    "TextCondition",
-    HexColor: "TextCondition",
-    Options: "TextCondition",
+const OperationToConditionMap: Record<OperationType, ConditionType> = {
+    Boolean: "Boolean",
+    Number:  "Number",
+    Integer: "Number",
+    Text:    "Text",
+    HexColor: "Text",
+    Options: "Option",
 };
 ```
-An Automation has many `conditions` (joined by one `conditionConnector`) and many `results` (which Operations fire, with what value).
+An Automation has `triggers` (an Operation whose value change makes the backend check the automation), `conditions` (all must match; none means it always runs) and `results` (which Operations fire, with what value). There is no condition connector. Responses also carry `lastTriggeredAtUtc` (ISO string or `null`). Limits: 1–7 triggers with no repeated operation, 0–7 conditions, 1–7 results. An automation saved before triggers existed has none and does not run.
 
-Child operation choices use `GET v1/devices/operations/display?deviceId={deviceId}&size=2147483647`; keep both the selected device identity and full-collection limit. Map Boolean to `BooleanCondition`, Number/Integer to `NumberCondition`, and Text/HexColor/Options to `TextCondition`. A new automation keeps child drafts locally until its create POST. Adding to a saved automation is owner-only and uses `PUT v1/automations/conditions/{automationId}` with `{ operationId, conditionType, conditionConfiguration }`, or `PUT v1/automations/results/{automationId}` with `{ operationId, value }`. The result draft/read property remains `valueToSend`; preserve entered strings exactly. Number conditions require finite bounds with `minValue < maxValue`; Boolean `false`, zero and negative finite bounds are valid.
+| Call | Body or result |
+| --- | --- |
+| `GET v1/automations/display?homeId=` | `{ items, homeRunLimits: { runsToday, runsPerDay } }`; 200 with no items for an empty home, 404 is a read error |
+| `POST v1/automations/` | `{ homeId, name, icon, triggers: [{ type: "Operation", operationId, configuration: {} }], conditions, results }`; 409 `NameAlreadyExists` or `AutomationsLimitReached` |
+| `PATCH v1/automations/{id}` | `{ name?, icon? }` only; triggers, conditions and results change through their own `PUT` and `DELETE` calls |
+| `PUT v1/automations/triggers/{automationId}` | `{ type: "Operation", operationId, configuration: {} }`; 409 when the operation already triggers it |
+| `DELETE v1/automations/triggers/{triggerId}` | 400 for the last trigger |
+| `DELETE v1/automations/conditions/{conditionId}`, `DELETE v1/automations/results/{resultId}` | Removes one saved child |
+
+A response trigger is `{ id, type, operationId, operationName, configuration }`. Validate `triggers` and `lastTriggeredAtUtc` in the list and details reads (`utils/automationRules`). Conditions and results are typed, like widgets:
+
+| Child | Shape |
+| --- | --- |
+| Condition | `{ id, operationId, operationName, type, configuration }` |
+| `Boolean` condition | `configuration: { value: boolean }` |
+| `Number` condition | `configuration: { min, max }`, both finite, `min < max` |
+| `Text` condition | `configuration: { value: string }`, not empty |
+| `Option` condition | `configuration: { values: string[] }`, at least one option name in the operation's order; matches when the operation shows one of them |
+| Result | `{ id, type: "Operation", operationId, operationName, configuration: { value } }` |
+
+A result `value` has the type its operation accepts: JSON `true`/`false` for Boolean, a number for Number and Integer, text for Text and HexColor, an option name for Options. Never send `"true"` or `"5"` as text to a Boolean or numeric operation. The backend answers 400 with `ValueNotAcceptedByOperation`, `ConditionNotSupportedForOperation`, `InvalidConditionConfiguration` or `InvalidResultConfiguration`; `utils/automationRules.automationErrorMessage` maps the known codes to inline text.
+
+Each automation carries `runLimits: { cooldownSeconds, cooldownEndsAtUtc, runsToday, runsPerDay }`; days are UTC days. Validate `runLimits`, `homeRunLimits` and the child lists with the shared validators in `utils/automationRules`. Every automation call needs only manage access to the home, so owners and managers have the same rights; viewers read.
+
+Child operation choices use `GET v1/devices/operations/display?deviceId={deviceId}&size=2147483647`; keep both the selected device identity and full-collection limit. Map Boolean to `Boolean`, Number/Integer to `Number`, Text/HexColor to `Text` and Options to `Option`. Child forms first read the selected operation with `GET v1/devices/operations/{id}` to learn its type, range and options. A new automation keeps child drafts locally until its create POST. Owners and managers add to a saved automation with `PUT v1/automations/conditions/{automationId}` or `PUT v1/automations/results/{automationId}` with the shapes above. Preserve entered strings exactly. Number conditions require finite bounds with `min < max`; Boolean `false`, zero and negative finite bounds are valid.
 
 **DataSources**
 ```ts
@@ -113,7 +138,8 @@ Topic payloads parsed via per-Operation JSON path selectors to extract values.
 **Home**
 ```ts
 interface Home { id, name, icon, isOwner, canManage?, dataSource: HomeDataSource, location: Location, rooms: Room[] }
-// canManage is returned by GET v1/homes/{id} and v2 home lists; v1 list entries omit it.
+// canManage is returned by GET v1/homes/{id}. GET v2/homes returns permissions { manages, owns }
+// instead; the home picker maps owns to isOwner.
 interface HomeDataSource { id, name, state }  // state updated via SignalR
 ```
 
@@ -137,8 +163,16 @@ Result.success<T>(data) / Result.failure<T>("message") / Result.failureWithData<
 - Returns `HttpResponse`: `{ isSuccess, statusCode, response }`.
 - 15s request timeout.
 - **401** → auto token refresh, retry once with new token.
-- **403** → logout (`LegalMiddleware`: user has not accepted latest Terms/Privacy).
-- Path prefix `/api/v1/...`, built by `ConfigurationProvider.getApiUrl`.
+- **451** → logout (`LegalMiddleware`: user has not accepted latest Terms/Privacy).
+- **403** with the error code `NoConsents` → the same logout, for backends that do not send 451 yet.
+- Any other **403** → the user sees the resource but lacks the right for the action. Never log out. A screen that
+  changes something in a home builds its failure text with `requestFailure(response, fallback)`
+  (`src/utils/requestFailure.ts`), which explains the missing right.
+- Path prefix `/api/v1/...` or `/api/v2/...`, built by `ConfigurationProvider.getApiUrl`.
+- Use the v2 endpoint where one exists. A v2 list answers 200 with no items when it is empty, so
+  404 is a read error. The v1 lists of operations, rooms and home sharings do the same.
+- `auth/confirmEmail` stays on v1, because v2 can answer a failed confirmation with a redirect
+  that looks like success ([issue 317](https://github.com/SenswaveLabs/backend/issues/317)).
 
 `HomeProvider.initializeCurrentHome()` returns success/failure and always releases
 its loading state, including location, request and response-parsing failures.
@@ -163,7 +197,7 @@ contract change. The captured-home guard is scoped to the authenticated app's
 rotation retains it for the same account. If the app later switches authenticated
 accounts without remounting the provider, add an account-generation guard.
 
-The home picker treats a 404 from `GET v1/homes` as an empty list, not as a failed read.
+The home picker reads `GET v2/homes`; no items means an account without homes.
 
 Failed `DELETE v1/datasources/brokers/{id}` responses carry `errors[].code`. Show the
 action the user needs: `ClientExists` means the broker client must be stopped, and
@@ -181,15 +215,15 @@ Every status-reader caller uses local error feedback and Retry; no global toast 
 not change the API contract.
 
 `DeviceListProvider` owns client-side device-list loading and error recovery. It
-requests the complete V1 collection with `size=2147483647` (the API's full-collection
+requests the complete collection from `GET v2/devices/display` with `size=2147483647` (the API's full-collection
 sentinel); omitting size returns only ten devices and gives incomplete room filters.
 It derives room filtering from the current home's device collection, preserves a
 valid selected room during refresh and resets to All on home changes. Collections
 from another home are hidden immediately and late list responses are ignored.
 Failed reads retain cached current-home devices and expose an inline error;
-`404` represents an empty collection. `refresh()` invokes the current home's
+a response with no items represents an empty collection. `refresh()` invokes the current home's
 full-collection loader and resolves only after the latest read settles. It returns
-`true` for a validated collection or `404` empty result, and `false` for transport,
+`true` for a validated collection, also an empty one, and `false` for transport,
 response, JSON, shape, stale-read, stale-home or missing-home outcomes. Failed reads
 preserve cached devices and expose the inline error; stale reads cannot change the
 current collection, error or loading state.
@@ -206,7 +240,7 @@ been accepted. These are client context behaviors; backend API contracts are
 unchanged.
 
 `DeviceProvider` owns the selected device's dashboard collection and display
-resource. It reads `GET v1/devices/dashboards/display?deviceId={deviceId}` and
+resource. It reads `GET v2/devices/dashboards/display?deviceId={deviceId}&pageSize=100` and
 `GET v1/devices/dashboards/{dashboardId}/display`; `loadError` carries dashboard
 read recovery to the screen. Binding another device clears the previous device's
 list and detail, and a detail response is accepted only for the active device,
@@ -223,6 +257,22 @@ operation ID and valid entries, and drops types without a creation form, such as
 `TimeSeriesGraph`. A failed or malformed read, or no remaining available type,
 blocks creation with local Retry. "Available" means only that the type fits, so the
 POST can still fail. Widget details do not read this endpoint.
+
+`WidgetList` reads `GET v2/devices/widgets/display` page by page, at most 100 widgets each. Every
+page also has `operations`, all operations of the device, so an operation without widgets keeps
+its section and its Add widget action.
+
+A device in `GET v2/devices/display` that the backend cannot read has
+`error: { code: "DeviceParsingFailed", description }` and an empty tile type; otherwise `error` is
+null. Its tile shows "Can't read device" and has no control, and still opens the settings, where
+the tile can be chosen again.
+
+Device settings receive an empty `type` for a tile or a presence whose stored type the backend does
+not know. The form opens that section, asks for a new type and sends nothing for it until the user
+chooses one. When the stored types are known but the device list reports the device as unreadable, its
+operation is the cause; the settings show the `error` description and ask for another operation.
+
+`GET v2/devices/{id}` returns `room: { id, name }` instead of `roomId`; device settings map it.
 
 Dashboard placement uses `PUT v1/devices/dashboards/{dashboardId}/widgets` with
 `{ widgetId, row, column, rowSpan, columnSpan }`. This endpoint adds a placement;
@@ -297,8 +347,8 @@ clients expect string arrays and reject the object catalogs.
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
 | `v1/auth/login` | POST | Email/password login |
-| `v1/auth/login/google` | POST | Google OAuth login (always forces `rememberMe`) |
-| `v1/auth/register` | POST | Register |
+| `v2/auth/login/google` | POST | Google login with the ID token as `{ token }` (always forces `rememberMe`) |
+| `v2/auth/register` | POST | Register with `source: "mobile"` |
 | `v1/auth/refresh` | POST | Refresh access token |
 | `v1/auth/confirmEmail` | POST | Confirm email (`userId` + opaque `code` query parameters) |
 | `v1/auth/resendConfirmationEmail` | POST | Resend confirmation |
@@ -336,7 +386,7 @@ clients expect string arrays and reject the object catalogs.
 1. Login → redirect `/consents`.
 2. Fetch `v1/users` → check `hasActiveConsent`.
 3. False → show Terms + Privacy → `POST v1/users/consents`.
-4. Any 403 → logout (consent expired/revoked).
+4. Any 451, or a 403 `NoConsents` → logout (consent expired/revoked).
 5. Legal docs served versioned from API (summary + full markdown).
 
 The confirmation link accepts one nonempty scalar `userId` and `code`. Treat the

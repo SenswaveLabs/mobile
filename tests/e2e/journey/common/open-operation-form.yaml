@@ -1,0 +1,27 @@
+# Opens the operation form on the open Widgets tab and fills NAME, TOPIC and TYPE.
+# TOPIC is relative to this run. Finish with submit-operation-form.yaml.
+appId: com.develite.senswave
+---
+- scrollUntilVisible:
+    element: "Add operation"
+    direction: UP
+# Right after a saved operation the list can ignore the first tap.
+- retry:
+    maxRetries: 2
+    commands:
+        - tapOn: "Add operation"
+        - extendedWaitUntil:
+              visible: "Define the topic and values for this device operation."
+              timeout: 5000
+- tapOn: "Name"
+- inputText: ${NAME}
+- tapOn: "Topic"
+- inputText: "e2e/${MAESTRO_RUN_ID}/${TOPIC}"
+- tapOn: "Define the topic and values for this device operation."
+- runFlow:
+    when:
+        true: ${TYPE != 'Boolean'}
+    commands:
+        - tapOn: "Operation type, .*"
+        - tapOn: ${TYPE}
+- assertVisible: "Operation type, ${TYPE}"

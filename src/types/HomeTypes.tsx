@@ -27,6 +27,13 @@ export interface HomeDataSource {
     state: string;
 }
 
+export interface HomeListEntry {
+    id: string;
+    name: string;
+    icon: string;
+    permissions: { manages: boolean; owns: boolean };
+}
+
 export interface Home {
     id: string;
 

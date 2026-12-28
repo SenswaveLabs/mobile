@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import React, { FC, useCallback, useEffect, useId, useRef, useState } from "react";
 import {
     AccessibilityInfo,
@@ -126,9 +127,12 @@ const Details: FC = () => {
                 : await httpClient.delete(path);
             if (!response.isSuccess)
                 throw new Error(
-                    values
-                        ? "Couldn't save this room. Try again."
-                        : "Couldn't delete this room. Try again.",
+                    requestFailure(
+                        response,
+                        values
+                            ? "Couldn't save this room. Try again."
+                            : "Couldn't delete this room. Try again.",
+                    ),
                 );
             completed.current = resourceKey;
             if (homeRef.current?.id !== homeId || resourceRef.current !== resourceKey) return;

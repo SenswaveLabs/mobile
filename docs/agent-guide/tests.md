@@ -12,7 +12,7 @@ New to the project? Follow the [setup guide](../setup.md) first. CI runs only th
 
 | Tool | Version | Needed for | Source of truth |
 |------|---------|------------|-----------------|
-| Node.js | 26.12.1 | all tests | `.nvmrc` |
+| Node.js | 26.15.1 | all tests | `.nvmrc` |
 | pnpm | 12.8.1 | all tests | `packageManager` in `package.json` |
 | Java | 17 | Android build, Maestro | this guide and CI |
 | Maestro CLI | 2.13.0 | end-to-end | this guide |
@@ -24,7 +24,7 @@ These are the versions the tests were last run with. Update this table when they
 ## Unit tests
 
 ```bash
-nvm use 26.12.1
+nvm use 26.15.1
 pnpm install --frozen-lockfile
 pnpm test
 ```
@@ -81,12 +81,14 @@ order in one session, because each needs the data of the steps before it:
 | `09-widget-command` | turns the widget on |
 | `10-tile` | sets a switch tile, which shows the new value on the home screen |
 | `11-presence` | sets presence; the device shows as inactive because nothing reports it |
-| `12-delete` | deletes the home with its contents, then the data source |
+| `12-automations` | creates Options, Text, Hex color and limited Integer operations, then an automation through the Overview, Triggers, Conditions and Results steps with a condition and a result of each value type; checks the validation messages and the saved values, adds a second trigger and removes the first, adds a result to the saved automation and deletes it |
+| `13-delete` | deletes the home with its contents, then the data source |
 
 **Test data.** The backend limits each account, for example to two data sources and four
 homes. Everything the journey creates is named `E2E ...`. `tests/e2e/testData.mjs` deletes
-that data through the API before and after the run, also when a step fails. It never deletes
-anything else. The journey stops before it starts when the account has another home or no
+that data through the API before and after the run, also when a step fails. It deletes the
+automations of an `E2E ...` home before the home, because the backend keeps them after the home
+is gone. It never deletes anything else. The journey stops before it starts when the account has another home or no
 free data source.
 
 **Broker.** `tests/mqtt/docker-compose.yaml` defines a local broker, and `.env.template`
@@ -151,7 +153,7 @@ builds them into the app. The Google client secret belongs to the backend, not h
 Replace the JDK and Maestro paths with your own.
 
 ```powershell
-nvm use 26.12.1
+nvm use 26.15.1
 $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 $env:JAVA_HOME = "C:\path\to\jdk-17"
 $env:PATH += ";C:\path\to\maestro\bin;$env:ANDROID_HOME\platform-tools"

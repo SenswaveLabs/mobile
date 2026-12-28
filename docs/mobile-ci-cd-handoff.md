@@ -1,8 +1,8 @@
 # Handoff: Android CI/CD przez Next-Infra i VPS
 
-## Aktualizacja bezpieczeństwa Node (2026-10-23)
+## Aktualizacja bezpieczeństwa Node (2026-12-18)
 
-Wymagany Node: **26.12.1** lub nowszy z poprawką CVE-2026-111497; patrz
+Wymagany Node: **26.15.1** lub nowszy z poprawkami bezpieczeństwa 26.15.0 (m.in. CVE-2026-143941/143942/143943/143948) i CVE-2026-111497; patrz
 [Tooling](agent-guide/tooling.md). Wersja 26.10.0 i komenda Docker poniżej to stan
 historyczny. Przy wznowieniu buildu pobierz `NODE_VERSION` z aktualnego `.nvmrc`.
 

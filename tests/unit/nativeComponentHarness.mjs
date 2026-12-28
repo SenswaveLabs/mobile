@@ -51,6 +51,154 @@ export function makeFocusLifecycle(React) {
     };
 }
 
+function createLoader({ react, modules, requestIdleCallback, timers }) {
+    const native = {
+        ...Object.fromEntries(
+            [
+                "View",
+                "Text",
+                "TextInput",
+                "Pressable",
+                "TouchableOpacity",
+                "FlatList",
+                "RefreshControl",
+                "ActivityIndicator",
+                "Image",
+                "ScrollView",
+                "Modal",
+            ].map((name) => [name, name]),
+        ),
+        StyleSheet: { create: (value) => value },
+        Dimensions: { get: () => ({ width: 390, height: 844 }) },
+        Animated: {
+            View: "Animated.View",
+            Value: class {
+                constructor(value) {
+                    this.value = value;
+                }
+            },
+            spring: () => ({}),
+            sequence: () => ({ start: () => {} }),
+        },
+        Platform: { select: (values) => values.default },
+        useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }),
+        AccessibilityInfo: { announceForAccessibility: () => {} },
+        Keyboard: { dismiss: () => {} },
+    };
+    // Entrance builders chain; animated values settle at once.
+    const entrance = new Proxy({}, { get: (_target, _name, self) => () => self });
+    const reanimated = {
+        __esModule: true,
+        default: { View: "Animated.View", Text: "Animated.Text" },
+        Easing: { bezier: () => (value) => value },
+        ReduceMotion: { System: "system" },
+        FadeInLeft: entrance,
+        FadeInRight: entrance,
+        interpolateColor: (value, _input, output) => output[value ? 1 : 0],
+        useSharedValue: (value) => react.useRef({ value }).current,
+        useAnimatedStyle: (style) => style(),
+        withTiming: (value) => value,
+    };
+    const cache = new Map();
+    function load(filePath) {
+        const path = [filePath, filePath + ".ts", filePath + ".tsx"].find(existsSync);
+        if (!path) throw new Error(`Test module not found: ${filePath}`);
+        if (cache.has(path)) return cache.get(path);
+        const code = ts.transpileModule(readFileSync(path, "utf8"), {
+            compilerOptions: {
+                module: ts.ModuleKind.CommonJS,
+                jsx: ts.JsxEmit.React,
+                esModuleInterop: true,
+            },
+        }).outputText;
+        const module = { exports: {} };
+        const localRequire = (name) => {
+            if (name in modules) return modules[name];
+            if (name === "react") return react;
+            if (name === "react-native") return native;
+            if (name === "lucide-react-native")
+                return Object.fromEntries(
+                    [
+                        "CircleAlert",
+                        "Info",
+                        "CircleHelp",
+                        "Clock3",
+                        "Unplug",
+                        "LockKeyhole",
+                        "LayoutGrid",
+                        "List",
+                    ].map((name) => [name, name]),
+                );
+            if (name === "react-native-reanimated") return reanimated;
+            if (name === "react-native-keyboard-controller")
+                return {
+                    KeyboardAwareScrollView: "KeyboardAwareScrollView",
+                    KeyboardAvoidingView: "KeyboardAvoidingView",
+                };
+            if (name === "react-native-safe-area-context")
+                return { useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) };
+            if (name.includes("ThemeProvider"))
+                return { useTheme: () => ({ current: { colors: {} } }) };
+            if (name.endsWith("/ui/alert"))
+                return {
+                    Alert: "Alert",
+                    AlertDescription: "AlertDescription",
+                    AlertTitle: "AlertTitle",
+                };
+            const ui = name.match(/\/ui\/(button|input|text|checkbox|label)$/);
+            if (ui) {
+                const names = {
+                    button: ["Button", "Pressable"],
+                    input: ["Input", "TextInput"],
+                    text: ["Text", "Text"],
+                    checkbox: ["Checkbox", "Checkbox"],
+                    label: ["Label", "Label"],
+                };
+                const [exported, host] = names[ui[1]];
+                return { [exported]: host };
+            }
+            const common = name.match(/\/common\/(Input|PasswordInput|Button|Text|Loading|Icon)$/);
+            if (common) return common[1];
+            if (name.startsWith("@/")) return load(resolve("src", name.slice(2)));
+            if (name.startsWith(".")) return load(resolve(dirname(path), name));
+            return require(name);
+        };
+        runInNewContext(code, {
+            module,
+            exports: module.exports,
+            require: localRequire,
+            React: react,
+            Error,
+            requestAnimationFrame: (callback) => callback(),
+            cancelAnimationFrame: () => {},
+            requestIdleCallback,
+            ...timers,
+        });
+        cache.set(path, module.exports);
+        return module.exports;
+    }
+    return { load };
+}
+
+// Loads a module with the same resolver and overrides as mountNativeComponent, without rendering.
+export function loadNativeModule(
+    file,
+    {
+        modules = {},
+        requestIdleCallback = (callback) => callback(),
+        timers = { setTimeout, clearTimeout },
+    } = {},
+) {
+    const react = require("react");
+    const { load } = createLoader({
+        react,
+        modules: typeof modules === "function" ? modules(react) : modules,
+        requestIdleCallback,
+        timers,
+    });
+    return load(resolve(file));
+}
+
 // Execute real component handlers in Node; native hosts and external providers
 // are replaced because Node cannot mount React Native. This is not a render test.
 export function mountNativeComponent(
@@ -177,131 +325,7 @@ export function mountNativeComponent(
     };
     const modules =
         typeof moduleOverrides === "function" ? moduleOverrides(react) : moduleOverrides;
-    const native = {
-        ...Object.fromEntries(
-            [
-                "View",
-                "Text",
-                "TextInput",
-                "Pressable",
-                "TouchableOpacity",
-                "FlatList",
-                "RefreshControl",
-                "ActivityIndicator",
-                "Image",
-                "ScrollView",
-                "Modal",
-            ].map((name) => [name, name]),
-        ),
-        StyleSheet: { create: (value) => value },
-        Dimensions: { get: () => ({ width: 390, height: 844 }) },
-        Animated: {
-            View: "Animated.View",
-            Value: class {
-                constructor(value) {
-                    this.value = value;
-                }
-            },
-            spring: () => ({}),
-            sequence: () => ({ start: () => {} }),
-        },
-        Platform: { select: (values) => values.default },
-        useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }),
-        AccessibilityInfo: { announceForAccessibility: () => {} },
-        Keyboard: { dismiss: () => {} },
-    };
-    // Entrance builders chain; animated values settle at once.
-    const entrance = new Proxy({}, { get: (_target, _name, self) => () => self });
-    const reanimated = {
-        __esModule: true,
-        default: { View: "Animated.View", Text: "Animated.Text" },
-        Easing: { bezier: () => (value) => value },
-        ReduceMotion: { System: "system" },
-        FadeInLeft: entrance,
-        FadeInRight: entrance,
-        interpolateColor: (value, _input, output) => output[value ? 1 : 0],
-        useSharedValue: (value) => react.useRef({ value }).current,
-        useAnimatedStyle: (style) => style(),
-        withTiming: (value) => value,
-    };
-    const cache = new Map();
-    function load(filePath) {
-        const path = [filePath, filePath + ".ts", filePath + ".tsx"].find(existsSync);
-        if (!path) throw new Error(`Test module not found: ${filePath}`);
-        if (cache.has(path)) return cache.get(path);
-        const code = ts.transpileModule(readFileSync(path, "utf8"), {
-            compilerOptions: {
-                module: ts.ModuleKind.CommonJS,
-                jsx: ts.JsxEmit.React,
-                esModuleInterop: true,
-            },
-        }).outputText;
-        const module = { exports: {} };
-        const localRequire = (name) => {
-            if (name in modules) return modules[name];
-            if (name === "react") return react;
-            if (name === "react-native") return native;
-            if (name === "lucide-react-native")
-                return Object.fromEntries(
-                    [
-                        "CircleAlert",
-                        "Info",
-                        "CircleHelp",
-                        "Clock3",
-                        "Unplug",
-                        "LockKeyhole",
-                        "LayoutGrid",
-                        "List",
-                    ].map((name) => [name, name]),
-                );
-            if (name === "react-native-reanimated") return reanimated;
-            if (name === "react-native-keyboard-controller")
-                return {
-                    KeyboardAwareScrollView: "KeyboardAwareScrollView",
-                    KeyboardAvoidingView: "KeyboardAvoidingView",
-                };
-            if (name === "react-native-safe-area-context")
-                return { useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) };
-            if (name.includes("ThemeProvider"))
-                return { useTheme: () => ({ current: { colors: {} } }) };
-            if (name.endsWith("/ui/alert"))
-                return {
-                    Alert: "Alert",
-                    AlertDescription: "AlertDescription",
-                    AlertTitle: "AlertTitle",
-                };
-            const ui = name.match(/\/ui\/(button|input|text|checkbox|label)$/);
-            if (ui) {
-                const names = {
-                    button: ["Button", "Pressable"],
-                    input: ["Input", "TextInput"],
-                    text: ["Text", "Text"],
-                    checkbox: ["Checkbox", "Checkbox"],
-                    label: ["Label", "Label"],
-                };
-                const [exported, host] = names[ui[1]];
-                return { [exported]: host };
-            }
-            const common = name.match(/\/common\/(Input|PasswordInput|Button|Text|Loading|Icon)$/);
-            if (common) return common[1];
-            if (name.startsWith("@/")) return load(resolve("src", name.slice(2)));
-            if (name.startsWith(".")) return load(resolve(dirname(path), name));
-            return require(name);
-        };
-        runInNewContext(code, {
-            module,
-            exports: module.exports,
-            require: localRequire,
-            React: react,
-            Error,
-            requestAnimationFrame: (callback) => callback(),
-            cancelAnimationFrame: () => {},
-            requestIdleCallback,
-            ...timers,
-        });
-        cache.set(path, module.exports);
-        return module.exports;
-    }
+    const { load } = createLoader({ react, modules, requestIdleCallback, timers });
     const Component = load(resolve(file))[exportName];
     let tree;
     const render = (nextProps = props) => {

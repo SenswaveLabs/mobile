@@ -1,68 +1,105 @@
 import { OperationType } from "@/types/DeviceTypes";
+import type { OperationValue } from "@/utils/operationValue";
 
-export type ConditionType =
-    | "BooleanCondition"
-    | "NumberCondition"
-    | "TextCondition"
-    | "InvalidCondition";
-export type ConditionConnector = "And" | "Or";
+/** Backend condition types; a condition with another type is kept and shown as unsupported. */
+export type ConditionType = "Boolean" | "Number" | "Text" | "Option";
+export type ResultType = "Operation";
+/** A result sends exactly what its operation accepts: JSON true/false, a number, or text. */
+export type AutomationValue = OperationValue;
 
-export type AutomationConditionDto = {
+export type TriggerType = "Operation";
+
+export type AutomationTriggerDto = {
+    /** Saved triggers carry their ID; local drafts do not. */
+    id?: string;
+    /** "Operation" today; other values are kept and shown as unsupported. */
+    type: string;
     operationId: string;
     operationName: string;
-    conditionType: ConditionType;
+    configuration?: Record<string, unknown>;
+};
 
-    conditionConfiguration: any;
+export interface AutomationTriggerDraft {
+    type: TriggerType;
+    operationId: string;
+    operationName: string;
+}
+
+export interface AutomationTriggerInput {
+    type: TriggerType;
+    operationId: string;
+    configuration: Record<string, never>;
+}
+
+export type AutomationConditionDto = {
+    /** Saved conditions carry their ID; local drafts do not. */
+    id?: string;
+    operationId: string;
+    operationName: string;
+    type: string;
+    /** Boolean `{ value }`, Number `{ min, max }`, Text `{ value }`, Option `{ values }`. */
+    configuration: any;
 };
 
 export type AutomationResultDto = {
+    /** Saved results carry their ID; local drafts do not. */
+    id?: string;
+    type: string;
     operationId: string;
     operationName: string;
-
-    valueToSend: any;
+    /** Operation results: `{ value }`. */
+    configuration: any;
 };
+
+/** Limits of one automation. Days are UTC days. */
+export interface AutomationRunLimits {
+    cooldownSeconds: number;
+    /** Missing or null when the automation may run now. */
+    cooldownEndsAtUtc?: string | null;
+    runsToday: number;
+    runsPerDay: number;
+}
+
+/** Runs of all automations of one home, per UTC day. */
+export interface HomeRunLimits {
+    runsToday: number;
+    runsPerDay: number;
+}
 
 export type AutomationDto = {
     id: string;
     homeId: string;
     name: string;
     icon: string;
-    conditionConnector: ConditionConnector;
     isEnabled: boolean;
+    /** Missing or null until the automation has run. */
+    lastTriggeredAtUtc?: string | null;
+    runLimits?: AutomationRunLimits;
 
+    triggers?: AutomationTriggerDto[];
     conditions?: AutomationConditionDto[];
     results?: AutomationResultDto[];
 };
 
 export type AutomationConditionInput =
-    | {
-          operationId: string;
-          conditionType: "BooleanCondition";
-          conditionConfiguration: { isOn: boolean };
-      }
-    | {
-          operationId: string;
-          conditionType: "NumberCondition";
-          conditionConfiguration: { minValue: number; maxValue: number };
-      }
-    | {
-          operationId: string;
-          conditionType: "TextCondition";
-          conditionConfiguration: { requiredValue: string };
-      };
+    | { operationId: string; type: "Boolean"; configuration: { value: boolean } }
+    | { operationId: string; type: "Number"; configuration: { min: number; max: number } }
+    | { operationId: string; type: "Text"; configuration: { value: string } }
+    | { operationId: string; type: "Option"; configuration: { values: string[] } };
 
 export type AutomationConditionDraft = AutomationConditionInput & { operationName: string };
 
-export interface AutomationResultDraft {
+export interface AutomationResultInput {
+    type: ResultType;
     operationId: string;
-    operationName: string;
-    valueToSend: string;
+    configuration: { value: OperationValue };
 }
+
+export type AutomationResultDraft = AutomationResultInput & { operationName: string };
 
 export interface AutomationFormValues {
     name: string;
     icon: string;
-    conditionConnector: ConditionConnector;
     isEnabled: boolean;
 }
 
@@ -70,36 +107,30 @@ export interface CreateAutomationRequest {
     homeId: string;
     name: string;
     icon: string;
-    conditionConnector: ConditionConnector;
+    triggers: AutomationTriggerInput[];
     conditions: AutomationConditionInput[];
-    results: { operationId: string; valueToSend: string }[];
+    results: AutomationResultInput[];
 }
 
-export type PatchAutomationRequest = Partial<
-    Pick<AutomationFormValues, "name" | "icon" | "conditionConnector">
->;
+export type PatchAutomationRequest = Partial<Pick<AutomationFormValues, "name" | "icon">>;
 
-export interface PutAutomationResultRequest {
-    operationId: string;
-    value: string;
-}
+export type PutAutomationConditionRequest = AutomationConditionInput;
+export type PutAutomationResultRequest = AutomationResultInput;
 
 export interface AutomationSession {
     token: string;
     homeId: string;
     automationId?: string;
+    triggers: AutomationTriggerDto[];
     conditions: AutomationConditionDto[];
     results: AutomationResultDto[];
 }
 
-export const OperationToConditionMap: Record<
-    OperationType,
-    Exclude<ConditionType, "InvalidCondition">
-> = {
-    Boolean: "BooleanCondition",
-    Number: "NumberCondition",
-    Integer: "NumberCondition",
-    Text: "TextCondition",
-    HexColor: "TextCondition",
-    Options: "TextCondition",
+export const OperationToConditionMap: Record<OperationType, ConditionType> = {
+    Boolean: "Boolean",
+    Number: "Number",
+    Integer: "Number",
+    Text: "Text",
+    HexColor: "Text",
+    Options: "Option",
 };

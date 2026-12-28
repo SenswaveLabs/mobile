@@ -813,7 +813,7 @@ test("malformed subscription collections keep cached rows and a GET-only Retry",
         assert.doesNotMatch(subscriptions.text(), /home\/cached|Couldn't load subscriptions/);
         assert.equal(reads.length, 3);
         assert.ok(
-            reads.every((path) => path.startsWith("v1/datasources/brokers/broker-1/subscriptions")),
+            reads.every((path) => path.startsWith("v2/datasources/brokers/broker-1/subscriptions")),
         );
         subscriptions.render({ id: "broker-2" });
         assert.doesNotMatch(subscriptions.text(), /home\/recovered/);

@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import ContentSection from "@/components/common/ContentSection";
 import Loading from "@/components/common/Loading";
@@ -13,7 +14,7 @@ import SettingsTabs, {
 import DefaultHeader from "@/components/headers/DefaultHeader";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Device, useDeviceList } from "@/contexts/custom/DeviceListProvider";
-import { isConsumedDevice } from "@/utils/deviceReadings";
+import { isConsumedDevice, isUnreadableDevice, isUnreadableType } from "@/utils/deviceReadings";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -134,7 +135,8 @@ function Details() {
         setMutationPending(true);
         try {
             const response = await httpClient.patch(`v1/devices/${deviceId}`, values);
-            if (!response.isSuccess) throw new Error("Failed to update device. Try again.");
+            if (!response.isSuccess)
+                throw new Error(requestFailure(response, "Failed to update device. Try again."));
             if (active.current && deviceRef.current?.id === deviceId) {
                 setDevice((current) =>
                     current
@@ -231,9 +233,13 @@ function Details() {
         pending.current = true;
         setMutationPending(true);
         setDeleteError("");
+        let failure = "Couldn't delete device. Try again.";
         try {
             const response = await httpClient.delete(`v1/devices/${target.deviceId}`);
-            if (!response.isSuccess) throw new Error("Couldn't delete device. Try again.");
+            if (!response.isSuccess) {
+                failure = requestFailure(response, failure);
+                throw new Error(failure);
+            }
             acceptedDelete.current = target;
             refreshedAfterDelete.current = false;
             returnedAfterDelete.current = false;
@@ -241,7 +247,7 @@ function Details() {
             await recoverAcceptedDelete(target, generation);
         } catch {
             if (sameFocus(generation) && hasTarget(target)) {
-                setDeleteError("Couldn't delete device. Try again.");
+                setDeleteError(failure);
                 setDeleteRetryTarget(target);
             }
         } finally {
@@ -314,9 +320,13 @@ function Details() {
             setLoadedHomeId(undefined);
             setFailedDeviceId(undefined);
             try {
-                const response = await httpClient.get(`v1/devices/${deviceId}`);
+                const response = await httpClient.get(`v2/devices/${deviceId}`);
                 if (!response.isSuccess || !response.response) throw new Error();
-                const content: unknown = await response.response.json();
+                const { room, ...details } = await response.response.json();
+                // The configuration of an unreadable tile has no meaning, so it must not block the form.
+                if (isUnreadableType(details.tile?.type))
+                    details.tile = { ...details.tile, configuration: undefined };
+                const content: unknown = { ...details, roomId: room?.id };
                 if (
                     !isConsumedDevice(content, deviceId) ||
                     routeDeviceIdRef.current !== deviceId ||
@@ -463,6 +473,12 @@ function Details() {
     // Same header shape as the device screen: device name with a quiet status line.
     const roomName = home.current?.rooms?.find((room) => room.id === device.roomId)?.name;
     const headerSubtitle = ["Settings", roomName].filter(Boolean).join(" · ");
+    // The form explains an unreadable type itself. Here the type is fine, but its operation is not.
+    const hasUnreadableOperation =
+        !!listedDevice &&
+        isUnreadableDevice(listedDevice) &&
+        !isUnreadableType(device.tile.type) &&
+        !isUnreadableType(device.presence?.type ?? "Default");
 
     return (
         <View style={styles.screen}>
@@ -502,6 +518,21 @@ function Details() {
                     onConfirm={() => confirmDelete(deleteConfirmation)}
                     onCancel={() => setDeleteConfirmation(null)}
                 />
+                {hasUnreadableOperation && (
+                    <View style={styles.notice}>
+                        <Alert icon={CircleAlert} variant="destructive" accessibilityRole="alert">
+                            <AlertDescription>
+                                {[
+                                    "This device can't be read.",
+                                    listedDevice.error?.description,
+                                    "Choose another operation for its tile or presence.",
+                                ]
+                                    .filter(Boolean)
+                                    .join(" ")}
+                            </AlertDescription>
+                        </Alert>
+                    </View>
+                )}
                 <DeviceForm
                     ref={formRef}
                     deviceId={deviceId as string}
@@ -576,6 +607,7 @@ export default Details;
 const styles = StyleSheet.create({
     screen: { flex: 1 },
     hidden: { display: "none" },
+    notice: { paddingHorizontal: 16, paddingTop: 16 },
     recovery: {
         flex: 1,
         width: "100%",

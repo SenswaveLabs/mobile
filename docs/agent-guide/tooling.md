@@ -30,9 +30,9 @@ pnpm test:e2e:full --device <id> # the same, plus the journey that creates and d
 - `plugins/withCmakeVersion.js` applies the `CMAKE_VERSION` environment variable to every native module, because most libraries ignore it and their default CMake fails on long Windows paths. It changes nothing when the variable is not set, as in CI.
 - Release builds minify Java and Kotlin code with R8 (`android.enableMinifyInReleaseBuilds`), the default since SDK 58. Debug builds do not, so test a release build after adding a native library; a library that uses reflection may need ProGuard rules.
 - Dev URL override: `ConfigurationProvider.overrideUrl(url)` — only when `EXPO_PUBLIC_ENVIRONMENT=Development`.
-- Prereqs: Node.js **26.12.1** (`.nvmrc`), **pnpm 12.8.1** (`packageManager`), Android Studio + Java 17. Expo CLI comes from project dependencies.
+- Prereqs: Node.js **26.15.1** (`.nvmrc`), **pnpm 12.8.1** (`packageManager`), Android Studio + Java 17. Expo CLI comes from project dependencies.
 
-Node.js 26.12.1 fixes the Brotli decoder RCE ([CVE-2026-111497](https://nodejs.org/en/blog/release/v26.12.1)). Keep `.nvmrc`, the `package.json` Node minimum and `eas.json` Node versions aligned; `localpreview` inherits its version from `preview`. After updating, run `nvm install` and `nvm use` before installing dependencies or starting Metro. CI and the private APK builder read `.nvmrc`; existing Node processes and builder images need restarting or rebuilding with the patched runtime. The installed React Native app does not run Node.js.
+Node.js 26.15.1 includes the 26.15.0 security fixes, among them the High-severity TLS, HTTP/2 and crypto issues CVE-2026-143941, CVE-2026-143942, CVE-2026-143943 and CVE-2026-143948 ([release notes](https://nodejs.org/en/blog/release/v26.15.0)), on top of the 26.12.1 Brotli decoder RCE fix (CVE-2026-111497). Keep `.nvmrc`, the `package.json` Node minimum and `eas.json` Node versions aligned; `localpreview` inherits its version from `preview`. After updating, run `nvm install` and `nvm use` before installing dependencies or starting Metro. CI, the EAS Cloud schedule workflows and the private APK builder read `.nvmrc`; existing Node processes and builder images need restarting or rebuilding with the patched runtime. The installed React Native app does not run Node.js.
 
 TypeScript checks `src/**/*.ts`, `src/**/*.tsx` and the root environment declarations.
 Generated analysis snapshots such as `graphify-out/` stay outside that scope.
@@ -44,7 +44,9 @@ The pre-commit hook runs `pnpm fix` across the whole repository, then requires
 passing end-to-end tests unless they are skipped explicitly; see [Running tests](tests.md). Run
 `pnpm hooks:install` once per clone to enable it.
 Launch backgrounds in `app.json` match the shared canvas: light `#F9F7F1`, dark
-`#100D08`. Splash/adaptive-icon changes require prebuild and a new native build;
+`#100D08`. The adaptive icon uses a gradient background image, a foreground and a
+monochrome layer from `src/assets`; the splash, favicon and launcher icon show the
+same five-cell mark. Splash/adaptive-icon changes require prebuild and a new native build;
 a JavaScript reload updates in-app colors but not an installed splash screen.
 
 The JavaScript entry is `index.js`, not `expo-router/entry`. It registers

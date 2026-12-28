@@ -1,23 +1,41 @@
 import Button from "@/components/common/Button";
 import FormSection from "@/components/common/FormSection";
-import IconSelector from "@/components/common/IconSelector";
-import { AllIcons } from "@/components/common/Icon";
-import Input from "@/components/common/Input";
-import TabBar from "@/components/common/TabBar";
+import TabBar, { TabBarItem } from "@/components/common/TabBar";
+import AutomationOverviewPane from "@/components/automations/AutomationOverviewPane";
 import AutomationConditions from "@/components/automations/conditions/AutomationConditions";
 import AutomationResults from "@/components/automations/results/AutomationResults";
+import AutomationTriggers from "@/components/automations/triggers/AutomationTriggers";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Text } from "@/components/ui/text";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAutomation } from "@/contexts/custom/AutomationProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { keyboardOffset } from "@/styles/defaultStyles";
-import { AutomationFormValues } from "@/types/AutomationsTypes";
-import { Check, CircleAlert } from "lucide-react-native";
+import {
+    AutomationFormValues,
+    AutomationRunLimits,
+    AutomationSession,
+} from "@/types/AutomationsTypes";
+import {
+    AUTOMATION_CHILD_LIMIT,
+    AutomationChildKind,
+    lastRunText,
+    ruleSummary,
+} from "@/utils/automationRules";
+import { CircleAlert } from "lucide-react-native";
 import React, { FC, ReactNode, useEffect, useRef, useState } from "react";
 import { StyleSheet, View, type TextInputInstance } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+
+export type AutomationTab = "overview" | "triggers" | "conditions" | "results";
+
+const tabOrder: AutomationTab[] = ["overview", "triggers", "conditions", "results"];
+const tabLabels: Record<AutomationTab, string> = {
+    overview: "Overview",
+    triggers: "Triggers",
+    conditions: "Conditions",
+    results: "Results",
+};
 
 export interface AutomationFormProps {
     mode: "create" | "details";
@@ -29,8 +47,48 @@ export interface AutomationFormProps {
     accepted?: boolean;
     actionError?: string;
     footer?: ReactNode;
+    /** Shown above the tabs, e.g. that a saved automation has no trigger. */
+    notice?: ReactNode;
+    /** Details only; missing or null until the automation has run. */
+    lastTriggeredAtUtc?: string | null;
+    /** Details only: the automation's cooldown and daily runs. */
+    runLimits?: AutomationRunLimits;
+    /** Details only: removes a saved trigger, condition or result. */
+    onRemoveSavedChild?: (kind: AutomationChildKind, id: string) => void;
     onSubmit(values: AutomationFormValues): Promise<void>;
 }
+
+const nameProblem = (value: string) => {
+    const length = value.trim().length;
+    if (length === 0) return "Name is required.";
+    return length < 3 || length > 64 ? "Use 3–64 characters." : "";
+};
+
+/** The first problem of each create tab; an empty text means the tab is complete. */
+const createProblems = (
+    name: string,
+    session: Pick<AutomationSession, "triggers" | "conditions" | "results"> | undefined,
+): Record<AutomationTab, string> => {
+    const triggers = session?.triggers.length ?? 0;
+    const conditions = session?.conditions.length ?? 0;
+    const results = session?.results.length ?? 0;
+    return {
+        overview: nameProblem(name),
+        triggers:
+            triggers === 0
+                ? "Add at least one trigger."
+                : triggers > AUTOMATION_CHILD_LIMIT
+                  ? "Use no more than seven triggers."
+                  : "",
+        conditions: conditions > AUTOMATION_CHILD_LIMIT ? "Use no more than seven conditions." : "",
+        results:
+            results === 0
+                ? "Add at least one result."
+                : results > AUTOMATION_CHILD_LIMIT
+                  ? "Use no more than seven results."
+                  : "",
+    };
+};
 
 const AutomationForm: FC<AutomationFormProps> = ({
     mode,
@@ -42,6 +100,10 @@ const AutomationForm: FC<AutomationFormProps> = ({
     accepted = false,
     actionError,
     footer,
+    notice,
+    lastTriggeredAtUtc,
+    runLimits,
+    onRemoveSavedChild,
     onSubmit,
 }) => {
     const { colors } = useTheme().current;
@@ -49,12 +111,11 @@ const AutomationForm: FC<AutomationFormProps> = ({
     const automation = useAutomation();
     const [name, setName] = useState(initialValues.name);
     const [icon, setIcon] = useState(initialValues.icon);
-    const [conditionConnector, setConditionConnector] = useState(initialValues.conditionConnector);
     const [isEnabled, setIsEnabled] = useState(initialValues.isEnabled);
     const [nameError, setNameError] = useState("");
-    // Details mode splits rules (matching, conditions, results) from name/state/delete.
-    const [tab, setTab] = useState<"rules" | "details">("rules");
-    const [createAttempted, setCreateAttempted] = useState(false);
+    const [tab, setTab] = useState<AutomationTab>("overview");
+    // Create tabs whose problems are shown: Next checks its own tab, Create checks all.
+    const [checked, setChecked] = useState<AutomationTab[]>([]);
     const [localActionError, setLocalActionError] = useState("");
     const automationRef = useRef(automation);
     automationRef.current = automation;
@@ -66,10 +127,12 @@ const AutomationForm: FC<AutomationFormProps> = ({
     const pendingRef = useRef(pending);
     const acceptedRef = useRef(accepted);
     const readOnlyRef = useRef(readOnly);
+    const tabRef = useRef(tab);
     pendingRef.current = pending;
     acceptedRef.current = accepted;
     readOnlyRef.current = readOnly;
-    draftRef.current = { name, icon, conditionConnector, isEnabled };
+    tabRef.current = tab;
+    draftRef.current = { name, icon, isEnabled };
 
     useEffect(() => {
         if (previousInitialRef.current === initialValues) return;
@@ -78,10 +141,6 @@ const AutomationForm: FC<AutomationFormProps> = ({
         const next = {
             name: current.name === previous.name ? initialValues.name : current.name,
             icon: current.icon === previous.icon ? initialValues.icon : current.icon,
-            conditionConnector:
-                current.conditionConnector === previous.conditionConnector
-                    ? initialValues.conditionConnector
-                    : current.conditionConnector,
             isEnabled:
                 current.isEnabled === previous.isEnabled
                     ? initialValues.isEnabled
@@ -92,7 +151,6 @@ const AutomationForm: FC<AutomationFormProps> = ({
         draftRef.current = next;
         setName(next.name);
         setIcon(next.icon);
-        setConditionConnector(next.conditionConnector);
         setIsEnabled(next.isEnabled);
     }, [initialValues]);
 
@@ -103,6 +161,7 @@ const AutomationForm: FC<AutomationFormProps> = ({
             : undefined;
     };
     const session = currentSession();
+    const triggers = session?.triggers ?? [];
     const conditions = session?.conditions ?? [];
     const results = session?.results ?? [];
     const childAddAllowed = canAddChildren && !!session;
@@ -110,7 +169,6 @@ const AutomationForm: FC<AutomationFormProps> = ({
     const hasDirtyChanges = () =>
         latest().name.trim() !== savedRef.current.name ||
         latest().icon !== savedRef.current.icon ||
-        latest().conditionConnector !== savedRef.current.conditionConnector ||
         latest().isEnabled !== savedRef.current.isEnabled;
     const dirty = hasDirtyChanges();
 
@@ -123,8 +181,29 @@ const AutomationForm: FC<AutomationFormProps> = ({
             setName(value as string);
             setNameError("");
         } else if (field === "icon") setIcon(value as string);
-        else if (field === "conditionConnector") setConditionConnector(value as "And" | "Or");
         else setIsEnabled(value as boolean);
+    };
+
+    const openTab = (next: AutomationTab) => {
+        tabRef.current = next;
+        setTab(next);
+    };
+    const showNameProblem = (problem: string) => {
+        setNameError(problem);
+        openTab("overview");
+        inputRef.current?.focus();
+    };
+
+    const next = () => {
+        if (submitLock.current || !editable() || !currentSession()) return;
+        const current = tabRef.current;
+        const problem = createProblems(latest().name, currentSession())[current];
+        setChecked((previous) => (previous.includes(current) ? previous : [...previous, current]));
+        if (problem) {
+            if (current === "overview") showNameProblem(problem);
+            return;
+        }
+        openTab(tabOrder[tabOrder.indexOf(current) + 1] ?? "results");
     };
 
     const submit = async () => {
@@ -135,22 +214,21 @@ const AutomationForm: FC<AutomationFormProps> = ({
 
         setLocalActionError("");
         if (!acceptedRef.current) {
-            const nextName = latest().name.trim();
-            if (nextName.length < 3 || nextName.length > 64) {
-                setNameError(nextName.length === 0 ? "Name is required." : "Use 3–64 characters.");
-                if (mode === "details") setTab("details");
-                inputRef.current?.focus();
-                return;
-            }
-            if (
-                mode === "create" &&
-                (activeSession.conditions.length < 1 ||
-                    activeSession.conditions.length > 7 ||
-                    activeSession.results.length < 1 ||
-                    activeSession.results.length > 7)
-            ) {
-                setCreateAttempted(true);
-                return;
+            if (mode === "create") {
+                const problems = createProblems(latest().name, activeSession);
+                const invalid = tabOrder.find((key) => problems[key]);
+                setChecked(tabOrder);
+                if (invalid) {
+                    if (invalid === "overview") showNameProblem(problems.overview);
+                    else openTab(invalid);
+                    return;
+                }
+            } else {
+                const problem = nameProblem(latest().name);
+                if (problem) {
+                    showNameProblem(problem);
+                    return;
+                }
             }
         }
 
@@ -164,17 +242,25 @@ const AutomationForm: FC<AutomationFormProps> = ({
         }
     };
 
+    const create = mode === "create";
+    const lastStep = tab === "results";
+    const viewOnly = readOnly || accepted;
+    const childrenDisabled = pending || accepted || readOnly;
+    const canSubmit = !!session && (!readOnly || accepted);
+    const actionFeedback = actionError || localActionError;
+    const problems = create ? createProblems(name, session) : undefined;
+    const shownProblem = (key: AutomationTab) =>
+        !accepted && problems && checked.includes(key) ? problems[key] : "";
+    const helper = `Create an automation for ${homes.current?.name ?? "this home"}. New automations start enabled.`;
+
     const formAction = accepted
         ? "Return to automations"
-        : mode === "create"
-          ? "Create automation"
-          : "Save changes";
-    const actionFeedback = actionError || localActionError;
-    const canSubmit = !!session && (!readOnly || accepted);
-    const helper = `Create an automation for ${homes.current?.name ?? "this home"}. New automations start enabled.`;
-    const showRules = mode === "create" || tab === "rules";
-    const showDetails = mode === "create" || tab === "details";
-    const viewOnly = readOnly || accepted;
+        : !create
+          ? "Save changes"
+          : lastStep
+            ? "Create automation"
+            : "Next";
+    const stepping = create && !accepted && !lastStep;
     const formActions = !readOnly && (
         <>
             {!!actionFeedback && (
@@ -190,261 +276,118 @@ const AutomationForm: FC<AutomationFormProps> = ({
                 name={formAction}
                 type="auth"
                 loading={pending}
-                disabled={
-                    !canSubmit ||
-                    (!accepted && mode === "details" && !dirty) ||
-                    (accepted && !canSubmit)
-                }
-                onPress={submit}
+                disabled={!canSubmit || (!accepted && !create && !dirty)}
+                onPress={stepping ? next : submit}
             />
         </>
     );
-    const choiceStyle = (selected: boolean) => [
-        styles.choice,
-        {
-            backgroundColor: selected ? colors.authPrimary : colors.authBackground,
-            borderColor: selected ? colors.authOnPrimary : colors.authBorder,
-            borderWidth: selected ? 2 : 1,
-        },
-    ];
-    const choiceLabelStyle = (selected: boolean) => ({
-        color: selected ? colors.authOnPrimary : colors.authForeground,
-    });
 
-    const tabs =
-        mode === "details" ? (
+    const tabItems: TabBarItem<AutomationTab>[] = tabOrder.map((key) => {
+        const attention = !!shownProblem(key);
+        return {
+            key,
+            label: attention ? `${tabLabels[key]} •` : tabLabels[key],
+            accessibilityLabel: attention ? `${tabLabels[key]}, needs attention` : tabLabels[key],
+            ...(key === "conditions" && { grow: 1.15 }),
+        };
+    });
+    const childProblem = (key: AutomationTab) =>
+        !!shownProblem(key) && (
+            <Text style={{ color: colors.error }} accessibilityRole="alert">
+                {shownProblem(key)}
+            </Text>
+        );
+    const removeSaved = (kind: AutomationChildKind) =>
+        onRemoveSavedChild && ((id: string) => onRemoveSavedChild(kind, id));
+
+    return (
+        <View style={styles.screen}>
+            {!!notice && <View style={styles.notice}>{notice}</View>}
             <TabBar
-                items={[
-                    { key: "rules", label: "Conditions & results", grow: 1.4 },
-                    { key: "details", label: "Details" },
-                ]}
+                items={tabItems}
                 value={tab}
-                onChange={setTab}
+                onChange={openTab}
                 accessibilityLabel="Automation sections"
             />
-        ) : null;
-
-    const scroll = (
-        <KeyboardAwareScrollView
-            bottomOffset={keyboardOffset}
-            keyboardShouldPersistTaps="handled"
-            style={[styles.screen, { backgroundColor: colors.background }]}
-            contentContainerStyle={styles.content}>
-            <View style={mode === "create" ? styles.createLayout : undefined}>
-                <FormSection
-                    title={mode === "create" ? "Create automation" : undefined}
-                    helper={mode === "create" ? helper : undefined}
-                    actions={mode === "details" ? formActions : undefined}>
-                    {showDetails && (
-                        <>
-                            <Input
-                                title="Name"
-                                placeholder="Automation name"
-                                value={name}
-                                setValue={(value) => change("name", value)}
-                                error={nameError}
-                                variant="auth"
+            <KeyboardAwareScrollView
+                bottomOffset={keyboardOffset}
+                keyboardShouldPersistTaps="handled"
+                style={[styles.screen, { backgroundColor: colors.background }]}
+                contentContainerStyle={styles.content}>
+                <View style={create ? styles.createLayout : undefined}>
+                    {tab === "overview" && (
+                        <FormSection
+                            title={create ? "Create automation" : undefined}
+                            helper={create ? helper : undefined}
+                            actions={create ? undefined : formActions}>
+                            <AutomationOverviewPane
+                                mode={mode}
+                                summary={ruleSummary({ triggers, conditions, results })}
+                                lastRun={create ? undefined : lastRunText(lastTriggeredAtUtc)}
+                                runLimits={create ? undefined : runLimits}
+                                name={name}
+                                nameError={nameError}
+                                icon={icon}
+                                isEnabled={isEnabled}
+                                viewOnly={viewOnly}
+                                pending={pending}
                                 inputRef={inputRef}
-                                editable={!readOnly && !accepted}
-                                returnKeyType="done"
-                                submitBehavior="submit"
-                                onSubmitEditing={submit}
+                                onOpenTab={openTab}
+                                onName={(value) => change("name", value)}
+                                onIcon={(value) => change("icon", value)}
+                                onEnabled={(value) => change("isEnabled", value)}
+                                onSubmitName={create ? next : submit}
                             />
-                            <IconSelector
-                                defaultIcon={icon}
-                                iconList={AllIcons}
-                                variant="brand"
-                                disabled={readOnly || pending || accepted}
-                                onIconSelected={(value) => change("icon", value)}
-                            />
-                            {mode === "details" && (
-                                <View style={styles.group}>
-                                    <Text
-                                        accessibilityRole="header"
-                                        style={[
-                                            styles.fieldTitle,
-                                            { color: colors.authForeground },
-                                        ]}>
-                                        State
-                                    </Text>
-                                    {viewOnly ? (
-                                        <Text style={{ color: colors.authForeground }}>
-                                            {isEnabled ? "Enabled" : "Disabled"}
-                                        </Text>
-                                    ) : (
-                                        <ToggleGroup
-                                            type="single"
-                                            variant="outline"
-                                            value={isEnabled ? "Enabled" : "Disabled"}
-                                            accessibilityLabel="Automation state"
-                                            className="w-full rounded-lg"
-                                            onValueChange={(value) => {
-                                                if (value === "Enabled" || value === "Disabled")
-                                                    change("isEnabled", value === "Enabled");
-                                            }}>
-                                            {(["Enabled", "Disabled"] as const).map(
-                                                (value, index) => (
-                                                    <ToggleGroupItem
-                                                        key={value}
-                                                        value={value}
-                                                        isFirst={index === 0}
-                                                        isLast={index === 1}
-                                                        className="flex-1"
-                                                        accessibilityLabel={value}
-                                                        accessibilityState={{
-                                                            selected:
-                                                                isEnabled === (value === "Enabled"),
-                                                        }}
-                                                        disabled={pending || accepted}
-                                                        style={choiceStyle(
-                                                            isEnabled === (value === "Enabled"),
-                                                        )}>
-                                                        {isEnabled === (value === "Enabled") && (
-                                                            <Check
-                                                                size={16}
-                                                                color={colors.authOnPrimary}
-                                                            />
-                                                        )}
-                                                        <Text
-                                                            style={[
-                                                                styles.choiceLabel,
-                                                                choiceLabelStyle(
-                                                                    isEnabled ===
-                                                                        (value === "Enabled"),
-                                                                ),
-                                                            ]}>
-                                                            {value}
-                                                        </Text>
-                                                    </ToggleGroupItem>
-                                                ),
-                                            )}
-                                        </ToggleGroup>
-                                    )}
-                                </View>
-                            )}
-                        </>
+                        </FormSection>
                     )}
-                    {showRules && (
-                        <>
-                            <View style={styles.group}>
-                                <Text
-                                    accessibilityRole="header"
-                                    style={[styles.fieldTitle, { color: colors.authForeground }]}>
-                                    Condition matching
-                                </Text>
-                                {viewOnly ? (
-                                    <Text style={{ color: colors.authForeground }}>
-                                        {conditionConnector === "And"
-                                            ? "All conditions"
-                                            : "Any condition"}
-                                    </Text>
-                                ) : (
-                                    <ToggleGroup
-                                        type="single"
-                                        variant="outline"
-                                        value={conditionConnector}
-                                        accessibilityLabel="Condition matching"
-                                        className="w-full rounded-lg"
-                                        onValueChange={(value) => {
-                                            if (value === "And" || value === "Or")
-                                                change("conditionConnector", value);
-                                        }}>
-                                        <ToggleGroupItem
-                                            value="And"
-                                            isFirst
-                                            className="flex-1"
-                                            accessibilityLabel="All conditions"
-                                            accessibilityState={{
-                                                selected: conditionConnector === "And",
-                                            }}
-                                            disabled={pending || accepted}
-                                            style={choiceStyle(conditionConnector === "And")}>
-                                            {conditionConnector === "And" && (
-                                                <Check size={16} color={colors.authOnPrimary} />
-                                            )}
-                                            <Text
-                                                style={[
-                                                    styles.choiceLabel,
-                                                    choiceLabelStyle(conditionConnector === "And"),
-                                                ]}>
-                                                All conditions
-                                            </Text>
-                                        </ToggleGroupItem>
-                                        <ToggleGroupItem
-                                            value="Or"
-                                            isLast
-                                            className="flex-1"
-                                            accessibilityLabel="Any condition"
-                                            accessibilityState={{
-                                                selected: conditionConnector === "Or",
-                                            }}
-                                            disabled={pending || accepted}
-                                            style={choiceStyle(conditionConnector === "Or")}>
-                                            {conditionConnector === "Or" && (
-                                                <Check size={16} color={colors.authOnPrimary} />
-                                            )}
-                                            <Text
-                                                style={[
-                                                    styles.choiceLabel,
-                                                    choiceLabelStyle(conditionConnector === "Or"),
-                                                ]}>
-                                                Any condition
-                                            </Text>
-                                        </ToggleGroupItem>
-                                    </ToggleGroup>
-                                )}
-                            </View>
+                    {tab === "triggers" && (
+                        <View style={styles.pane}>
+                            <AutomationTriggers
+                                triggers={triggers}
+                                sessionToken={sessionToken}
+                                automationId={session?.automationId}
+                                mode={mode}
+                                canAdd={childAddAllowed}
+                                disabled={childrenDisabled}
+                                onRemoveSaved={removeSaved("trigger")}
+                            />
+                            {childProblem("triggers")}
+                        </View>
+                    )}
+                    {tab === "conditions" && (
+                        <View style={styles.pane}>
                             <AutomationConditions
                                 conditions={conditions}
                                 sessionToken={sessionToken}
                                 automationId={session?.automationId}
                                 mode={mode}
                                 canAdd={childAddAllowed}
-                                disabled={pending || accepted || readOnly}
+                                disabled={childrenDisabled}
+                                onRemoveSaved={removeSaved("condition")}
                             />
-                            {mode === "create" && createAttempted && conditions.length === 0 && (
-                                <Text style={{ color: colors.error }} accessibilityRole="alert">
-                                    Add at least one condition.
-                                </Text>
-                            )}
-                            {mode === "create" && createAttempted && conditions.length > 7 && (
-                                <Text style={{ color: colors.error }} accessibilityRole="alert">
-                                    Use no more than seven conditions.
-                                </Text>
-                            )}
+                            {childProblem("conditions")}
+                        </View>
+                    )}
+                    {tab === "results" && (
+                        <View style={styles.pane}>
                             <AutomationResults
                                 results={results}
                                 sessionToken={sessionToken}
                                 automationId={session?.automationId}
                                 mode={mode}
                                 canAdd={childAddAllowed}
-                                disabled={pending || accepted || readOnly}
+                                disabled={childrenDisabled}
+                                onRemoveSaved={removeSaved("result")}
                             />
-                            {mode === "create" && createAttempted && results.length === 0 && (
-                                <Text style={{ color: colors.error }} accessibilityRole="alert">
-                                    Add at least one result.
-                                </Text>
-                            )}
-                            {mode === "create" && createAttempted && results.length > 7 && (
-                                <Text style={{ color: colors.error }} accessibilityRole="alert">
-                                    Use no more than seven results.
-                                </Text>
-                            )}
-                        </>
+                            {childProblem("results")}
+                        </View>
                     )}
-                </FormSection>
-                {mode === "create" && formActions && (
-                    <View style={styles.createActions}>{formActions}</View>
-                )}
-            </View>
-            {showDetails && footer}
-        </KeyboardAwareScrollView>
-    );
-    if (!tabs) return scroll;
-    return (
-        <View style={styles.screen}>
-            {tabs}
-            {scroll}
+                    {create && formActions && (
+                        <View style={styles.createActions}>{formActions}</View>
+                    )}
+                </View>
+                {tab === "overview" && footer}
+            </KeyboardAwareScrollView>
         </View>
     );
 };
@@ -462,21 +405,15 @@ const styles = StyleSheet.create({
         paddingTop: 24,
         paddingBottom: 16,
     },
-    group: { gap: 8 },
-    fieldTitle: { fontSize: 16, lineHeight: 24, fontWeight: "600" },
-    choice: {
-        flex: 1,
-        minWidth: 0,
-        minHeight: 48,
-        alignItems: "center",
-        justifyContent: "center",
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 8,
-        paddingHorizontal: 8,
-        paddingVertical: 10,
+    pane: { gap: 12 },
+    notice: {
+        width: "100%",
+        maxWidth: 448,
+        alignSelf: "center",
+        paddingHorizontal: 16,
+        paddingTop: 16,
+        paddingBottom: 8,
     },
-    choiceLabel: { flexShrink: 1, textAlign: "center" },
     createLayout: { flexGrow: 1 },
     createActions: { marginTop: "auto", paddingTop: 24, gap: 12 },
 });

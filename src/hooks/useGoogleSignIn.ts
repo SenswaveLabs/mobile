@@ -15,8 +15,9 @@ export const useGoogleSignIn = () => {
             const userInfo = await GoogleSignin.signIn();
             if (userInfo.type === "cancelled") return SimpleResult.success();
 
-            const result = await session.loginGoogle(userInfo.data.serverAuthCode ?? "");
-            return result;
+            if (!userInfo.data.idToken) return SimpleResult.failure("Google Sign-In error");
+
+            return await session.loginGoogle(userInfo.data.idToken);
         } catch (error) {
             const code =
                 typeof error === "object" && error !== null && "code" in error

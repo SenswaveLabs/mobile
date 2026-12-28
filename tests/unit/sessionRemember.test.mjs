@@ -26,7 +26,10 @@ function makeDevice(initial = {}) {
         json: async () => body,
         text: async () => JSON.stringify(body),
     });
+    const requests = [];
     const fetch = async (url, options) => {
+        requests.push([new URL(url).pathname, JSON.parse(options.body)]);
+        if (String(url).includes("auth/register")) return reply(200, {});
         if (String(url).includes("auth/login")) return reply(200, issue());
         const { refreshToken } = JSON.parse(options.body);
         return expires.get(refreshToken) > today ? reply(200, issue()) : reply(401, {});
@@ -69,7 +72,7 @@ function makeDevice(initial = {}) {
             },
         };
     };
-    return { store, start, latest: () => latest, wait: (days) => (today += days) };
+    return { store, requests, start, latest: () => latest, wait: (days) => (today += days) };
 }
 
 const remembered = { rememberMe: "remembered", refreshToken: "refresh-0" };
@@ -98,10 +101,57 @@ test("the saved choice is restored when no token is stored", async () => {
 test("Google sign-in marks the running session as remembered", async () => {
     const device = makeDevice();
     const app = await device.start();
-    await app.session().loginGoogle("code");
+    await app.session().loginGoogle("id-token");
     await app.settle();
+    assert.deepEqual(device.requests, [["/v2/auth/login/google", { token: "id-token" }]]);
     assert.equal(app.session().rememberMe, true);
     assert.equal((await device.start()).session().session.authenticated, true);
+});
+
+test("Google sign-in sends the ID token and rejects a sign-in without one", async () => {
+    for (const [idToken, sent] of [
+        ["id-token", ["id-token"]],
+        [null, []],
+    ]) {
+        const tokens = [];
+        const hook = mountNativeComponent("src/hooks/useGoogleSignIn.ts", {
+            exportName: "useGoogleSignIn",
+            modules: {
+                "@react-native-google-signin/google-signin": {
+                    GoogleSignin: {
+                        hasPlayServices: async () => true,
+                        signOut: async () => {},
+                        signIn: async () => ({ type: "success", data: { idToken } }),
+                    },
+                    statusCodes: {},
+                },
+                "@/contexts/SessionProvider": {
+                    useSession: () => ({
+                        loginGoogle: async (token) => {
+                            tokens.push(token);
+                            return { isSuccess: true };
+                        },
+                    }),
+                },
+            },
+        });
+        const result = await hook.output().signIn();
+        assert.deepEqual(tokens, sent);
+        assert.equal(result.isSuccess, sent.length > 0);
+    }
+});
+
+test("registration names the mobile app as its source", async () => {
+    const device = makeDevice();
+    const app = await device.start();
+    const result = await app.session().register("user@example.com", "password");
+    assert.equal(result.isSuccess, true);
+    assert.deepEqual(device.requests, [
+        [
+            "/v2/auth/register",
+            { email: "user@example.com", password: "password", source: "mobile" },
+        ],
+    ]);
 });
 
 test("a user who did not choose Remember me is not stored or signed in again", async () => {

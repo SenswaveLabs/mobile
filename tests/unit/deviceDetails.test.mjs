@@ -1636,3 +1636,137 @@ test("accepted device deletion resumes after refresh settles in a newer focus ge
     assert.equal(refreshes, 1);
     assert.equal(backs, 1);
 });
+
+test("device settings read version 2 and pass its room, tile and presence to the form", async () => {
+    const paths = [];
+    for (const [room, roomId] of [
+        [{ id: "room-1", name: "Office" }, "room-1"],
+        [null, undefined],
+    ]) {
+        const { route } = mountDeviceDetails({
+            get: async (path) => {
+                paths.push(path);
+                return {
+                    isSuccess: true,
+                    response: {
+                        json: async () => ({
+                            id: "device-1",
+                            name: "Lamp",
+                            icon: "bulb-outline",
+                            room,
+                            home: { id: "home-1", name: "Home", icon: "house" },
+                            tile: { type: "Switch", operationId: "operation-1" },
+                            presence: { type: "BooleanOperation", operationId: "operation-2" },
+                        }),
+                    },
+                };
+            },
+        });
+        await new Promise((resolve) => setImmediate(resolve));
+        route.render();
+        const form = route.elements().find((node) => node.type === "DeviceForm");
+        assert.equal(form.props.initRoomId, roomId);
+        assert.equal(form.props.initTileType, "Switch");
+        assert.equal(form.props.initTileOperationId, "operation-1");
+        assert.equal(form.props.initPresenceOperationId, "operation-2");
+    }
+    assert.deepEqual(paths, ["v2/devices/device-1", "v2/devices/device-1"]);
+});
+
+test("unreadable tile and presence types ask for a new type and never send the old one", async () => {
+    for (const type of ["", "Empty", "Invalid"]) {
+        const requests = [];
+        const form = mountForm(async (values) => void requests.push(values), {
+            initTileType: type,
+            initTileOperationId: undefined,
+            initPresenceType: type,
+        });
+        const find = (elementType, title) =>
+            form.elements().find((node) => node.type === elementType && node.props.title === title);
+        const save = () =>
+            form
+                .elements()
+                .find((node) => node.type === "Button" && node.props.name === "Save changes")
+                .props.onPress();
+
+        assert.equal(find("Expander", "Tile").props.expanded, true);
+        assert.equal(find("Expander", "Tile").props.summary, "Can't read tile");
+        assert.equal(find("Expander", "Presence").props.expanded, true);
+        assert.equal(find("Expander", "Presence").props.summary, "Can't read presence");
+        assert.equal(find("BottomSheetSelect", "Tile Type").props.value, "Choose a tile type");
+        assert.equal(
+            find("BottomSheetSelect", "Presence Type").props.value,
+            "Choose a presence type",
+        );
+        assert.match(form.text(), /saved tile can't be read/);
+
+        form.elements()
+            .find((node) => node.type === "Input")
+            .props.setValue("Desk lamp");
+        form.render();
+        await save();
+        form.render();
+
+        for (const title of ["Tile Type", "Presence Type"]) {
+            find("BottomSheetSelect", title).props.options[0].onPress();
+            form.render();
+        }
+        assert.doesNotMatch(form.text(), /can't be read/);
+        await save();
+
+        assert.deepEqual(JSON.parse(JSON.stringify(requests)), [
+            { name: "Desk lamp" },
+            { type: "Default", presenceType: "Default" },
+        ]);
+    }
+});
+
+test("device settings open for an unreadable tile, whatever its configuration is", async () => {
+    const { route } = mountDeviceDetails({
+        get: async () => ({
+            isSuccess: true,
+            response: {
+                json: async () => ({
+                    id: "device-1",
+                    name: "Lamp",
+                    icon: "bulb-outline",
+                    room: null,
+                    tile: { type: "", configuration: { readings: {}, unit: 5 } },
+                    presence: { type: "" },
+                }),
+            },
+        }),
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    route.render();
+
+    const form = route.elements().find((node) => node.type === "DeviceForm");
+    assert.equal(form.props.initTileType, "");
+    assert.equal(form.props.initPresenceType, "");
+    assert.equal(form.props.initTileUnit, undefined);
+});
+
+test("device settings explain a device whose operation can't be read", async () => {
+    const stored = {
+        id: "device-1",
+        name: "Lamp",
+        icon: "bulb-outline",
+        tile: { type: "Switch", operationId: "operation-1" },
+        presence: { type: "Default" },
+    };
+    const error = { code: "DeviceParsingFailed", description: "Failed to create device tile." };
+    const unreadable = { ...stored, tile: { type: "" } };
+    for (const [device, listed, expected] of [
+        [stored, { ...unreadable, error }, /can't be read\. Failed to create device tile\./],
+        [stored, unreadable, /can't be read\. Choose another operation/],
+        [stored, { ...stored, error: null }, null],
+        [{ ...stored, tile: { type: "" } }, { ...unreadable, error }, null],
+    ]) {
+        const mounted = mountDeviceDetails({ device, devices: [listed] });
+        await mounted.ready();
+
+        assert.ok(mounted.form());
+        if (expected) assert.match(mounted.route.text(), expected);
+        else assert.doesNotMatch(mounted.route.text(), /can't be read/);
+    }
+});

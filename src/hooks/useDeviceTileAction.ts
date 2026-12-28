@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import { useEffect, useRef, useState } from "react";
 import { Device, useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
@@ -129,11 +130,15 @@ export const useDeviceTileAction = ({
         submitting.current = true;
         version.current++;
         return actions.run(identity, next, async () => {
+            let message = "Couldn't change this device. Previous value restored.";
             try {
                 const result = await httpClient.post(`v1/devices/${deviceId}/tile/action`, {
                     value: next,
                 });
-                if (!result.isSuccess) throw new Error("Device action failed");
+                if (!result.isSuccess) {
+                    message = requestFailure(result, message);
+                    throw new Error("Device action failed");
+                }
                 const response: unknown = result.response ? await result.response.json() : null;
                 if (currentIdentity.current !== identity) return;
                 if (result.response && !isConsumedDevice(response, deviceId))
@@ -147,7 +152,7 @@ export const useDeviceTileAction = ({
                     });
             } catch {
                 if (currentIdentity.current === identity)
-                    setError("Couldn't change this device. Previous value restored.", {
+                    setError(message, {
                         kind: "command",
                         value: next,
                     });

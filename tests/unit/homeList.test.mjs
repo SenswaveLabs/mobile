@@ -13,6 +13,10 @@ const currentHome = {
     rooms: [],
 };
 const otherHome = { ...currentHome, id: "other", name: "Shared home", isOwner: false };
+const listed = ({ isOwner, ...home }) => ({
+    ...home,
+    permissions: { manages: isOwner, owns: isOwner },
+});
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 async function mountList({
@@ -26,7 +30,7 @@ async function mountList({
     const success = () => ({
         isSuccess: true,
         statusCode: 200,
-        response: { json: async () => ({ items: [currentHome, otherHome] }) },
+        response: { json: async () => ({ items: [currentHome, otherHome].map(listed) }) },
     });
     const httpClient = {
         get: async (path) => {
@@ -83,7 +87,7 @@ async function mountList({
 
 test("home picker loads once on focus and keeps the current home out of the alternatives", async () => {
     const form = await mountList();
-    assert.deepEqual(form.paths, ["v1/homes"]);
+    assert.deepEqual(form.paths, ["v2/homes"]);
     assert.deepEqual(
         Array.from(form.list().props.data, (home) => home.id),
         ["other"],
@@ -182,7 +186,9 @@ test("home load failure remains visible and its retry reloads the alternatives",
                 : {
                       isSuccess: true,
                       statusCode: 200,
-                      response: { json: async () => ({ items: [currentHome, otherHome] }) },
+                      response: {
+                          json: async () => ({ items: [currentHome, otherHome].map(listed) }),
+                      },
                   },
     });
     assert.match(form.text(), /load homes/i);
@@ -200,18 +206,15 @@ test("home load failure remains visible and its retry reloads the alternatives",
     );
 });
 
-test("a 404 homes response clears the list and shows the empty state", async () => {
+test("an empty homes response clears the list and shows the empty state", async () => {
     let empty = false;
     const form = await mountList({
         getCurrent: () => undefined,
-        get: async () =>
-            empty
-                ? { isSuccess: false, statusCode: 404, response: { status: 404 } }
-                : {
-                      isSuccess: true,
-                      statusCode: 200,
-                      response: { json: async () => ({ items: [otherHome] }) },
-                  },
+        get: async () => ({
+            isSuccess: true,
+            statusCode: 200,
+            response: { json: async () => ({ items: empty ? [] : [listed(otherHome)] }) },
+        }),
     });
     assert.equal(form.list().props.data.length, 1);
     empty = true;
@@ -233,6 +236,37 @@ test("an invalid homes response shows recovery instead of crashing the picker", 
                 response: { json: async () => ({}) },
             }),
         });
+    });
+    assert.match(form.text(), /load homes/i);
+});
+
+test("home picker reads ownership from the permissions of the home", async () => {
+    const owned = { ...otherHome, isOwner: true };
+    for (const [home, label] of [
+        [otherHome, /shared with you/],
+        [owned, /owned by you/],
+    ]) {
+        const form = await mountList({
+            get: async () => ({
+                isSuccess: true,
+                statusCode: 200,
+                response: { json: async () => ({ items: [listed(home)] }) },
+            }),
+        });
+        const [item] = form.list().props.data;
+        const row = form.list().props.renderItem({ item, index: 0 });
+        assert.equal(item.isOwner, home.isOwner);
+        assert.match(JSON.stringify(row.type(row.props)), label);
+    }
+});
+
+test("a homes response without permissions shows recovery", async () => {
+    const form = await mountList({
+        get: async () => ({
+            isSuccess: true,
+            statusCode: 200,
+            response: { json: async () => ({ items: [otherHome] }) },
+        }),
     });
     assert.match(form.text(), /load homes/i);
 });

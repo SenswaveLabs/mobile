@@ -6,7 +6,7 @@ import ListRow from "@/components/common/ListRow";
 import { Home } from "@/types/HomeTypes";
 
 interface HomeListItemProps {
-    home: Home;
+    home: Pick<Home, "name" | "icon" | "isOwner">;
     onPress: () => void;
     selected?: boolean;
     disabled?: boolean;

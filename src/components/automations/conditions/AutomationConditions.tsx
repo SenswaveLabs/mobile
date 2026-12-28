@@ -17,6 +17,8 @@ interface AutomationConditionsProps {
     mode: "create" | "details";
     canAdd: boolean;
     disabled: boolean;
+    /** Removes a saved condition from a saved automation. */
+    onRemoveSaved?: (id: string) => void;
 }
 
 const AutomationConditions: FC<AutomationConditionsProps> = ({
@@ -26,6 +28,7 @@ const AutomationConditions: FC<AutomationConditionsProps> = ({
     mode,
     canAdd,
     disabled,
+    onRemoveSaved,
 }) => {
     const automation = useAutomation();
     const homes = useHomes();
@@ -42,10 +45,8 @@ const AutomationConditions: FC<AutomationConditionsProps> = ({
         canAddRef.current &&
         !disabledRef.current &&
         automationRef.current.isCurrentSession(sessionToken) &&
-        (automationId === undefined
-            ? homesRef.current.current?.isOwner === true ||
-              homesRef.current.current?.canManage === true
-            : homesRef.current.current?.isOwner === true);
+        (homesRef.current.current?.isOwner === true ||
+            homesRef.current.current?.canManage === true);
     const add = () => {
         if (!allowed() || (mode === "create" && conditions.length >= 7)) return;
         router.push({
@@ -57,10 +58,11 @@ const AutomationConditions: FC<AutomationConditionsProps> = ({
         if (mode !== "create" || !allowed()) return;
         automationRef.current.removeDraftCondition(sessionToken, index);
     };
+    const canRemoveSaved = mode === "details" && !!onRemoveSaved && !disabled && canAdd;
     const count =
         mode === "create"
-            ? `${conditions.length} of 7 conditions added`
-            : `${conditions.length} conditions`;
+            ? `All conditions must match. ${conditions.length} of 7 added.`
+            : "All conditions must match.";
 
     return (
         <ContentSection
@@ -78,17 +80,24 @@ const AutomationConditions: FC<AutomationConditionsProps> = ({
                 ) : undefined
             }>
             {conditions.length === 0 ? (
-                <Text color="onBackground">No conditions yet.</Text>
+                <Text color="onBackground" numberOfLines={0}>
+                    No conditions. This automation runs every time a trigger changes.
+                </Text>
             ) : (
                 <FlatList
                     data={conditions}
-                    renderItem={({ item, index }) => (
-                        <AutomationConditionItem
-                            item={item}
-                            canRemove={mode === "create" && allowed()}
-                            onRemove={() => remove(index)}
-                        />
-                    )}
+                    renderItem={({ item, index }) => {
+                        const savedId = canRemoveSaved ? item.id : undefined;
+                        return (
+                            <AutomationConditionItem
+                                item={item}
+                                canRemove={mode === "create" ? allowed() : !!savedId}
+                                onRemove={() =>
+                                    savedId ? onRemoveSaved?.(savedId) : remove(index)
+                                }
+                            />
+                        );
+                    }}
                     keyExtractor={(item, index) => `${item.operationId}-${index}`}
                     scrollEnabled={false}
                     style={styles.list}

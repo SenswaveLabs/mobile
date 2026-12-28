@@ -1269,19 +1269,16 @@ function mountSharings({ get, remove, row = false, current = home, disabled = fa
     return { ...component, requests, navigation, blur, removed: () => removed };
 }
 
-test("sharing failures keep recovery visible and 404 renders an empty sharing state", async () => {
-    const failed = mountSharings({
-        get: async () => ({ isSuccess: false, statusCode: 500, response: null }),
-    });
-    await settle();
-    failed.render();
-    assert.ok(failed.elements().some((node) => node.type === "Alert"));
-    assert.ok(failed.elements().some((node) => /retry/i.test(node.props?.name)));
-    const empty = mountSharings();
-    await settle();
-    empty.render();
-    assert.doesNotMatch(empty.text(), /no one|not shared|no.*access/i);
-    assert.ok(empty.elements().some((node) => node.props?.accessibilityLabel === "Invite someone"));
+test("every failed sharing read keeps recovery visible, also a 404", async () => {
+    for (const statusCode of [500, 404]) {
+        const failed = mountSharings({
+            get: async () => ({ isSuccess: false, statusCode, response: null }),
+        });
+        await settle();
+        failed.render();
+        assert.ok(failed.elements().some((node) => node.type === "Alert"));
+        assert.ok(failed.elements().some((node) => /retry/i.test(node.props?.name)));
+    }
 });
 
 test("empty sharing state omits redundant copy and puts outlined Invite in its 72 dp action slot", async () => {

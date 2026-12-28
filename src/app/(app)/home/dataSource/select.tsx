@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import React, { FC, useCallback, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -187,11 +188,15 @@ const SelectHomeDataSource: FC = () => {
             message: `Linking this data source to ${current.name}…`,
             error: false,
         });
+        let failure = "Couldn't link this data source. Check your connection and try again.";
         try {
             const response = await httpClient.put(`v1/homes/${homeId}/datasource`, {
                 brokerId: sourceId,
             });
-            if (!response.isSuccess) throw new Error("Assignment failed");
+            if (!response.isSuccess) {
+                failure = requestFailure(response, failure);
+                throw new Error("Assignment failed");
+            }
             const link = { homeId, sourceId };
             accepted.current = link;
             if (!isFocused(capturedFocus)) return;
@@ -199,7 +204,7 @@ const SelectHomeDataSource: FC = () => {
         } catch {
             if (!accepted.current && isFocused(capturedFocus) && homeRef.current?.id === homeId)
                 setFeedback({
-                    message: "Couldn't link this data source. Check your connection and try again.",
+                    message: failure,
                     error: true,
                 });
         } finally {

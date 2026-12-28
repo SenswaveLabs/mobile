@@ -1,9 +1,9 @@
 import React, { FC, useState } from "react";
 import { StyleSheet, Pressable, View, Text, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
-import { CircleHelp, Clock3, Unplug } from "lucide-react-native";
+import { CircleAlert, CircleHelp, Clock3, Unplug } from "lucide-react-native";
 import DisplayDeviceTile from "./DisplayDeviceTile";
-import { getDeviceReadings, formatReadingValue } from "@/utils/deviceReadings";
+import { getDeviceReadings, formatReadingValue, isUnreadableDevice } from "@/utils/deviceReadings";
 import SwitchDeviceTile from "./SwitchDeviceTile";
 import ControlDeviceTile from "./ControlDeviceTile";
 import Icon from "@/components/common/Icon";
@@ -39,6 +39,7 @@ const DeviceTile: FC<DeviceTileProps> = ({
     const canManage = home?.isOwner || home?.canManage;
     const hasControl = ["Switch", "Slider", "Options"].includes(device.tile.type);
     const hasPresence = device.presence?.type === "BooleanOperation";
+    const unreadable = isUnreadableDevice(device);
     const inactive = hasPresence && device.presence?.value === false;
     const unknown = hasPresence && device.presence?.value == null;
     const action = useDeviceTileAction({
@@ -58,14 +59,16 @@ const DeviceTile: FC<DeviceTileProps> = ({
                       !(typeof value === "number" && Number.isFinite(value)),
               )
             : hasControl && (action.value == null || action.value === "");
-    const presence = inactive
-        ? "Inactive"
-        : unknown
-          ? "Status unavailable"
-          : noReading
-            ? "No data"
-            : null;
-    const StatusIcon = inactive ? Unplug : unknown ? CircleHelp : Clock3;
+    const presence = unreadable
+        ? "Can't read device"
+        : inactive
+          ? "Inactive"
+          : unknown
+            ? "Status unavailable"
+            : noReading
+              ? "No data"
+              : null;
+    const StatusIcon = unreadable ? CircleAlert : inactive ? Unplug : unknown ? CircleHelp : Clock3;
     const label = [
         device.name,
         roomName,

@@ -1,3 +1,4 @@
+import { requestFailure } from "@/utils/requestFailure";
 import Button from "@/components/common/Button";
 import ResourceHeader from "@/components/headers/ResourceHeader";
 import ContentSection from "@/components/common/ContentSection";
@@ -301,20 +302,16 @@ const Details: FC = () => {
             const response = await httpClient.get(
                 `v1/devices/operations/display?deviceId=${encodeURIComponent(targetDeviceId)}&size=2147483647`,
             );
-            let items: OperationListDto[];
-            if (response.statusCode === 404) items = [];
-            else {
-                if (!response.isSuccess || !response.response)
-                    throw new Error("Operation catalog request failed");
-                const body: unknown = await response.response.json();
-                if (
-                    !isRecord(body) ||
-                    !Array.isArray(body.items) ||
-                    !body.items.every(isOperationListDto)
-                )
-                    throw new Error("Invalid operation catalog response");
-                items = body.items;
-            }
+            if (!response.isSuccess || !response.response)
+                throw new Error("Operation catalog request failed");
+            const body: unknown = await response.response.json();
+            if (
+                !isRecord(body) ||
+                !Array.isArray(body.items) ||
+                !body.items.every(isOperationListDto)
+            )
+                throw new Error("Invalid operation catalog response");
+            const items: OperationListDto[] = body.items;
             if (
                 !sameFocus(generation) ||
                 routeContextRef.current.deviceId !== targetDeviceId ||
@@ -437,12 +434,18 @@ const Details: FC = () => {
         setDeleteError("");
         setDeleteRetryTarget(null);
         let accepted = false;
+        let failure = "Couldn't delete this operation. Try again.";
         try {
             const response = await httpClient.delete(
                 `v1/devices/operations/${encodeURIComponent(target.operationId)}`,
             );
-            if (!response.isSuccess)
-                throw new Error(response.statusCode === 409 ? "conflict" : "delete");
+            if (!response.isSuccess) {
+                failure =
+                    response.statusCode === 409
+                        ? conflictMessage
+                        : requestFailure(response, failure);
+                throw new Error("Operation deletion failed");
+            }
             acceptedDelete.current = target;
             accepted = true;
             refreshedAfterDelete.current = false;
@@ -459,13 +462,9 @@ const Details: FC = () => {
                     : previous,
             );
             setReturnError("");
-        } catch (error) {
+        } catch {
             if (sameFocus(generation) && hasTarget(target)) {
-                setDeleteError(
-                    error instanceof Error && error.message === "conflict"
-                        ? conflictMessage
-                        : "Couldn't delete this operation. Try again.",
-                );
+                setDeleteError(failure);
                 setDeleteRetryTarget(target);
             }
         } finally {

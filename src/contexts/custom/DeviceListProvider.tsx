@@ -33,6 +33,11 @@ interface DevicePresence {
     lastSeenAtUtc?: string | null;
 }
 
+interface DeviceError {
+    code: string;
+    description: string;
+}
+
 interface Device {
     id: string;
     roomId?: string;
@@ -41,6 +46,8 @@ interface Device {
     tile: DeviceTile;
     display: any;
     presence?: DevicePresence;
+    /** Set when the backend cannot read the device. Its tile has no type then. */
+    error?: DeviceError | null;
     createdAtUtc: string;
     updatedAtUtc: string;
 }
@@ -188,29 +195,24 @@ const DeviceListProvider: FC<PropsWithChildren> = ({ children }) => {
             setLoading(true);
             setError(null);
             try {
-                // V1 defaults to ten items; int.MaxValue requests the full home collection.
+                // The API defaults to ten items; int.MaxValue requests the full home collection.
                 const result = await httpClient.get(
-                    "v1/devices/display?size=2147483647&homeId=" + homeId,
+                    "v2/devices/display?size=2147483647&homeId=" + homeId,
                 );
                 if (!isCurrent()) return false;
-                if (result.statusCode === 404) {
-                    setCollection({ homeId, items: [] });
-                } else {
-                    if (!result.isSuccess || !result.response)
-                        throw new Error("Device request failed");
-                    const data: unknown = await result.response.json();
-                    if (!isCurrent()) return false;
-                    if (
-                        !data ||
-                        typeof data !== "object" ||
-                        Array.isArray(data) ||
-                        !("items" in data) ||
-                        !Array.isArray(data.items) ||
-                        !data.items.every((item) => isConsumedDevice(item))
-                    )
-                        throw new Error("Invalid device list");
-                    setCollection({ homeId, items: data.items as Device[] });
-                }
+                if (!result.isSuccess || !result.response) throw new Error("Device request failed");
+                const data: unknown = await result.response.json();
+                if (!isCurrent()) return false;
+                if (
+                    !data ||
+                    typeof data !== "object" ||
+                    Array.isArray(data) ||
+                    !("items" in data) ||
+                    !Array.isArray(data.items) ||
+                    !data.items.every((item) => isConsumedDevice(item))
+                )
+                    throw new Error("Invalid device list");
+                setCollection({ homeId, items: data.items as Device[] });
                 return true;
             } catch {
                 if (!isCurrent()) return false;

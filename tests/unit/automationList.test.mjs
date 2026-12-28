@@ -14,7 +14,6 @@ const automation = (id = "automation-1", homeId = "home-1", results = []) => ({
     homeId,
     name: `Automation ${id}`,
     icon: "flash-outline",
-    conditionConnector: "And",
     isEnabled: true,
     conditions: [],
     results,
@@ -210,7 +209,8 @@ test("empty differs from failure", async () => {
     notFound.component.flushEffects();
     await settle(notFound.component);
     assert.equal(notFound.value().automations.length, 0);
-    assert.equal(notFound.value().error, undefined);
+    assert.equal(notFound.value().error, "Couldn't load automations. Try again.");
+    assert.deepEqual(notFound.toasts, []);
 
     const malformed = mountAutomationListProvider(async () => ({
         isSuccess: true,
@@ -223,9 +223,34 @@ test("empty differs from failure", async () => {
     assert.ok(malformed.value().error);
 });
 
+test("404 after switching homes shows the read error and no stale items", async () => {
+    const mounted = mountAutomationListProvider(async (path) =>
+        path.endsWith("home-1")
+            ? response([automation("previous", "home-1")])
+            : { isSuccess: false, statusCode: 404 },
+    );
+    mounted.component.flushEffects();
+    await settle(mounted.component);
+    assert.equal(mounted.value().automations.length, 1);
+
+    mounted.homes.current = home("home-2", "Display");
+    mounted.component.render();
+    mounted.component.flushEffects();
+    await settle(mounted.component);
+
+    assert.equal(mounted.value().homeId, "home-2");
+    assert.equal(mounted.value().automations.length, 0);
+    assert.equal(mounted.value().error, "Couldn't load automations. Try again.");
+});
+
 test("one operation automation remains one visible list row", async () => {
     const item = automation("one-result", "home-1", [
-        { operationId: "operation-1", operationName: "Lamp", valueToSend: "on" },
+        {
+            type: "Operation",
+            operationId: "operation-1",
+            operationName: "Lamp",
+            configuration: { value: "on" },
+        },
     ]);
     const provider = mountAutomationListProvider(
         async () => response([item]),
@@ -307,6 +332,23 @@ test("automation rows name their visible status and keep one details target", ()
     assert.equal(navigation[0].params.automationId, "automation-1");
     component.render({ ...props, automationIsEnabled: true });
     assert.equal(target().props.accessibilityLabel, "Night lights, Enabled");
+
+    component.render({ ...props, automationIsEnabled: true, hasTrigger: false });
+    assert.equal(target().props.accessibilityLabel, "Night lights, Enabled, No trigger");
+    assert.ok(
+        component
+            .elements()
+            .some((node) => node.type === "Text" && node.props.children[0] === "No trigger"),
+        "a tile without a trigger says why it never runs",
+    );
+    assert.ok(component.text().includes('"backgroundColor":"error"'));
+
+    component.render({ ...props, automationIsEnabled: true, limitReached: true });
+    assert.equal(target().props.accessibilityLabel, "Night lights, Enabled, Daily limit reached");
+    assert.ok(component.text().includes("Daily limit reached"));
+    component.render({ ...props, automationIsEnabled: false, limitReached: true });
+    assert.equal(target().props.accessibilityLabel, "Night lights, Disabled");
+    component.render({ ...props, automationIsEnabled: true });
 
     const toggles = [];
     component.render({ ...props, variant: "grid", onToggle: (next) => toggles.push(next) });
@@ -405,4 +447,114 @@ test("refresh failure retains rows and exposes local recovery", async () => {
     const requestCount = mounted.requests.length;
     retry.props.onPress();
     assert.equal(mounted.requests.length, requestCount + 1);
+});
+
+test("list accepts triggers and last run, and rejects a malformed trigger", async () => {
+    const trigger = { id: "t-1", type: "Operation", operationId: "op", operationName: "Motion" };
+    const cases = [
+        [{ triggers: [trigger], lastTriggeredAtUtc: "2026-12-21T10:55:15Z" }, true],
+        [{ lastTriggeredAtUtc: null }, true],
+        [{ triggers: [{ id: "t-1", type: "Operation" }] }, false],
+        [{ triggers: {} }, false],
+        [{ lastTriggeredAtUtc: "soon" }, false],
+    ];
+    for (const [extra, valid] of cases) {
+        const provider = mountAutomationListProvider(async () =>
+            response([{ ...automation(), ...extra }]),
+        );
+        provider.component.flushEffects();
+        await settle(provider.component);
+        assert.equal(provider.value().automations.length, valid ? 1 : 0, JSON.stringify(extra));
+        assert.equal(provider.value().error === undefined, valid);
+    }
+});
+
+test("list reads home run limits beside the items and rejects malformed limits", async () => {
+    const wrapped = (extra, item = automation()) => ({
+        isSuccess: true,
+        statusCode: 200,
+        response: { json: async () => ({ items: [item], ...extra }) },
+    });
+    const mount = async (payload) => {
+        const provider = mountAutomationListProvider(async () => payload);
+        provider.component.flushEffects();
+        await settle(provider.component);
+        return provider.value();
+    };
+    const loaded = await mount(wrapped({ homeRunLimits: { runsToday: 12, runsPerDay: 100 } }));
+    assert.equal(loaded.automations.length, 1);
+    assert.equal(loaded.homeRunLimits.runsToday, 12);
+    assert.equal(loaded.homeRunLimits.runsPerDay, 100);
+
+    const older = await mount(wrapped({}));
+    assert.equal(older.automations.length, 1, "a backend without limits still lists");
+    assert.equal(older.homeRunLimits, undefined);
+
+    const broken = await mount(wrapped({ homeRunLimits: { runsToday: -1, runsPerDay: 100 } }));
+    assert.equal(broken.automations.length, 0);
+    assert.ok(broken.error);
+
+    const runLimits = {
+        cooldownSeconds: 30,
+        cooldownEndsAtUtc: null,
+        runsToday: 1,
+        runsPerDay: 20,
+    };
+    assert.equal((await mount(wrapped({}, { ...automation(), runLimits }))).automations.length, 1);
+    assert.equal(
+        (await mount(wrapped({}, { ...automation(), runLimits: { runsToday: 1 } }))).automations
+            .length,
+        0,
+    );
+    const oldShape = { ...automation(), results: [{ operationId: "op", valueToSend: "on" }] };
+    assert.equal((await mount(wrapped({}, oldShape))).automations.length, 0, "old result shape");
+});
+
+test("list states home runs today, warns at the home limit and marks limited automations", async () => {
+    const limits = (runsToday) => ({
+        cooldownSeconds: 30,
+        cooldownEndsAtUtc: null,
+        runsToday,
+        runsPerDay: 20,
+    });
+    const mount = async (homeRunLimits, items) => {
+        const provider = mountAutomationListProvider(async () => ({
+            isSuccess: true,
+            statusCode: 200,
+            response: { json: async () => ({ items, homeRunLimits }) },
+        }));
+        provider.component.flushEffects();
+        await settle(provider.component);
+        return mountAutomationList(provider);
+    };
+    const items = [
+        { ...automation("free"), runLimits: limits(3) },
+        { ...automation("spent"), runLimits: limits(20) },
+        automation("older-backend"),
+    ];
+    const helper = (list) =>
+        listHeader(list).find((node) => node.type === "ContentSection").props.helper;
+    const warning = "This home reached its daily run limit.";
+
+    const open = await mount({ runsToday: 12, runsPerDay: 100 }, items);
+    assert.match(helper(open), /12 of 100 runs today in this home\.$/);
+    assert.equal(JSON.stringify(listHeader(open)).includes(warning), false);
+    const { data, renderItem } = open.elements().find((node) => node.type === "FlatList").props;
+    assert.deepEqual(
+        Array.from(
+            data,
+            (item, index) =>
+                open
+                    .elements(renderItem({ item, index }))
+                    .find((node) => node.type === "AutomationTile").props.limitReached,
+        ),
+        [false, true, false],
+    );
+
+    const reached = await mount({ runsToday: 100, runsPerDay: 100 }, items);
+    assert.ok(JSON.stringify(listHeader(reached)).includes(warning));
+
+    const empty = await mount({ runsToday: 100, runsPerDay: 100 }, []);
+    assert.equal(helper(empty), undefined);
+    assert.equal(JSON.stringify(listHeader(empty)).includes(warning), false);
 });

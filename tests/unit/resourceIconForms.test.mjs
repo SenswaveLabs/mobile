@@ -107,7 +107,7 @@ test("Device details updates the saved icon baseline before list refresh, preser
             "@/components/common/FAB": "FAB",
             "@/contexts/custom/DeviceListProvider": {
                 useDeviceList: () => ({
-                    devices: [{ id: "device" }],
+                    devices: [{ id: "device", tile: { type: "Default" } }],
                     loading: false,
                     error: null,
                     refresh: async () => false,

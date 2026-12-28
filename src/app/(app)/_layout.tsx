@@ -276,6 +276,14 @@ function InternalLayout() {
             />
 
             <Stack.Screen
+                name="automation/triggers/add"
+                options={{
+                    headerShown: true,
+                    header: () => <DefaultHeader titlePrefix="Add trigger" variant="brand" />,
+                }}
+            />
+
+            <Stack.Screen
                 name="automation/conditions/add"
                 options={{
                     headerShown: true,
@@ -291,7 +299,7 @@ export default function RootLayout() {
 
     if (session.session.loading) {
         console.debug("[App Layout] Loading...");
-        return <Loading activityColor="textOnBackground" />;
+        return <Loading variant="brand" />;
     }
 
     SplashScreen.hide();

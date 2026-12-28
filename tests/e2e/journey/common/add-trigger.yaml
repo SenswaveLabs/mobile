@@ -1,0 +1,20 @@
+# Adds the operation OPERATION of E2E Device as a trigger. Starts on the open Triggers tab.
+appId: com.develite.senswave
+---
+- tapOn: "Add trigger"
+- assertVisible: "Choose a device operation.*"
+- tapOn: "Device, Select a device"
+- tapOn: "E2E Device"
+- extendedWaitUntil:
+    visible: "Operation, Select an operation"
+    timeout: 20000
+- tapOn: "Operation, Select an operation"
+- tapOn: ${OPERATION}
+- assertVisible: "Operation, ${OPERATION}"
+- tapOn:
+    text: "Add trigger"
+    below: "Operation, ${OPERATION}"
+- extendedWaitUntil:
+    visible: "Runs when any of these values changes.*"
+    timeout: 20000
+- assertVisible: ${OPERATION}

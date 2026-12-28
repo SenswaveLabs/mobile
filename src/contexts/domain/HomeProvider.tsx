@@ -142,14 +142,8 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
         const requestId = ++roomsRequest.current;
         try {
             const result = await httpClient.get(`v1/homes/${homeId}/rooms/display`);
-            const rooms = result.isSuccess
-                ? ((await result.response!.json()) as ListResponse<Room>).items || []
-                : result.statusCode === 404
-                  ? []
-                  : undefined;
-            if (rooms === undefined) {
-                return false;
-            }
+            if (!result.isSuccess || !result.response) return false;
+            const rooms = ((await result.response.json()) as ListResponse<Room>).items || [];
             if (requestId !== roomsRequest.current) return false;
             const current = currentHomeRef.current;
             if (current?.id !== homeId) return false;

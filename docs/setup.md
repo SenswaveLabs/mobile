@@ -21,7 +21,7 @@ Commands are for PowerShell and run from the repository root unless stated other
 |------|---------|-----------------|
 | Git | any recent | <https://git-scm.com> |
 | nvm (Node version manager) | any recent | Windows: [nvm-windows](https://github.com/coreybutler/nvm-windows), macOS/Linux: [nvm](https://github.com/nvm-sh/nvm) |
-| Node.js | 26.12.1 | `nvm install 26.12.1` |
+| Node.js | 26.15.1 | `nvm install 26.15.1` |
 | pnpm | 12.8.1 | `npm install -g pnpm@12.8.1` |
 | JDK | 17 | [Eclipse Temurin](https://adoptium.net/temurin/releases/?version=17) |
 | Android Studio | any recent | <https://developer.android.com/studio> |
@@ -30,8 +30,8 @@ Commands are for PowerShell and run from the repository root unless stated other
 Install Node.js, then pnpm:
 
 ```powershell
-nvm install 26.12.1
-nvm use 26.12.1
+nvm install 26.15.1
+nvm use 26.15.1
 npm install -g pnpm@12.8.1
 ```
 
@@ -82,7 +82,7 @@ export PATH="$PATH:$ANDROID_HOME/platform-tools"
 Check the result in a new terminal:
 
 ```powershell
-node -v         # v26.12.1
+node -v         # v26.15.1
 pnpm -v         # 12.8.1
 java -version   # 17
 adb version
