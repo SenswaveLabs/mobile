@@ -8,6 +8,12 @@ import { CircleAlert, Info, Unplug } from "lucide-react-native";
 import React, { FC } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
+const pendingCopy = {
+    checking: "Checking connection…",
+    connecting: "Connecting to data source…",
+    restarting: "Restarting data source…",
+};
+
 const HomeStateWidget: FC = () => {
     const { current: home } = useHomes();
     const { colors } = useTheme().current;
@@ -19,14 +25,14 @@ const HomeStateWidget: FC = () => {
     const status = dataSourceStatus(home);
     if (status === "ready") return null;
 
-    if (status === "connecting" || status === "restarting")
+    if (status === "checking" || status === "connecting" || status === "restarting")
         return (
             <Text
                 accessible
                 accessibilityRole="text"
                 accessibilityLiveRegion="polite"
                 style={[styles.pending, { color: colors.authMuted }]}>
-                {status === "connecting" ? "Connecting to data source…" : "Restarting data source…"}
+                {pendingCopy[status]}
             </Text>
         );
 

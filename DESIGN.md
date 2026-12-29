@@ -315,7 +315,8 @@ and Radio no selection. The controls still work, so the first command can set a 
 
 When the home's data source is disconnected, failed or missing, a compact notice above the
 grid says so, all dashboard controls are disabled, and owners get one text action to the
-connection. Connecting, restarting and unknown states show the notice but keep controls on.
+connection. Checking, connecting, restarting and unknown states show the notice but keep
+controls on.
 Pull to refresh also rereads the source state.
 
 Dashboard controls reuse the device-tile surface and border roles, 12 dp corners,

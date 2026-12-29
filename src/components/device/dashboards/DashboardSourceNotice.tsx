@@ -12,6 +12,7 @@ interface DashboardSourceNoticeProps {
 }
 
 const messages = {
+    checking: "Checking connection…",
     connecting: "Connecting to data source…",
     restarting: "Restarting data source…",
     missing: "No data source connected. Controls are off.",

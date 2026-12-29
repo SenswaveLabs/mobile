@@ -837,7 +837,11 @@ const DetailsPage: FC = () => {
                                     {sourceAssigned && (
                                         <>
                                             <ListRow
-                                                title={dataSource?.name || home.dataSource.name}
+                                                title={
+                                                    dataSource?.name ||
+                                                    home.dataSource.name ||
+                                                    "Data source"
+                                                }
                                                 description={dataSource?.url}
                                                 separator={false}
                                                 trailing={

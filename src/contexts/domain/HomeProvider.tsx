@@ -11,6 +11,10 @@ import { useHttpClient } from "../HttpClientProvider";
 import { Home, Room } from "@/types/HomeTypes";
 import { ListResponse } from "@/utils/httpClient";
 import { getCurrentLocation } from "@/utils/location";
+import { CHECKING_STATE, UNAVAILABLE_STATE } from "@/utils/dataSourceStatus";
+
+// The backend waits up to 25 s for the worker that knows the state.
+const SOURCE_STATE_TIMEOUT_MS = 30000;
 
 interface InitializeHomeOptions {
     silent?: boolean;
@@ -29,40 +33,59 @@ export interface RefreshCurrentHomeOptions {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     !!value && typeof value === "object" && !Array.isArray(value);
 
-const isHomeRefreshResponse = (value: unknown, homeId: string): value is Home => {
+/** Reads GET v2/homes/{id}. The state of the data source is not in it and starts as checking. */
+const toHome = (value: unknown, homeId: string): Home | undefined => {
     if (
         !isRecord(value) ||
         value.id !== homeId ||
         typeof value.name !== "string" ||
         typeof value.icon !== "string" ||
-        typeof value.isOwner !== "boolean" ||
+        !isRecord(value.permissions) ||
+        typeof value.permissions.owns !== "boolean" ||
+        typeof value.permissions.manages !== "boolean" ||
         !Array.isArray(value.rooms) ||
-        (value.canManage !== undefined && typeof value.canManage !== "boolean")
+        !value.rooms.every(
+            (room) =>
+                isRecord(room) && typeof room.id === "string" && typeof room.name === "string",
+        )
     )
-        return false;
+        return undefined;
+
+    const { dataSources, location } = value;
+    if (
+        !Array.isArray(dataSources) ||
+        !dataSources.every(
+            (source) =>
+                isRecord(source) &&
+                typeof source.id === "string" &&
+                typeof source.name === "string",
+        )
+    )
+        return undefined;
 
     if (
-        value.dataSource !== undefined &&
-        value.dataSource !== null &&
-        (!isRecord(value.dataSource) ||
-            typeof value.dataSource.id !== "string" ||
-            typeof value.dataSource.name !== "string" ||
-            typeof value.dataSource.state !== "string")
+        location !== undefined &&
+        location !== null &&
+        (!isRecord(location) ||
+            !Number.isFinite(location.latitude) ||
+            !Number.isFinite(location.longitude))
     )
-        return false;
+        return undefined;
 
-    if (
-        value.location !== undefined &&
-        value.location !== null &&
-        (!isRecord(value.location) ||
-            !Number.isFinite(value.location.latitude) ||
-            !Number.isFinite(value.location.longitude))
-    )
-        return false;
-
-    return value.rooms.every(
-        (room) => isRecord(room) && typeof room.id === "string" && typeof room.name === "string",
-    );
+    // The API returns a list, but a home has at most one data source today.
+    const dataSource: { id: string; name: string } | undefined = dataSources[0];
+    return {
+        id: homeId,
+        name: value.name,
+        icon: value.icon,
+        isOwner: value.permissions.owns,
+        canManage: value.permissions.manages,
+        dataSource: (dataSource
+            ? { id: dataSource.id, name: dataSource.name, state: CHECKING_STATE }
+            : null) as Home["dataSource"],
+        location: location as unknown as Home["location"],
+        rooms: value.rooms as Room[],
+    };
 };
 
 interface HomesContextProps {
@@ -113,21 +136,78 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
     const homeRequest = useRef(0);
     const [error, setError] = useState("");
 
-    const setCurrent = async (homeId: string) => {
-        const response = await httpClient.get(`v1/homes/${homeId}`);
+    const sourceRequest = useRef(0);
+    const liveStateVersion = useRef(0);
 
-        if (response.isSuccess) {
-            const data = await response.response!.json();
-            const home = data as Home;
-            currentHomeRef.current = home;
-            setCurrentHome(home);
-            setError("");
-            console.info("[HomesProvider] Current home loaded.");
-            return true;
-        } else {
-            console.error("[HomesProvider] Failed to set current home.");
-            return false;
+    const loadDataSourceState = async (homeId: string, sourceId: string) => {
+        const requestId = ++sourceRequest.current;
+        const startedAt = liveStateVersion.current;
+        let state: string | undefined;
+        try {
+            const response = await httpClient.get(`v1/homes/${homeId}/datasources`, {
+                timeoutMs: SOURCE_STATE_TIMEOUT_MS,
+            });
+            if (response.isSuccess && response.response) {
+                const body: unknown = await response.response.json();
+                const sources: unknown[] =
+                    isRecord(body) && Array.isArray(body.dataSources) ? body.dataSources : [];
+                const read = sources.find(
+                    (source) => isRecord(source) && source.id === sourceId,
+                ) as Record<string, unknown> | undefined;
+                if (typeof read?.state === "string") state = read.state;
+            }
+        } catch {
+            console.error("[HomesProvider] Failed to read the data source state.");
         }
+
+        const current = currentHomeRef.current;
+        const source = current?.dataSource;
+        if (
+            requestId !== sourceRequest.current ||
+            liveStateVersion.current !== startedAt ||
+            current?.id !== homeId ||
+            source?.id !== sourceId
+        )
+            return;
+
+        // A failed refresh keeps the known state; a failed first read has none.
+        if (state === undefined && source.state === CHECKING_STATE) state = UNAVAILABLE_STATE;
+        if (state === undefined || state === source.state) return;
+        const updated = { ...current, dataSource: { ...source, state } };
+        currentHomeRef.current = updated;
+        setCurrentHome(updated);
+    };
+
+    const acceptHome = (home: Home) => {
+        const known = currentHomeRef.current;
+        const source = home.dataSource;
+        const accepted =
+            source && known?.id === home.id && known.dataSource?.id === source.id
+                ? { ...home, dataSource: { ...source, state: known.dataSource.state } }
+                : home;
+        currentHomeRef.current = accepted;
+        setCurrentHome(accepted);
+        if (source) void loadDataSourceState(home.id, source.id);
+    };
+
+    const setCurrent = async (homeId: string) => {
+        try {
+            const response = await httpClient.get(`v2/homes/${homeId}`);
+            const home =
+                response.isSuccess && response.response
+                    ? toHome(await response.response.json(), homeId)
+                    : undefined;
+            if (home) {
+                acceptHome(home);
+                setError("");
+                console.info("[HomesProvider] Current home loaded.");
+                return true;
+            }
+        } catch {
+            // Reported below as a failed read.
+        }
+        console.error("[HomesProvider] Failed to set current home.");
+        return false;
     };
 
     const refreshRooms = async (_options: RefreshRoomsOptions = {}) => {
@@ -189,16 +269,14 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
             if (!isCurrent()) return false;
             if (!isRecord(selection) || typeof selection.id !== "string" || !selection.id)
                 throw new Error("Invalid current home response");
-            const homeResponse = await httpClient.get(`v1/homes/${selection.id}`);
+            const homeResponse = await httpClient.get(`v2/homes/${selection.id}`);
             if (!isCurrent()) return false;
             if (!homeResponse.isSuccess || !homeResponse.response)
                 throw new Error("Home read failed");
-            const home: unknown = await homeResponse.response.json();
+            const home = toHome(await homeResponse.response.json(), selection.id);
             if (!isCurrent()) return false;
-            if (!isHomeRefreshResponse(home, selection.id) || home.id === removedHomeId)
-                throw new Error("Invalid home response");
-            currentHomeRef.current = home;
-            setCurrentHome(home);
+            if (!home || home.id === removedHomeId) throw new Error("Invalid home response");
+            acceptHome(home);
             return true;
         } catch {
             if (isCurrent()) setError("Couldn't load your home. Please try again.");
@@ -216,14 +294,11 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
         const homeId = requestedHomeId ?? currentHomeRef.current?.id;
         try {
             if (!homeId || currentHomeRef.current?.id !== homeId) return false;
-            const response = await httpClient.get(`v1/homes/${homeId}`);
+            const response = await httpClient.get(`v2/homes/${homeId}`);
             if (!response.isSuccess || !response.response) return false;
-            const body: unknown = await response.response.json();
-            if (!isHomeRefreshResponse(body, homeId)) return false;
-            const home = body;
-            if (currentHomeRef.current?.id !== homeId) return false;
-            currentHomeRef.current = home;
-            setCurrentHome(home);
+            const home = toHome(await response.response.json(), homeId);
+            if (!home || currentHomeRef.current?.id !== homeId) return false;
+            acceptHome(home);
             setError("");
             console.info("[HomesProvider] Current home loaded.");
             return true;
@@ -238,6 +313,7 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
     const updateHomeDataSourceState = async (dataSourceId: string, state: string) => {
         const current = currentHomeRef.current;
         if (current?.dataSource?.id === dataSourceId) {
+            liveStateVersion.current += 1;
             const updated = {
                 ...current,
                 dataSource: {

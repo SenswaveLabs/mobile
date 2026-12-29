@@ -138,9 +138,12 @@ Topic payloads parsed via per-Operation JSON path selectors to extract values.
 **Home**
 ```ts
 interface Home { id, name, icon, isOwner, canManage?, dataSource: HomeDataSource, location: Location, rooms: Room[] }
-// canManage is returned by GET v1/homes/{id}. GET v2/homes returns permissions { manages, owns }
-// instead; the home picker maps owns to isOwner.
-interface HomeDataSource { id, name, state }  // state updated via SignalR
+// GET v2/homes/{id} and GET v2/homes return permissions { manages, owns } instead of isOwner and
+// canManage. HomeProvider maps both; the home picker maps owns to isOwner.
+interface HomeDataSource { id, name, state }
+// Both endpoints return the list dataSources [{ id, name }], never a state. The name can be empty.
+// A home has at most one data source today, so HomeProvider maps the first one to dataSource.
+// The state comes from GET v1/homes/{id}/datasources and from SignalR.
 ```
 
 **User**
@@ -161,7 +164,7 @@ Result.success<T>(data) / Result.failure<T>("message") / Result.failureWithData<
 
 - Hook: `useHttpClient()` → `get`, `post`, `patch`, `put`, `delete`.
 - Returns `HttpResponse`: `{ isSuccess, statusCode, response }`.
-- 15s request timeout.
+- 15s request timeout. `get(path, { timeoutMs })` changes it for one request.
 - **401** → auto token refresh, retry once with new token.
 - **451** → logout (`LegalMiddleware`: user has not accepted latest Terms/Privacy).
 - **403** with the error code `NoConsents` → the same logout, for backends that do not send 451 yet.
@@ -196,6 +199,21 @@ contract change. The captured-home guard is scoped to the authenticated app's
 `HomeProvider` lifetime: the app layout unmounts it on logout, while access-token
 rotation retains it for the same account. If the app later switches authenticated
 accounts without remounting the provider, add an account-generation guard.
+
+Entering a home never waits for the state of its data source. `setCurrent`,
+`initializeCurrentHome` and `refreshCurrent` read `GET v2/homes/{id}`, show the home and return.
+`HomeProvider` then reads `GET v1/homes/{id}/datasources` →
+`{ state, dataSources: [{ id, state }] }` in the background and takes the state of its source,
+without changing `loading`, `error` or the returned result. This read can take 25 s, so it has a
+30 s timeout. It answers 404 when the user has no access.
+
+- `Checking` is a local state, used until the first state arrives. The API never sends it.
+- `Empty` means that the state is unavailable. The API sends it when it cannot read the state, and
+  the app uses it when the first read fails.
+- A refresh of the same source keeps the known state and takes the new name. A failed state read
+  after it also keeps the known state.
+- A `dataSourceStateUpdate` that arrives during the read wins over the response. A late response
+  cannot change another home or another source.
 
 The home picker reads `GET v2/homes`; no items means an account without homes.
 
@@ -412,7 +430,7 @@ Hub: `signalr/liveupdates/live`. Connects when authenticated. Auth via `accessTo
 
 | Method | Args | When |
 |--------|------|------|
-| `Initialize` | `homeId: string` | On active-home change — subscribe to that home |
+| `Initialize` | `homeId: string` | Once when the active home ID or the connection changes. The backend updates the subscription when devices or the data source of the home change |
 
 **Server → client** — `"Update"` event, signature `(updateType: string, data: any)`:
 

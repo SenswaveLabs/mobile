@@ -462,6 +462,8 @@ test("a source that cannot deliver commands turns dashboard controls off", async
         [source("Working"), false],
         [source("Connecting"), false],
         [source("Restarting"), false],
+        [source("Checking"), false],
+        [source("Empty"), false],
         [source("SomethingNew"), false],
         [source("Disconnected"), true],
         [source("Stopped"), true],
@@ -554,4 +556,8 @@ test("the source notice explains the state and gives only owners an action", () 
     const connecting = mount({ isOwner: true, dataSource: source("Connecting") });
     assert.equal(connecting.action(), undefined);
     assert.doesNotMatch(connecting.notice.text(), /Controls are off/);
+
+    const checking = mount({ isOwner: true, dataSource: source("Checking") });
+    assert.equal(checking.action(), undefined);
+    assert.match(checking.notice.text(), /Checking connection…/);
 });

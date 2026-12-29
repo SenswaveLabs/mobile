@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers";
+import { homeResponse, withoutSourceState } from "./homeApiFixture.mjs";
 import { mountNativeComponent } from "./nativeComponentHarness.mjs";
 
 function mountJoin({ put, current, initialize = async () => true, canGoBack = true } = {}) {
@@ -383,7 +384,7 @@ test("current-home initialization releases loading after failures and supports q
                 },
                 "../HttpClientProvider": {
                     useHttpClient: () => ({
-                        get: async (path) => {
+                        get: withoutSourceState(async (path) => {
                             if (failing && failure === "request") throw new Error("GET failed");
                             const current = path.startsWith("v1/homes/current");
                             if (failing && failure === "missing")
@@ -399,11 +400,11 @@ test("current-home initialization releases loading after failures and supports q
                                                 (!current && failure === "details"))
                                         )
                                             throw new Error("Invalid home JSON");
-                                        return current ? { id: home.id } : home;
+                                        return current ? { id: home.id } : homeResponse(home);
                                     },
                                 },
                             };
-                        },
+                        }),
                     }),
                 },
                 "../ToastProvider": {
