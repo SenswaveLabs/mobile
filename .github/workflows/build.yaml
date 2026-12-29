@@ -97,7 +97,7 @@ jobs:
           cache-read-only: false
 
       # PRs verify ARM64 debug compilation and the production JS bundle.
-      # Release bundles for all ABIs are built by EAS (build-expo-*.yaml).
+      # Release bundles for all ABIs are built by EAS, started from the private infra repository.
       - name: 🚀 Verify Android ARM64 compilation
         working-directory: android
         run: |

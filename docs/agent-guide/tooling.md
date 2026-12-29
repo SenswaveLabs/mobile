@@ -91,15 +91,15 @@ traffic beyond normal interactive use. Expo web shows a fallback and retains GPS
 |---------|--------------|---------|-------|
 | development | internal | APK | Dev client enabled |
 | localpreview | internal | APK | Extends `preview` |
-| preview | internal | — | Auto-increments version |
-| production | store | — | Auto-increments version; manual only |
+| preview | store | AAB | Auto-increments version |
+| production | store | AAB | Auto-increments version; manual only |
 
 **GitHub workflows**
 
 | Workflow | Trigger |
 |----------|---------|
 | `build.yaml` | PRs to `main`: lint, types, all `tests/unit/*.test.mjs`, production Android JS export and ARM64 debug compilation on GitHub-hosted runners. Pushes or manual runs on `main`: the same checks and Android build to seed Gradle cache. |
-| `notify-discord.yaml` | Reusable notification job called after Mobile CI and Next Dev Proposal, including failures and cancellations. |
+| `notify-discord.yaml` | Reusable notification job called after Mobile CI, including failures and cancellations. |
 | `notify-discord-send.yaml` | The job behind `notify-discord.yaml`, which picks its runner. |
 
 Configure `DISCORD_WEBHOOK_URL` as a repository Actions secret. The notification
@@ -110,8 +110,8 @@ requests from forks have no secret, so they skip the message and never reach the
 self-hosted runner this way. Both jobs have no checkout and only `actions: read` to
 fetch run metadata. Messages include status, branch, workflow commit, actor,
 duration, attempt and the original run link; mentions are disabled. The notification
-job allows delivery failure. The signed next-dev APK build and deployment send
-their own notification from `Next-Infra`.
+job allows delivery failure. The workflow in `infra` sends its own
+notification when it starts a preview or production build.
 
 New UI changes live on `next-dev`. Verification jobs read Node from `.nvmrc` and pnpm from
 `packageManager`; installs use the frozen lockfile. The build job creates `.env`
@@ -133,9 +133,8 @@ uploaded even after a failed build when a report exists. This check covers
 production JS bundling and ARM64 native compilation; release-only tasks and other
 ABIs require validation before releases.
 The generated project's debug key signs the PR verification APK. All public
-`Mobile` jobs use GitHub-hosted runners; they never build on the VPS. PRs cannot
-request a release. `CI=true` disables interactive tooling; superseded PR runs
-are cancelled, while release requests finish.
+`Mobile` jobs use GitHub-hosted runners; they never build on the VPS. `CI=true`
+disables interactive tooling; superseded PR runs are cancelled.
 
 The `build` job first removes preinstalled toolchains it does not use (.NET, Haskell,
 CodeQL, Boost), because Expo SDK 58 native builds fill the default runner disk. A full
@@ -144,43 +143,17 @@ disk shows up as a failed C++ file; search the log for `No space left on device`
 Standard Linux runners are free and unlimited for public Mobile; they do not use
 the private-repository minute quota. See [GitHub runner billing](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
 
-For next-dev, a dedicated GitHub App has only **Actions: write** on private
-`SenswaveLabs/Next-Infra`, plus GitHub's automatic metadata access. Configure
-`MOBILE_INFRA_APP_ID` as a Mobile variable and `MOBILE_INFRA_APP_PRIVATE_KEY` as
-a Mobile secret. Do not grant Contents, Pull requests, Workflows or Administration
-write, and do not reuse `NEXT_INFRA_TOKEN`. The token dispatches the private
-`propose-next-dev-mobile.yaml` workflow with the actual Mobile CI run ID.
-Private infra independently verifies that the run belongs to Mobile/next-dev
-and passed its quality job, then creates a version PR on a GitHub-hosted runner.
-The PR records the real CI actor, source SHA and CI link. A human reviews and
-merges it; only a push to infra/main starts the VPS build and deployment.
-There is no cron, automatic merge, or mobile deployment dispatch endpoint.
-
-The source identity is immutable: `MOBILE_VERSION=<source SHA>-<Mobile workflow
-run number>`. Infra's trusted Dockerfile builds that exact commit using Node
-from `.nvmrc`, pnpm from `packageManager`, the frozen lockfile, Java 17 and the
-Android SDK. A fresh signing stage reads a dedicated next-dev key via BuildKit
-secrets. The final Nginx image contains the APK, checksum and download page.
-It uses the existing registry, Compose, Traefik and Ansible deployment pattern.
+**Preview and production builds** run on the Expo cloud. A human starts them in the private
+`SenswaveLabs/infra` repository, in the `Mobile - Build Android on Expo` workflow, with an
+EAS profile and a branch, tag or commit of this repository. That job uses a GitHub-hosted
+runner, or the self-hosted runner when the organization has no Actions minutes left.
+Publishing a release here does not start a build. `EXPO_TOKEN` is a secret of `infra` only.
 
 `app.config.js` preserves `app.json` for normal development and production.
 Only `SENSWAVE_BUILD_PROFILE=next-dev` changes the installed name, scheme and
 Android package to `Senswave next-dev` / `com.develite.senswave.nextdev`, and
-requires `SENSWAVE_ANDROID_VERSION_CODE`. That value increases with new Mobile
-CI runs without changing production or EAS-managed versions. The APK bundles
-its JavaScript, connects to `https://next-dev-api.senswave.net`, and runs without
-Metro. It supports ARM Android phones; the initial builder requires Linux x64.
-
-Download after a successful infra deployment:
-`https://next-dev-mobile.senswave.net/senswave-next-dev.apk`.
-Allow installation from the browser when Android prompts, then open the APK.
-Install a newer APK over the existing test app to preserve data. This is a manual
-update; production can remain installed alongside it.
-
-See `Next-Infra/docs/next-dev-mobile.md` for the GitHub App setup, private workflow
-permissions, signing key, OAuth registration, VPS prerequisites and DNS/TLS.
-Production store releases remain manual; this flow does not use EAS Build,
-upload APKs to GitHub storage, or publish to Google Play.
+requires `SENSWAVE_ANDROID_VERSION_CODE`. No workflow builds this variant: its environment
+was removed. Uploads to Google Play remain manual.
 
 **Versioning** — `{major}.{minor}.{patch}`:
 
