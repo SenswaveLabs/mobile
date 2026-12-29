@@ -503,7 +503,7 @@ test("refresh accepts optional/null source/location and opaque icon values", asy
         }),
         home("home-a", {
             icon: "external:home-icon/key-18",
-            dataSource: undefined,
+            dataSource: null,
             location: { latitude: 0, longitude: 0 },
             rooms: [],
         }),

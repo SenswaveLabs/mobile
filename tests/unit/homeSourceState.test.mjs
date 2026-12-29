@@ -9,7 +9,7 @@ const success = (body) => ({
     response: { json: async () => body },
 });
 const settle = () => new Promise((resolve) => setImmediate(resolve));
-const state = (id, value) => success({ id, state: value });
+const state = (id, value) => success({ state: value, dataSources: [{ id, state: value }] });
 
 function mount() {
     const requests = [];
@@ -21,7 +21,7 @@ function mount() {
     };
     const get = (path, options) => {
         requests.push([path, options?.timeoutMs]);
-        if (path.endsWith("/datasource/state"))
+        if (path.endsWith("/datasources"))
             return new Promise((resolve, reject) => stateReads.push({ resolve, reject }));
         if (path === "v1/homes/current") return Promise.resolve(success({ id: "home-1" }));
         const id = path.split("/").at(-1);
@@ -31,7 +31,7 @@ function mount() {
                 name: id,
                 icon: "home",
                 permissions: { owns: false, manages: true },
-                dataSource: sources[id],
+                dataSources: sources[id] ? [sources[id]] : [],
                 location: { latitude: 0, longitude: 0 },
                 rooms: [],
             }),
@@ -60,7 +60,7 @@ test("a home opens before its data source state arrives", async () => {
     assert.equal(homes.source().state, "Checking");
     assert.deepEqual(homes.requests, [
         ["v2/homes/home-1", undefined],
-        ["v1/homes/home-1/datasource/state", 30000],
+        ["v1/homes/home-1/datasources", 30000],
     ]);
 
     homes.stateReads[0].resolve(state("source-1", "Working"));
@@ -119,7 +119,13 @@ test("a failed first read is unavailable and a failed refresh keeps the known st
 });
 
 test("malformed state bodies count as failed reads", async () => {
-    for (const body of [null, {}, { id: "source-1" }, { id: "source-9", state: "Working" }]) {
+    for (const body of [
+        null,
+        {},
+        { state: "Working" },
+        { state: "Working", dataSources: [null, { id: "source-1" }] },
+        { state: "Working", dataSources: [{ id: "source-9", state: "Working" }] },
+    ]) {
         const homes = mount();
         await homes.value().setCurrent("home-1");
         homes.stateReads[0].resolve(success(body));

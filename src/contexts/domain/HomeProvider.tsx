@@ -51,13 +51,15 @@ const toHome = (value: unknown, homeId: string): Home | undefined => {
     )
         return undefined;
 
-    const { dataSource, location } = value;
+    const { dataSources, location } = value;
     if (
-        dataSource !== undefined &&
-        dataSource !== null &&
-        (!isRecord(dataSource) ||
-            typeof dataSource.id !== "string" ||
-            typeof dataSource.name !== "string")
+        !Array.isArray(dataSources) ||
+        !dataSources.every(
+            (source) =>
+                isRecord(source) &&
+                typeof source.id === "string" &&
+                typeof source.name === "string",
+        )
     )
         return undefined;
 
@@ -70,6 +72,8 @@ const toHome = (value: unknown, homeId: string): Home | undefined => {
     )
         return undefined;
 
+    // The API returns a list, but a home has at most one data source today.
+    const dataSource: { id: string; name: string } | undefined = dataSources[0];
     return {
         id: homeId,
         name: value.name,
@@ -78,7 +82,7 @@ const toHome = (value: unknown, homeId: string): Home | undefined => {
         canManage: value.permissions.manages,
         dataSource: (dataSource
             ? { id: dataSource.id, name: dataSource.name, state: CHECKING_STATE }
-            : dataSource) as Home["dataSource"],
+            : null) as Home["dataSource"],
         location: location as unknown as Home["location"],
         rooms: value.rooms as Room[],
     };
@@ -140,13 +144,17 @@ export const HomeProvider: FC<{ children: ReactNode }> = ({ children }) => {
         const startedAt = liveStateVersion.current;
         let state: string | undefined;
         try {
-            const response = await httpClient.get(`v1/homes/${homeId}/datasource/state`, {
+            const response = await httpClient.get(`v1/homes/${homeId}/datasources`, {
                 timeoutMs: SOURCE_STATE_TIMEOUT_MS,
             });
             if (response.isSuccess && response.response) {
                 const body: unknown = await response.response.json();
-                if (isRecord(body) && body.id === sourceId && typeof body.state === "string")
-                    state = body.state;
+                const sources: unknown[] =
+                    isRecord(body) && Array.isArray(body.dataSources) ? body.dataSources : [];
+                const read = sources.find(
+                    (source) => isRecord(source) && source.id === sourceId,
+                ) as Record<string, unknown> | undefined;
+                if (typeof read?.state === "string") state = read.state;
             }
         } catch {
             console.error("[HomesProvider] Failed to read the data source state.");

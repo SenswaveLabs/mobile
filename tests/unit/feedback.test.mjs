@@ -333,7 +333,7 @@ test("HTTP failures preserve caller recovery and session logout without keyboard
     await client.get("v1/users");
     assert.equal(requests.at(-1).headers.Authorization, "Bearer renewed");
     assert.equal(requests.at(-1).timeoutMs, 15000);
-    await client.get("v1/homes/home-1/datasource/state", { timeoutMs: 30000 });
+    await client.get("v1/homes/home-1/datasources", { timeoutMs: 30000 });
     assert.deepEqual(
         requests.slice(-2).map((request) => request.timeoutMs),
         [30000, 30000],

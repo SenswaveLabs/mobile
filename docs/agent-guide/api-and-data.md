@@ -141,8 +141,9 @@ interface Home { id, name, icon, isOwner, canManage?, dataSource: HomeDataSource
 // GET v2/homes/{id} and GET v2/homes return permissions { manages, owns } instead of isOwner and
 // canManage. HomeProvider maps both; the home picker maps owns to isOwner.
 interface HomeDataSource { id, name, state }
-// Both endpoints return dataSource { id, name } or null, never a state. The name can be empty.
-// The state comes from GET v1/homes/{id}/datasource/state and from SignalR.
+// Both endpoints return the list dataSources [{ id, name }], never a state. The name can be empty.
+// A home has at most one data source today, so HomeProvider maps the first one to dataSource.
+// The state comes from GET v1/homes/{id}/datasources and from SignalR.
 ```
 
 **User**
@@ -201,9 +202,10 @@ accounts without remounting the provider, add an account-generation guard.
 
 Entering a home never waits for the state of its data source. `setCurrent`,
 `initializeCurrentHome` and `refreshCurrent` read `GET v2/homes/{id}`, show the home and return.
-`HomeProvider` then reads `GET v1/homes/{id}/datasource/state` → `{ id, state }` in the background,
+`HomeProvider` then reads `GET v1/homes/{id}/datasources` →
+`{ state, dataSources: [{ id, state }] }` in the background and takes the state of its source,
 without changing `loading`, `error` or the returned result. This read can take 25 s, so it has a
-30 s timeout. It answers 404 when the home has no data source or the user has no access.
+30 s timeout. It answers 404 when the user has no access.
 
 - `Checking` is a local state, used until the first state arrives. The API never sends it.
 - `Empty` means that the state is unavailable. The API sends it when it cannot read the state, and
