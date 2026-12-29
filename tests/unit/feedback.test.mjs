@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { homeResponse, withoutSourceState } from "./homeApiFixture.mjs";
 import { mountNativeComponent } from "./nativeComponentHarness.mjs";
 
 const contrast = (first, second) => {
@@ -161,6 +162,8 @@ for (const mode of ["light", "dark"]) {
             ["Connected", "Connected"],
             ["Connecting", "Connecting"],
             ["Error", "Error"],
+            ["Checking", "Checking"],
+            ["Empty", "Unavailable"],
             [undefined, "Disconnected"],
             ["Unrecognized", "Disconnected"],
         ]) {
@@ -309,8 +312,8 @@ test("HTTP failures preserve caller recovery and session logout without keyboard
                 useConfiguration: () => ({ getApiUrl: (path) => `https://fixture.test/${path}` }),
             },
             "@/utils/httpClient": {
-                executeTimeout: async (_url, options) => {
-                    requests.push(options);
+                executeTimeout: async (_url, options, timeoutMs) => {
+                    requests.push({ ...options, timeoutMs });
                     return response;
                 },
             },
@@ -329,6 +332,13 @@ test("HTTP failures preserve caller recovery and session logout without keyboard
     token = "renewed";
     await client.get("v1/users");
     assert.equal(requests.at(-1).headers.Authorization, "Bearer renewed");
+    assert.equal(requests.at(-1).timeoutMs, 15000);
+    await client.get("v1/homes/home-1/datasource/state", { timeoutMs: 30000 });
+    assert.deepEqual(
+        requests.slice(-2).map((request) => request.timeoutMs),
+        [30000, 30000],
+        "the retry after a token refresh keeps the timeout",
+    );
     const forbidden = (body) => ({
         isSuccess: false,
         statusCode: 403,
@@ -388,7 +398,7 @@ test("Home initialization distinguishes confirmed empty from errors and preserve
                     ? { id: "home-1" }
                     : { id: "home-1", rooms: null },
             );
-        return success(validHome);
+        return success(path === "v1/homes/current" ? { id: "home-1" } : homeResponse(validHome));
     });
     assert.equal(await homes.value().initializeCurrentHome(), false);
     assert.match(homes.value().error, /Couldn't load your home/);
@@ -418,7 +428,7 @@ test("a late Home initialization failure cannot replace a newer successful retry
     await settle();
     reads[1](success({ id: "home-1" }));
     await settle();
-    reads[2](success(validHome));
+    reads[2](success(homeResponse(validHome)));
     assert.equal(await retry, true);
     reads[0]({ isSuccess: false, statusCode: 500, response: null });
     assert.equal(await first, false);
@@ -434,17 +444,20 @@ test("removed-home recovery retains a previously chosen different home without a
         rooms: [{ id: "room-2", name: "Room" }],
         dataSource: { id: "source-2", name: "Broker", state: "Working" },
     };
-    const homes = mountHomes(async (path) => {
-        reads.push(path);
-        return path === "v1/homes/home-2"
-            ? success(chosen)
-            : { isSuccess: false, statusCode: 404, response: null };
-    });
+    const homes = mountHomes(
+        withoutSourceState(async (path) => {
+            reads.push(path);
+            return path === "v2/homes/home-2"
+                ? success(homeResponse(chosen))
+                : { isSuccess: false, statusCode: 404, response: null };
+        }),
+    );
     assert.equal(await homes.value().setCurrent("home-2"), true);
+    await settle();
     const selected = homes.value().current;
     assert.equal(await homes.value().initializeCurrentHome({ removedHomeId: "home-1" }), true);
     assert.equal(homes.value().current, selected);
     assert.equal(homes.value().current.rooms[0].id, "room-2");
     assert.equal(homes.value().current.dataSource.id, "source-2");
-    assert.deepEqual(reads, ["v1/homes/home-2"]);
+    assert.deepEqual(reads, ["v2/homes/home-2"]);
 });

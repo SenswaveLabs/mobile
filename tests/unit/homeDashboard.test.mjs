@@ -1182,6 +1182,13 @@ test("home source presentation covers exact backend states and owner permissions
     const cases = [
         { name: "Working", dataSource: source("Working"), healthy: true },
         { name: "Connected", dataSource: source("Connected"), healthy: true },
+        { name: "Checking", dataSource: source("Checking"), pending: "Checking connection…" },
+        {
+            name: "Empty",
+            dataSource: source("Empty"),
+            copy: "Connection status unavailable. Device values may be out of date.",
+            icon: "Info",
+        },
         {
             name: "Connecting",
             dataSource: source("Connecting"),

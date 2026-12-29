@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { homeResponse, withoutSourceState } from "./homeApiFixture.mjs";
 import { mountNativeComponent } from "./nativeComponentHarness.mjs";
 
 const home = (id = "home-a", overrides = {}) => ({
@@ -123,7 +124,7 @@ function mountHomeProvider(get) {
     const provider = mountNativeComponent("src/contexts/domain/HomeProvider.tsx", {
         exportName: "HomeProvider",
         modules: {
-            "../HttpClientProvider": { useHttpClient: () => ({ get }) },
+            "../HttpClientProvider": { useHttpClient: () => ({ get: withoutSourceState(get) }) },
             "../ToastProvider": {
                 useToast: () => ({ info() {}, httpError() {}, error() {} }),
             },
@@ -381,7 +382,7 @@ test("captured refresh cannot replace another home and no-argument callers settl
             pending = deferred();
             return pending.promise;
         }
-        return success(home(id));
+        return success(homeResponse(home(id)));
     });
     const context = provider.homes;
     await settle(provider.provider);
@@ -391,7 +392,7 @@ test("captured refresh cannot replace another home and no-argument callers settl
     const captured = context().refreshCurrent({ homeId: "home-a", background: true });
     await context().setCurrent("home-b");
     provider.provider.render();
-    pending.resolve(success(home("home-a")));
+    pending.resolve(success(homeResponse(home("home-a"))));
     assert.equal(await captured, false);
     provider.provider.render();
     assert.equal(context().current.id, "home-b");
@@ -401,7 +402,7 @@ test("captured refresh cannot replace another home and no-argument callers settl
     const defaultRefresh = context().refreshCurrent();
     await context().setCurrent("home-a");
     provider.provider.render();
-    pending.resolve(success(home("home-b")));
+    pending.resolve(success(homeResponse(home("home-b"))));
     assert.equal(await defaultRefresh, false);
     provider.provider.render();
     assert.equal(context().current.id, "home-a");
@@ -424,7 +425,7 @@ test("refresh rejects malformed and thrown home responses and releases loading",
         let homeReads = 0;
         const provider = mountHomeProvider(async (path) => {
             if (path === "v1/homes/current") return { isSuccess: false, statusCode: 404 };
-            if (homeReads++ === 0) return success(home(path.split("/").at(-1)));
+            if (homeReads++ === 0) return success(homeResponse(home(path.split("/").at(-1))));
             return fail();
         });
         await settle(provider.provider);
@@ -447,14 +448,18 @@ test("refresh rejects malformed and thrown home responses and releases loading",
 test("refresh rejects matching-ID malformed homes and retains the valid cache", async () => {
     const malformed = [
         { id: "home-a" },
-        home("home-a", { name: null }),
-        home("home-a", { icon: 4 }),
-        home("home-a", { isOwner: "true" }),
-        home("home-a", { canManage: "true" }),
-        home("home-a", { rooms: undefined }),
-        home("home-a", { rooms: [{ id: 12, name: "Kitchen" }] }),
-        home("home-a", { location: { latitude: "0", longitude: 0 } }),
-        home("home-a", { dataSource: { id: 12, name: "Broker", state: "Connected" } }),
+        ...[
+            { name: null },
+            { icon: 4 },
+            { isOwner: "true" },
+            { canManage: "true" },
+            { rooms: undefined },
+            { rooms: [{ id: 12, name: "Kitchen" }] },
+            { location: { latitude: "0", longitude: 0 } },
+            { dataSource: { id: 12, name: "Broker" } },
+            { dataSource: { id: "source-1", name: null } },
+        ].map((overrides) => homeResponse(home("home-a", overrides))),
+        { ...homeResponse(home("home-a")), permissions: undefined },
     ];
 
     for (const body of malformed) {
@@ -469,7 +474,7 @@ test("refresh rejects matching-ID malformed homes and retains the valid cache", 
         const provider = mountHomeProvider(async (path) => {
             if (path === "v1/homes/current")
                 return { isSuccess: false, statusCode: 404, response: null };
-            if (homeRead++ === 0) return success(cached);
+            if (homeRead++ === 0) return success(homeResponse(cached));
             return success(body);
         });
         await settle(provider.provider);
@@ -509,7 +514,7 @@ test("refresh accepts optional/null source/location and opaque icon values", asy
         const provider = mountHomeProvider(async (path) => {
             if (path === "v1/homes/current")
                 return { isSuccess: false, statusCode: 404, response: null };
-            return success(homeRead++ === 0 ? home("home-a") : body);
+            return success(homeResponse(homeRead++ === 0 ? home("home-a") : body));
         });
         await settle(provider.provider);
         await provider.homes().setCurrent("home-a");
@@ -520,6 +525,6 @@ test("refresh accepts optional/null source/location and opaque icon values", asy
             true,
         );
         provider.provider.render();
-        assert.deepEqual(provider.homes().current, body);
+        assert.deepEqual({ ...provider.homes().current }, body);
     }
 });

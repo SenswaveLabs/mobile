@@ -2,6 +2,7 @@ import { View, StyleSheet } from "react-native";
 import React, { FC } from "react";
 import { Text } from "@/components/ui/text";
 import { useTheme } from "@/contexts/ThemeProvider";
+import { CHECKING_STATE, UNAVAILABLE_STATE } from "@/utils/dataSourceStatus";
 
 interface DataSourceStateProps {
     connectionStatus?: string;
@@ -9,6 +10,8 @@ interface DataSourceStateProps {
 
 export const getDataSourceStateLabel = (connectionStatus?: string): string => {
     if (connectionStatus === "Working" || connectionStatus === "Connected") return "Connected";
+    if (connectionStatus === CHECKING_STATE) return "Checking";
+    if (connectionStatus === UNAVAILABLE_STATE) return "Unavailable";
     if (
         connectionStatus === "Restarting" ||
         connectionStatus === "Connecting" ||

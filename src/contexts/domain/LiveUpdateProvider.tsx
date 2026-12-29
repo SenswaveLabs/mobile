@@ -109,13 +109,14 @@ export const LiveUpdateProvider = ({ children }: any) => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [signalR.data.connection]);
 
+    // The backend keeps the subscription current when devices or the data source of the home change.
+    const homeId = home.current?.id;
     useEffect(() => {
-        if (home.current && signalR.data.connection) {
-            console.info(`[Live Update] Observing updates for new home: ${home.current.id}`);
-            signalR.data.connection.invoke("Initialize", home.current.id);
+        if (homeId && signalR.data.connection) {
+            console.info(`[Live Update] Observing updates for new home: ${homeId}`);
+            signalR.data.connection.invoke("Initialize", homeId);
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [home.current, signalR.data.connection]);
+    }, [homeId, signalR.data.connection]);
 
     const value = {
         addDeviceTileCallback,

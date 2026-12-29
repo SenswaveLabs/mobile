@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate } from "node:timers";
+import { homeResponse } from "./homeApiFixture.mjs";
 import { mountNativeComponent } from "./nativeComponentHarness.mjs";
 
 const settle = () => new Promise(setImmediate);
@@ -1085,7 +1086,7 @@ test("initialization discards a removed home but preserves a different current s
                         return {
                             isSuccess: true,
                             statusCode: 200,
-                            response: { json: async () => ({ ...home, id }) },
+                            response: { json: async () => homeResponse({ ...home, id }) },
                         };
                     },
                 }),
@@ -1146,7 +1147,7 @@ test("room refresh preserves cache and ignores stale same-home and former-home r
                         const id = path.split("/")[2];
                         return {
                             isSuccess: true,
-                            response: { json: async () => ({ id, rooms: [] }) },
+                            response: { json: async () => homeResponse({ ...home, id }) },
                         };
                     },
                 }),

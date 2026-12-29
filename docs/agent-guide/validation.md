@@ -87,6 +87,9 @@ checks, including their native keyboard and large-text limits.
   and controlled AlertDialog cancellation without a deletion request,
   and recovery/invalidation after deletion or leaving, including late completion
   and a different current selection.
+  Source-state checks cover a home that opens before its state, live updates that win over
+  a late response, failed and malformed reads, home and source changes, and one
+  `Initialize` call for each home or connection.
   Map checks cover address-only display, draft confirmation/cancellation, zero and
   negative coordinates, native longitude/latitude order, duplicate confirmation,
   late results after cancellation, load retry/timeout, failed native tile requests
@@ -318,7 +321,7 @@ the existing normal-text scope and user exclusions for enlargement/TalkBack;
 general accessibility requirements still apply to implementation. Use disposable
 local data/test topics and verify cleanup and restored emulator settings.
 Also inspect source status in both themes: connected subtitle with no extra content
-notice; Connecting and Restarting; disconnected, Error, missing and unavailable
+notice; Checking, Connecting and Restarting; disconnected, Error, missing and unavailable
 notices; owner-only details/setup routes with Back; no source action for Manage or
 Display; and unchanged Display device controls. Change home and role while notices
 are visible. At normal and 200% text scale, use a long home name in a narrow 320 dp

@@ -11,8 +11,12 @@ import { useSession } from "./SessionProvider";
 import { executeTimeout, HttpResponse } from "@/utils/httpClient";
 import { useConfiguration } from "./ConfigurationProvider";
 
+interface GetOptions {
+    timeoutMs?: number;
+}
+
 interface HttpClientProviderProps {
-    get: (path: string) => Promise<HttpResponse>;
+    get: (path: string, options?: GetOptions) => Promise<HttpResponse>;
     post: (path: string, body: any) => Promise<HttpResponse>;
     patch: (path: string, body: any) => Promise<HttpResponse>;
     put: (path: string, body: any) => Promise<HttpResponse>;
@@ -148,9 +152,9 @@ export const HttpClientProvider: FC<PropsWithChildren> = ({ children }) => {
     );
 
     const get = useCallback(
-        async (path: string) => {
+        async (path: string, options?: GetOptions) => {
             console.debug(`[HttpClient] GET ${path}`);
-            return await executeRequest(path, "GET");
+            return await executeRequest(path, "GET", undefined, options?.timeoutMs);
         },
         [executeRequest],
     );
