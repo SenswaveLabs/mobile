@@ -202,13 +202,10 @@ Pushes and manual runs on `next-dev` also run the Android check to populate cach
 for new PRs. After integration, verify a completed `next-dev` build followed by
 a fresh PR restoring Gradle state from the base branch; rerunning an existing PR
 only proves reuse within that PR.
-Next-dev pushes can request an infrastructure version PR; all public jobs stay
-on GitHub-hosted runners. A human merge in private infra starts the VPS build.
-Production deployment and EAS remote version changes remain manual.
-For this pipeline, run `pnpm test:build`, the private infra mobile tests, workflow
-syntax checks and a local container/signing/download check when tools are available.
-Report GitHub App, VPS and physical installation checks separately; local tests
-do not prove that the external credentials, runner access or DNS are configured.
+All public jobs stay on GitHub-hosted runners. A human starts the preview and production
+EAS builds from the private `infra` repository; see [Tooling](tooling.md). For a change of the
+build configuration, run `pnpm test:build` and check a `preview` build started from infra.
+Local tests do not prove that the Expo token or the runner access work.
 
 ## Runtime checks
 
