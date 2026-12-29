@@ -100,11 +100,15 @@ traffic beyond normal interactive use. Expo web shows a fallback and retains GPS
 |----------|---------|
 | `build.yaml` | PRs to `main`: lint, types, all `tests/unit/*.test.mjs`, production Android JS export and ARM64 debug compilation on GitHub-hosted runners. Pushes or manual runs on `main`: the same checks and Android build to seed Gradle cache. |
 | `notify-discord.yaml` | Reusable notification job called after Mobile CI and Next Dev Proposal, including failures and cancellations. |
+| `notify-discord-send.yaml` | The job behind `notify-discord.yaml`, which picks its runner. |
 
 Configure `DISCORD_WEBHOOK_URL` as a repository Actions secret. The notification
 workflow is called locally by `build.yaml` and works on `main` and pull request
-branches. It uses a GitHub-hosted runner with no checkout and only `actions: read`
-to fetch run metadata. Messages include status, branch, workflow commit, actor,
+branches. It uses a GitHub-hosted runner. When that sends nothing, for example because
+the account has no Actions minutes left, the self-hosted runner sends the message. Pull
+requests from forks have no secret, so they skip the message and never reach the
+self-hosted runner this way. Both jobs have no checkout and only `actions: read` to
+fetch run metadata. Messages include status, branch, workflow commit, actor,
 duration, attempt and the original run link; mentions are disabled. The notification
 job allows delivery failure. The signed next-dev APK build and deployment send
 their own notification from `Next-Infra`.

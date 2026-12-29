@@ -1,5 +1,8 @@
 name: Discord notifications
 
+# Sends from a GitHub-hosted runner. When that sends nothing, for example because the account has no
+# Actions minutes left, a self-hosted runner sends the message.
+
 on:
   workflow_call:
     inputs:
@@ -14,60 +17,21 @@ permissions:
   actions: read
 
 jobs:
-  notify:
-    name: Notify Discord
+  github:
     if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    continue-on-error: true
-    steps:
-      - name: Send workflow result
-        shell: bash
-        env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          GH_TOKEN: ${{ github.token }}
-          WORKFLOW_RESULT: ${{ inputs.result }}
-        run: |
-          set -euo pipefail
-          if [ -z "$DISCORD_WEBHOOK_URL" ]; then
-            echo "::notice::DISCORD_WEBHOOK_URL is not set; skipping Discord notification"
-            exit 0
-          fi
+    uses: ./.github/workflows/notify-discord-send.yaml
+    with:
+      runner: ubuntu-latest
+      result: ${{ inputs.result }}
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
 
-          python3 - <<'PY' > "$RUNNER_TEMP/discord-notification.json"
-          import json
-          import os
-          from datetime import datetime, timezone
-          from urllib.request import Request, urlopen
-
-          request = Request(
-              f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}",
-              headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json"},
-          )
-          with urlopen(request, timeout=10) as response:
-              run = json.load(response)
-          run["conclusion"] = os.environ["WORKFLOW_RESULT"]
-          icon = {"success": "✅", "failure": "❌", "cancelled": "⏹️"}.get(run["conclusion"], "⚠️")
-          started = datetime.fromisoformat(run.get("run_started_at") or run["created_at"])
-          finished = datetime.now(timezone.utc)
-          minutes, seconds = divmod(max(0, int((finished - started).total_seconds())), 60)
-          actor = (run.get("triggering_actor") or run["actor"])["login"]
-          branch = run.get("head_branch") or run["head_sha"][:12]
-          content = "\n".join([
-              f"{icon} **{run['repository']['full_name']} — {run['name'][:160]}**",
-              f"Status: {run['conclusion']} · Branch: {branch[:120]}",
-              f"Commit: `{run['head_sha'][:12]}` · Triggered by: {actor}",
-              f"Duration: {minutes}m {seconds}s · Attempt: {run['run_attempt']}",
-              run["html_url"],
-          ])
-          print(json.dumps({"content": content, "allowed_mentions": {"parse": []}}))
-          PY
-
-          curl --fail --silent --show-error \
-            --retry 3 --retry-max-time 45 \
-            --connect-timeout 5 --max-time 15 \
-            --header "Content-Type: application/json" \
-            --data-binary "@$RUNNER_TEMP/discord-notification.json" \
-            --url-query wait=true \
-            --output /dev/null \
-            "$DISCORD_WEBHOOK_URL"
+  fallback:
+    needs: [github]
+    if: always() && needs.github.outputs.sent != 'true'
+    uses: ./.github/workflows/notify-discord-send.yaml
+    with:
+      runner: self-hosted
+      result: ${{ inputs.result }}
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
