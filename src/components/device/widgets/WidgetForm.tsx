@@ -137,20 +137,22 @@ const WidgetForm: FC<WidgetFormProps> = ({
                             sheetTitle="Choose widget type"
                             value={widget.type}
                             disabled={disabled || busy}
-                            options={[
-                                ...available.map((type) => ({
-                                    label: type,
-                                    selected: widget.type === type,
-                                    onPress: () => changeType(type),
-                                })),
-                                ...unavailable.map(({ type, reason }) => ({
+                            options={available.map((type) => ({
+                                label: type,
+                                selected: widget.type === type,
+                                onPress: () => changeType(type),
+                            }))}
+                            more={{
+                                showLabel: "Show unavailable types",
+                                hideLabel: "Hide unavailable types",
+                                options: unavailable.map(({ type, reason }) => ({
                                     label: type,
                                     description: reason,
                                     disabled: true,
                                     selected: false,
                                     onPress: () => {},
                                 })),
-                            ]}
+                            }}
                         />
                     )}
                     {edit && field("Status", widget.enabled ? "Enabled" : "Disabled")}

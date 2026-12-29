@@ -15,7 +15,7 @@ import {
     type TextInstance,
     type ViewInstance,
 } from "react-native";
-import { Check, ChevronDown, Circle, CircleDot, X } from "lucide-react-native";
+import { Check, ChevronDown, ChevronUp, Circle, CircleDot, X } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import Animated, {
@@ -44,6 +44,8 @@ export interface BottomSheetSelectProps {
     value: string;
     multiline?: boolean;
     options: BottomSheetSelectOption[];
+    /** Options that stay hidden until the user asks for them. Every opening hides them again. */
+    more?: { showLabel: string; hideLabel: string; options: BottomSheetSelectOption[] };
     leading?: React.ReactNode;
     renderOptions?: (close: () => boolean) => React.ReactNode;
     initialFocusRef?: React.RefObject<ViewInstance | null>;
@@ -73,6 +75,7 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
     value,
     multiline = false,
     options,
+    more,
     leading,
     renderOptions,
     initialFocusRef,
@@ -92,6 +95,7 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
     const insets = useSafeAreaInsets();
     const { height } = useWindowDimensions();
     const [visible, setVisible] = useState(false);
+    const [moreVisible, setMoreVisible] = useState(false);
     const [focused, setFocused] = useState(false);
     const [triggerWidth, setTriggerWidth] = useState(0);
     const progress = useSharedValue(0);
@@ -121,6 +125,7 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
         Keyboard.dismiss();
         dismissing.current = false;
         progress.value = 0;
+        setMoreVisible(false);
         setVisible(true);
     };
     const finishClose = () => {
@@ -161,6 +166,86 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
     const SheetScroll = !scrollable ? View : keyboardAware ? KeyboardAwareScrollView : ScrollView;
     const compactLeading = variant === "tile" && !!leading && (leadingOnly || triggerWidth < 96);
     const firstSelected = options.findIndex((option) => option.selected);
+    const moreLabel = moreVisible ? more?.hideLabel : more?.showLabel;
+    const MoreIcon = moreVisible ? ChevronUp : ChevronDown;
+
+    const renderOption = (option: BottomSheetSelectOption, index: number) => (
+        <Pressable
+            key={`${option.label}-${index}`}
+            ref={option === options[firstSelected] ? selectedOptionRef : undefined}
+            cssInterop={false}
+            disabled={disabled || option.disabled}
+            onPress={() => {
+                if (disabled || option.disabled) return;
+                if (multiple) {
+                    if (!dismissing.current) option.onPress();
+                    return;
+                }
+                if (!close()) return;
+                if (!option.selected) option.onPress();
+            }}
+            accessibilityRole={multiple ? "checkbox" : "radio"}
+            accessibilityLabel={
+                option.description ? `${option.label}, ${option.description}` : option.label
+            }
+            accessibilityState={
+                multiple
+                    ? {
+                          disabled: disabled || !!option.disabled,
+                          checked: option.selected,
+                      }
+                    : {
+                          disabled: disabled || !!option.disabled,
+                          selected: option.selected,
+                          checked: option.selected,
+                      }
+            }
+            style={({ pressed }) => [
+                styles.option,
+                option.selected && {
+                    backgroundColor: colors.authPrimary,
+                },
+                pressed && !disabled && styles.pressed,
+            ]}>
+            <View style={styles.optionText}>
+                <Text
+                    style={[
+                        styles.optionLabel,
+                        {
+                            color: option.selected
+                                ? colors.authOnPrimary
+                                : option.disabled
+                                  ? colors.authMuted
+                                  : colors.authForeground,
+                        },
+                    ]}>
+                    {option.label}
+                </Text>
+                {!!option.description && (
+                    <Text
+                        style={[
+                            styles.optionDescription,
+                            {
+                                color: option.selected ? colors.authOnPrimary : colors.authMuted,
+                            },
+                        ]}>
+                        {option.description}
+                    </Text>
+                )}
+            </View>
+            {variant === "tile" ? (
+                option.selected ? (
+                    <CircleDot size={22} color={colors.authOnPrimary} accessible={false} />
+                ) : (
+                    <Circle size={22} color={colors.authMuted} accessible={false} />
+                )
+            ) : (
+                option.selected && (
+                    <Check size={20} color={colors.authOnPrimary} accessible={false} />
+                )
+            )}
+        </Pressable>
+    );
 
     return (
         <View style={styles.container}>
@@ -316,105 +401,33 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
                                 ? { contentContainerStyle: styles.optionsContent }
                                 : {})}
                             keyboardShouldPersistTaps="handled">
-                            {renderOptions
-                                ? renderOptions(close)
-                                : options.map((option, index) => (
-                                      <Pressable
-                                          key={`${option.label}-${index}`}
-                                          ref={
-                                              index === firstSelected
-                                                  ? selectedOptionRef
-                                                  : undefined
-                                          }
-                                          cssInterop={false}
-                                          disabled={disabled || option.disabled}
-                                          onPress={() => {
-                                              if (disabled || option.disabled) return;
-                                              if (multiple) {
-                                                  if (!dismissing.current) option.onPress();
-                                                  return;
-                                              }
-                                              if (!close()) return;
-                                              if (!option.selected) option.onPress();
-                                          }}
-                                          accessibilityRole={multiple ? "checkbox" : "radio"}
-                                          accessibilityLabel={
-                                              option.description
-                                                  ? `${option.label}, ${option.description}`
-                                                  : option.label
-                                          }
-                                          accessibilityState={
-                                              multiple
-                                                  ? {
-                                                        disabled: disabled || !!option.disabled,
-                                                        checked: option.selected,
-                                                    }
-                                                  : {
-                                                        disabled: disabled || !!option.disabled,
-                                                        selected: option.selected,
-                                                        checked: option.selected,
-                                                    }
-                                          }
-                                          style={({ pressed }) => [
-                                              styles.option,
-                                              option.selected && {
-                                                  backgroundColor: colors.authPrimary,
-                                              },
-                                              pressed && !disabled && styles.pressed,
-                                          ]}>
-                                          <View style={styles.optionText}>
-                                              <Text
-                                                  style={[
-                                                      styles.optionLabel,
-                                                      {
-                                                          color: option.selected
-                                                              ? colors.authOnPrimary
-                                                              : option.disabled
-                                                                ? colors.authMuted
-                                                                : colors.authForeground,
-                                                      },
-                                                  ]}>
-                                                  {option.label}
-                                              </Text>
-                                              {!!option.description && (
-                                                  <Text
-                                                      style={[
-                                                          styles.optionDescription,
-                                                          {
-                                                              color: option.selected
-                                                                  ? colors.authOnPrimary
-                                                                  : colors.authMuted,
-                                                          },
-                                                      ]}>
-                                                      {option.description}
-                                                  </Text>
-                                              )}
-                                          </View>
-                                          {variant === "tile" ? (
-                                              option.selected ? (
-                                                  <CircleDot
-                                                      size={22}
-                                                      color={colors.authOnPrimary}
-                                                      accessible={false}
-                                                  />
-                                              ) : (
-                                                  <Circle
-                                                      size={22}
-                                                      color={colors.authMuted}
-                                                      accessible={false}
-                                                  />
-                                              )
-                                          ) : (
-                                              option.selected && (
-                                                  <Check
-                                                      size={20}
-                                                      color={colors.authOnPrimary}
-                                                      accessible={false}
-                                                  />
-                                              )
-                                          )}
-                                      </Pressable>
-                                  ))}
+                            {renderOptions ? renderOptions(close) : options.map(renderOption)}
+                            {!renderOptions && !!more?.options.length && (
+                                <Pressable
+                                    cssInterop={false}
+                                    onPress={() => setMoreVisible(!moreVisible)}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={moreLabel}
+                                    accessibilityState={{ expanded: moreVisible }}
+                                    style={({ pressed }) => [
+                                        styles.moreToggle,
+                                        pressed && styles.pressed,
+                                    ]}>
+                                    <Text
+                                        style={[
+                                            styles.moreLabel,
+                                            { color: colors.authForeground },
+                                        ]}>
+                                        {moreLabel}
+                                    </Text>
+                                    <MoreIcon
+                                        size={20}
+                                        color={colors.authMuted}
+                                        accessible={false}
+                                    />
+                                </Pressable>
+                            )}
+                            {!renderOptions && moreVisible && more?.options.map(renderOption)}
                         </SheetScroll>
                     </Animated.View>
                 </View>
@@ -515,6 +528,14 @@ const styles = StyleSheet.create({
         alignItems: "center",
         gap: 12,
     },
+    moreToggle: {
+        minHeight: 48,
+        paddingHorizontal: 12,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+    },
+    moreLabel: { flex: 1, fontSize: 16, fontWeight: "500" },
     optionText: { flex: 1, gap: 4 },
     optionLabel: { fontSize: 16 },
     optionDescription: { fontSize: 14, lineHeight: 20 },
