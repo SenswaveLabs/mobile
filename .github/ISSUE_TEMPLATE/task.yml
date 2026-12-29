@@ -1,0 +1,35 @@
+name: Task
+description: Technical work, such as a refactoring, an upgrade, tests or CI
+type: Task
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is wrong or missing today, and why does it matter? Say whether you checked it or only read the code.
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where
+      description: Optional. Files, modules or features, for example `src/contexts/SessionProvider.tsx` or the device settings screen.
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Optional. What to change, and what to leave out.
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: How can someone check that the task is complete?
+      placeholder: "- [ ] "
+    validations:
+      required: true
+  - type: textarea
+    id: related
+    attributes:
+      label: Related issues
+      description: Optional. Issues and pull requests that block this task or depend on it, also in other repositories.
+      placeholder: SenswaveLabs/mobile#123

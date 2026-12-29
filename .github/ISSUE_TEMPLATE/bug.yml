@@ -1,0 +1,60 @@
+name: Bug report
+description: Something in the Android app does not work
+type: Bug
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Remove passwords, email addresses, broker addresses and the location of your home from text and screenshots.
+        For a security problem, open a [private report](https://github.com/SenswaveLabs/mobile/security/advisories/new) instead.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens
+      description: Name the screen and copy the error message if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: If you found the bug by reading the code, say so and name the file.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Shown in your profile in the app, next to "App version". For a build from source, give the commit.
+      placeholder: 1.1.0
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 8, Android 16
+  - type: dropdown
+    id: hosting
+    attributes:
+      label: Which backend
+      options:
+        - Senswave servers
+        - My own backend
+        - I do not know
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots, recording or logs
+      description: Optional. Drag files into this field.

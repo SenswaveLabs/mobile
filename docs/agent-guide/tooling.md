@@ -190,6 +190,8 @@ Minimum API version controlled by `EXPO_PUBLIC_MINIMAL_API_VERSION`. Forced upda
 
 **PR rules** — notify on test failure, never merge autonomously. Title prefix `fix:` / `feat:` / `chore:`.
 
+**Issue and PR templates** — `.github/ISSUE_TEMPLATE` has forms for a bug, a feature and a task; `.github/pull_request_template.md` fills the PR description. Backend and frontend have the same set, so make shared changes in all three repositories. `gh issue create --body` and `gh pr create --body` skip the templates: read the matching file first and use its headings. Report vulnerabilities as described in the [security policy](../../.github/SECURITY.md), never in an issue.
+
 NativeWind's Babel preset requires the direct `@babel/plugin-transform-react-jsx` development dependency so Gradle's direct Node invocation can resolve it without pnpm's CLI paths.
 
 React Native Reusables uses NativeWind 4.2.7 and Tailwind CSS 3.4.19; the previous DOM Tailwind v4/PostCSS pipeline is removed. Add native libraries with `pnpm exec expo install <package> --pnpm` so Expo selects SDK-compatible versions, and commit the resulting lockfile. `react-native-svg` and MapLibre require a new development client build; restart Metro with `--clear` after adding native dependencies or changing NativeWind configuration so its resolver includes the new modules.
