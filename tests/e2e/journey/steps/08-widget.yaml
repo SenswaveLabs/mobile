@@ -6,6 +6,19 @@ appId: com.develite.senswave
 - inputText: "E2E Widget"
 - tapOn: "Choose how this operation appears on your dashboards."
 - tapOn: "Widget type, .*"
+# A Boolean operation cannot use a slider. The type and its reason show only on request.
+- extendedWaitUntil:
+    visible: "Show unavailable types"
+    timeout: 5000
+- assertVisible: "Switch"
+- assertNotVisible: "Slider, .*"
+- tapOn: "Show unavailable types"
+- assertVisible: "Slider, Widget type does not support operation type 'Boolean'."
+# An unavailable type cannot be chosen, so the sheet stays open.
+- tapOn: "Slider, .*"
+- assertVisible: "Hide unavailable types"
+- tapOn: "Hide unavailable types"
+- assertNotVisible: "Slider, .*"
 - tapOn: "Switch"
 - assertVisible: "Widget type, Switch"
 - scrollUntilVisible:

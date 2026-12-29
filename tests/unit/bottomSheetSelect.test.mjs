@@ -36,6 +36,7 @@ function mountSelect({
     error,
     triggerRef,
     multiple,
+    more,
 } = {}) {
     const animations = [];
     const options = choices ?? [
@@ -57,6 +58,7 @@ function mountSelect({
             error,
             triggerRef,
             multiple,
+            more,
         },
         requestIdleCallback: (callback) => idleCallbacks.push(callback),
         modules: {
@@ -100,6 +102,7 @@ function mountSelect({
             "lucide-react-native": {
                 Check: "Check",
                 ChevronDown: "ChevronDown",
+                ChevronUp: "ChevronUp",
                 X: "X",
                 Circle: "Circle",
                 CircleDot: "CircleDot",
@@ -471,6 +474,88 @@ test("compact color tiles retain the accessible value without clipping its text"
     assert.equal(
         elements(form, trigger(form)).some((node) => node.type === "NativeText"),
         true,
+    );
+});
+
+test("a disabled option explains itself and neither selects nor closes the sheet", () => {
+    const chosen = [];
+    const form = mountSelect({
+        choices: [
+            { label: "Button", selected: true, onPress: () => {} },
+            {
+                label: "Slider",
+                description: "Range is missing.",
+                disabled: true,
+                selected: false,
+                onPress: () => chosen.push("Slider"),
+            },
+        ],
+    });
+    open(form);
+    const option = elements(form).find(
+        (node) => node.props?.accessibilityLabel === "Slider, Range is missing.",
+    );
+    assert.equal(option.props.disabled, true);
+    assert.equal(option.props.accessibilityState.disabled, true);
+    option.props.onPress();
+    form.render();
+    assert.deepEqual(chosen, []);
+    assert.equal(modal(form).props.visible, true);
+});
+
+test("more options stay hidden until requested and hide again when the sheet reopens", () => {
+    const chosen = [];
+    const form = mountSelect({
+        choices: [{ label: "Button", selected: true, onPress: () => {} }],
+        more: {
+            showLabel: "Show unavailable types",
+            hideLabel: "Hide unavailable types",
+            options: [
+                {
+                    label: "Slider",
+                    description: "Range is missing.",
+                    disabled: true,
+                    selected: false,
+                    onPress: () => chosen.push("Slider"),
+                },
+            ],
+        },
+    });
+    const labels = () => radios(form).map((node) => node.props.accessibilityLabel);
+    const toggle = (label) =>
+        elements(form, modal(form)).find((node) => node.props?.accessibilityLabel === label);
+
+    open(form);
+    assert.deepEqual(labels(), ["Button"]);
+    assert.equal(toggle("Show unavailable types").props.accessibilityState.expanded, false);
+
+    toggle("Show unavailable types").props.onPress();
+    form.render();
+    assert.deepEqual(labels(), ["Button", "Slider, Range is missing."]);
+    assert.equal(toggle("Hide unavailable types").props.accessibilityState.expanded, true);
+    radios(form)[1].props.onPress();
+    form.render();
+    assert.deepEqual(chosen, []);
+    assert.equal(modal(form).props.visible, true);
+
+    toggle("Hide unavailable types").props.onPress();
+    form.render();
+    assert.deepEqual(labels(), ["Button"]);
+
+    toggle("Show unavailable types").props.onPress();
+    modal(form).props.onRequestClose();
+    form.render();
+    open(form);
+    assert.deepEqual(labels(), ["Button"], "a new opening starts with the hidden options");
+});
+
+test("the action for more options is absent when there are none", () => {
+    const form = mountSelect({
+        more: { showLabel: "Show more", hideLabel: "Hide more", options: [] },
+    });
+    open(form);
+    assert.ok(
+        !elements(form, modal(form)).some((node) => node.props?.accessibilityLabel === "Show more"),
     );
 });
 

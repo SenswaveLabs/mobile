@@ -248,6 +248,16 @@ dashboard and collection request. The context keeps its existing `refresh` and
 `smartRefresh` signatures. This identity and local recovery state do not change
 server contracts.
 
+Widget creation reads `GET v1/devices/widgets/types?operationId={operationId}`
+together with the operation. The response is `{ operationId, available: [{ type }],
+unavailable: [{ type, unavailabilityReasons: [{ code, description }] }] }`. The
+backend decides which types fit, including Slider range requirements; do not copy
+those rules into the app. `parseWidgetTypeAvailability` requires a matching
+operation ID and valid entries, and drops types without a creation form, such as
+`TimeSeriesGraph`. A failed or malformed read, or no remaining available type,
+blocks creation with local Retry. "Available" means only that the type fits, so the
+POST can still fail. Widget details do not read this endpoint.
+
 `WidgetList` reads `GET v2/devices/widgets/display` page by page, at most 100 widgets each. Every
 page also has `operations`, all operations of the device, so an operation without widgets keeps
 its section and its Add widget action.
@@ -396,7 +406,7 @@ mobile reader consumes them.
 
 ## Real-time (SignalR)
 
-Hub: `signalr/liveupdates/live`. Connects when authenticated. Auth via `accessTokenFactory` returning current `accessToken`. On failure: refresh token, retry after 15s. Context: `useSignalR()` → `{ data: { connection? } }`.
+Hub: `signalr/liveupdates/live`. Connects when authenticated. Auth via `accessTokenFactory` returning current `accessToken`. On failure: refresh the token when negotiation returned 401, then retry after 15s. Context: `useSignalR()` → `{ data: { connection? } }`.
 
 **Client → server**
 

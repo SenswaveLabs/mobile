@@ -1,4 +1,4 @@
-import type { OperationDto, OperationType, WidgetDto, WidgetType } from "@/types/DeviceTypes";
+import type { OperationDto, WidgetDto, WidgetType } from "@/types/DeviceTypes";
 import React, {
     createContext,
     useCallback,
@@ -11,6 +11,10 @@ import React, {
 } from "react";
 import { useHttpClient } from "../HttpClientProvider";
 import { isConsumedOperation } from "@/utils/operationValidation";
+import {
+    parseWidgetTypeAvailability,
+    type WidgetTypeAvailability,
+} from "@/utils/widgetTypeAvailability";
 
 export interface AddWidgetDto {
     operationId: string;
@@ -19,20 +23,13 @@ export interface AddWidgetDto {
     configuration: any;
 }
 
-export const supportedWidgetTypes: Record<OperationType, WidgetType[]> = {
-    Boolean: ["Button", "Switch"],
-    Number: ["Button", "Display", "Slider"],
-    Integer: ["Button", "Display", "Slider"],
-    Text: ["Button", "Display"],
-    HexColor: ["Button", "Color"],
-    Options: ["Button", "Radio"],
-};
-
 interface WidgetDetailsContextProps {
     loading: boolean;
     loadError: string;
     operation: OperationDto | undefined;
     widget: WidgetDto | undefined;
+    /** Loaded for creation only; details never offer a type choice. */
+    widgetTypes: WidgetTypeAvailability | undefined;
     errors: { nameError: string };
     setWidget: (widget: WidgetDto) => void;
     initializeForAdd: (operationId: string) => Promise<void>;
@@ -49,6 +46,7 @@ const WidgetDetailsContext = createContext<WidgetDetailsContextProps>({
     loadError: "",
     operation: undefined,
     widget: undefined,
+    widgetTypes: undefined,
     errors: { nameError: "" },
     setWidget: () => {},
     initializeForAdd: async () => {},
@@ -100,6 +98,7 @@ export const WidgetDetailsProvider: FC<PropsWithChildren> = ({ children }) => {
     const [loadError, setLoadError] = useState("");
     const [operation, setOperation] = useState<OperationDto>();
     const [widget, setWidgetState] = useState<WidgetDto>();
+    const [widgetTypes, setWidgetTypes] = useState<WidgetTypeAvailability>();
     const [errors, setErrors] = useState({ nameError: "" });
     const [isValid, setIsValid] = useState(false);
     const widgetRef = useRef<WidgetDto | undefined>(undefined);
@@ -131,6 +130,19 @@ export const WidgetDetailsProvider: FC<PropsWithChildren> = ({ children }) => {
         [httpClient],
     );
 
+    const readWidgetTypes = useCallback(
+        async (operationId: string) => {
+            const result = await httpClient.get(
+                `v1/devices/widgets/types?operationId=${encodeURIComponent(operationId)}`,
+            );
+            if (!result.isSuccess || !result.response) throw new Error("Widget types read failed");
+            const types = parseWidgetTypeAvailability(await result.response.json(), operationId);
+            if (!types) throw new Error("Invalid widget types");
+            return types;
+        },
+        [httpClient],
+    );
+
     const initialize = useCallback(
         async (id: string, display: boolean) => {
             const request = ++requestRef.current;
@@ -139,6 +151,7 @@ export const WidgetDetailsProvider: FC<PropsWithChildren> = ({ children }) => {
             setOperation(undefined);
             widgetRef.current = undefined;
             setWidgetState(undefined);
+            setWidgetTypes(undefined);
             setErrors({ nameError: "" });
             setIsValid(false);
             additionalValidateRef.current = null;
@@ -146,6 +159,8 @@ export const WidgetDetailsProvider: FC<PropsWithChildren> = ({ children }) => {
             try {
                 if (!id?.trim()) throw new Error("Missing identifier");
                 let nextWidget: WidgetDto;
+                let nextOperation: OperationDto;
+                let nextTypes: WidgetTypeAvailability | undefined;
                 if (display) {
                     const result = await httpClient.get(`v1/devices/widgets/${id}`);
                     if (!result.isSuccess || !result.response)
@@ -164,33 +179,40 @@ export const WidgetDetailsProvider: FC<PropsWithChildren> = ({ children }) => {
                     ) {
                         throw new Error("Invalid widget");
                     }
+                    nextOperation = await readOperation(nextWidget.operationId);
                 } else {
+                    [nextOperation, nextTypes] = await Promise.all([
+                        readOperation(id),
+                        readWidgetTypes(id),
+                    ]);
+                    const [firstType] = nextTypes.available;
+                    if (!firstType) throw new Error("No widget types available");
                     nextWidget = {
                         id: "",
                         deviceId: "",
                         operationId: id,
                         name: "",
-                        type: "Button",
+                        type: nextTypes.available.includes("Button") ? "Button" : firstType,
                         enabled: true,
                         configuration: {},
                     };
                 }
-                const nextOperation = await readOperation(nextWidget.operationId);
                 if (request !== requestRef.current) return;
                 setOperation(nextOperation);
+                setWidgetTypes(nextTypes);
                 setWidget(nextWidget);
             } catch {
                 if (request === requestRef.current)
                     setLoadError(
                         display
                             ? "Couldn't load this widget. Try again."
-                            : "Couldn't load the operation. Try again.",
+                            : "Couldn't load the widget options. Try again.",
                     );
             } finally {
                 if (request === requestRef.current) setLoading(false);
             }
         },
-        [httpClient, readOperation, setWidget],
+        [httpClient, readOperation, readWidgetTypes, setWidget],
     );
 
     const initializeForAdd = useCallback(
@@ -225,11 +247,7 @@ export const WidgetDetailsProvider: FC<PropsWithChildren> = ({ children }) => {
         const valid =
             name.length >= 3 &&
             name.length <= 64 &&
-            Boolean(
-                operation &&
-                current &&
-                supportedWidgetTypes[operation.type]?.includes(current.type),
-            ) &&
+            Boolean(operation && current && widgetTypes?.available.includes(current.type)) &&
             additionalValid;
         setIsValid(valid);
         return valid;
@@ -246,6 +264,7 @@ export const WidgetDetailsProvider: FC<PropsWithChildren> = ({ children }) => {
                 loadError,
                 operation,
                 widget,
+                widgetTypes,
                 errors,
                 setWidget,
                 initializeForAdd,

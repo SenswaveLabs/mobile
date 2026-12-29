@@ -17,6 +17,10 @@ const SignalRContext = createContext<SignalRProperties>({
 
 export const useSignalR = () => useContext(SignalRContext);
 
+// The negotiation error wraps the HTTP error and keeps its status only in the message.
+const isUnauthorized = (error: unknown) =>
+    error instanceof Error && error.message.includes("Status code '401'");
+
 export const SignalRProvider = ({ children }: any) => {
     const session = useSession();
     const configuration = useConfiguration();
@@ -26,6 +30,9 @@ export const SignalRProvider = ({ children }: any) => {
 
     const accessTokenRef = useRef(session.session?.accessToken ?? "");
     accessTokenRef.current = session.session?.accessToken ?? "";
+
+    const refreshRef = useRef(session.refresh);
+    refreshRef.current = session.refresh;
 
     const initializeSignalR = async () => {
         try {
@@ -64,6 +71,9 @@ export const SignalRProvider = ({ children }: any) => {
             });
         } catch (error) {
             console.error("[SignalR Provider] Error initializing: ", error);
+            // An idle app sends no HTTP request that would renew an expired token.
+            // A rejected refresh token ends the session, which stops these retries.
+            if (accessTokenRef.current && isUnauthorized(error)) await refreshRef.current();
             await new Promise((resolve) => setTimeout(resolve, 15000));
             console.warn("[SignalR Provider] Retrying connection...");
             setReconnectionTrigger(reconnectionTrigger + 1);
