@@ -1054,6 +1054,8 @@ test("unlinking is locked and remains successful when refreshing the binding fai
     route.press(/unlink data source/i);
     route.render();
     assert.equal(route.removalDialog().props.open, true);
+    assert.match(route.text(), /operations in this home stop working until you link them/i);
+    assert.match(route.text(), /devices, history and widgets stay/i);
     assert.equal(route.requests.length, 0, "Unlinking requires explicit confirmation");
     const confirm = route.elements().find((node) => node.type === "AlertDialogAction");
     const confirmButton = route.elements(confirm).find((node) => node.type === "Button");
