@@ -34,6 +34,7 @@ function mountForm(overrides = {}) {
             "@/components/common/Input": "Input",
             "@/components/common/Button": "Button",
             "@/components/common/JsonPathSelector": "JsonPathSelector",
+            "./DataPointSelector": "DataPointSelector",
             "./forms/Boolean/BooleanOperationForm": {
                 __esModule: true,
                 default: "BooleanOperationForm",
@@ -72,6 +73,10 @@ function mountForm(overrides = {}) {
             field(title).props.setValue(value);
             render();
         },
+        chooseTopic(topic) {
+            child("DataPointSelector").props.onSelected({ id: "point", topic, deviceId: null });
+            render();
+        },
         select(title, label) {
             selector(title)
                 .props.options.find((option) => option.label === label)
@@ -90,20 +95,21 @@ function mountForm(overrides = {}) {
     };
 }
 
-test("name and topic boundaries validate inline and preserve the exact topic", async () => {
+test("name boundaries and a missing topic validate inline, and the chosen topic stays exact", async () => {
     for (const [name, topic, valid] of [
         ["ab", "abc", false],
-        ["abc", "ab", false],
+        ["abc", "", false],
         ["a".repeat(64), "t".repeat(256), true],
         ["a".repeat(65), "abc", false],
-        ["abc", "t".repeat(257), false],
-        ["  abc  ", " home/topic ", true],
+        ["  abc  ", "a", true],
+        ["abc", " home/topic ", true],
     ]) {
         const form = mountForm();
         form.change("Name", name);
-        form.change("Topic", topic);
+        form.chooseTopic(topic);
         await form.submit();
         assert.equal(form.writes.length, valid ? 1 : 0, JSON.stringify([name, topic]));
+        assert.equal(form.child("DataPointSelector").props.error, topic ? "" : "Choose a topic.");
         if (valid) {
             assert.equal(form.writes[0].name, name.trim());
             assert.equal(form.writes[0].topic, topic);
@@ -114,7 +120,7 @@ test("name and topic boundaries validate inline and preserve the exact topic", a
 test("only active numeric and JSON drafts participate in validation or payload", async () => {
     const form = mountForm();
     form.change("Name", "Lights");
-    form.change("Topic", "home/light");
+    form.chooseTopic("home/light");
     form.select("Operation type", "Number");
     form.update("NumericOperationForm", "onTypeCheckChange", "check");
     form.update("NumericOperationForm", "onMinValueChange", undefined);
@@ -139,7 +145,7 @@ test("only active numeric and JSON drafts participate in validation or payload",
 test("Boolean custom values preserve false, numeric zero and text zero", async () => {
     const form = mountForm();
     form.change("Name", "Power");
-    form.change("Topic", "home/power");
+    form.chooseTopic("home/power");
     form.update("BooleanOperationForm", "onOverrideChange", "custom");
     form.update("BooleanOperationForm", "onTrueTypeChange", "number");
     form.update("BooleanOperationForm", "onTrueValueChange", "0");
@@ -487,7 +493,7 @@ test("each operation type sends only its active configuration with finite ranges
     ]) {
         const form = mountForm();
         form.change("Name", "Example");
-        form.change("Topic", "home/example");
+        form.chooseTopic("home/example");
         form.select("Operation type", label);
         if (type === "Integer" || type === "Number") {
             form.update("NumericOperationForm", "onTypeCheckChange", "check");
@@ -537,7 +543,7 @@ test("options require unique names and values and keep primitive payloads intact
     ]) {
         const form = mountForm({ options });
         form.change("Name", "Mode");
-        form.change("Topic", "home/mode");
+        form.chooseTopic("home/mode");
         form.select("Operation type", "Options");
         await form.submit();
         assert.equal(form.writes.length, valid ? 1 : 0);
@@ -558,7 +564,7 @@ test("same-tick submit and retained setters respect pending and read-only locks"
         },
     });
     form.change("Name", "Power");
-    form.change("Topic", "home/power");
+    form.chooseTopic("home/power");
     const setter = form.field("Name").props.setValue;
     const submit = form.ref.current.triggerSave;
     const first = submit();
@@ -594,7 +600,7 @@ test("an invalid JSON edit blocks an immediately retained submit callback", asyn
 test("Boolean inverse and option length boundaries preserve the submitted values", async () => {
     const form = mountForm();
     form.change("Name", "Power");
-    form.change("Topic", "home/power");
+    form.chooseTopic("home/power");
     form.update("BooleanOperationForm", "onOverrideChange", "inversed");
     await form.submit();
     assert.equal(form.writes[0].configuration.trueValue, false);

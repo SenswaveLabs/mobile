@@ -266,6 +266,19 @@ dashboard and collection request. The context keeps its existing `refresh` and
 `smartRefresh` signatures. This identity and local recovery state do not change
 server contracts.
 
+A data point is one MQTT topic that the broker of a home listens to. `useDataPoints` reads
+`GET v1/devices/datapoints?homeId={homeId}&page={page}&size=100` until it has `totalCount`
+items of `{ id, topic, dataSourceId, deviceId }`; `deviceId` is `null` for a free one. Operations
+of one device can share a data point, operations of different devices cannot. The read needs
+`Manage` on the home (403), and a home without a data source gets an empty list.
+`POST v1/devices/datapoints` with `{ homeId, topic }` returns 201 `{ id }`, also for a topic that
+already exists; 404 means no data source and 409 the limit of topics. The topic is names with
+single slashes between them, without `#`, `+`, `*` or a leading `$`; `newTopicError` has the same
+rules. `POST v1/devices/operations`
+still takes the `topic` and reuses its data point. It answers 409 with `TopicUsedByAnotherDevice`
+or `DataSourceReferenceAlreadyInUse` when another device has the topic, and with
+`OperationsLimitReached`.
+
 Widget creation reads `GET v1/devices/widgets/types?operationId={operationId}`
 together with the operation. The response is `{ operationId, available: [{ type }],
 unavailable: [{ type, unavailabilityReasons: [{ code, description }] }] }`. The

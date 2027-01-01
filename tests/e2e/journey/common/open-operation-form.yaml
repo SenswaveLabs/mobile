@@ -15,9 +15,13 @@ appId: com.develite.senswave
               timeout: 5000
 - tapOn: "Name"
 - inputText: ${NAME}
-- tapOn: "Topic"
+- tapOn: "Topic, .*"
+- tapOn: "New topic"
 - inputText: "e2e/${MAESTRO_RUN_ID}/${TOPIC}"
-- tapOn: "Define the topic and values for this device operation."
+- tapOn: "Create topic"
+- extendedWaitUntil:
+      visible: "Topic, e2e/${MAESTRO_RUN_ID}/${TOPIC}"
+      timeout: 10000
 - runFlow:
     when:
         true: ${TYPE != 'Boolean'}

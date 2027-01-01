@@ -344,6 +344,15 @@ return recovery is scrollable and cannot repeat POST or list refresh.
   text). Widget list status
   changes use a separate 48 dp target and persistent local error feedback; picker
   rows remain selection-only.
+- The Topic field of operation creation is `DataPointSelector`, a full-height
+  `BottomSheetSelect` that keeps one size while its list changes. Search and New topic
+  stay above the list. Sections show topics used by this device, not used yet and used by
+  other devices; the last ones name their device and cannot be chosen. Each opening reads
+  the list again. Loading, no topics, no match, no data source and a failed read with Retry
+  have separate states, and New topic stays available after a failed read. Offer the
+  searched text as the new topic only when nothing matches. New topic opens in the same
+  sheet, creates the topic once, chooses it and closes. Android Back returns from it to the
+  list. Users see "topic", never "data point".
 - Operation creation uses the brand header, one keyboard-aware FormSection page
   capped at 448 dp, native auth fields, selection sheets, inline field/action
   feedback and a growing bottom Create operation action. Include Boolean custom
