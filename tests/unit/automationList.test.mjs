@@ -558,3 +558,50 @@ test("list states home runs today, warns at the home limit and marks limited aut
     assert.equal(helper(empty), undefined);
     assert.equal(JSON.stringify(listHeader(empty)).includes(warning), false);
 });
+
+test("an automation that needs a review is marked until it is enabled", async () => {
+    const review = { requiresReview: true, type: "OperationDeleted", description: "Deleted." };
+    const items = [{ ...automation(), isEnabled: false, review }];
+    const provider = mountAutomationListProvider(async () => response(items));
+    provider.component.flushEffects();
+    await settle(provider.component);
+    const reports = [];
+    let refuse = true;
+    const list = mountAutomationList(provider, [], {
+        http: {
+            put: async () =>
+                refuse
+                    ? {
+                          isSuccess: false,
+                          statusCode: 409,
+                          response: {
+                              json: async () => ({ errors: [{ code: "AutomationIncomplete" }] }),
+                          },
+                      }
+                    : { isSuccess: true },
+        },
+        feedback: { report: (failure) => reports.push(failure), clear() {} },
+    });
+    const tile = () => {
+        const { data, renderItem } = list.elements().find((node) => node.type === "FlatList").props;
+        return list
+            .elements(renderItem({ item: data[0], index: 0 }))
+            .find((node) => node.type === "AutomationTile").props;
+    };
+    assert.equal(tile().needsReview, true);
+    tile().onToggle(true);
+    await settle(list);
+    assert.match(reports[0].message, /Add a trigger and a result/);
+    assert.equal(tile().needsReview, true);
+    refuse = false;
+    await reports[0].retry();
+    list.render();
+    assert.equal(tile().needsReview, false);
+
+    const invalid = mountAutomationListProvider(async () =>
+        response([{ ...automation(), review: { requiresReview: "yes" } }]),
+    );
+    invalid.component.flushEffects();
+    await settle(invalid.component);
+    assert.ok(invalid.value().error);
+});

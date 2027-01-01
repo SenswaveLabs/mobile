@@ -1,4 +1,4 @@
-import { requestFailure } from "@/utils/requestFailure";
+import { commandFailure } from "@/utils/requestFailure";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -100,7 +100,7 @@ export const useWidgetAction = ({
                     { value },
                 );
                 if (!response.isSuccess) {
-                    message = requestFailure(response, failureMessage);
+                    message = await commandFailure(response, failureMessage);
                     throw new Error("Widget action failed");
                 }
                 if (!isCurrent()) return false;

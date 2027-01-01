@@ -379,8 +379,8 @@ const Details: FC = () => {
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete “{dashboard.name}”?</AlertDialogTitle>
                             <AlertDialogDescription>
-                                The dashboard layout will be permanently deleted. Widgets themselves
-                                are not removed. This action cannot be undone.
+                                Only the dashboard will be permanently deleted. Its widgets stay
+                                available for other dashboards. This action cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                     </ScrollView>

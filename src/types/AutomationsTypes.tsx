@@ -66,6 +66,14 @@ export interface HomeRunLimits {
     runsPerDay: number;
 }
 
+/** Why the backend turned an automation off. Enabling the automation clears it. */
+export interface AutomationReview {
+    requiresReview: boolean;
+    /** "OperationDeleted" today; other values get a general text. */
+    type: string;
+    description: string;
+}
+
 export type AutomationDto = {
     id: string;
     homeId: string;
@@ -75,6 +83,7 @@ export type AutomationDto = {
     /** Missing or null until the automation has run. */
     lastTriggeredAtUtc?: string | null;
     runLimits?: AutomationRunLimits;
+    review?: AutomationReview;
 
     triggers?: AutomationTriggerDto[];
     conditions?: AutomationConditionDto[];

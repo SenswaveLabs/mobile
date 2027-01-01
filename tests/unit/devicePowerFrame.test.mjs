@@ -242,6 +242,7 @@ test("device settings turn the device on or off with the Home tile's control", (
 
 test("home tile and device screen both receive live updates, and one can leave", async () => {
     let onUpdate;
+    const calls = [];
     const provider = mountNativeComponent("src/contexts/domain/LiveUpdateProvider.tsx", {
         exportName: "LiveUpdateProvider",
         props: { children: "app" },
@@ -262,11 +263,15 @@ test("home tile and device screen both receive live updates, and one can leave",
             "./HomeProvider": { useHomes: () => ({ current: { id: "home-a" } }) },
             "../custom/DeviceProvider": { useDevice: () => ({}) },
             "../custom/DeviceListProvider": { useDeviceList: () => ({}) },
+            "../custom/AutomationListProvider": {
+                useAutomationList: () => ({
+                    refresh: async (homeId) => calls.push(`automations of ${homeId}`),
+                }),
+            },
         },
     });
     provider.flushEffects();
     const { addDeviceTileCallback } = provider.output().props.value;
-    const calls = [];
     addDeviceTileCallback("device-a", async () => calls.push("home"));
     const leave = addDeviceTileCallback("device-a", async () => calls.push("screen"));
     onUpdate("deviceTileActionUpdate", { deviceId: "device-a" });
@@ -274,4 +279,7 @@ test("home tile and device screen both receive live updates, and one can leave",
     leave();
     onUpdate("deviceTileActionUpdate", { deviceId: "device-a" });
     assert.deepEqual(calls, ["home", "screen", "home"]);
+
+    onUpdate("automationRequiresReview", { homeId: "home-a", automationId: "automation-a" });
+    assert.equal(calls.at(-1), "automations of home-a");
 });

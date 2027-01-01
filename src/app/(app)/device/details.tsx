@@ -1,3 +1,5 @@
+import { useAutomationList } from "@/contexts/custom/AutomationListProvider";
+import { reviewWarning } from "@/utils/automationRules";
 import { requestFailure } from "@/utils/requestFailure";
 import ConfirmDialog from "@/components/common/ConfirmDialog";
 import ContentSection from "@/components/common/ContentSection";
@@ -63,6 +65,8 @@ function Details() {
     const [deleteRetryTarget, setDeleteRetryTarget] = useState<DeleteTarget | null>(null);
     const [hasChanges, setHasChanges] = useState(false);
     const devices = useDeviceList();
+    const automationList = useAutomationList();
+    const [operationIds, setOperationIds] = useState<string[]>();
     const currentHomeDevicesRef = useRef(devices.devices);
     currentHomeDevicesRef.current = devices.devices;
     const listedDevice = devices.devices.find((item) => item.id === deviceId);
@@ -119,6 +123,22 @@ function Details() {
         setDeleteError("");
         setDeleteRetryTarget(null);
         setDeleteConfirmation({ deviceId, homeId });
+        void loadOperationIds(deviceId);
+    };
+
+    /** The confirmation names the automations that use the device once these are known. */
+    const loadOperationIds = async (id: string) => {
+        setOperationIds(undefined);
+        try {
+            const response = await httpClient.get(
+                `v1/devices/operations/display?deviceId=${id}&size=2147483647`,
+            );
+            if (!response.isSuccess || !response.response) return;
+            const { items } = (await response.response.json()) as { items: { id: string }[] };
+            if (routeDeviceIdRef.current === id) setOperationIds(items.map((item) => item.id));
+        } catch {
+            // The general text stays.
+        }
     };
 
     const editClicked = async (values: any): Promise<boolean> => {
@@ -512,9 +532,12 @@ function Details() {
             <View style={[styles.screen, tab !== "overview" && styles.hidden]}>
                 <ConfirmDialog
                     visible={!!deleteConfirmation}
-                    title="Delete Device"
-                    content="The device and all its dashboards, widgets, and operations will be permanently deleted. This action cannot be undone."
-                    confirmLabel="Delete"
+                    title={`Delete “${device.name}”?`}
+                    content={`Its operations with their history, its widgets and its dashboards will be permanently deleted.\n\n${reviewWarning(
+                        automationList.automations,
+                        automationList.error ? undefined : operationIds,
+                    )}\n\nThis action cannot be undone.`}
+                    confirmLabel="Delete device"
                     onConfirm={() => confirmDelete(deleteConfirmation)}
                     onCancel={() => setDeleteConfirmation(null)}
                 />
@@ -559,7 +582,10 @@ function Details() {
                             disabled={mutationPending || deleteAcceptedForCurrentDevice}
                         />
                     )}
-                    <ContentSection title="Delete device" separated>
+                    <ContentSection
+                        title="Delete device"
+                        helper="Delete this device with its operations, history, widgets and dashboards."
+                        separated>
                         {!!deleteError && (
                             <>
                                 <Alert

@@ -36,6 +36,10 @@ import {
     isAutomationTriggerList,
     isRunLimits,
     isLastTriggered,
+    isReview,
+    needsReview,
+    reviewReason,
+    reviewStep,
 } from "@/utils/automationRules";
 import { CircleAlert, TriangleAlert } from "lucide-react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -64,6 +68,7 @@ const isAutomation = (value: unknown, id: string, homeId: string): value is Auto
     isAutomationTriggerList(value.triggers) &&
     isLastTriggered(value.lastTriggeredAtUtc) &&
     isRunLimits(value.runLimits) &&
+    isReview(value.review) &&
     isAutomationConditionList(value.conditions) &&
     isAutomationResultList(value.results);
 
@@ -371,13 +376,11 @@ const Details: FC = () => {
                     isEnabled: values.isEnabled,
                 });
                 if (!response.isSuccess) {
-                    if (currentVisit(current.id, homeId, token))
-                        setActionError(
-                            requestFailure(
-                                response,
-                                "Couldn't update automation state. Try again.",
-                            ),
-                        );
+                    const message = await automationErrorMessage(
+                        response,
+                        requestFailure(response, "Couldn't update automation state. Try again."),
+                    );
+                    if (currentVisit(current.id, homeId, token)) setActionError(message);
                     return;
                 }
                 stateAccepted = true;
@@ -623,8 +626,26 @@ const Details: FC = () => {
 
     // Automations saved before triggers existed have none and never run.
     const session = automation.session;
+    const rules = !accepted && session?.token === sessionToken ? session : undefined;
+    const reviewAlert =
+        rules && details?.review && needsReview(details) ? (
+            <Alert
+                icon={TriangleAlert}
+                variant="destructive"
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite">
+                <AlertDescription>
+                    {[
+                        reviewReason(details.review),
+                        canManage && reviewStep(rules.triggers.length, rules.results.length),
+                    ]
+                        .filter(Boolean)
+                        .join(" ")}
+                </AlertDescription>
+            </Alert>
+        ) : undefined;
     const noTriggerAlert =
-        !accepted && session?.token === sessionToken && session.triggers.length === 0 ? (
+        rules?.triggers.length === 0 ? (
             <Alert
                 icon={TriangleAlert}
                 variant="destructive"
@@ -771,7 +792,7 @@ const Details: FC = () => {
                     accepted={accepted}
                     actionError={actionError}
                     footer={ownerFooter}
-                    notice={noTriggerAlert}
+                    notice={reviewAlert ?? noTriggerAlert}
                     lastTriggeredAtUtc={details?.lastTriggeredAtUtc}
                     runLimits={details?.runLimits}
                     onRemoveSavedChild={canManage && !accepted ? openChildRemoval : undefined}

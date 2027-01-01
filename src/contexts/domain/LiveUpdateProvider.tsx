@@ -3,6 +3,7 @@ import { useSignalR } from "../SignalRProvider";
 import { useHomes } from "./HomeProvider";
 import { useDevice } from "../custom/DeviceProvider";
 import { useDeviceList } from "../custom/DeviceListProvider";
+import { useAutomationList } from "../custom/AutomationListProvider";
 
 interface LiveUpdateProperties {
     /** Home tile and device screen may both listen to one device. Returns an unsubscribe. */
@@ -25,6 +26,7 @@ export const LiveUpdateProvider = ({ children }: any) => {
     const home = useHomes();
     const device = useDevice();
     const deviceList = useDeviceList();
+    const automationList = useAutomationList();
 
     const addDeviceTileCallback = useCallback(
         (deviceId: string, callback: (message: string) => Promise<any>) => {
@@ -92,6 +94,8 @@ export const LiveUpdateProvider = ({ children }: any) => {
                     homeDataSourceUpdate(data.dataSourceId, data.state);
                 } else if (updateType === "devicePresenceUpdate") {
                     deviceList.refreshDevice(data.deviceId);
+                } else if (updateType === "automationRequiresReview") {
+                    void automationList.refresh(data.homeId);
                 } else {
                     console.info(`[Live Update] Unknown update type: ${updateType}`);
                 }

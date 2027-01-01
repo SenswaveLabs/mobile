@@ -7,6 +7,7 @@ import ResourceHeader from "@/components/headers/ResourceHeader";
 import TabBar, { TabBarItem } from "@/components/common/TabBar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Text } from "@/components/ui/text";
+import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { DataSourceDto } from "@/types/DataSourcesTypes";
@@ -43,6 +44,7 @@ const isDataSource = (value: unknown, id: string): value is DataSourceDto => {
 const DetailsPage: FC = () => {
     const httpClient = useHttpClient();
     const router = useRouter();
+    const homes = useHomes();
     const { colors } = useTheme().current;
     const params = useLocalSearchParams();
     const id = typeof params.id === "string" && params.id.trim() ? params.id : undefined;
@@ -224,6 +226,9 @@ const DetailsPage: FC = () => {
                         dataSource={dataSource}
                         onSaved={saved}
                         onDeleted={() => {
+                            // A home that used this data source is now without one.
+                            if (homes.current?.dataSource?.id === dataSource.id)
+                                void homes.refreshCurrent({ background: true });
                             if (!active.current || currentId.current !== dataSource.id) return;
                             deleted.current = dataSource.id;
                             setDeletedId(dataSource.id);

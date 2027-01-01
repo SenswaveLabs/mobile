@@ -330,6 +330,44 @@ appId: com.develite.senswave
     timeout: 20000
 - assertVisible: "E2E Online"
 - assertVisible: "Add another trigger before you remove this one."
+- tapOn: "Go back"
+
+# Deleting an operation that the automation uses disables it and asks for a review.
+- tapOn: "Devices"
+- tapOn:
+    text: "E2E Device"
+    index: 0
+- tapOn: "Device settings"
+- tapOn: "Widgets"
+- scrollUntilVisible:
+    element: "E2E Label, operation, .*"
+    centerElement: true
+- tapOn: "E2E Label, operation, .*"
+- scrollUntilVisible:
+    element:
+        text: "Delete operation"
+        index: 1
+- tapOn:
+    text: "Delete operation"
+    index: 1
+- assertVisible: "Delete “E2E Label”.*"
+- assertVisible: ".*The automation “E2E Automation” will be disabled and needs a review.*"
+- tapOn:
+    text: "Delete operation"
+    below: "Cancel"
+- extendedWaitUntil:
+    visible: "Add operation"
+    timeout: 20000
+- tapOn: "Go back"
+- tapOn: "Go back"
+- tapOn: "Automations"
+- extendedWaitUntil:
+    visible: "E2E Automation, Disabled, Needs review"
+    timeout: 20000
+- tapOn: "E2E Automation, Disabled, Needs review"
+- extendedWaitUntil:
+    visible: ".*Deleted operations: E2E Label.*"
+    timeout: 20000
 
 - tapOn: "Overview"
 - scrollUntilVisible:

@@ -17,6 +17,7 @@ import {
     isAutomationTriggerList,
     isHomeRunLimits,
     isLastTriggered,
+    isReview,
     isRunLimits,
 } from "@/utils/automationRules";
 
@@ -99,6 +100,7 @@ const AutomationListProvider: FC<PropsWithChildren> = ({ children }) => {
                         isAutomationTriggerList(item.triggers) &&
                         isLastTriggered(item.lastTriggeredAtUtc) &&
                         isRunLimits(item.runLimits) &&
+                        isReview(item.review) &&
                         isAutomationConditionList(item.conditions) &&
                         isAutomationResultList(item.results)
                     );

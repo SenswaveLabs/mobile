@@ -404,7 +404,7 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                     contentContainerStyle={styles.content}>
                     <FormSection>
                         {field("Name", name)}
-                        {field("Topic", topic)}
+                        {field("Topic", topic || "Not linked to a topic")}
                         {field("Operation type", typeLabel)}
                         {field(
                             "Save on user action",
@@ -452,17 +452,24 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                         accessibilityState={{ busy }}
                         returnKeyType="done"
                     />
-                    <DataPointSelector
-                        deviceId={deviceId ?? ""}
-                        topic={topic}
-                        onSelected={change((dataPoint: DataPoint) => {
-                            setTopic(dataPoint.topic);
-                            setDataPointId(dataPoint.id);
-                        })}
-                        error={submitted ? topicError : ""}
-                        disabled={selectionDisabled}
-                        triggerRef={topicInput}
-                    />
+                    <View style={styles.field}>
+                        <DataPointSelector
+                            deviceId={deviceId ?? ""}
+                            topic={topic}
+                            onSelected={change((dataPoint: DataPoint) => {
+                                setTopic(dataPoint.topic);
+                                setDataPointId(dataPoint.id);
+                            })}
+                            error={submitted ? topicError : ""}
+                            disabled={selectionDisabled}
+                            triggerRef={topicInput}
+                        />
+                        {mode === "edit" && !topic && (
+                            <Text style={[styles.error, { color: colors.error }]}>
+                                This operation isn't linked to a topic, so it receives no data.
+                            </Text>
+                        )}
+                    </View>
                     {mode === "create" && (
                         <BottomSheetSelect
                             title="Operation type"

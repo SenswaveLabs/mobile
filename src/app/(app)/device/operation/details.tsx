@@ -1,3 +1,4 @@
+import { reviewWarning } from "@/utils/automationRules";
 import { errorCodes, requestFailure } from "@/utils/requestFailure";
 import Button from "@/components/common/Button";
 import ResourceHeader from "@/components/headers/ResourceHeader";
@@ -16,6 +17,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useAutomationList } from "@/contexts/custom/AutomationListProvider";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
@@ -65,8 +67,6 @@ const operationTypes: OperationType[] = [
     "HexColor",
     "Options",
 ];
-const conflictMessage =
-    "Remove this operation from its widgets and device tiles before deleting it.";
 
 const SAVED = "Operation saved.";
 const SAVE_FAILED = "Couldn't save this operation. Check your connection and try again.";
@@ -169,6 +169,7 @@ const Details: FC = () => {
     const home = useHomes();
     const devices = useDeviceList();
     const device = useDevice();
+    const automationList = useAutomationList();
     const homeId = home.current?.id;
     const role: HomeRole =
         home.current?.isOwner === true
@@ -474,10 +475,7 @@ const Details: FC = () => {
                 `v1/devices/operations/${encodeURIComponent(target.operationId)}`,
             );
             if (!response.isSuccess) {
-                failure =
-                    response.statusCode === 409
-                        ? conflictMessage
-                        : requestFailure(response, failure);
+                failure = requestFailure(response, failure);
                 throw new Error("Operation deletion failed");
             }
             acceptedDelete.current = target;
@@ -723,7 +721,7 @@ const Details: FC = () => {
         canManage && deviceId ? (
             <ContentSection
                 title="Delete operation"
-                helper="Remove this operation from widgets and device tiles before deleting it. Automations that use it may stop working."
+                helper="Delete this operation with its history and widgets."
                 separated
                 actions={
                     <View style={styles.actionSlot}>
@@ -895,8 +893,14 @@ const Details: FC = () => {
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete “{operation.name}”?</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Remove this operation from its widgets and device tiles first.
-                                Automations that use it may stop working. Deletion is permanent.
+                                {[
+                                    "Its history and its widgets will be permanently deleted. A device tile or presence that uses it goes back to default.",
+                                    reviewWarning(
+                                        automationList.automations,
+                                        automationList.error ? undefined : [operationId],
+                                    ),
+                                    "This action cannot be undone.",
+                                ].join("\n\n")}
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                     </ScrollView>

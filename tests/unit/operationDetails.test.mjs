@@ -173,6 +173,9 @@ function mountDetails(overrides = {}) {
                         refresh: async (...args) => requests.refreshDashboards.push(args),
                     }),
                 },
+                "@/contexts/custom/AutomationListProvider": {
+                    useAutomationList: () => ({ automations: [] }),
+                },
                 "@/contexts/custom/DeviceListProvider": {
                     useDeviceList: () => state.getDeviceList?.() ?? deviceList,
                 },
@@ -480,10 +483,7 @@ test("Cancel, Android Back, and stale role callbacks cannot delete an operation"
     trigger.props.onPress();
     mounted.route.render();
     assert.equal(mounted.dialog().props.open, true);
-    assert.match(
-        mounted.route.text(),
-        /Remove this operation from its widgets and device tiles first/,
-    );
+    assert.match(mounted.route.text(), /Its history and its widgets will be permanently deleted/);
     const retainedConfirm = mounted.confirmDelete();
     const modal = mounted.route.elements().find((node) => node.type === "Modal");
     modal.props.onRequestClose();
@@ -537,12 +537,12 @@ test("retained confirmations cannot delete after focus or context changes", asyn
     }
 });
 
-test("failed and conflicting operation deletion keeps local recovery", async () => {
+test("failed and refused operation deletion keeps local recovery", async () => {
     let deletes = 0;
     const mounted = mountDetails({
         delete: async () => {
             if (++deletes === 1) throw new Error("offline");
-            return deletes === 2 ? { isSuccess: false, statusCode: 409 } : { isSuccess: true };
+            return deletes === 2 ? { isSuccess: false, statusCode: 403 } : { isSuccess: true };
         },
     });
     await mounted.ready();
@@ -560,11 +560,8 @@ test("failed and conflicting operation deletion keeps local recovery", async () 
     retry.props.onPress();
     await mounted.settle();
     assert.equal(deletes, 2);
-    assert.match(
-        mounted.route.text(),
-        /Remove this operation from widgets and device tiles before deleting it/,
-    );
-    assert.ok(mounted.form(), "A conflict retains the loaded configuration");
+    assert.match(mounted.route.text(), /You don't have permission to do this/);
+    assert.ok(mounted.form(), "A refused delete retains the loaded configuration");
     mounted.button("Retry").props.onPress();
     await mounted.settle();
     assert.equal(deletes, 3);

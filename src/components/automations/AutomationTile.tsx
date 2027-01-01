@@ -13,6 +13,8 @@ interface AutomationTileProps {
     automationIsEnabled?: boolean;
     /** False when the automation has no trigger and therefore never runs. */
     hasTrigger?: boolean;
+    /** True when the backend disabled the automation because of a deleted operation. */
+    needsReview?: boolean;
     /** True when the automation used all its runs for today. */
     limitReached?: boolean;
 
@@ -30,6 +32,7 @@ const AutomationTile: FC<AutomationTileProps> = ({
     automationName,
     automationIsEnabled,
     hasTrigger = true,
+    needsReview = false,
     limitReached = false,
     isPressDisabled,
     variant = "list",
@@ -42,11 +45,13 @@ const AutomationTile: FC<AutomationTileProps> = ({
     const enabled = automationIsEnabled === true;
     const statusLabel = enabled ? "Enabled" : "Disabled";
     // The switch still shows the state; the text names the reason nothing happens.
-    const problem = !hasTrigger
-        ? "No trigger"
-        : enabled && limitReached
-          ? "Daily limit reached"
-          : undefined;
+    const problem = needsReview
+        ? "Needs review"
+        : !hasTrigger
+          ? "No trigger"
+          : enabled && limitReached
+            ? "Daily limit reached"
+            : undefined;
     const visibleStatus = problem ?? statusLabel;
 
     const { width, fontScale } = useWindowDimensions();

@@ -238,8 +238,8 @@ const WidgetDetails: FC<WidgetDetailsProps> = ({ widgetId, deviceId }) => {
                                 Delete “{details.savedWidget?.name}”?
                             </AlertDialogTitle>
                             <AlertDialogDescription>
-                                The widget definition will be permanently deleted. Its placements on
-                                dashboards may stop working. This action cannot be undone.
+                                The widget will be permanently deleted and disappears from all
+                                dashboards. Its operation stays. This action cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                     </ScrollView>
@@ -282,7 +282,7 @@ const WidgetDetails: FC<WidgetDetailsProps> = ({ widgetId, deviceId }) => {
                     }>
                     <ContentSection
                         title="Delete widget"
-                        helper="Remove this widget definition from the device."
+                        helper="Delete this widget and remove it from all dashboards."
                         separated
                         actions={
                             deleted ? (

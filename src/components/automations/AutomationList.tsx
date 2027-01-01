@@ -17,7 +17,12 @@ import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import type { ListLayout } from "@/hooks/useDeviceLayout";
 import type { AutomationDto } from "@/types/AutomationsTypes";
-import { dailyLimitReached, runsTodayText } from "@/utils/automationRules";
+import {
+    automationErrorMessage,
+    dailyLimitReached,
+    needsReview,
+    runsTodayText,
+} from "@/utils/automationRules";
 import { useRouter } from "expo-router";
 import React, { FC, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -107,7 +112,8 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
                 isEnabled: next,
             });
             accepted = response.isSuccess;
-            failure = requestFailure(response, failure);
+            if (!accepted)
+                failure = await automationErrorMessage(response, requestFailure(response, failure));
         } catch {
             accepted = false;
         }
@@ -216,23 +222,30 @@ export const AutomationListContent: FC<AutomationListProps & { snackbarHeight: n
             data={automationItems}
             numColumns={columns}
             columnWrapperStyle={columns > 1 ? styles.gridRow : undefined}
-            renderItem={({ item, index }) => (
-                <View style={columns > 1 ? { width: itemWidth, alignSelf: "stretch" } : undefined}>
-                    <AutomationTile
-                        automationId={item.id}
-                        automationName={item.name}
-                        automationIcon={item.icon}
-                        automationIsEnabled={overrides[item.id] ?? item.isEnabled}
-                        hasTrigger={!Array.isArray(item.triggers) || item.triggers.length > 0}
-                        limitReached={dailyLimitReached(item.runLimits)}
-                        isPressDisabled={false}
-                        variant={layout}
-                        separator={layout === "list" && index < automationItems.length - 1}
-                        onToggle={canManage ? (next) => void toggle(item, next) : undefined}
-                        togglePending={pending[item.id] === true}
-                    />
-                </View>
-            )}
+            renderItem={({ item, index }) => {
+                const isEnabled = overrides[item.id] ?? item.isEnabled;
+                return (
+                    <View
+                        style={
+                            columns > 1 ? { width: itemWidth, alignSelf: "stretch" } : undefined
+                        }>
+                        <AutomationTile
+                            automationId={item.id}
+                            automationName={item.name}
+                            automationIcon={item.icon}
+                            automationIsEnabled={isEnabled}
+                            needsReview={needsReview({ isEnabled, review: item.review })}
+                            hasTrigger={!Array.isArray(item.triggers) || item.triggers.length > 0}
+                            limitReached={dailyLimitReached(item.runLimits)}
+                            isPressDisabled={false}
+                            variant={layout}
+                            separator={layout === "list" && index < automationItems.length - 1}
+                            onToggle={canManage ? (next) => void toggle(item, next) : undefined}
+                            togglePending={pending[item.id] === true}
+                        />
+                    </View>
+                );
+            }}
             keyExtractor={(item) => item.id}
             ListHeaderComponent={header}
             ListEmptyComponent={empty}
