@@ -27,15 +27,7 @@ interface DataSourceDetailsSectionProps {
     onDeleted: () => void | Promise<void>;
 }
 
-const getDeleteError = async (response: Response | null): Promise<string> => {
-    const problem = await response?.json().catch(() => undefined);
-    const code = Array.isArray(problem?.errors) ? problem.errors[0]?.code : undefined;
-    if (code === "ClientExists")
-        return "Stop the broker client in Overview before you delete this data source.";
-    if (code === "BrokerIsUsed")
-        return "Unlink this data source from its home before you delete it.";
-    return "Couldn't delete this data source. Check your connection and try again.";
-};
+const DELETE_FAILED = "Couldn't delete this data source. Check your connection and try again.";
 
 const DataSourceDetailsSection: FC<DataSourceDetailsSectionProps> = ({
     dataSource,
@@ -120,16 +112,11 @@ const DataSourceDetailsSection: FC<DataSourceDetailsSectionProps> = ({
         try {
             const response = await httpClient.delete(`v1/datasources/brokers/${dataSource.id}`);
             if (!response.isSuccess && response.response?.status !== 404)
-                throw new Error(await getDeleteError(response.response));
+                throw new Error(DELETE_FAILED);
             accepted.current = true;
             if (currentId.current === dataSource.id) await onDeleted();
         } catch (error) {
-            if (isCurrent())
-                setDeleteError(
-                    error instanceof Error
-                        ? error.message
-                        : "Couldn't delete this data source. Try again.",
-                );
+            if (isCurrent()) setDeleteError(error instanceof Error ? error.message : DELETE_FAILED);
         } finally {
             mutation.current = false;
             if (currentId.current === dataSource.id) setBusy(null);
@@ -155,10 +142,12 @@ const DataSourceDetailsSection: FC<DataSourceDetailsSectionProps> = ({
                     style={styles.dialogContent}>
                     <ScrollView style={styles.dialogBody}>
                         <AlertDialogHeader>
-                            <AlertDialogTitle>Delete data source</AlertDialogTitle>
+                            <AlertDialogTitle>Delete “{dataSource.name}”?</AlertDialogTitle>
                             <AlertDialogDescription>
-                                This permanently removes the broker and its subscriptions. This
-                                action cannot be undone.
+                                It will be disconnected and permanently deleted with its
+                                subscriptions. Operations that use it stop receiving data, and homes
+                                that use it are left without a data source. This action cannot be
+                                undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                     </ScrollView>
@@ -196,7 +185,7 @@ const DataSourceDetailsSection: FC<DataSourceDetailsSectionProps> = ({
                     onClick={saveSettings}>
                     <ContentSection
                         title="Delete data source"
-                        helper="Permanently remove this broker and its subscriptions."
+                        helper="Disconnect and delete this broker with its subscriptions."
                         separated
                         actions={
                             <View style={styles.deleteActionSlot}>

@@ -10,7 +10,12 @@ import {
     isAutomationTrigger,
     isAutomationTriggerList,
     isHomeRunLimits,
+    isReview,
     isRunLimits,
+    needsReview,
+    reviewReason,
+    reviewStep,
+    reviewWarning,
     resultSummary,
     runsTodayText,
     toConditionInput,
@@ -254,4 +259,54 @@ test("known backend error codes get their own text, everything else the fallback
         ),
         "Fallback",
     );
+});
+
+test("a disabled automation needs a review, with a text for known and unknown reasons", () => {
+    const review = (overrides) => ({
+        requiresReview: true,
+        type: "OperationDeleted",
+        description: "Deleted operations: Temperature, Motion.",
+        ...overrides,
+    });
+    assert.equal(needsReview({ isEnabled: false, review: review() }), true);
+    assert.equal(needsReview({ isEnabled: true, review: review() }), false);
+    assert.equal(
+        needsReview({ isEnabled: false, review: review({ requiresReview: false }) }),
+        false,
+    );
+    assert.equal(needsReview({ isEnabled: false }), false);
+    assert.match(reviewReason(review()), /were deleted.*Deleted operations: Temperature, Motion\./);
+    assert.equal(
+        reviewReason(review({ type: "DeviceMoved" })),
+        "Something that this automation used has changed, so it was disabled.",
+    );
+    assert.match(reviewStep(1, 1), /^Check/);
+    assert.equal(reviewStep(0, 2), "Add a trigger, then enable it.");
+    assert.equal(reviewStep(1, 0), "Add a result, then enable it.");
+    assert.equal(reviewStep(0, 0), "Add a trigger and a result, then enable it.");
+    assert.equal(isReview(undefined), true);
+    assert.equal(isReview(review()), true);
+    assert.equal(isReview({ requiresReview: true }), false);
+});
+
+test("a delete names the automations that it disables", () => {
+    const uses = (name, kind, operationId = "lamp") => ({ name, [kind]: [{ operationId }] });
+    const automations = [
+        uses("Evening", "triggers"),
+        uses("Alarm", "conditions"),
+        uses("Other", "results", "door"),
+        { name: "Empty" },
+    ];
+    assert.equal(
+        reviewWarning(automations, ["lamp"]),
+        "These automations will be disabled and need a review: “Evening”, “Alarm”.",
+    );
+    assert.equal(
+        reviewWarning(automations, ["door", "bell"]),
+        "The automation “Other” will be disabled and needs a review.",
+    );
+    assert.equal(reviewWarning(automations, ["bell"]), "No automation uses it.");
+    assert.match(reviewWarning(automations), /^Automations that use it will be disabled/);
+    const many = Array.from({ length: 7 }, (_, index) => uses(`A${index}`, "results"));
+    assert.match(reviewWarning(many, ["lamp"]), /“A4” and 2 more\.$/);
 });

@@ -158,6 +158,7 @@ function mountDeviceDetails(overrides = {}) {
         delete: async () => ({ isSuccess: true }),
         refresh: async () => true,
         devices: [device],
+        automations: [],
         deviceList: undefined,
         devicesLoading: false,
         devicesError: null,
@@ -188,6 +189,9 @@ function mountDeviceDetails(overrides = {}) {
                     __esModule: true,
                     default: "SettingsTabs",
                     toDeviceSettingsTab: () => "overview",
+                },
+                "@/contexts/custom/AutomationListProvider": {
+                    useAutomationList: () => ({ automations: state.automations }),
                 },
                 "@/contexts/custom/DeviceListProvider": {
                     useDeviceList: () =>
@@ -1052,6 +1056,9 @@ test("device details load failure shows retry and recovers on the same device ro
                     default: "SettingsTabs",
                     toDeviceSettingsTab: () => "overview",
                 },
+                "@/contexts/custom/AutomationListProvider": {
+                    useAutomationList: () => ({ automations: [] }),
+                },
                 "@/contexts/custom/DeviceListProvider": {
                     useDeviceList: () => ({
                         devices: [
@@ -1769,4 +1776,24 @@ test("device settings explain a device whose operation can't be read", async () 
         if (expected) assert.match(mounted.route.text(), expected);
         else assert.doesNotMatch(mounted.route.text(), /can't be read/);
     }
+});
+
+test("the device confirmation names the automations that it disables", async () => {
+    const details = mountDeviceDetails({
+        automations: [
+            { name: "Evening", results: [{ operationId: "operation-1" }] },
+            { name: "Other", triggers: [{ operationId: "operation-9" }] },
+        ],
+    });
+    await details.ready();
+    details.state.get = async () => ({
+        isSuccess: true,
+        response: { json: async () => ({ items: [{ id: "operation-1" }] }) },
+    });
+    details.deleteButton().props.onPress();
+    details.route.render();
+    assert.match(details.dialog().props.content, /Automations that use it will be disabled/);
+    await details.ready();
+    assert.match(details.dialog().props.content, /The automation “Evening” will be disabled/);
+    assert.doesNotMatch(details.dialog().props.content, /Other/);
 });

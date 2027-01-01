@@ -504,7 +504,7 @@ const DetailsPage: FC = () => {
                                     : confirmAction === "removeRoom"
                                       ? `“${roomToRemove?.name ?? "This room"}” will be permanently deleted. Its devices will become unassigned. This action cannot be undone.`
                                       : home.isOwner
-                                        ? "All rooms, devices, automations, and settings in this home will be permanently deleted. This action cannot be undone."
+                                        ? "All its devices with their history, rooms, automations and sharings will be permanently deleted. The data source stays. This action cannot be undone."
                                         : "You will lose access to this home's devices and automations. The owner can re-invite you later."}
                             </AlertDialogDescription>
                         </AlertDialogHeader>
@@ -950,7 +950,7 @@ const DetailsPage: FC = () => {
                             title={home.isOwner ? "Delete home" : "Leave home"}
                             helper={
                                 home.isOwner
-                                    ? "Permanently remove this home and everything in it."
+                                    ? "Delete this home with its devices, rooms, automations and sharings."
                                     : "Remove your access to this home's devices and automations."
                             }
                             separated

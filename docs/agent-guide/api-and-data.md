@@ -217,10 +217,31 @@ without changing `loading`, `error` or the returned result. This read can take 2
 
 The home picker reads `GET v2/homes`; no items means an account without homes.
 
-Failed `DELETE v1/datasources/brokers/{id}` responses carry `errors[].code`. Show the
-action the user needs: `ClientExists` means the broker client must be stopped, and
-`BrokerIsUsed` means the data source must be unlinked from its home. Other failures keep
-the generic retry message.
+Deletes never ask the user to remove uses first. The backend removes or unlinks what depends on
+the item, and the confirmation says what that is:
+
+| Delete | What else happens |
+| --- | --- |
+| Home | its devices, rooms, automations and sharings are deleted; the data source stays |
+| Device | its operations with their history, widgets and dashboards are deleted |
+| Operation | its history and widgets are deleted; a tile or presence that used it goes back to default |
+| Widget | it disappears from the dashboards |
+| Dashboard | nothing; the widgets stay |
+| Automation | its triggers, conditions and results are deleted |
+| Broker | it is disconnected and deleted with its subscriptions; its operations have no topic and its homes no data source |
+| Subscription | operations that used it have no topic, but keep their history and widgets |
+
+Deleting a device or an operation also disables the automations that used it. The confirmation
+names them (`reviewWarning`); when they cannot be read, it only says that this happens.
+
+**Review of an automation.** `review: { requiresReview, type, description }` in the list and the
+details says why the backend disabled an automation. `OperationDeleted` names the deleted
+operations in `description`; an unknown `type` gets a general text. Enabling the automation clears
+the review, and 409 `AutomationIncomplete` means that it has no trigger or no result. The live
+update `automationRequiresReview` with `{ homeId, automationId }` reloads the list.
+
+**Operation without a topic.** `topic` is empty after its subscription or broker was deleted. A
+command of its widget or tile answers 409 `OperationNotLinked`; `commandFailure` has the text.
 
 `DataSourceStateGet` reads `GET v1/datasources/brokers/{id}/clients`; the response
 uses a known `connectionStatus` and string `latestSessionId`. Known states are

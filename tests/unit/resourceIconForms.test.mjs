@@ -105,6 +105,9 @@ test("Device details updates the saved icon baseline before list refresh, preser
             },
             "@/components/common/ConfirmDialog": "ConfirmDialog",
             "@/components/common/FAB": "FAB",
+            "@/contexts/custom/AutomationListProvider": {
+                useAutomationList: () => ({ automations: [] }),
+            },
             "@/contexts/custom/DeviceListProvider": {
                 useDeviceList: () => ({
                     devices: [{ id: "device", tile: { type: "Default" } }],

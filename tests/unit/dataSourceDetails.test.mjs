@@ -140,9 +140,11 @@ function mountDetailsRoute(
     httpClient,
     params = { id: broker.id },
     router = { back() {}, push() {} },
+    home = {},
 ) {
     return mountNativeComponent("src/app/(app)/dataSource/details.tsx", {
         modules: {
+            "@/contexts/domain/HomeProvider": { useHomes: () => home },
             "@/contexts/HttpClientProvider": { useHttpClient: () => httpClient },
             "@/contexts/ThemeProvider": {
                 useTheme: () => ({
@@ -1098,19 +1100,10 @@ test("broker Delete excludes retained Save and latches acceptance before navigat
     }
 });
 
-test("rejected broker deletion names the reason and stays available", async () => {
-    const problem = (status, body) => ({
-        isSuccess: false,
-        response: { status, json: async () => body },
-    });
-    const coded = (code) => problem(409, { errors: [{ code }] });
-    for (const [response, expected] of [
-        [coded("ClientExists"), /Stop the broker client/],
-        [coded("BrokerIsUsed"), /Unlink this data source/],
-        [coded("Other"), /Check your connection/],
-        [problem(400, { errors: { Name: ["Invalid"] } }), /Check your connection/],
-        [problem(500, null), /Check your connection/],
-        [{ isSuccess: false, response: null }, /Check your connection/],
+test("failed broker deletion stays available, and the dialog names what stops working", async () => {
+    for (const response of [
+        { isSuccess: false, response: { status: 500, json: async () => null } },
+        { isSuccess: false, response: null },
     ]) {
         let returns = 0;
         const section = mountSettingsSection({ delete: async () => response }, () => {
@@ -1118,9 +1111,10 @@ test("rejected broker deletion names the reason and stays available", async () =
         });
         section.button("Delete data source").props.onPress();
         section.render();
+        assert.match(section.text(), /Operations that use it stop receiving data/);
         await section.button("Delete").props.onPress();
         section.render();
-        assert.match(section.text(), expected);
+        assert.match(section.text(), /Couldn't delete this data source/);
         assert.equal(returns, 0);
         assert.equal(section.button("Delete data source").props.disabled, false);
     }
@@ -1174,6 +1168,7 @@ test("broker mutation failures preserve Retry and blurred retained callbacks can
 
 test("broker direct-entry deletion falls back to the account data-source list", async () => {
     const paths = [];
+    let refreshes = 0;
     const details = mountDetailsRoute(
         { get: async () => ({ isSuccess: true, response: { json: async () => broker } }) },
         { id: broker.id },
@@ -1181,6 +1176,10 @@ test("broker direct-entry deletion falls back to the account data-source list", 
             canGoBack: () => false,
             back: () => assert.fail("Direct entry has no back history"),
             replace: (path) => paths.push(path),
+        },
+        {
+            current: { dataSource: { id: broker.id } },
+            refreshCurrent: async () => refreshes++,
         },
     );
     details.flushEffects();
@@ -1191,6 +1190,7 @@ test("broker direct-entry deletion falls back to the account data-source list", 
         .find((node) => node.type === "DataSourceDetailsSection")
         .props.onDeleted();
     assert.deepEqual(paths, ["/dataSource/list"]);
+    assert.equal(refreshes, 1, "the home that used it is read again");
 });
 
 test("accepted broker deletion removes both tabs and offers navigation-only recovery", async () => {

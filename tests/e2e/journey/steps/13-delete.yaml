@@ -1,5 +1,43 @@
 appId: com.develite.senswave
 ---
+# The data source is connected and in use. Its operations stay, without a topic.
+- tapOn: "My profile"
+- tapOn: "Data sources"
+- tapOn: "E2E Broker"
+- extendedWaitUntil:
+    visible: "Data source status: Connected"
+    timeout: 20000
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element:
+        text: "Delete data source"
+        index: 1
+- tapOn:
+    text: "Delete data source"
+    index: 1
+- assertVisible: "Delete “E2E Broker”.*"
+- tapOn: "Delete"
+- extendedWaitUntil:
+    visible: "Add data source"
+    timeout: 30000
+- assertNotVisible: "E2E Broker"
+- tapOn: "Go back"
+- tapOn:
+    text: "E2E Device"
+    index: 0
+- tapOn: "Device settings"
+- tapOn: "Widgets"
+- scrollUntilVisible:
+    element: "E2E Level, operation, .*"
+    centerElement: true
+- tapOn: "E2E Level, operation, .*"
+- extendedWaitUntil:
+    visible: "This operation isn't linked to a topic, so it receives no data."
+    timeout: 20000
+- tapOn: "Go back"
+- tapOn: "Go back"
+- tapOn: "Go back"
+
 - tapOn: "Home settings"
 - scrollUntilVisible:
     element:
@@ -16,39 +54,3 @@ appId: com.develite.senswave
 - extendedWaitUntil:
     visible: "Set up your home"
     timeout: 20000
-- tapOn: "My profile"
-- tapOn: "Data sources"
-- tapOn: "E2E Broker"
-- extendedWaitUntil:
-    visible: "Data source status: Connected"
-    timeout: 20000
-# The backend does not delete a data source while its client runs.
-- tapOn: "Settings"
-- scrollUntilVisible:
-    element:
-        text: "Delete data source"
-        index: 1
-- tapOn:
-    text: "Delete data source"
-    index: 1
-- tapOn: "Delete"
-- scrollUntilVisible:
-    element: "Stop the broker client in Overview.*"
-- tapOn: "Overview"
-- tapOn: "Stop"
-- extendedWaitUntil:
-    visible: "Data source status: Disconnected"
-    timeout: 30000
-- tapOn: "Settings"
-- scrollUntilVisible:
-    element:
-        text: "Delete data source"
-        index: 1
-- tapOn:
-    text: "Delete data source"
-    index: 1
-- tapOn: "Delete"
-- extendedWaitUntil:
-    visible: "Add data source"
-    timeout: 30000
-- assertNotVisible: "E2E Broker"

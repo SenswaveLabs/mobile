@@ -1,4 +1,4 @@
-import { requestFailure } from "@/utils/requestFailure";
+import { commandFailure } from "@/utils/requestFailure";
 import { useEffect, useRef, useState } from "react";
 import { Device, useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
@@ -136,7 +136,7 @@ export const useDeviceTileAction = ({
                     value: next,
                 });
                 if (!result.isSuccess) {
-                    message = requestFailure(result, message);
+                    message = await commandFailure(result, message);
                     throw new Error("Device action failed");
                 }
                 const response: unknown = result.response ? await result.response.json() : null;

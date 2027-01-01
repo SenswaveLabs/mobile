@@ -367,6 +367,9 @@ test("device details route denies Display before its device read", () => {
             "@/contexts/domain/HomeProvider": {
                 useHomes: () => ({ loading: false, current: { isOwner: false, canManage: false } }),
             },
+            "@/contexts/custom/AutomationListProvider": {
+                useAutomationList: () => ({ automations: [] }),
+            },
             "@/contexts/custom/DeviceListProvider": {
                 useDeviceList: () => ({ devices: [], refresh: async () => {} }),
             },

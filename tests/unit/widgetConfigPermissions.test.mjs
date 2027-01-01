@@ -183,6 +183,9 @@ test("Display can view operation details without seeing deletion controls", asyn
                     AlertDialogTitle: "AlertDialogTitle",
                 },
                 "@/contexts/custom/DeviceProvider": { useDevice: () => ({ deviceId: "" }) },
+                "@/contexts/custom/AutomationListProvider": {
+                    useAutomationList: () => ({ automations: [] }),
+                },
                 "@/contexts/custom/DeviceListProvider": {
                     useDeviceList: () => ({
                         devices: [{ id: "device-a" }],

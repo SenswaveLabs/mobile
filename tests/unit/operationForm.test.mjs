@@ -699,3 +699,12 @@ test("edit mode explains an unfinished path segment and an invalid name, and loc
     pending.change("Name", "Changed");
     assert.equal(pending.field("Name").props.value, "Level");
 });
+
+test("an unlinked operation says that it has no topic until the user chooses one", () => {
+    const props = { initName: "Level", initTopic: "", initType: "Text", initConfiguration: {} };
+    assert.match(mountForm({ ...props, mode: "view" }).text(), /Not linked to a topic/);
+    const form = mountForm({ ...props, mode: "edit" });
+    assert.match(form.text(), /isn't linked to a topic, so it receives no data/);
+    form.chooseTopic("home/level");
+    assert.doesNotMatch(form.text(), /isn't linked to a topic/);
+});

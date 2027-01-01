@@ -16,6 +16,7 @@ test("Initialize runs once for each home or connection, not for each state chang
             "./HomeProvider": { useHomes: () => homes },
             "../custom/DeviceProvider": { useDevice: () => ({}) },
             "../custom/DeviceListProvider": { useDeviceList: () => ({}) },
+            "../custom/AutomationListProvider": { useAutomationList: () => ({}) },
         },
     });
     const update = (current) => {

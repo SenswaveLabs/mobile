@@ -105,6 +105,22 @@ test("a command without the right explains it instead of the general failure", a
     assert.deepEqual(failures, [expected]);
 });
 
+test("a command to an operation without a topic says what to do", async () => {
+    const mounted = mountAction({
+        results: [
+            Promise.resolve({
+                isSuccess: false,
+                statusCode: 409,
+                response: { json: async () => ({ errors: [{ code: "OperationNotLinked" }] }) },
+            }),
+        ],
+    });
+    mounted.focus();
+    assert.equal(await mounted.action().send(true), false);
+    mounted.component.render();
+    assert.match(mounted.action().error, /isn't linked to a topic/);
+});
+
 test("blur and widget identity changes suppress stale command results", async () => {
     let resolve;
     const mounted = mountAction({

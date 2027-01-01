@@ -184,6 +184,8 @@ const BrokerSubscriptions: FC<BrokerSubscriptionsProps> = ({ id }) => {
         if (subscriptionId) void removeSubscription(subscriptionId);
     };
 
+    const pendingTopic = subscriptions.find((item) => item.id === pendingDeleteId)?.topic ?? "";
+
     const cancelRemove = () => {
         if (!removing) setPendingDeleteId(null);
     };
@@ -310,8 +312,8 @@ const BrokerSubscriptions: FC<BrokerSubscriptionsProps> = ({ id }) => {
             </ContentSection>
             <ConfirmDialog
                 visible={pendingDeleteId !== null}
-                title="Remove subscription"
-                content="Broker will stop listening to this topic. This action cannot be undone."
+                title="Remove subscription?"
+                content={`Operations that use “${pendingTopic}” stop receiving data, but keep their history and widgets. This action cannot be undone.`}
                 confirmLabel="Remove"
                 onConfirm={confirmRemove}
                 onCancel={cancelRemove}

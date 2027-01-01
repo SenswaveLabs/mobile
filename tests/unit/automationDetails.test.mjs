@@ -1285,3 +1285,25 @@ test("a rejected rename explains a name that already exists in the home", async 
         "An automation with this name already exists in this home.",
     );
 });
+
+test("details explain why an automation needs a review and what is missing", async () => {
+    const review = {
+        requiresReview: true,
+        type: "OperationDeleted",
+        description: "Deleted operations: Motion.",
+    };
+    const notice = async (overrides, home) => {
+        const route = mountDetails({
+            get: getRules({ isEnabled: false, review, ...overrides }),
+            ...(home && { home: { current: { id: "home-1", ...home } } }),
+        });
+        await route.load();
+        return JSON.stringify(route.form().props.notice) ?? "";
+    };
+    assert.match(await notice({}), /Deleted operations: Motion\. Check its triggers/);
+    const withoutTrigger = await notice({ triggers: [] });
+    assert.match(withoutTrigger, /Add a trigger, then enable it\./);
+    assert.doesNotMatch(withoutTrigger, /so it never runs/, "one alert covers both");
+    assert.doesNotMatch(await notice({}, { isOwner: false, canManage: false }), /enable it/);
+    assert.equal(await notice({ isEnabled: true }), "");
+});

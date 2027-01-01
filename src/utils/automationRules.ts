@@ -1,8 +1,10 @@
 import type {
     AutomationConditionDto,
     AutomationConditionInput,
+    AutomationDto,
     AutomationResultDto,
     AutomationResultInput,
+    AutomationReview,
     AutomationRunLimits,
     AutomationTriggerDto,
     AutomationValue,
@@ -113,6 +115,53 @@ export const isRunLimits = (value: unknown): value is AutomationRunLimits | unde
 export const isHomeRunLimits = (value: unknown): value is HomeRunLimits | undefined =>
     value === undefined ||
     (isRecord(value) && isCount(value.runsToday) && isCount(value.runsPerDay));
+
+export const isReview = (value: unknown): value is AutomationReview | undefined =>
+    value === undefined ||
+    (isRecord(value) &&
+        typeof value.requiresReview === "boolean" &&
+        typeof value.type === "string" &&
+        typeof value.description === "string");
+
+/** Enabling an automation clears its review, so an enabled one never needs it. */
+export const needsReview = (automation: { isEnabled: boolean; review?: AutomationReview }) =>
+    !automation.isEnabled && automation.review?.requiresReview === true;
+
+export const reviewReason = (review: AutomationReview): string =>
+    review.type === "OperationDeleted"
+        ? `Operations that this automation used were deleted, so it was disabled. ${review.description}`
+        : "Something that this automation used has changed, so it was disabled.";
+
+const NAMED_AUTOMATIONS = 5;
+
+/**
+ * Names the automations that deleting these operations disables. Without the operations it
+ * only says what happens to automations that use them.
+ */
+export const reviewWarning = (automations: AutomationDto[], operationIds?: string[]): string => {
+    if (!operationIds) return "Automations that use it will be disabled and need a review.";
+    const names = automations
+        .filter(({ triggers = [], conditions = [], results = [] }) =>
+            [...triggers, ...conditions, ...results].some(({ operationId }) =>
+                operationIds.includes(operationId),
+            ),
+        )
+        .map(({ name }) => `“${name}”`);
+    if (!names.length) return "No automation uses it.";
+    const more = names.length - NAMED_AUTOMATIONS;
+    const list =
+        names.slice(0, NAMED_AUTOMATIONS).join(", ") + (more > 0 ? ` and ${more} more` : "");
+    return names.length === 1
+        ? `The automation ${list} will be disabled and needs a review.`
+        : `These automations will be disabled and need a review: ${list}.`;
+};
+
+/** What is left to do before a reviewed automation can be enabled. */
+export const reviewStep = (triggers: number, results: number): string => {
+    if (triggers && results) return "Check its triggers, conditions and results, then enable it.";
+    const missing = [!triggers && "a trigger", !results && "a result"].filter(Boolean);
+    return `Add ${missing.join(" and ")}, then enable it.`;
+};
 
 export const formatOperationValue = (value: unknown): string =>
     value === true ? "True" : value === false ? "False" : String(value);
@@ -255,6 +304,7 @@ const errorMessages: Record<string, string> = {
     // The same text as in requestFailure.ts; Node loads this file directly in tests, without imports.
     AccessDenied: "You don't have permission to do this. Ask the home owner for access.",
     NameAlreadyExists: "An automation with this name already exists in this home.",
+    AutomationIncomplete: "Add a trigger and a result before you enable this automation.",
     AutomationsLimitReached:
         "This home has reached its automation limit. Delete an automation to add another.",
     DuplicateTrigger: "This automation already has a trigger on this operation.",
