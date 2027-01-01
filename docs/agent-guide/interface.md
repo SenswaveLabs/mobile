@@ -225,7 +225,7 @@ return recovery is scrollable and cannot repeat POST or list refresh.
 - Automation, operation, widget, dashboard, room and data source details render `ResourceHeader`: the
   stack header title is the resource name and the subtitle is "<Kind> · <context>"
   ("Automation · Enabled|Disabled", "Operation · <type> · <device>",
-  "Widget · <type> · <operation>", "Dashboard · <device>", "Room · <home>",
+  "Widget · <type> · <operation>" with "· Disabled" when it is off, "Dashboard · <device>", "Room · <home>",
   "Data source"). Header options persist, so recovery after a loaded resource must
   render the kind-only `ResourceHeader`. While loading and in
   recovery the layout's kind-only header ("Automation", "Operation", "Widget",
@@ -299,8 +299,12 @@ return recovery is scrollable and cannot repeat POST or list refresh.
   type is available.
   Read failures offer Retry. Display cannot mount configuration routes or their
   reads; retained mutations recheck current permission and routed identity.
-- Widget details remain read-only. Show configuration and Enabled/Disabled status,
-  then a separate Delete widget section with a native Reusables confirmation.
+- Widget details edit the name and the configuration with the fields of creation.
+  Operation and type are text in a separate section under Save, because they are fixed. Save
+  changes stays disabled until something changes; "Widget saved." and other failures
+  appear above it, and a name that the API refuses appears at the Name field. Failed
+  saves keep the draft. The header and the delete confirmation show the saved name.
+  A separate Delete widget section has a native Reusables confirmation.
   Cancel and Android Back send no request; failed deletion stays inline and an
   accepted deletion cannot repeat during return recovery. Definition deletion and
   dashboard-only unlink remain distinct operations.
@@ -310,7 +314,7 @@ return recovery is scrollable and cannot repeat POST or list refresh.
   uses 2–10 unique, valid operation options with inline errors. Its option form
   uses a keyboard-aware scroll, a bottom-aligned Add option action and the brand
   icon bottom sheet restricted to the historical 15 Radio icons. Keep saved keys
-  unchanged and read-only details free of configuration writes.
+  unchanged. Opening a saved widget never writes a default into its configuration.
 - Button/HexColor configuration and live Color widgets use a compact swatch/HEX
   trigger and the same themed bottom-sheet color editor. Keep HEX input, preview,
   the installed rectangular color panel/hue control and Cancel/Confirm reachable.

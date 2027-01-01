@@ -28,8 +28,8 @@ test("numeric widget fields keep the visible draft stable while pending or read-
     assert.deepEqual(changes, [2]);
 });
 
-function mountForm(file, { operation, configuration = {}, props = {} } = {}) {
-    let widget = { name: "Test widget", configuration };
+function mountForm(file, { operation, configuration = {}, props = {}, id } = {}) {
+    let widget = { id, name: "Test widget", configuration };
     let additionalValidation = null;
     let isValid = false;
     const writes = [];
@@ -246,24 +246,33 @@ test("Button text validates new draft before render and clears corrected feedbac
     assert.equal(form.field("Value to send").props.error, "");
 });
 
-test("Type fields block disabled/read-only handlers and release their validator", () => {
+test("Type fields block disabled handlers and release their validator", () => {
     for (const file of ["ButtonForm", "DisplayForms", "SliderForm"]) {
         const operation = {
             type: file === "ButtonForm" ? "Text" : "Number",
             configuration: { min: 0, max: 10 },
         };
         const configuration = { value: "hello", unit: "°C", step: 1 };
-        for (const props of [{ disabled: true }, { edit: true }]) {
-            const form = mountForm(file, { operation, configuration, props });
-            const input = form
-                .elements()
-                .find((node) => node.type === "Input" || node.type === "InputNumber");
-            const before = form.writes.length;
-            (input.props.onChange ?? input.props.setValue)(file === "SliderForm" ? 2 : "changed");
-            assert.equal(form.writes.length, before, `${file} ${JSON.stringify(props)}`);
-            form.unmount();
-            assert.equal(form.validator(), null, `${file} cleans up validation`);
-        }
+        const form = mountForm(file, { operation, configuration, props: { disabled: true } });
+        const input = form
+            .elements()
+            .find((node) => node.type === "Input" || node.type === "InputNumber");
+        const before = form.writes.length;
+        (input.props.onChange ?? input.props.setValue)(file === "SliderForm" ? 2 : "changed");
+        assert.equal(form.writes.length, before, file);
+        form.unmount();
+        assert.equal(form.validator(), null, `${file} cleans up validation`);
+    }
+});
+
+test("opening a saved widget writes no default, so it stays unchanged until the user edits it", () => {
+    for (const [file, type] of [
+        ["ButtonForm", "Boolean"],
+        ["DisplayForms", "Number"],
+    ]) {
+        const operation = { type, configuration: {} };
+        assert.equal(mountForm(file, { operation, id: "widget-a" }).writes.length, 0, file);
+        assert.equal(mountForm(file, { operation }).writes.length, 1, `${file} creation`);
     }
 });
 

@@ -17,7 +17,6 @@ interface Props {
     onAddOption: (option: RadioOption) => void;
     currentRadioOptions: RadioOption[];
     onClose: () => void;
-    edit?: boolean;
     disabled?: boolean;
 }
 
@@ -43,7 +42,6 @@ const RadioOptionFormModal: FC<Props> = ({
     onAddOption,
     currentRadioOptions,
     onClose,
-    edit = false,
     disabled = false,
 }) => {
     const widgetDetails = useWidgetDetails();
@@ -62,8 +60,8 @@ const RadioOptionFormModal: FC<Props> = ({
     const draftRef = useRef(draft);
     const [errors, setErrors] = useState({ displayName: "", optionName: "", icon: "" });
     const acceptedRef = useRef(false);
-    const lockedRef = useRef(edit || disabled);
-    lockedRef.current = edit || disabled;
+    const lockedRef = useRef(disabled);
+    lockedRef.current = disabled;
     const currentOptionsRef = useRef(currentRadioOptions);
     currentOptionsRef.current = currentRadioOptions;
 
@@ -109,7 +107,7 @@ const RadioOptionFormModal: FC<Props> = ({
                     <BottomSheetSelect
                         title="Operation option"
                         value={draft.optionName || "No options available"}
-                        disabled={edit || disabled || availableOptions.length === 0}
+                        disabled={disabled || availableOptions.length === 0}
                         options={availableOptions.map((option) => ({
                             label: option.name,
                             selected: draft.optionName === option.name,
@@ -136,7 +134,6 @@ const RadioOptionFormModal: FC<Props> = ({
                     error={errors.displayName}
                     title="Display name"
                     placeholder="For example, On"
-                    editable={!edit}
                     accessibilityState={{ busy: disabled }}
                     returnKeyType="done"
                     onSubmitEditing={addOption}
@@ -147,7 +144,7 @@ const RadioOptionFormModal: FC<Props> = ({
                         onIconSelected={(value) => changeDraft("icon", value)}
                         iconList={DefaultIcons}
                         defaultIcon={draft.icon}
-                        disabled={edit || disabled}
+                        disabled={disabled}
                     />
                     {!!errors.icon && (
                         <Text
@@ -163,9 +160,7 @@ const RadioOptionFormModal: FC<Props> = ({
                     name="Add option"
                     loading={false}
                     type="auth"
-                    disabled={
-                        edit || disabled || acceptedRef.current || availableOptions.length === 0
-                    }
+                    disabled={disabled || acceptedRef.current || availableOptions.length === 0}
                     onPress={addOption}
                 />
             </View>

@@ -289,6 +289,12 @@ operation ID and valid entries, and drops types without a creation form, such as
 blocks creation with local Retry. "Available" means only that the type fits, so the
 POST can still fail. Widget details do not read this endpoint.
 
+`PATCH v1/devices/widgets/{widgetId}` takes `name`, `enabled` and `configuration`, all optional,
+and answers 204. `configuration` replaces the stored one, so the app always sends it complete, and
+only when it changed. The type and the operation cannot change. Errors: 400 for refused values, for
+example a name with one of `:`, `;`, `'`, `"` or a backtick, and 409 `WidgetNameAlreadyUsed` when
+another widget of the operation has the name.
+
 `WidgetList` reads `GET v2/devices/widgets/display` page by page, at most 100 widgets each. Every
 page also has `operations`, all operations of the device, so an operation without widgets keeps
 its section and its Add widget action.

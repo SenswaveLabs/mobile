@@ -9,7 +9,7 @@ appId: com.develite.senswave
     text: "Create operation"
     below: "Data mapping, .*"
 - extendedWaitUntil:
-    visible: "Add a widget to an operation, or open a widget to view its configuration."
+    visible: "Open a widget to change it, or add one to an operation."
     timeout: 20000
 # The list is sorted by name, so the new operation may be below or above the visible part.
 - scrollUntilVisible:

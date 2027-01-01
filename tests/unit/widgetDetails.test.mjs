@@ -217,6 +217,31 @@ test("base widget validation trims names, rejects incompatible types and clears 
     assert.equal(context().toAddDto().name, "Brightness");
 });
 
+test("a saved widget sends only its changes, with the complete configuration", async () => {
+    const saved = { ...widget, configuration: { step: 1, extra: "kept" } };
+    const { context } = mountProvider(async (path) =>
+        response(path.includes("widgets/") ? saved : operation),
+    );
+    const update = () => JSON.parse(JSON.stringify(context().toUpdateDto()));
+    await context().initializeForDisplay("widget-a");
+    assert.deepEqual(update(), {});
+    assert.equal(context().validateDto(true), true, "the fixed type needs no type list");
+
+    context().setWidget({ ...context().widget, name: " Ceiling " });
+    assert.deepEqual(update(), { name: "Ceiling" });
+    context().setWidget({
+        ...context().widget,
+        configuration: { ...context().widget.configuration, step: 5 },
+    });
+    assert.deepEqual(update(), { name: "Ceiling", configuration: { step: 5, extra: "kept" } });
+    assert.equal(context().savedWidget.name, "Brightness");
+
+    context().acceptUpdate(context().toUpdateDto());
+    assert.deepEqual(update(), {});
+    assert.equal(context().widget.name, "Ceiling");
+    assert.equal(context().savedWidget.name, "Ceiling");
+});
+
 const dialogHosts = Object.fromEntries(
     [
         "AlertDialog",
@@ -235,8 +260,14 @@ function mountDetails({
     result = { isSuccess: true },
     failNavigation = false,
     routeDeviceId = "device-a",
+    patchResult = { isSuccess: true },
+    update = { name: "Ceiling" },
+    boundDeviceId = "device-b",
 } = {}) {
     const deletes = [];
+    const patches = [];
+    const accepted = [];
+    const refreshes = [];
     const navigation = [];
     let canManage = true;
     let focus;
@@ -263,17 +294,29 @@ function mountDetails({
                 useWidgetDetails: () => ({
                     loading: false,
                     loadError: "",
-                    widget,
+                    widget: { ...widget, name: "Draft name" },
+                    savedWidget: widget,
                     operation,
+                    toUpdateDto: () => update,
+                    acceptUpdate: (value) => accepted.push(value),
                     initializeForDisplay: async () => {},
                 }),
             },
             "@/contexts/domain/HomeProvider": {
                 useHomes: () => ({ loading: false, current: { isOwner: canManage } }),
             },
-            "@/contexts/custom/DeviceProvider": { useDevice: () => ({ deviceId: "device-b" }) },
+            "@/contexts/custom/DeviceProvider": {
+                useDevice: () => ({
+                    deviceId: boundDeviceId,
+                    refresh: async (...args) => refreshes.push(args),
+                }),
+            },
             "@/contexts/HttpClientProvider": {
                 useHttpClient: () => ({
+                    patch: async (...args) => {
+                        patches.push(args);
+                        return await patchResult;
+                    },
                     delete: async (path) => {
                         deletes.push(path);
                         return await result;
@@ -292,6 +335,10 @@ function mountDetails({
     return {
         component,
         deletes,
+        patches,
+        accepted,
+        refreshes,
+        form: () => component.elements().find((node) => node.type === "WidgetForm"),
         navigation,
         buttons,
         modal,
@@ -345,4 +392,116 @@ test("failed widget deletion stays inline and retained confirmation checks curre
     const wrongDevice = mountDetails({ routeDeviceId: "device-other" });
     assert.equal(wrongDevice.buttons().length, 0);
     assert.match(wrongDevice.component.text(), /selected device/);
+});
+
+test("saving a widget sends one PATCH, accepts it and refreshes the dashboards", async () => {
+    let release;
+    const details = mountDetails({
+        patchResult: new Promise((resolve) => (release = resolve)),
+        boundDeviceId: "device-a",
+    });
+    const save = details.form().props.onSubmit;
+    const first = save();
+    await save();
+    details.component.render();
+    assert.equal(details.form().props.pending, true);
+    await details.buttons()[0].props.onPress();
+    assert.deepEqual(details.deletes, [], "a pending save blocks deletion");
+    release({ isSuccess: true });
+    assert.equal(await first, undefined);
+    details.component.render();
+    assert.deepEqual(details.patches, [["v1/devices/widgets/widget-a", { name: "Ceiling" }]]);
+    assert.deepEqual(details.accepted, [{ name: "Ceiling" }]);
+    assert.deepEqual(details.refreshes, [[false]]);
+    assert.match(JSON.stringify(details.form().props.feedback), /Widget saved\./);
+    assert.deepEqual(details.navigation, []);
+});
+
+test("a refused save keeps the draft and explains the reason", async () => {
+    const failure = (statusCode, code) => ({
+        isSuccess: false,
+        statusCode,
+        response: { json: async () => ({ errors: [{ code }] }) },
+    });
+    for (const [patchResult, message] of [
+        [failure(400, "ValidationFailed"), /These values can't be saved/],
+        [failure(403, "Forbidden"), /don't have permission/],
+        [failure(409, "FailedToUpdateWidget"), /Couldn't save this widget/],
+        [Promise.reject(new Error("offline")), /Couldn't save this widget/],
+    ]) {
+        const details = mountDetails({ patchResult });
+        assert.equal(await details.form().props.onSubmit(), undefined);
+        details.component.render();
+        assert.match(JSON.stringify(details.form().props.feedback), message);
+        assert.deepEqual(details.accepted, []);
+        assert.equal(details.form().props.pending, false);
+    }
+    const duplicate = mountDetails({ patchResult: failure(409, "WidgetNameAlreadyUsed") });
+    assert.match(await duplicate.form().props.onSubmit(), /has this name/);
+    duplicate.component.render();
+    assert.equal(duplicate.form().props.feedback, undefined, "the name field shows this error");
+});
+
+test("the delete confirmation names the saved widget, not the draft", () => {
+    const text = mountDetails().component.text();
+    assert.match(text, /Brightness/);
+    assert.doesNotMatch(text, /Draft name/);
+});
+
+test("the edit form saves only changes and shows a refused name at its field", async () => {
+    const draft = { current: { ...widget, type: "Switch", configuration: {} } };
+    let submits = 0;
+    const form = mountNativeComponent("src/components/device/widgets/WidgetForm.tsx", {
+        props: {
+            edit: true,
+            onSubmit: async () => {
+                submits++;
+                return "Another widget of this operation has this name.";
+            },
+        },
+        modules: {
+            "@/components/common/BottomSheetSelect": "BottomSheetSelect",
+            "@/components/common/FormSection": "FormSection",
+            ...Object.fromEntries(
+                ["ButtonForm", "DisplayForms", "SliderForm", "SwitchForm", "ColorForm"].map(
+                    (name) => [`./forms/${name}`, name],
+                ),
+            ),
+            "./forms/Radio/RadioForm": "RadioForm",
+            "@/contexts/custom/WidgetDetailsProvider": {
+                useWidgetDetails: () => ({
+                    widget: draft.current,
+                    operation,
+                    errors: { nameError: "" },
+                    setWidget: (value) => (draft.current = value),
+                    validateDto: () => true,
+                    toAddDto: () => draft.current,
+                    toUpdateDto: () =>
+                        draft.current.name === widget.name ? {} : { name: draft.current.name },
+                }),
+            },
+        },
+    });
+    const name = () => form.elements().find((node) => node.type === "Input");
+    const save = () => form.elements().find((node) => node.props?.name === "Save changes");
+    assert.equal(save().props.disabled, true);
+    await save().props.onPress();
+    assert.equal(submits, 0);
+    assert.equal(
+        form.elements().some((node) => node.type === "BottomSheetSelect"),
+        false,
+        "the type of a saved widget is text",
+    );
+
+    name().props.setValue("Lamp");
+    form.render();
+    assert.equal(save().props.disabled, false);
+    await save().props.onPress();
+    form.render();
+    assert.equal(submits, 1);
+    assert.match(name().props.error, /has this name/);
+    assert.deepEqual(form.focused, ["Name"]);
+    name().props.setValue("Lamp 2");
+    form.render();
+    assert.equal(name().props.error, "");
 });

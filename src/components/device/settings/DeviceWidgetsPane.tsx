@@ -22,7 +22,7 @@ const DeviceWidgetsPane: FC<DeviceWidgetsPaneProps> = ({ deviceId, canManage, lo
             <View style={styles.header}>
                 <ContentSection
                     title="Widgets & operations"
-                    helper="Add a widget to an operation, or open a widget to view its configuration."
+                    helper="Open a widget to change it, or add one to an operation."
                     headerAction={
                         <SectionHeaderAction
                             label="Add operation"

@@ -179,8 +179,9 @@ checks, including their native keyboard and large-text limits.
   checks; native fixtures and real API verification are recorded separately.
 - Widget polish is included in `pnpm test:device-details`: `widgetTypeForms`,
   `widgetFormValidation`, `widgetCreate` and `widgetDetails` execute type-specific
-  value/step/unit/option validation, read-only and pending guards, stale read
-  rejection, trimmed names, inline creation/deletion recovery, synchronous locks,
+  value/step/unit/option validation, pending guards, stale read rejection, trimmed
+  names, PATCH with only the changed fields and the complete configuration, refused
+  names and values, inline creation/save/deletion recovery, synchronous locks,
   accepted-once return and Cancel/Back handlers. Widget action checks also cover
   discarded Color drafts, Radio scroll/selection and retained pending labels.
   These remain handler adapters; check native keyboard reachability, 48 dp targets,
