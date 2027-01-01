@@ -94,6 +94,7 @@ function mountDetails(overrides = {}) {
         operation: operation(),
         getDeviceList: undefined,
         getOperation: async () => success(state.operation),
+        patch: async () => ({ isSuccess: true }),
         delete: async () => ({ isSuccess: true }),
         refreshDevices: async () => true,
         refreshDevice: async () => true,
@@ -104,7 +105,14 @@ function mountDetails(overrides = {}) {
         },
         ...overrides,
     };
-    const requests = { get: [], delete: [], refresh: [], refreshDevice: [] };
+    const requests = {
+        get: [],
+        patch: [],
+        delete: [],
+        refresh: [],
+        refreshDevice: [],
+        refreshDashboards: [],
+    };
     const deviceList = {
         get devices() {
             return state.devices;
@@ -139,6 +147,7 @@ function mountDetails(overrides = {}) {
                     View: "View",
                     ScrollView: "ScrollView",
                     Modal: "Modal",
+                    AccessibilityInfo: { announceForAccessibility() {} },
                 },
                 "@rn-primitives/portal": { PortalHost: "PortalHost" },
                 "@/components/common/Button": "Button",
@@ -158,6 +167,12 @@ function mountDetails(overrides = {}) {
                     AlertDialogHeader: "AlertDialogHeader",
                     AlertDialogTitle: "AlertDialogTitle",
                 },
+                "@/contexts/custom/DeviceProvider": {
+                    useDevice: () => ({
+                        deviceId: state.boundDeviceId,
+                        refresh: async (...args) => requests.refreshDashboards.push(args),
+                    }),
+                },
                 "@/contexts/custom/DeviceListProvider": {
                     useDeviceList: () => state.getDeviceList?.() ?? deviceList,
                 },
@@ -169,6 +184,10 @@ function mountDetails(overrides = {}) {
                             if (path.startsWith("v1/devices/operations/display?"))
                                 return success({ items: state.operations });
                             return state.getOperation(path);
+                        },
+                        patch: async (...args) => {
+                            requests.patch.push(JSON.parse(JSON.stringify(args)));
+                            return state.patch(...args);
                         },
                         delete: async (path) => {
                             requests.delete.push(path);
@@ -760,4 +779,108 @@ test("legacy operation list replaces to widgets and forwards only a valid device
     assert.deepEqual(JSON.parse(JSON.stringify(replacements[1])), {
         pathname: "/device/widget/list",
     });
+});
+
+const failure = (statusCode, code) => ({
+    isSuccess: false,
+    statusCode,
+    response: { json: async () => ({ errors: [{ code }] }) },
+});
+const feedback = (mounted) => JSON.stringify(mounted.form().props.feedback);
+
+test("only a manager of this device's operation can edit it", async () => {
+    const cases = [
+        ["owner", {}, "edit"],
+        ["manager", { home: { current: { id: "home-a", canManage: true } } }, "edit"],
+        ["display", { home: { current: { id: "home-a" } } }, "view"],
+        ["operation of another device", { operations: [operationListItem("other")] }, "view"],
+        ["device of another home", { devices: [{ id: "device-b" }] }, "view"],
+        ["link without a device", { params: { operationId: "operation-a" } }, "view"],
+    ];
+    for (const [label, overrides, mode] of cases) {
+        const mounted = mountDetails(overrides);
+        await mounted.ready();
+        assert.equal(mounted.form().props.mode, mode, label);
+    }
+});
+
+test("an open edit form survives a repeated catalog read", async () => {
+    const mounted = mountDetails();
+    await mounted.ready();
+    const pending = deferred();
+    mounted.state.getOperation = () => pending.promise;
+    mounted.blur();
+    mounted.focus();
+    mounted.route.render();
+    assert.equal(mounted.form().props.mode, "edit");
+});
+
+test("saving an operation sends one PATCH, updates the details and refreshes the device", async () => {
+    const pending = deferred();
+    const mounted = mountDetails({ patch: () => pending.promise, boundDeviceId: "device-a" });
+    await mounted.ready();
+    const save = mounted.form().props.onSubmit;
+    const changes = { name: "Lamp", dataPointId: "point", isJson: true, jsonNames: ["state"] };
+    const first = save(changes, "home/lamp");
+    await save(changes, "home/lamp");
+    mounted.route.render();
+    assert.equal(mounted.form().props.pending, true);
+    assert.equal(mounted.button("Delete operation").props.disabled, true);
+    pending.resolve({ isSuccess: true });
+    await first;
+    await mounted.settle();
+    assert.deepEqual(mounted.requests.patch, [["v1/devices/operations/operation-a", changes]]);
+    const { initName, initTopic, initConfiguration, pending: busy } = mounted.form().props;
+    assert.deepEqual(JSON.parse(JSON.stringify([initName, initTopic, initConfiguration, busy])), [
+        "Lamp",
+        "home/lamp",
+        { isJson: true, jsonNames: ["state"] },
+        false,
+    ]);
+    assert.match(feedback(mounted), /Operation saved\./);
+    assert.deepEqual(mounted.requests.refreshDevice, ["device-a"]);
+    assert.deepEqual(mounted.requests.refreshDashboards, [[false]]);
+    mounted.form().props.onChange();
+    mounted.route.render();
+    assert.equal(mounted.form().props.feedback, undefined);
+});
+
+test("a read that started before a save cannot restore the old values", async () => {
+    const mounted = mountDetails();
+    await mounted.ready();
+    const late = deferred();
+    mounted.state.getOperation = () => late.promise;
+    mounted.blur();
+    mounted.focus();
+    await mounted.settle();
+    await mounted.form().props.onSubmit({ name: "Lamp" });
+    late.resolve(success(operation()));
+    await mounted.settle();
+    assert.equal(mounted.form().props.initName, "Lamp");
+});
+
+test("a failed save keeps the saved values and names the reason", async () => {
+    for (const [result, message] of [
+        [failure(409, "DataSourceReferenceAlreadyInUse"), /Another device now uses this topic/],
+        [failure(404, "DataSourceReferenceNotFound"), /topic no longer exists/],
+        [failure(404, "BrokerNotFound"), /no data source/],
+        [failure(400, "OperationValidationFailed"), /Check the JSON path/],
+        [failure(403, "Forbidden"), /don't have permission/],
+        [failure(500, "TransactionError"), /Couldn't save this operation/],
+        [undefined, /Couldn't save this operation/],
+    ]) {
+        const mounted = mountDetails({
+            patch: async () => {
+                if (!result) throw new Error("offline");
+                return result;
+            },
+        });
+        await mounted.ready();
+        await mounted.form().props.onSubmit({ name: "Lamp" });
+        mounted.route.render();
+        assert.match(feedback(mounted), message);
+        assert.equal(mounted.form().props.initName, "Living room light");
+        assert.equal(mounted.form().props.pending, false);
+        assert.deepEqual(mounted.requests.refreshDevice, []);
+    }
 });

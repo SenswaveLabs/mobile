@@ -279,6 +279,12 @@ still takes the `topic` and reuses its data point. It answers 409 with `TopicUse
 or `DataSourceReferenceAlreadyInUse` when another device has the topic, and with
 `OperationsLimitReached`.
 
+`PATCH v1/devices/operations/{operationId}` takes `name`, `dataPointId`, `isJson`, `jsonNames` and
+`saveOnUserAction`, all optional, and answers 204. Send only changed fields. The data point must
+already exist; `isJson: false` also removes the JSON path. The type and settings such as range and
+options cannot change. Errors: 400 `OperationValidationFailed`, 404 `DataSourceReferenceNotFound`
+or `BrokerNotFound`, and 409 `DataSourceReferenceAlreadyInUse`.
+
 Widget creation reads `GET v1/devices/widgets/types?operationId={operationId}`
 together with the operation. The response is `{ operationId, available: [{ type }],
 unavailable: [{ type, unavailabilityReasons: [{ code, description }] }] }`. The

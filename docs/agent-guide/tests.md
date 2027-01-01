@@ -75,7 +75,7 @@ order in one session, because each needs the data of the steps before it:
 | `03-subscription` | adds a topic subscription |
 | `04-assign-broker` | links the data source to the home |
 | `05-device` | creates a device in the room |
-| `06-operations` | creates Boolean, Integer and Number operations, each with a new topic from the topic sheet |
+| `06-operations` | creates Boolean, Integer and Number operations, each with a new topic from the topic sheet; gives one of them another name, topic and a JSON path |
 | `07-dashboard` | creates a dashboard |
 | `08-widget` | shows and hides the unavailable widget types, creates a switch widget and places it on the dashboard |
 | `09-widget-command` | turns the widget on |

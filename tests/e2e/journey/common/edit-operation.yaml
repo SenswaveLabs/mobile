@@ -1,0 +1,57 @@
+# Renames the operation NAME to NEW_NAME, gives it the new topic TOPIC and reads its value from JSON.
+# TOPIC is relative to this run. Starts and ends on the open Widgets tab.
+appId: com.develite.senswave
+---
+- tapOn: "${NAME}, operation, .*"
+- extendedWaitUntil:
+    visible: "Topic, .*"
+    timeout: 20000
+# Nothing has changed yet, so there is nothing to save.
+- scrollUntilVisible:
+    element: "Save changes"
+- assertVisible:
+    text: "Save changes"
+    enabled: false
+- scrollUntilVisible:
+    element: "Topic, .*"
+    direction: UP
+- tapOn: "Name"
+- eraseText
+- inputText: ${NEW_NAME}
+- runFlow: create-topic.yaml
+- tapOn: "Data mapping, .*"
+- tapOn: "JSON"
+# JSON without a path cannot be saved.
+- scrollUntilVisible:
+    element: "Save changes"
+- tapOn: "Save changes"
+- scrollUntilVisible:
+    element: "Add 1–5 valid JSON path segments."
+    direction: UP
+- tapOn: "New segment"
+- inputText: "state"
+# The keyboard may cover "Add segment"; its Enter key does the same.
+- pressKey: Enter
+- assertVisible: "Segment 1"
+- scrollUntilVisible:
+    element: "Save changes"
+- tapOn: "Save changes"
+- extendedWaitUntil:
+    visible: "Operation saved."
+    timeout: 20000
+- tapOn: "Go back"
+- extendedWaitUntil:
+    visible: "Add operation"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Add widget to ${NEW_NAME}"
+# The saved values come from the backend after the screen opens again.
+- tapOn: "${NEW_NAME}, operation, .*"
+- extendedWaitUntil:
+    visible: "Topic, e2e/${MAESTRO_RUN_ID}/${TOPIC}"
+    timeout: 20000
+- assertVisible: "Data mapping, JSON"
+- tapOn: "Go back"
+- extendedWaitUntil:
+    visible: "Add operation"
+    timeout: 20000

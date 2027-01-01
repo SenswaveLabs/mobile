@@ -190,7 +190,6 @@ const Add: FC = () => {
         <View style={[styles.screen, { backgroundColor: colors.background }]}>
             <OperationForm
                 key={identity}
-                edit={false}
                 onSubmit={addClicked}
                 deviceId={deviceId}
                 pending={loading}
