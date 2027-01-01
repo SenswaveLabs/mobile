@@ -6,12 +6,12 @@ import BottomSheetSelect from "@/components/common/BottomSheetSelect";
 import Button from "@/components/common/Button";
 import SectionHeaderAction from "@/components/common/SectionHeaderAction";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { OperationListDto } from "@/contexts/custom/DeviceListProvider";
 import { OperationType } from "@/types/DeviceTypes";
 import { ListResponse } from "@/utils/httpClient";
 import { useTheme } from "@/contexts/ThemeProvider";
+import { useDevicePermissions } from "@/hooks/useDevicePermissions";
 
 interface OperationSelectorProps {
     deviceId: string;
@@ -44,10 +44,9 @@ function OperationSelector({
     disabled = false,
 }: OperationSelectorProps) {
     const router = useRouter();
-    const homes = useHomes();
     const httpClient = useHttpClient();
     const { colors } = useTheme().current;
-    const canManage = homes.current?.isOwner === true || homes.current?.canManage === true;
+    const canManage = useDevicePermissions(deviceId).manages;
     const filterKey = filterTypes.join("|");
     const identity = `${deviceId}\u0000${filterKey}`;
     const [retryCount, setRetryCount] = useState(0);

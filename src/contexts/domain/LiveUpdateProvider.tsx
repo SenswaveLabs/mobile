@@ -96,6 +96,8 @@ export const LiveUpdateProvider = ({ children }: any) => {
                     deviceList.refreshDevice(data.deviceId);
                 } else if (updateType === "automationRequiresReview") {
                     void automationList.refresh(data.homeId);
+                } else if (updateType === "devicePermissionsUpdate") {
+                    void deviceList.refresh();
                 } else {
                     console.info(`[Live Update] Unknown update type: ${updateType}`);
                 }

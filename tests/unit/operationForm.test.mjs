@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { mountNativeComponent } from "./nativeComponentHarness.mjs";
 
-function mountForm(overrides = {}) {
+function mountForm({ home = { isOwner: true }, ...overrides } = {}) {
     const writes = [];
     let options = overrides.options ?? [];
     const ref = { current: null };
@@ -29,6 +29,7 @@ function mountForm(overrides = {}) {
                     },
                 }),
             },
+            "@/contexts/domain/HomeProvider": { useHomes: () => ({ current: home }) },
             "@/components/common/BottomSheetSelect": "BottomSheetSelect",
             "@/components/common/FormSection": "FormSection",
             "@/components/common/Input": "Input",
@@ -707,4 +708,30 @@ test("an unlinked operation says that it has no topic until the user chooses one
     assert.match(form.text(), /isn't linked to a topic, so it receives no data/);
     form.chooseTopic("home/level");
     assert.doesNotMatch(form.text(), /isn't linked to a topic/);
+});
+
+test("without Manage on the home the topic is typed for a new operation and fixed afterwards", async () => {
+    const home = { isOwner: false, canManage: false };
+    const form = mountForm({ home });
+    assert.equal(form.child("DataPointSelector"), undefined);
+    form.change("Name", "Lamp");
+    form.change("Topic", "/home");
+    await form.submit();
+    assert.equal(form.field("Topic").props.error, "Topic can't start or end with /.");
+    assert.deepEqual(form.writes, []);
+    form.change("Topic", " home/lamp ");
+    await form.submit();
+    assert.equal(form.writes[0].topic, "home/lamp");
+
+    const saved = mountForm({
+        home,
+        mode: "edit",
+        initName: "Lamp",
+        initTopic: "home/lamp",
+        initType: "Text",
+        initConfiguration: {},
+    });
+    assert.equal(saved.child("DataPointSelector"), undefined);
+    assert.equal(saved.field("Topic"), undefined);
+    assert.match(saved.text(), /home\/lamp/);
 });

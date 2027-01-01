@@ -7,13 +7,13 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
-import { useHomes } from "@/contexts/domain/HomeProvider";
 import { keyboardOffset } from "@/styles/defaultStyles";
 import { useFocusEffect, useRouter } from "expo-router";
 import { CircleAlert, Info } from "lucide-react-native";
 import React, { FC, useCallback, useRef, useState } from "react";
 import { StyleSheet, Text, View, type TextInputInstance } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { useDevicePermissions } from "@/hooks/useDevicePermissions";
 
 interface AddDashboardFormProps {
     deviceId: string;
@@ -51,7 +51,6 @@ const parseDimension = (draft: string, min: number, max: number): number | undef
 const AddDashboardForm: FC<AddDashboardFormProps> = ({ deviceId }) => {
     const httpClient = useHttpClient();
     const device = useDevice();
-    const home = useHomes();
     const router = useRouter();
     const { colors } = useTheme().current;
 
@@ -73,8 +72,9 @@ const AddDashboardForm: FC<AddDashboardFormProps> = ({ deviceId }) => {
     const columnsRef = useRef<TextInputInstance>(null);
     const deviceRef = useRef(device);
     deviceRef.current = device;
-    const canManageRef = useRef(home.current?.isOwner === true || home.current?.canManage === true);
-    canManageRef.current = home.current?.isOwner === true || home.current?.canManage === true;
+    const permissions = useDevicePermissions(deviceId);
+    const canManageRef = useRef(permissions.manages);
+    canManageRef.current = permissions.manages;
     const submitLock = useRef(false);
     const accepted = useRef(false);
     const returning = useRef(false);

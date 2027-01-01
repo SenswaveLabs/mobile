@@ -9,8 +9,8 @@ import React, {
 } from "react";
 import { useHttpClient } from "../HttpClientProvider";
 import { useHomes } from "../domain/HomeProvider";
-import { DevicePresenceType, OperationType } from "@/types/DeviceTypes";
-import { isConsumedDevice } from "@/utils/deviceReadings";
+import { DevicePermissions, DevicePresenceType, OperationType } from "@/types/DeviceTypes";
+import { isConsumedDevice, isDevicePermissions } from "@/utils/deviceReadings";
 
 export interface OperationListDto {
     id: string;
@@ -46,6 +46,8 @@ interface Device {
     tile: DeviceTile;
     display: any;
     presence?: DevicePresence;
+    /** In the list and the details. Live reads of one device have none, so the list keeps its own. */
+    permissions?: DevicePermissions;
     /** Set when the backend cannot read the device. Its tile has no type then. */
     error?: DeviceError | null;
     createdAtUtc: string;
@@ -128,7 +130,11 @@ const DeviceListProvider: FC<PropsWithChildren> = ({ children }) => {
             boundHomeId === currentHomeId.current && previous.homeId === boundHomeId
                 ? {
                       ...previous,
-                      items: previous.items.map((item) => (item.id === device.id ? device : item)),
+                      items: previous.items.map((item) =>
+                          item.id === device.id
+                              ? { ...device, permissions: device.permissions ?? item.permissions }
+                              : item,
+                      ),
                   }
                 : previous,
         );
@@ -209,7 +215,9 @@ const DeviceListProvider: FC<PropsWithChildren> = ({ children }) => {
                     Array.isArray(data) ||
                     !("items" in data) ||
                     !Array.isArray(data.items) ||
-                    !data.items.every((item) => isConsumedDevice(item))
+                    !data.items.every(
+                        (item) => isConsumedDevice(item) && isDevicePermissions(item.permissions),
+                    )
                 )
                     throw new Error("Invalid device list");
                 setCollection({ homeId, items: data.items as Device[] });

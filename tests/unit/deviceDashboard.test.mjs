@@ -371,7 +371,7 @@ test("device details route denies Display before its device read", () => {
                 useAutomationList: () => ({ automations: [] }),
             },
             "@/contexts/custom/DeviceListProvider": {
-                useDeviceList: () => ({ devices: [], refresh: async () => {} }),
+                useDeviceList: () => ({ devices: [{ id: "device-a" }], refresh: async () => {} }),
             },
             "@/contexts/HttpClientProvider": {
                 useHttpClient: () => ({

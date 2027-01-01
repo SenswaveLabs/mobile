@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { WidgetDetailsProvider } from "@/contexts/custom/WidgetDetailsProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
+import { useDevicePermissions } from "@/hooks/useDevicePermissions";
 
 const Details: FC = () => {
     const params = useLocalSearchParams<{
@@ -22,9 +23,10 @@ const Details: FC = () => {
     const home = useHomes();
     const router = useRouter();
     const { colors } = useTheme().current;
-    const canManage = home.current?.isOwner === true || home.current?.canManage === true;
+    const permissions = useDevicePermissions(deviceId);
+    const canManage = permissions.manages;
 
-    if (home.loading) return <Loading />;
+    if (home.loading || permissions.loading) return <Loading />;
     return (
         <View style={[styles.screen, { backgroundColor: colors.background }]}>
             {canManage && widgetId ? (

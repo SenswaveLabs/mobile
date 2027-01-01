@@ -11,6 +11,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { CircleAlert, Info } from "lucide-react-native";
 import React, { FC, useCallback, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { useDevicePermissions } from "@/hooks/useDevicePermissions";
 
 const firstRouteValue = (value?: string | string[]) => {
     const first = Array.isArray(value) ? value[0] : value;
@@ -33,7 +34,8 @@ const Add: FC = () => {
     const { colors } = useTheme().current;
     const { deviceId: deviceParam } = useLocalSearchParams<{ deviceId?: string | string[] }>();
     const deviceId = firstRouteValue(deviceParam) ?? firstRouteValue(device.deviceId);
-    const canManage = home.current?.isOwner === true || home.current?.canManage === true;
+    const permissions = useDevicePermissions(deviceId);
+    const canManage = permissions.manages;
     const identity = `${home.current?.id ?? ""}:${deviceId ?? ""}`;
     const current = useRef({ identity, canManage });
     current.current = { identity, canManage };
@@ -162,7 +164,7 @@ const Add: FC = () => {
         else router.replace("/");
     };
 
-    if (home.loading) return <Loading />;
+    if (home.loading || permissions.loading) return <Loading />;
     if (!canManage || !deviceId)
         return (
             <View style={[styles.recovery, { backgroundColor: colors.background }]}>

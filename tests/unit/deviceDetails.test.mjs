@@ -1457,6 +1457,7 @@ test("real device list refresh failure keeps accepted delete local until Retry s
         icon: "bulb-outline",
         roomId: "room-1",
         tile: { type: "Default", value: null },
+        permissions: { acts: true, manages: true, owns: true },
         display: null,
         createdAtUtc: "",
         updatedAtUtc: "",
@@ -1796,4 +1797,29 @@ test("the device confirmation names the automations that it disables", async () 
     await details.ready();
     assert.match(details.dialog().props.content, /The automation “Evening” will be disabled/);
     assert.doesNotMatch(details.dialog().props.content, /Other/);
+});
+
+test("a manager of the device edits it, but only the owner deletes and shares it", async () => {
+    const tabs = (details) =>
+        details.route.elements().find((node) => node.type === "SettingsTabs").props;
+    const manager = mountDeviceDetails({
+        homes: { loading: false, current: { id: "home-1", isOwner: false, canManage: true } },
+    });
+    await manager.ready();
+    assert.ok(manager.form());
+    assert.equal(manager.deleteButton(), undefined);
+    assert.equal(tabs(manager).owns, false);
+    tabs(manager).onChange("sharing");
+    manager.route.render();
+    const pane = (details) =>
+        details.route.elements().find((node) => node.type?.name === "DeviceSharingPane");
+    assert.equal(pane(manager), undefined, "a link to the tab shows nothing to a manager");
+
+    const owner = mountDeviceDetails();
+    await owner.ready();
+    assert.ok(owner.deleteButton());
+    assert.equal(tabs(owner).owns, true);
+    tabs(owner).onChange("sharing");
+    owner.route.render();
+    assert.equal(pane(owner).props.deviceId, "device-1");
 });

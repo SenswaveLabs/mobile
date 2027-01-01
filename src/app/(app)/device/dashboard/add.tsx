@@ -9,6 +9,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { CircleAlert } from "lucide-react-native";
 import React, { FC } from "react";
 import { StyleSheet, View } from "react-native";
+import { useDevicePermissions } from "@/hooks/useDevicePermissions";
 
 const Add: FC = () => {
     const params = useLocalSearchParams();
@@ -17,9 +18,10 @@ const Add: FC = () => {
     const { colors } = useTheme().current;
     const rawDeviceId = Array.isArray(params.deviceId) ? params.deviceId[0] : params.deviceId;
     const deviceId = typeof rawDeviceId === "string" ? rawDeviceId : undefined;
-    const canManage = home.current?.isOwner === true || home.current?.canManage === true;
+    const permissions = useDevicePermissions(deviceId);
+    const canManage = permissions.manages;
 
-    if (home.loading) return <Loading />;
+    if (home.loading || permissions.loading) return <Loading />;
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>

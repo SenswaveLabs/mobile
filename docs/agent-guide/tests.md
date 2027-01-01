@@ -80,7 +80,7 @@ order in one session, because each needs the data of the steps before it:
 | `08-widget` | shows and hides the unavailable widget types, creates a switch widget and places it on the dashboard, adds a unit to a display widget and renames the placed widget |
 | `09-widget-command` | turns the widget on |
 | `10-tile` | sets a switch tile, which shows the new value on the home screen |
-| `11-presence` | sets presence; the device shows as inactive because nothing reports it |
+| `11-presence` | sets presence; the device shows as inactive because nothing reports it; shares the home with a second account through the API, then sets and removes its access to the device |
 | `12-automations` | creates Options, Text, Hex color and limited Integer operations, then an automation through the Overview, Triggers, Conditions and Results steps with a condition and a result of each value type; checks the validation messages and the saved values, adds a second trigger and removes the first, adds a result to the saved automation, deletes an operation that it uses, checks that it needs a review, and deletes it |
 | `13-delete` | deletes the connected data source while the home uses it, checks that an operation has no topic, then deletes the home with its contents |
 
@@ -115,6 +115,7 @@ The app and the runner read the rest from `.env`, the same file you use for deve
 | `EXPO_PUBLIC_SENSWAVE__API__URL` | address of a running test backend |
 | `E2E_USER_EMAIL` | account with a confirmed email and accepted consents |
 | `E2E_USER_PASSWORD` | password of that account |
+| `E2E_FRIEND_EMAIL`, `E2E_FRIEND_PASSWORD` | another account with a confirmed email, which gets access to the test home; full journey only |
 | `E2E_BROKER_HOST`, `E2E_BROKER_PORT` | broker address as the backend sees it; full journey only |
 | `E2E_BROKER_TLS` | `true` or `false`; full journey only |
 | `E2E_BROKER_USERNAME`, `E2E_BROKER_PASSWORD` | broker credentials; full journey only |

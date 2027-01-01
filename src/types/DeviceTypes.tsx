@@ -2,6 +2,13 @@ export type OperationType = "Boolean" | "Number" | "Integer" | "Text" | "HexColo
 
 export type DevicePresenceType = "" | "Default" | "BooleanOperation";
 
+/** `acts` controls the device, `manages` also changes it, `owns` also deletes and shares it. */
+export interface DevicePermissions {
+    acts: boolean;
+    manages: boolean;
+    owns: boolean;
+}
+
 export interface TileReadingConfiguration {
     operationId: string;
     label: string;

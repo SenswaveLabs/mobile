@@ -35,6 +35,7 @@ import {
 } from "react-native";
 import type { OperationListDto } from "@/contexts/custom/DeviceListProvider";
 import type { OperationDto, OperationType } from "@/types/DeviceTypes";
+import { useDevicePermissions } from "@/hooks/useDevicePermissions";
 
 interface OperationRead {
     operationId: string;
@@ -50,13 +51,13 @@ interface OperationCatalogRead {
     error?: string;
 }
 
-type HomeRole = "Owner" | "Manage" | "Display" | "Unknown";
+type DeviceRole = "Owner" | "Manage" | "Display" | "Unknown";
 
 interface DeleteTarget {
     operationId: string;
     deviceId: string;
     homeId: string;
-    role: Exclude<HomeRole, "Display" | "Unknown">;
+    role: Exclude<DeviceRole, "Display" | "Unknown">;
 }
 
 const operationTypes: OperationType[] = [
@@ -154,7 +155,7 @@ const isOperationListDto = (value: unknown): value is OperationListDto =>
     typeof value.name === "string" &&
     operationTypes.includes(value.type as OperationType);
 
-const catalogKey = (deviceId: string, homeId: string, role: HomeRole) =>
+const catalogKey = (deviceId: string, homeId: string, role: DeviceRole) =>
     JSON.stringify([deviceId, homeId, role]);
 
 const Details: FC = () => {
@@ -171,14 +172,14 @@ const Details: FC = () => {
     const device = useDevice();
     const automationList = useAutomationList();
     const homeId = home.current?.id;
-    const role: HomeRole =
-        home.current?.isOwner === true
-            ? "Owner"
-            : home.current?.canManage === true
-              ? "Manage"
-              : home.current
-                ? "Display"
-                : "Unknown";
+    const permissions = useDevicePermissions(deviceId);
+    const role: DeviceRole = permissions.owns
+        ? "Owner"
+        : permissions.manages
+          ? "Manage"
+          : home.current
+            ? "Display"
+            : "Unknown";
     const canManage = role === "Owner" || role === "Manage";
     const deviceIsCurrentHomeMember =
         !!deviceId && devices.devices.some((device) => device.id === deviceId);
@@ -323,7 +324,7 @@ const Details: FC = () => {
     const loadOperationCatalog = async (
         targetDeviceId: string,
         targetHomeId: string,
-        targetRole: Exclude<HomeRole, "Display" | "Unknown">,
+        targetRole: Exclude<DeviceRole, "Display" | "Unknown">,
         generation: number,
     ) => {
         const key = catalogKey(targetDeviceId, targetHomeId, targetRole);
@@ -609,7 +610,7 @@ const Details: FC = () => {
                     void loadOperationCatalog(
                         deviceId,
                         homeId,
-                        role as Exclude<HomeRole, "Display" | "Unknown">,
+                        role as Exclude<DeviceRole, "Display" | "Unknown">,
                         generation,
                     );
             }
@@ -664,7 +665,8 @@ const Details: FC = () => {
 
     // Managers wait for the catalog too, so the form does not change from text to fields.
     const checkingAccess =
-        canReadOperationCatalog && !currentCatalog?.operations && !currentCatalog?.error;
+        permissions.loading ||
+        (canReadOperationCatalog && !currentCatalog?.operations && !currentCatalog?.error);
     if (!detail || (detail.loading && !detail.operation)) return <Loading />;
     if (detail.operation && checkingAccess) return <Loading />;
     if (!detail.operation) {

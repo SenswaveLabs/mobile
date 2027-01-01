@@ -158,6 +158,21 @@ function createLoader({ react, modules, requestIdleCallback, timers }) {
                 const [exported, host] = names[ui[1]];
                 return { [exported]: host };
             }
+            // A device without its own setting follows the access to the home, as in the backend.
+            const homes = modules["@/contexts/domain/HomeProvider"];
+            if (name.endsWith("/useDevicePermissions") && homes)
+                return {
+                    useDevicePermissions: () => {
+                        const home = homes.useHomes().current;
+                        const owns = home?.isOwner === true;
+                        return {
+                            acts: !!home,
+                            manages: owns || home?.canManage === true,
+                            owns,
+                            loading: false,
+                        };
+                    },
+                };
             const common = name.match(/\/common\/(Input|PasswordInput|Button|Text|Loading|Icon)$/);
             if (common) return common[1];
             if (name.startsWith("@/")) return load(resolve("src", name.slice(2)));

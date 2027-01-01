@@ -28,6 +28,7 @@ import { CircleAlert } from "lucide-react-native";
 import React, { FC, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Modal as NativeModal, ScrollView, StyleSheet, View } from "react-native";
 import { PortalHost } from "@rn-primitives/portal";
+import { useDevicePermissions } from "@/hooks/useDevicePermissions";
 
 interface DashboardReadState {
     key: string;
@@ -65,7 +66,8 @@ const Details: FC = () => {
     const httpClient = useHttpClient();
     const device = useDevice();
     const home = useHomes();
-    const canManage = home.current?.isOwner === true || home.current?.canManage === true;
+    const permissions = useDevicePermissions(deviceId);
+    const canManage = permissions.manages;
     const canManageRef = useRef(canManage);
     canManageRef.current = canManage;
     const deviceRef = useRef(device);
@@ -290,7 +292,7 @@ const Details: FC = () => {
         );
     }
 
-    if (home.loading) return <Loading activityColor="textOnBackground" />;
+    if (home.loading || permissions.loading) return <Loading activityColor="textOnBackground" />;
     if (!canManage) {
         return (
             <View style={styles.loadContent}>
