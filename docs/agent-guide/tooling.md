@@ -14,7 +14,7 @@ pnpm test                     # every tests/unit/*.test.mjs suite (CI)
 pnpm test:poc                 # auth, consent gate, email confirmation, support screens and reset behavior
 pnpm test:data-sources        # source list/assignment, broker details, settings and subscriptions
 pnpm test:homes               # home selection, joining, creation, settings, maps and recovery
-pnpm test:dashboard           # home dashboard filtering, recovery and device-tile controls
+pnpm test:dashboard           # home dashboard filtering, recovery, device-tile controls and What's New
 pnpm test:automations         # automation list, create, details, children and state
 pnpm test:build               # separate next-dev identity and Android version-code validation
 pnpm test:icons               # Home/Device catalogs, selectors, glyphs and submission keys
@@ -78,7 +78,7 @@ traffic beyond normal interactive use. Expo web shows a fallback and retains GPS
 | `EXPO_PUBLIC_ENVIRONMENT` | `Development` or production | `Development` |
 | `EXPO_PUBLIC_SENSWAVE__API__URL` | Backend base URL | `http://10.0.2.2:7070` (Android emulator) |
 | `EXPO_PUBLIC_API_GOOGLE_CLIENT_ID` | Google OAuth client ID | — |
-| `EXPO_PUBLIC_MINIMAL_API_VERSION` | Minimum compatible API version | `1.0.0` |
+| `EXPO_PUBLIC_MINIMAL_API_VERSION` | Minimum compatible API version | `1.2.0` |
 | `EXPO_PUBLIC_CONTACT_EMAIL` | Support email shown in app | `contact@senswave.net` |
 | `E2E_USER_EMAIL`, `E2E_USER_PASSWORD` | Test account for `pnpm test:e2e`; not built into the app | empty |
 | `E2E_BROKER_*` | MQTT broker for `pnpm test:e2e:full`; not built into the app | `tests/mqtt` |

@@ -13,68 +13,74 @@ type ChangeEntry = {
 
 const CHANGES: ChangeEntry[] = [
     {
-        icon: "wifi-outline",
-        title: "Device Presence",
+        icon: "flash-outline",
+        title: "Automation Triggers",
         description:
-            "Devices now show live online/offline status so you always know what's reachable.",
+            "Choose which operations trigger an automation. Conditions must all match, and results can set switches, numbers, text, colors and options.",
     },
     {
-        icon: "phone-portrait-outline",
-        title: "Display Device Tile",
-        description: "New tile type for display devices shows their current output at a glance.",
+        icon: "timer-outline",
+        title: "Automation Limits",
+        description:
+            "The automation list shows how many runs your home has used today, and each automation shows its own runs and cooldown.",
     },
     {
-        icon: "refresh-outline",
-        title: "Pull to Refresh",
-        description: "Swipe down on device dashboards to instantly reload device data.",
+        icon: "alert-outline",
+        title: "Automations to Review",
+        description:
+            "When a deleted operation stops an automation, the list marks it as Needs review and its details say what to fix.",
     },
     {
-        icon: "toggle-outline",
-        title: "Enhanced Boolean Operations",
-        description: "Boolean operations can now send substitutions of true/false values.",
+        icon: "people-outline",
+        title: "Share a Single Device",
+        description:
+            "Home owners can give a person different access to one device in the Sharing tab of the device settings.",
+    },
+    {
+        icon: "create-outline",
+        title: "Edit Widgets",
+        description: "Change the name and settings of a widget without creating it again.",
+    },
+    {
+        icon: "construct-outline",
+        title: "Edit Operations",
+        description:
+            "Change the name, topic and data mapping of an operation and keep its history and widgets.",
+    },
+    {
+        icon: "list-outline",
+        title: "Choose a Topic",
+        description:
+            "Pick an existing topic of your data source when you add an operation, or create a new one.",
     },
     {
         icon: "grid-outline",
-        title: "Room Management",
-        description: "Add rooms and assign devices to rooms directly from the device screen.",
-    },
-    {
-        icon: "add-circle-outline",
-        title: "Section Actions",
-        description: "Add devices and operations using the actions beside their section headings.",
-    },
-    {
-        icon: "home-outline",
-        title: "Improved Home Onboarding",
+        title: "New Home Screen",
         description:
-            "New screen guides you when no home is set up yet, with options to create or join.",
+            "Switch between Devices and Automations with the tabs at the bottom. Home settings are behind the gear at the top.",
     },
     {
-        icon: "code-outline",
-        title: "Join Home via Code",
-        description: "Joining a shared home with an invite code is faster and more reliable.",
-    },
-    {
-        icon: "server-outline",
-        title: "Broker Subscriptions",
+        icon: "phone-portrait-outline",
+        title: "Device Settings",
         description:
-            "Manage data source broker subscriptions directly from the data source details.",
+            "Dashboards now fill the device screen. Change their layout and manage widgets in the device settings.",
     },
     {
-        icon: "flash-outline",
-        title: "Save on User Action",
+        icon: "trash-outline",
+        title: "Clearer Deletes",
         description:
-            "Controls whether actions (pressing tile / widget) update state instantly in system or wait for the device to retransmit (confirm). Useful for fast feedback on reliable connections.",
+            "Before you delete something, the app says what is removed with it and what stops working.",
     },
     {
-        icon: "chevron-down-outline",
-        title: "Improved Dropdowns",
-        description: "Dropdowns throughout the app are more consistent and easier to use.",
+        icon: "person-outline",
+        title: "My Profile",
+        description:
+            "Your account, data sources and app information are now together in one place.",
     },
     {
         icon: "shield-checkmark-outline",
-        title: "Session Stability",
-        description: "Fixed an issue where expired sessions weren't refreshed correctly.",
+        title: "Stay Signed In",
+        description: "Remember me now keeps you signed in after the app restarts.",
     },
 ];
 

@@ -102,7 +102,7 @@ checks, including their native keyboard and large-text limits.
   duplicate POST prevention, code copying and accepted-code parsing recovery.
   Native Android Back and dialog visibility still require emulator verification.
 - Main home dashboard, room filtering, device-tile controls and dashboard slider: run `pnpm test:dashboard`
-  (`node --test tests/unit/homeDashboard.test.mjs tests/unit/deviceTileActions.test.mjs`). It executes the real provider and
+  (`node --test tests/unit/homeDashboard.test.mjs tests/unit/deviceTileActions.test.mjs tests/unit/whatsNew.test.mjs`). `whatsNew.test.mjs` checks that What's New opens once for each app version and that its version matches `app.json`. The suite executes the real provider and
   component handlers, covering selected-room retention, failed/malformed reads,
   cached data and late responses across homes, malformed consumed tile/configuration/readings/presence shapes retaining the prior cache, valid historical opaque keys and nullable optional fields, complete collections beyond the API's
   default ten results and filtering devices from later results, retained live callbacks, manager/owner
