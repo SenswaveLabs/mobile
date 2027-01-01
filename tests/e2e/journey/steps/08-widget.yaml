@@ -3,7 +3,7 @@ appId: com.develite.senswave
 - tapOn: "Widgets"
 - tapOn: "Add widget to E2E Switch"
 - tapOn: "Name"
-- inputText: "E2E Widget"
+- inputText: "E2E Old Widget"
 - tapOn: "Choose how this operation appears on your dashboards."
 - tapOn: "Widget type, .*"
 # A Boolean operation cannot use a slider. The type and its reason show only on request.
@@ -31,11 +31,67 @@ appId: com.develite.senswave
 - extendedWaitUntil:
     visible: "Add widget to E2E Switch"
     timeout: 20000
-- assertVisible: "E2E Widget.*"
+- assertVisible: "E2E Old Widget.*"
+# The unit is a setting of the widget, so this also saves a changed configuration.
+- scrollUntilVisible:
+    element: "Add widget to E2E Reading"
+    centerElement: true
+- tapOn: "Add widget to E2E Reading"
+- tapOn: "Name"
+- inputText: "E2E Meter"
+- tapOn: "Choose how this operation appears on your dashboards."
+- tapOn: "Widget type, .*"
+- tapOn: "Display"
+- assertVisible: "Widget type, Display"
+- scrollUntilVisible:
+    element:
+        text: "Create widget"
+        below: "Widget type, Display"
+- tapOn:
+    text: "Create widget"
+    below: "Widget type, Display"
+- extendedWaitUntil:
+    visible: "Add operation"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "E2E Meter"
+    centerElement: true
+- tapOn: "E2E Meter"
+- extendedWaitUntil:
+    visible: "These are fixed after creation."
+    timeout: 20000
+# Nothing has changed yet, so there is nothing to save.
+- assertVisible:
+    text: "Save changes"
+    enabled: false
+- tapOn: "Unit"
+- inputText: "kWh"
+- tapOn: "Optional. Shown beside the reading.*"
+- scrollUntilVisible:
+    element: "Save changes"
+- tapOn: "Save changes"
+- extendedWaitUntil:
+    visible: "Widget saved."
+    timeout: 20000
+- tapOn: "Go back"
+- extendedWaitUntil:
+    visible: "Add operation"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "E2E Meter"
+    centerElement: true
+- tapOn: "E2E Meter"
+- extendedWaitUntil:
+    visible: "kWh"
+    timeout: 20000
+- tapOn: "Go back"
+- extendedWaitUntil:
+    visible: "Add operation"
+    timeout: 20000
 - tapOn: "Dashboards"
 - tapOn: "Edit layout of E2E Dashboard"
 - tapOn: "Row 1, column 1, empty"
-- tapOn: "E2E Widget.*"
+- tapOn: "E2E Old Widget.*"
 - assertVisible: "Position widget"
 - tapOn:
     text: "Add widget"
@@ -45,4 +101,25 @@ appId: com.develite.senswave
     visible: "Edit layout"
     timeout: 20000
 - assertNotVisible: "Row 1, column 1, empty"
-- assertVisible: "E2E Widget.*"
+- assertVisible: "E2E Old Widget.*"
+# The next step finds the widget on the dashboard by its new name.
+- tapOn: "Go back"
+- tapOn: "Widgets"
+# The exact name is the row. A longer label belongs to its switch.
+- scrollUntilVisible:
+    element: "E2E Old Widget"
+    centerElement: true
+- tapOn: "E2E Old Widget"
+- extendedWaitUntil:
+    visible: "These are fixed after creation."
+    timeout: 20000
+- tapOn: "Name"
+- eraseText
+- tapOn: "Save changes"
+- assertVisible: "Name is required."
+- tapOn: "Name"
+- inputText: "E2E Widget"
+- tapOn: "Save changes"
+- extendedWaitUntil:
+    visible: "Widget saved."
+    timeout: 20000

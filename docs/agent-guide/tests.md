@@ -77,7 +77,7 @@ order in one session, because each needs the data of the steps before it:
 | `05-device` | creates a device in the room |
 | `06-operations` | creates Boolean, Integer and Number operations, each with a new topic from the topic sheet |
 | `07-dashboard` | creates a dashboard |
-| `08-widget` | shows and hides the unavailable widget types, creates a switch widget and places it on the dashboard |
+| `08-widget` | shows and hides the unavailable widget types, creates a switch widget and places it on the dashboard, adds a unit to a display widget and renames the placed widget |
 | `09-widget-command` | turns the widget on |
 | `10-tile` | sets a switch tile, which shows the new value on the home screen |
 | `11-presence` | sets presence; the device shows as inactive because nothing reports it |

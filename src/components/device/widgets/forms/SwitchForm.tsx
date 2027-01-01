@@ -6,12 +6,7 @@ import { OperationType } from "@/types/DeviceTypes";
 
 export const SwitchOperationTypes: OperationType[] = ["Boolean"];
 
-interface Props {
-    edit?: boolean;
-    disabled?: boolean;
-}
-
-const SwitchForm: FC<Props> = () => {
+const SwitchForm: FC = () => {
     const { colors } = useTheme().current;
     const widgetDetails = useWidgetDetails();
     const detailsRef = useRef(widgetDetails);

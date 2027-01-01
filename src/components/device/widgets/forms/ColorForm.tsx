@@ -7,12 +7,7 @@ import { OperationType } from "@/types/DeviceTypes";
 export const ColorOperationTypes: OperationType[] = ["HexColor"];
 export const DisplayOperationTypes = ColorOperationTypes;
 
-interface Props {
-    edit?: boolean;
-    disabled?: boolean;
-}
-
-const ColorForm: FC<Props> = () => {
+const ColorForm: FC = () => {
     const { colors } = useTheme().current;
     const widgetDetails = useWidgetDetails();
     const detailsRef = useRef(widgetDetails);

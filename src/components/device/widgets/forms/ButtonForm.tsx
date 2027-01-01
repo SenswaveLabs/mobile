@@ -16,11 +16,10 @@ export const ButtonOperationTypes: OperationType[] = [
 ];
 
 interface Props {
-    edit?: boolean;
     disabled?: boolean;
 }
 
-const ButtonForm: FC<Props> = ({ edit = false, disabled = false }) => {
+const ButtonForm: FC<Props> = ({ disabled = false }) => {
     const widgetDetails = useWidgetDetails();
     const { colors } = useTheme().current;
     const operationType = widgetDetails.operation?.type;
@@ -31,8 +30,8 @@ const ButtonForm: FC<Props> = ({ edit = false, disabled = false }) => {
     const [value, setValue] = useState<string | number | boolean | undefined>(initialValue);
     const valueRef = useRef(value);
     const [valueError, setValueError] = useState("");
-    const lockedRef = useRef(edit || disabled);
-    lockedRef.current = edit || disabled;
+    const lockedRef = useRef(disabled);
+    lockedRef.current = disabled;
     const detailsRef = useRef(widgetDetails);
     detailsRef.current = widgetDetails;
     const initialValueRef = useRef(initialValue);
@@ -55,7 +54,8 @@ const ButtonForm: FC<Props> = ({ edit = false, disabled = false }) => {
         const details = detailsRef.current;
         valueRef.current = initialValueRef.current;
         setValue(initialValueRef.current);
-        if (!lockedRef.current && details.widget?.configuration?.value === undefined) {
+        // A default belongs to a new widget. A saved one changes only when the user changes it.
+        if (!details.widget?.id && details.widget?.configuration?.value === undefined) {
             details.setWidget({
                 ...details.widget!,
                 configuration: {
@@ -92,7 +92,6 @@ const ButtonForm: FC<Props> = ({ edit = false, disabled = false }) => {
             title={operationType === "HexColor" ? "Color to send" : "Value to send"}
             error={valueError}
             disabled={disabled}
-            readOnly={edit}
         />
     );
 };

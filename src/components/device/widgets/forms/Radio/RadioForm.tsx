@@ -12,7 +12,6 @@ import { OperationType } from "@/types/DeviceTypes";
 import type { OptionInfo } from "@/contexts/custom/OperationFormProvider";
 
 interface Props {
-    edit?: boolean;
     disabled?: boolean;
 }
 
@@ -24,7 +23,7 @@ export type RadioOption = {
 
 export const RadioOperationTypes: OperationType[] = ["Options"];
 
-const RadioForm: FC<Props> = ({ edit = false, disabled = false }) => {
+const RadioForm: FC<Props> = ({ disabled = false }) => {
     const { colors } = useTheme().current;
     const widgetDetails = useWidgetDetails();
     const configuredOptions = Array.isArray(widgetDetails.widget?.configuration?.options)
@@ -37,8 +36,8 @@ const RadioForm: FC<Props> = ({ edit = false, disabled = false }) => {
     const optionsRef = useRef(options);
     const [optionsError, setOptionsError] = useState("");
     const [dialogOpen, setDialogOpen] = useState(false);
-    const lockedRef = useRef(edit || disabled);
-    lockedRef.current = edit || disabled;
+    const lockedRef = useRef(disabled);
+    lockedRef.current = disabled;
     const detailsRef = useRef(widgetDetails);
     detailsRef.current = widgetDetails;
     const canAdd =
@@ -99,36 +98,32 @@ const RadioForm: FC<Props> = ({ edit = false, disabled = false }) => {
 
     return (
         <View style={styles.fields}>
-            {!edit && (
-                <SenswaveModal
-                    visible={dialogOpen}
-                    onClose={() => setDialogOpen(false)}
-                    title="Add option"
-                    variant="brand">
-                    {dialogOpen && (
-                        <RadioOptionFormModal
-                            onAddOption={addOption}
-                            currentRadioOptions={options}
-                            onClose={() => setDialogOpen(false)}
-                            disabled={disabled}
-                        />
-                    )}
-                </SenswaveModal>
-            )}
+            <SenswaveModal
+                visible={dialogOpen}
+                onClose={() => setDialogOpen(false)}
+                title="Add option"
+                variant="brand">
+                {dialogOpen && (
+                    <RadioOptionFormModal
+                        onAddOption={addOption}
+                        currentRadioOptions={options}
+                        onClose={() => setDialogOpen(false)}
+                        disabled={disabled}
+                    />
+                )}
+            </SenswaveModal>
             <View style={styles.group}>
                 <View style={styles.header}>
                     <Text style={[styles.label, { color: colors.authForeground }]}>Options</Text>
-                    {!edit && (
-                        <SectionHeaderAction
-                            label="Add"
-                            accessibilityLabel="Add radio option"
-                            icon={<Icon icon="add-outline" size={20} color="brand" />}
-                            disabled={disabled || !canAdd}
-                            onPress={() => {
-                                if (!lockedRef.current && canAdd) setDialogOpen(true);
-                            }}
-                        />
-                    )}
+                    <SectionHeaderAction
+                        label="Add"
+                        accessibilityLabel="Add radio option"
+                        icon={<Icon icon="add-outline" size={20} color="brand" />}
+                        disabled={disabled || !canAdd}
+                        onPress={() => {
+                            if (!lockedRef.current && canAdd) setDialogOpen(true);
+                        }}
+                    />
                 </View>
                 <Text style={[styles.support, { color: colors.authMuted }]}>
                     Choose 2–10 operation options. Each needs a unique display name.
@@ -148,28 +143,23 @@ const RadioForm: FC<Props> = ({ edit = false, disabled = false }) => {
                             <Icon icon={option?.icon || "bulb-outline"} size={24} color="brand" />
                         }
                         trailing={
-                            !edit && (
-                                <Pressable
-                                    cssInterop={false}
-                                    accessibilityRole="button"
-                                    accessibilityLabel={`Remove ${option?.displayName || "option"}`}
-                                    accessibilityState={{ disabled, busy: disabled }}
-                                    disabled={disabled}
-                                    onPress={() => {
-                                        if (!lockedRef.current)
-                                            updateOptions(
-                                                optionsRef.current.filter(
-                                                    (_, optionIndex) => optionIndex !== index,
-                                                ),
-                                            );
-                                    }}
-                                    style={({ pressed }) => [
-                                        styles.remove,
-                                        pressed && styles.pressed,
-                                    ]}>
-                                    <Icon icon="remove-outline" size={24} color="brand" />
-                                </Pressable>
-                            )
+                            <Pressable
+                                cssInterop={false}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Remove ${option?.displayName || "option"}`}
+                                accessibilityState={{ disabled, busy: disabled }}
+                                disabled={disabled}
+                                onPress={() => {
+                                    if (!lockedRef.current)
+                                        updateOptions(
+                                            optionsRef.current.filter(
+                                                (_, optionIndex) => optionIndex !== index,
+                                            ),
+                                        );
+                                }}
+                                style={({ pressed }) => [styles.remove, pressed && styles.pressed]}>
+                                <Icon icon="remove-outline" size={24} color="brand" />
+                            </Pressable>
                         }
                     />
                 ))}
@@ -180,7 +170,7 @@ const RadioForm: FC<Props> = ({ edit = false, disabled = false }) => {
                         {optionsError}
                     </Text>
                 )}
-                {!edit && !canAdd && options.length > 0 && (
+                {!canAdd && options.length > 0 && (
                     <Text style={[styles.support, { color: colors.authMuted }]}>
                         {options.length >= 10
                             ? "The maximum of 10 options is configured."

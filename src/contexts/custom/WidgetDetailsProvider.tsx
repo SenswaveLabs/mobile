@@ -23,11 +23,17 @@ export interface AddWidgetDto {
     configuration: any;
 }
 
+/** The changed fields of a saved widget. A changed configuration is always complete. */
+export type UpdateWidgetDto = Partial<Pick<AddWidgetDto, "name" | "configuration">>;
+
 interface WidgetDetailsContextProps {
     loading: boolean;
     loadError: string;
     operation: OperationDto | undefined;
+    /** The draft that the form changes. */
     widget: WidgetDto | undefined;
+    /** The widget as the API has it. Set for details only. */
+    savedWidget: WidgetDto | undefined;
     /** Loaded for creation only; details never offer a type choice. */
     widgetTypes: WidgetTypeAvailability | undefined;
     errors: { nameError: string };
@@ -35,6 +41,8 @@ interface WidgetDetailsContextProps {
     initializeForAdd: (operationId: string) => Promise<void>;
     initializeForDisplay: (widgetId: string) => Promise<void>;
     toAddDto: () => AddWidgetDto;
+    toUpdateDto: () => UpdateWidgetDto;
+    acceptUpdate: (update: UpdateWidgetDto) => void;
     isValid: boolean;
     setIsValid: (valid: boolean) => void;
     validateDto: (showErrors?: boolean) => boolean;
@@ -46,12 +54,15 @@ const WidgetDetailsContext = createContext<WidgetDetailsContextProps>({
     loadError: "",
     operation: undefined,
     widget: undefined,
+    savedWidget: undefined,
     widgetTypes: undefined,
     errors: { nameError: "" },
     setWidget: () => {},
     initializeForAdd: async () => {},
     initializeForDisplay: async () => {},
     toAddDto: () => ({ operationId: "", name: "", type: "Invalid", configuration: {} }),
+    toUpdateDto: () => ({}),
+    acceptUpdate: () => {},
     isValid: false,
     setIsValid: () => {},
     validateDto: () => false,
@@ -98,6 +109,7 @@ export const WidgetDetailsProvider: FC<PropsWithChildren> = ({ children }) => {
     const [loadError, setLoadError] = useState("");
     const [operation, setOperation] = useState<OperationDto>();
     const [widget, setWidgetState] = useState<WidgetDto>();
+    const [savedWidget, setSavedWidget] = useState<WidgetDto>();
     const [widgetTypes, setWidgetTypes] = useState<WidgetTypeAvailability>();
     const [errors, setErrors] = useState({ nameError: "" });
     const [isValid, setIsValid] = useState(false);
@@ -151,6 +163,7 @@ export const WidgetDetailsProvider: FC<PropsWithChildren> = ({ children }) => {
             setOperation(undefined);
             widgetRef.current = undefined;
             setWidgetState(undefined);
+            setSavedWidget(undefined);
             setWidgetTypes(undefined);
             setErrors({ nameError: "" });
             setIsValid(false);
@@ -201,6 +214,7 @@ export const WidgetDetailsProvider: FC<PropsWithChildren> = ({ children }) => {
                 setOperation(nextOperation);
                 setWidgetTypes(nextTypes);
                 setWidget(nextWidget);
+                if (display) setSavedWidget(nextWidget);
             } catch {
                 if (request === requestRef.current)
                     setLoadError(
@@ -231,6 +245,22 @@ export const WidgetDetailsProvider: FC<PropsWithChildren> = ({ children }) => {
         configuration: widgetRef.current?.configuration ?? {},
     });
 
+    const toUpdateDto = (): UpdateWidgetDto => {
+        const current = widgetRef.current;
+        const update: UpdateWidgetDto = {};
+        if (!current || !savedWidget) return update;
+        const name = current.name.trim();
+        if (name !== savedWidget.name) update.name = name;
+        if (JSON.stringify(current.configuration) !== JSON.stringify(savedWidget.configuration))
+            update.configuration = current.configuration;
+        return update;
+    };
+
+    const acceptUpdate = (update: UpdateWidgetDto) => {
+        setSavedWidget((current) => current && { ...current, ...update });
+        if (widgetRef.current) setWidget({ ...widgetRef.current, ...update });
+    };
+
     const validateDto = (showErrors = false) => {
         const current = widgetRef.current;
         const name = current?.name.trim() ?? "";
@@ -247,7 +277,9 @@ export const WidgetDetailsProvider: FC<PropsWithChildren> = ({ children }) => {
         const valid =
             name.length >= 3 &&
             name.length <= 64 &&
-            Boolean(operation && current && widgetTypes?.available.includes(current.type)) &&
+            Boolean(operation && current) &&
+            // The type of a saved widget cannot change, so only a new widget needs the check.
+            Boolean(current?.id || widgetTypes?.available.includes(current?.type as WidgetType)) &&
             additionalValid;
         setIsValid(valid);
         return valid;
@@ -264,12 +296,15 @@ export const WidgetDetailsProvider: FC<PropsWithChildren> = ({ children }) => {
                 loadError,
                 operation,
                 widget,
+                savedWidget,
                 widgetTypes,
                 errors,
                 setWidget,
                 initializeForAdd,
                 initializeForDisplay,
                 toAddDto,
+                toUpdateDto,
+                acceptUpdate,
                 isValid,
                 setIsValid,
                 validateDto,

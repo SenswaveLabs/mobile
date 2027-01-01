@@ -7,13 +7,12 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import { hasBoundedRange } from "@/utils/operationValue";
 
 interface Props {
-    edit?: boolean;
     disabled?: boolean;
 }
 
 export const SliderOperationTypes: OperationType[] = ["Number", "Integer"];
 
-const SliderForm: FC<Props> = ({ edit = false, disabled = false }) => {
+const SliderForm: FC<Props> = ({ disabled = false }) => {
     const widgetDetails = useWidgetDetails();
     const { colors } = useTheme().current;
     const { min, max } = widgetDetails.operation?.configuration ?? {};
@@ -23,8 +22,8 @@ const SliderForm: FC<Props> = ({ edit = false, disabled = false }) => {
     const [step, setStep] = useState<number | undefined>(widgetDetails.widget?.configuration?.step);
     const [stepError, setStepError] = useState("");
     const stepRef = useRef(step);
-    const lockedRef = useRef(edit || disabled);
-    lockedRef.current = edit || disabled;
+    const lockedRef = useRef(disabled);
+    lockedRef.current = disabled;
     const detailsRef = useRef(widgetDetails);
     detailsRef.current = widgetDetails;
 
@@ -105,7 +104,7 @@ const SliderForm: FC<Props> = ({ edit = false, disabled = false }) => {
                 error={rangeValid ? stepError : ""}
                 required
                 disabled={disabled}
-                editable={!edit && rangeValid}
+                editable={rangeValid}
                 placeholder={integer ? "For example, 1" : "For example, 0.1"}
             />
         </View>

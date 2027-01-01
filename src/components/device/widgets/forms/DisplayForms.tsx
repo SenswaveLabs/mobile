@@ -6,20 +6,19 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import { OperationType } from "@/types/DeviceTypes";
 
 interface Props {
-    edit?: boolean;
     disabled?: boolean;
 }
 
 export const DisplayOperationTypes: OperationType[] = ["Text", "Number", "Integer"];
 
-const DisplayForm: FC<Props> = ({ edit = false, disabled = false }) => {
+const DisplayForm: FC<Props> = ({ disabled = false }) => {
     const widgetDetails = useWidgetDetails();
     const { colors } = useTheme().current;
     const [unit, setUnit] = useState<string>(widgetDetails.widget?.configuration?.unit ?? "");
     const [unitError, setUnitError] = useState("");
     const unitRef = useRef(unit);
-    const lockedRef = useRef(edit || disabled);
-    lockedRef.current = edit || disabled;
+    const lockedRef = useRef(disabled);
+    lockedRef.current = disabled;
     const detailsRef = useRef(widgetDetails);
     detailsRef.current = widgetDetails;
 
@@ -42,7 +41,8 @@ const DisplayForm: FC<Props> = ({ edit = false, disabled = false }) => {
         const value = details.widget?.configuration?.unit ?? "";
         unitRef.current = value;
         setUnit(value);
-        if (!lockedRef.current && details.widget?.configuration?.unit === undefined) {
+        // A default belongs to a new widget. A saved one changes only when the user changes it.
+        if (!details.widget?.id && details.widget?.configuration?.unit === undefined) {
             details.setWidget({
                 ...details.widget!,
                 configuration: { ...details.widget?.configuration, unit: value },
@@ -74,7 +74,6 @@ const DisplayForm: FC<Props> = ({ edit = false, disabled = false }) => {
                 title="Unit"
                 placeholder="No unit"
                 setValue={onUnitValueChange}
-                editable={!edit}
                 accessibilityState={{ busy: disabled }}
                 autoCapitalize="none"
                 autoCorrect={false}
