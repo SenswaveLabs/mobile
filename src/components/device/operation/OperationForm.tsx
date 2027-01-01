@@ -13,6 +13,7 @@ import {
 } from "react-native-keyboard-controller";
 import BottomSheetSelect from "@/components/common/BottomSheetSelect";
 import Button from "@/components/common/Button";
+import ContentSection from "@/components/common/ContentSection";
 import FormSection from "@/components/common/FormSection";
 import Input from "@/components/common/Input";
 import JsonPathSelector from "@/components/common/JsonPathSelector";
@@ -21,6 +22,7 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import { OperationFormProvider, useOperationForm } from "@/contexts/custom/OperationFormProvider";
 import { keyboardOffset } from "@/styles/defaultStyles";
 import { OperationType } from "@/types/DeviceTypes";
+import type { DataPoint } from "@/utils/dataPoints";
 import { isValidJsonPathSegment } from "@/utils/jsonPath";
 import DataPointSelector from "./DataPointSelector";
 import BooleanOperationForm, {
@@ -43,6 +45,15 @@ const typeOptions: { label: string; value: OperationType }[] = [
 const INT32_MIN = -2147483648;
 const INT32_MAX = 2147483647;
 
+/** The changed fields of a saved operation. */
+export interface OperationChanges {
+    name?: string;
+    dataPointId?: string;
+    isJson?: boolean;
+    jsonNames?: string[];
+    saveOnUserAction?: boolean;
+}
+
 export interface OperationFormHandle {
     triggerSave: () => void;
 }
@@ -53,10 +64,12 @@ interface OperationFormProps {
     initTopic?: string;
     initType?: OperationType;
     initConfiguration?: any;
-    onSubmit: (values: any) => Promise<void>;
+    /** Receives the whole operation in `create`; `OperationChanges` and the topic in `edit`. */
+    onSubmit: (values: any, topic?: string) => Promise<void>;
     onValidChange?: (valid: boolean) => void;
     onChange?: () => void;
-    edit?: boolean;
+    /** `edit` keeps the type and its settings as text, because the API cannot change them. */
+    mode?: "create" | "edit" | "view";
     pending?: boolean;
     disabled?: boolean;
     children?: ReactNode;
@@ -75,7 +88,7 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
             onSubmit,
             onValidChange,
             onChange,
-            edit = false,
+            mode = "create",
             pending = false,
             disabled = false,
             children,
@@ -88,6 +101,7 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
         const { colors } = useTheme().current;
         const [name, setName] = useState(initName ?? "");
         const [topic, setTopic] = useState(initTopic ?? "");
+        const [dataPointId, setDataPointId] = useState<string>();
         const [type, setType] = useState<OperationType>(initType ?? "Boolean");
         const [mapping, setMapping] = useState(initConfiguration?.isJson ? "json" : "text");
         const [separator, setSeparator] = useState(initConfiguration?.decimalSeparator ?? ".");
@@ -139,7 +153,7 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
         const [localPending, setLocalPending] = useState(false);
         const submitLock = useRef(false);
         const locked = useRef(false);
-        locked.current = edit || disabled || pending;
+        locked.current = mode === "view" || disabled || pending;
         const nameInput = useRef<TextInputInstance>(null);
         const topicInput = useRef<ViewInstance>(null);
         const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
@@ -152,7 +166,7 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
             : name.trim().length < 3 || name.trim().length > 64
               ? "Use 3–64 characters."
               : "";
-        const topicError = !topic.trim() ? "Choose a topic." : "";
+        const topicError = mode === "create" && !topic.trim() ? "Choose a topic." : "";
         const rangeActive =
             (type === "Number" || type === "Integer") && numericTypeCheck === "check";
         const rangeError =
@@ -200,8 +214,29 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
             (invalidBool(boolTrueType, boolTrueValue) || invalidBool(boolFalseType, boolFalseValue))
                 ? "Enter valid true and false values."
                 : "";
-        const valid =
-            !nameError && !topicError && !rangeError && !pathError && !optionError && !boolError;
+        const typeValid = mode !== "create" || (!rangeError && !optionError && !boolError);
+        const valid = !nameError && !topicError && !pathError && typeValid;
+
+        const changes = (names: string[]): OperationChanges => {
+            const isJson = mapping === "json";
+            const wasJson = initConfiguration?.isJson === true;
+            const savedNames: string[] = initConfiguration?.jsonNames ?? [];
+            const sameNames = wasJson && names.join("\n") === savedNames.join("\n");
+            return {
+                ...(name.trim() !== initName && { name: name.trim() }),
+                ...(topic !== initTopic && { dataPointId }),
+                ...(isJson !== wasJson && { isJson }),
+                ...(isJson && !sameNames && { jsonNames: names }),
+                ...(saveOnUserAction !== (initConfiguration?.saveOnUserAction ?? true) && {
+                    saveOnUserAction,
+                }),
+            };
+        };
+        // An unfinished path segment is not a change yet, but Save must be able to explain it.
+        const unchanged =
+            mode === "edit" &&
+            Object.keys(changes(jsonNames)).length === 0 &&
+            (mapping !== "json" || jsonDraftValid);
 
         useEffect(() => {
             onValidChange?.(valid);
@@ -220,7 +255,7 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                 onChange?.();
             };
         const submit = async () => {
-            if (locked.current || submitLock.current) return;
+            if (locked.current || submitLock.current || unchanged) return;
             setSubmitted(true);
             if (!valid || (mapping === "json" && !jsonDraftValidRef.current)) {
                 if (nameError) nameInput.current?.focus();
@@ -234,6 +269,15 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
             }
             submitLock.current = true;
             setLocalPending(true);
+            if (mode === "edit") {
+                try {
+                    await onSubmit(changes(jsonNamesRef.current), topic);
+                } finally {
+                    submitLock.current = false;
+                    setLocalPending(false);
+                }
+                return;
+            }
             const configuration: Record<string, unknown> = {
                 isJson: mapping === "json",
                 saveOnUserAction,
@@ -262,8 +306,22 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
         };
         useImperativeHandle(ref, () => ({ triggerSave: submit }));
         const busy = pending || localPending;
-        const selectionDisabled = edit || disabled || busy;
-        const inputEditable = !edit && !disabled;
+        const selectionDisabled = disabled || busy;
+        const typeLabel = typeOptions.find((option) => option.value === type)?.label ?? type;
+        const submitAction = (
+            <>
+                {feedback}
+                {returnAction ?? (
+                    <Button
+                        name={mode === "edit" ? "Save changes" : "Create operation"}
+                        type="auth"
+                        loading={busy}
+                        disabled={disabled || busy || unchanged}
+                        onPress={submit}
+                    />
+                )}
+            </>
+        );
         const errorText = (message: string) =>
             submitted &&
             !!message && (
@@ -274,18 +332,70 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                 </Text>
             );
 
-        if (edit) {
-            const field = (label: string, value: string | number | boolean, helper?: string) => (
-                <View key={label} style={styles.summary}>
-                    <Text style={[styles.label, { color: colors.authForeground }]}>{label}</Text>
-                    <Text selectable style={[styles.value, { color: colors.authForeground }]}>
-                        {String(value)}
-                    </Text>
-                    {!!helper && (
-                        <Text style={[styles.helper, { color: colors.authMuted }]}>{helper}</Text>
-                    )}
-                </View>
-            );
+        const field = (label: string, value: string | number | boolean, helper?: string) => (
+            <View key={label} style={styles.summary}>
+                <Text style={[styles.label, { color: colors.authForeground }]}>{label}</Text>
+                <Text selectable style={[styles.value, { color: colors.authForeground }]}>
+                    {String(value)}
+                </Text>
+                {!!helper && (
+                    <Text style={[styles.helper, { color: colors.authMuted }]}>{helper}</Text>
+                )}
+            </View>
+        );
+        const typeSettings = (
+            <>
+                {type === "Boolean" && (
+                    <>
+                        {field(
+                            "True value",
+                            booleanOverride === "default"
+                                ? true
+                                : booleanOverride === "inversed"
+                                  ? false
+                                  : boolTrueValue,
+                        )}
+                        {field(
+                            "False value",
+                            booleanOverride === "default"
+                                ? false
+                                : booleanOverride === "inversed"
+                                  ? true
+                                  : boolFalseValue,
+                        )}
+                    </>
+                )}
+                {(type === "Number" || type === "Integer") && (
+                    <>
+                        {type === "Number" &&
+                            mapping === "text" &&
+                            field("Decimal separator", separator === "," ? "Comma (,)" : "Dot (.)")}
+                        {field(
+                            "Value range",
+                            numericTypeCheck === "check" ? "Limited" : "Unlimited",
+                        )}
+                        {numericTypeCheck === "check" && (
+                            <>
+                                {field("Minimum", minValue ?? "—")}
+                                {field("Maximum", maxValue ?? "—")}
+                            </>
+                        )}
+                    </>
+                )}
+                {type === "Options" && (
+                    <View style={styles.field}>
+                        <Text
+                            accessibilityRole="header"
+                            style={[styles.label, { color: colors.authForeground }]}>
+                            Options
+                        </Text>
+                        {options.map((option) => field(option.name, option.value))}
+                    </View>
+                )}
+            </>
+        );
+
+        if (mode === "view") {
             return (
                 <KeyboardAwareScrollView
                     bottomOffset={keyboardOffset}
@@ -295,10 +405,7 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                     <FormSection>
                         {field("Name", name)}
                         {field("Topic", topic)}
-                        {field(
-                            "Operation type",
-                            typeOptions.find((option) => option.value === type)?.label ?? type,
-                        )}
+                        {field("Operation type", typeLabel)}
                         {field(
                             "Save on user action",
                             saveOnUserAction ? "Enabled" : "Disabled",
@@ -311,56 +418,7 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                             jsonNames.map((segment, index) =>
                                 field(`Segment ${index + 1}`, segment),
                             )}
-                        {type === "Boolean" && (
-                            <>
-                                {field(
-                                    "True value",
-                                    booleanOverride === "default"
-                                        ? true
-                                        : booleanOverride === "inversed"
-                                          ? false
-                                          : boolTrueValue,
-                                )}
-                                {field(
-                                    "False value",
-                                    booleanOverride === "default"
-                                        ? false
-                                        : booleanOverride === "inversed"
-                                          ? true
-                                          : boolFalseValue,
-                                )}
-                            </>
-                        )}
-                        {(type === "Number" || type === "Integer") && (
-                            <>
-                                {type === "Number" &&
-                                    mapping === "text" &&
-                                    field(
-                                        "Decimal separator",
-                                        separator === "," ? "Comma (,)" : "Dot (.)",
-                                    )}
-                                {field(
-                                    "Value range",
-                                    numericTypeCheck === "check" ? "Limited" : "Unlimited",
-                                )}
-                                {numericTypeCheck === "check" && (
-                                    <>
-                                        {field("Minimum", minValue ?? "—")}
-                                        {field("Maximum", maxValue ?? "—")}
-                                    </>
-                                )}
-                            </>
-                        )}
-                        {type === "Options" && (
-                            <View style={styles.field}>
-                                <Text
-                                    accessibilityRole="header"
-                                    style={[styles.label, { color: colors.authForeground }]}>
-                                    Options
-                                </Text>
-                                {options.map((option) => field(option.name, option.value))}
-                            </View>
-                        )}
+                        {typeSettings}
                     </FormSection>
                     {children}
                 </KeyboardAwareScrollView>
@@ -375,10 +433,13 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                 style={styles.screen}
                 contentContainerStyle={styles.content}>
                 <FormSection
-                    title={edit ? undefined : "Create operation"}
+                    title={mode === "create" ? "Create operation" : undefined}
                     helper={
-                        edit ? undefined : "Define the topic and values for this device operation."
-                    }>
+                        mode === "create"
+                            ? "Define the topic and values for this device operation."
+                            : undefined
+                    }
+                    actions={mode === "edit" && submitAction}>
                     <Input
                         variant="auth"
                         title="Name"
@@ -387,28 +448,33 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                         setValue={change(setName)}
                         error={submitted ? nameError : ""}
                         inputRef={nameInput}
-                        editable={inputEditable}
+                        editable={!disabled}
                         accessibilityState={{ busy }}
                         returnKeyType="done"
                     />
                     <DataPointSelector
                         deviceId={deviceId ?? ""}
                         topic={topic}
-                        onSelected={(dataPoint) => change(setTopic)(dataPoint.topic)}
+                        onSelected={change((dataPoint: DataPoint) => {
+                            setTopic(dataPoint.topic);
+                            setDataPointId(dataPoint.id);
+                        })}
                         error={submitted ? topicError : ""}
                         disabled={selectionDisabled}
                         triggerRef={topicInput}
                     />
-                    <BottomSheetSelect
-                        title="Operation type"
-                        value={typeOptions.find((option) => option.value === type)?.label ?? type}
-                        disabled={selectionDisabled}
-                        options={typeOptions.map((option) => ({
-                            label: option.label,
-                            selected: option.value === type,
-                            onPress: () => change(setType)(option.value),
-                        }))}
-                    />
+                    {mode === "create" && (
+                        <BottomSheetSelect
+                            title="Operation type"
+                            value={typeLabel}
+                            disabled={selectionDisabled}
+                            options={typeOptions.map((option) => ({
+                                label: option.label,
+                                selected: option.value === type,
+                                onPress: () => change(setType)(option.value),
+                            }))}
+                        />
+                    )}
                     <View style={styles.field}>
                         <BottomSheetSelect
                             title="Save on user action"
@@ -458,7 +524,7 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                     {mapping === "json" && (
                         <View style={styles.field}>
                             <JsonPathSelector
-                                editable={inputEditable}
+                                editable={!disabled}
                                 disabled={busy}
                                 jsonNames={jsonNames}
                                 setJsonNames={change((next: string[]) => {
@@ -473,10 +539,10 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                             {errorText(pathError)}
                         </View>
                     )}
-                    {type === "Boolean" && (
+                    {mode === "create" && type === "Boolean" && (
                         <View style={styles.field}>
                             <BooleanOperationForm
-                                edit={edit}
+                                edit={false}
                                 disabled={disabled || busy}
                                 override={booleanOverride}
                                 trueType={boolTrueType}
@@ -498,9 +564,9 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                             {errorText(boolError)}
                         </View>
                     )}
-                    {(type === "Number" || type === "Integer") && (
+                    {mode === "create" && (type === "Number" || type === "Integer") && (
                         <NumericOperationForm
-                            edit={edit}
+                            edit={false}
                             disabled={disabled || busy}
                             showSeparator={type === "Number" && mapping === "text"}
                             separator={separator}
@@ -514,32 +580,26 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                             onMaxValueChange={change(setMaxValue)}
                         />
                     )}
-                    {type === "Options" && (
+                    {mode === "create" && type === "Options" && (
                         <View style={styles.field}>
-                            <OptionOperationForm
-                                edit={edit}
-                                disabled={disabled || busy}
-                                onChange={onChange}
-                            />
+                            <OptionOperationForm disabled={disabled || busy} onChange={onChange} />
                             {errorText(optionError)}
                         </View>
                     )}
                 </FormSection>
-                {children}
-                {!edit && (
-                    <View style={styles.actions}>
-                        {feedback}
-                        {returnAction ?? (
-                            <Button
-                                name="Create operation"
-                                type="auth"
-                                loading={busy}
-                                disabled={disabled || busy}
-                                onPress={submit}
-                            />
-                        )}
-                    </View>
+                {mode === "edit" && (
+                    <ContentSection
+                        title="Type and values"
+                        helper="These are fixed after creation."
+                        separated>
+                        <View style={styles.fixed}>
+                            {field("Operation type", typeLabel)}
+                            {typeSettings}
+                        </View>
+                    </ContentSection>
                 )}
+                {children}
+                {mode === "create" && <View style={styles.actions}>{submitAction}</View>}
             </KeyboardAwareScrollView>
         );
     },
@@ -569,6 +629,7 @@ const styles = StyleSheet.create({
     },
     actions: { marginTop: "auto", paddingTop: 32, gap: 12 },
     field: { gap: 6 },
+    fixed: { gap: 16, paddingTop: 8 },
     helper: { fontSize: 14, lineHeight: 20 },
     summary: { gap: 4 },
     label: { fontSize: 14, lineHeight: 20, fontWeight: "500" },

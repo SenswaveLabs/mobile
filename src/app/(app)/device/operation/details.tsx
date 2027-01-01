@@ -1,10 +1,10 @@
-import { requestFailure } from "@/utils/requestFailure";
+import { errorCodes, requestFailure } from "@/utils/requestFailure";
 import Button from "@/components/common/Button";
 import ResourceHeader from "@/components/headers/ResourceHeader";
 import ContentSection from "@/components/common/ContentSection";
 import Loading from "@/components/common/Loading";
 import Text from "@/components/common/Text";
-import OperationForm from "@/components/device/operation/OperationForm";
+import OperationForm, { type OperationChanges } from "@/components/device/operation/OperationForm";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
     AlertDialog,
@@ -16,14 +16,21 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useDeviceList } from "@/contexts/custom/DeviceListProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { PortalHost } from "@rn-primitives/portal";
-import { CircleAlert } from "lucide-react-native";
+import { CircleAlert, Info } from "lucide-react-native";
 import React, { FC, useCallback, useEffect, useId, useRef, useState } from "react";
-import { Modal as NativeModal, ScrollView, StyleSheet, View } from "react-native";
+import {
+    AccessibilityInfo,
+    Modal as NativeModal,
+    ScrollView,
+    StyleSheet,
+    View,
+} from "react-native";
 import type { OperationListDto } from "@/contexts/custom/DeviceListProvider";
 import type { OperationDto, OperationType } from "@/types/DeviceTypes";
 
@@ -60,6 +67,16 @@ const operationTypes: OperationType[] = [
 ];
 const conflictMessage =
     "Remove this operation from its widgets and device tiles before deleting it.";
+
+const SAVED = "Operation saved.";
+const SAVE_FAILED = "Couldn't save this operation. Check your connection and try again.";
+const saveFailures: Record<string, string> = {
+    DataSourceReferenceAlreadyInUse: "Another device now uses this topic. Choose a different one.",
+    DataSourceReferenceNotFound: "This topic no longer exists. Choose a different one.",
+    BrokerNotFound: "This home has no data source. Connect one in the home settings.",
+    OperationNotFound: "This operation no longer exists.",
+    OperationValidationFailed: "These values can't be saved. Check the JSON path.",
+};
 
 const normalizeId = (value?: string | string[]) => {
     const id = Array.isArray(value) ? value[0] : value;
@@ -151,6 +168,7 @@ const Details: FC = () => {
     const deviceId = normalizeId(deviceParam);
     const home = useHomes();
     const devices = useDeviceList();
+    const device = useDevice();
     const homeId = home.current?.id;
     const role: HomeRole =
         home.current?.isOwner === true
@@ -183,6 +201,7 @@ const Details: FC = () => {
     const acceptedDelete = useRef<DeleteTarget | null>(null);
     const refreshedAfterDelete = useRef(false);
     const returnedAfterDelete = useRef(false);
+    const saves = useRef(0);
     const operationReadRef = useRef<OperationRead | undefined>(undefined);
     const catalogReadRef = useRef<OperationCatalogRead | undefined>(undefined);
     const confirmationRef = useRef<DeleteTarget | null>(null);
@@ -194,12 +213,15 @@ const Details: FC = () => {
         homeLoading: home.loading,
     });
     const devicesRef = useRef(devices);
+    const deviceRef = useRef(device);
     const [operationRead, setOperationRead] = useState<OperationRead>();
     const [catalogRead, setCatalogRead] = useState<OperationCatalogRead>();
     const [loadAttempt, setLoadAttempt] = useState(0);
     const [catalogAttempt, setCatalogAttempt] = useState(0);
     const [deleteConfirmation, setDeleteConfirmation] = useState<DeleteTarget | null>(null);
     const [mutationPending, setMutationPending] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [saveFeedback, setSaveFeedback] = useState("");
     const [deleteError, setDeleteError] = useState("");
     const [deleteRetryTarget, setDeleteRetryTarget] = useState<DeleteTarget | null>(null);
     const [returnError, setReturnError] = useState("");
@@ -210,6 +232,7 @@ const Details: FC = () => {
     confirmationRef.current = deleteConfirmation;
     routeContextRef.current = { operationId, deviceId, homeId, role, homeLoading: home.loading };
     devicesRef.current = devices;
+    deviceRef.current = device;
 
     const detail = operationRead?.operationId === operationId ? operationRead : undefined;
     const currentCatalog = catalogRead?.key === currentCatalogKey ? catalogRead : undefined;
@@ -217,6 +240,11 @@ const Details: FC = () => {
         currentCatalog?.loading === false &&
         !currentCatalog.error &&
         currentCatalog.operations?.some((item) => item.id === operationId) === true;
+    // A repeated catalog read keeps the known rows, so it never closes an open draft.
+    const canEdit =
+        canManage &&
+        deviceIsCurrentHomeMember &&
+        currentCatalog?.operations?.some((item) => item.id === operationId) === true;
     const sameFocus = (generation: number) =>
         active.current && focusGeneration.current === generation;
     const sameRoute = (target: DeleteTarget) => {
@@ -257,6 +285,7 @@ const Details: FC = () => {
 
     const loadOperation = async (requestedId: string, generation: number) => {
         const previous = operationReadRef.current;
+        const savesBefore = saves.current;
         setOperationRead({
             operationId: requestedId,
             operation: previous?.operationId === requestedId ? previous.operation : undefined,
@@ -270,6 +299,11 @@ const Details: FC = () => {
                 throw new Error("Operation request failed");
             const body: unknown = await response.response.json();
             if (!isOperationDto(body, requestedId)) throw new Error("Invalid operation response");
+            // This answer may be older than a save that finished in the meantime.
+            if (saves.current !== savesBefore) {
+                setOperationRead((read) => read && { ...read, loading: false });
+                return;
+            }
             if (!sameFocus(generation) || routeContextRef.current.operationId !== requestedId)
                 return;
             setOperationRead({ operationId: requestedId, operation: body, loading: false });
@@ -475,6 +509,57 @@ const Details: FC = () => {
         if (accepted) await recoverAcceptedDelete(target, generation);
     };
 
+    const saveOperation = async (changes: OperationChanges, topic?: string) => {
+        const target = captureTarget();
+        const generation = focusGeneration.current;
+        if (!target || pending.current || acceptedDelete.current || !sameFocus(generation)) return;
+        pending.current = true;
+        setSaving(true);
+        setSaveFeedback("");
+        let feedback = SAVE_FAILED;
+        try {
+            const response = await httpClient.patch(
+                `v1/devices/operations/${encodeURIComponent(target.operationId)}`,
+                changes,
+            );
+            if (response.isSuccess) {
+                saves.current++;
+                const { name, dataPointId, ...configuration } = changes;
+                setOperationRead(
+                    (read) =>
+                        read?.operation && {
+                            ...read,
+                            operation: {
+                                ...read.operation,
+                                name: name ?? read.operation.name,
+                                topic: dataPointId && topic ? topic : read.operation.topic,
+                                configuration: {
+                                    ...read.operation.configuration,
+                                    ...configuration,
+                                },
+                            },
+                        },
+                );
+                feedback = SAVED;
+                // The save stays accepted when these reads fail.
+                void devicesRef.current.refreshDevice(target.deviceId).catch(() => {});
+                if (deviceRef.current.deviceId === target.deviceId)
+                    void deviceRef.current.refresh(false).catch(() => {});
+            } else {
+                const code = (await errorCodes(response)).find((item) => item in saveFailures);
+                feedback = code ? saveFailures[code] : requestFailure(response, SAVE_FAILED);
+            }
+        } catch {
+            // The message for a failed connection is already set.
+        } finally {
+            pending.current = false;
+            setSaving(false);
+        }
+        if (!sameRoute(target)) return;
+        setSaveFeedback(feedback);
+        if (feedback === SAVED) AccessibilityInfo.announceForAccessibility(SAVED);
+    };
+
     const openDeleteConfirmation = () => {
         const target = captureTarget();
         if (
@@ -549,6 +634,8 @@ const Details: FC = () => {
         ]),
     );
 
+    useEffect(() => setSaveFeedback(""), [operationId]);
+
     useEffect(() => {
         setDeleteConfirmation(null);
         setDeleteError("");
@@ -577,7 +664,11 @@ const Details: FC = () => {
         );
     }
 
+    // Managers wait for the catalog too, so the form does not change from text to fields.
+    const checkingAccess =
+        canReadOperationCatalog && !currentCatalog?.operations && !currentCatalog?.error;
     if (!detail || (detail.loading && !detail.operation)) return <Loading />;
+    if (detail.operation && checkingAccess) return <Loading />;
     if (!detail.operation) {
         return (
             <View style={styles.recovery}>
@@ -756,7 +847,7 @@ const Details: FC = () => {
                                 name="Delete operation"
                                 type="brand-destructive"
                                 loading={mutationPending}
-                                disabled={mutationPending || !active.current}
+                                disabled={mutationPending || saving || !active.current}
                                 onPress={openDeleteConfirmation}
                             />
                         )}
@@ -833,9 +924,22 @@ const Details: FC = () => {
                 <OperationForm
                     key={operationId}
                     deviceId={deviceId}
-                    edit
+                    mode={canEdit ? "edit" : "view"}
                     disabled={mutationPending || acceptedForCurrentRoute}
-                    onSubmit={async () => {}}
+                    pending={saving}
+                    onSubmit={saveOperation}
+                    onChange={() => setSaveFeedback("")}
+                    feedback={
+                        saveFeedback ? (
+                            <Alert
+                                icon={saveFeedback === SAVED ? Info : CircleAlert}
+                                variant={saveFeedback === SAVED ? "default" : "destructive"}
+                                accessibilityRole="alert"
+                                accessibilityLiveRegion="polite">
+                                <AlertDescription>{saveFeedback}</AlertDescription>
+                            </Alert>
+                        ) : undefined
+                    }
                     initName={operation.name}
                     initTopic={operation.topic}
                     initType={operation.type}

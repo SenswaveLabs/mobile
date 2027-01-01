@@ -161,7 +161,7 @@ test("Boolean custom values preserve false, numeric zero and text zero", async (
 
 test("read-only operation details never submit or mutate configuration", async () => {
     const form = mountForm({
-        edit: true,
+        mode: "view",
         initName: "Existing",
         initTopic: "home/existing",
         initType: "Text",
@@ -194,7 +194,7 @@ test("read-only operation configuration keeps omitted defaults and exact typed v
         falseValue: "0",
     };
     const booleanForm = mountForm({
-        edit: true,
+        mode: "view",
         initType: "Boolean",
         initConfiguration: booleanConfiguration,
     });
@@ -204,7 +204,7 @@ test("read-only operation configuration keeps omitted defaults and exact typed v
 
     const numberConfiguration = { isJson: false, min: 0, max: 10, decimalSeparator: "," };
     const numberForm = mountForm({
-        edit: true,
+        mode: "view",
         initType: "Number",
         initConfiguration: numberConfiguration,
     });
@@ -217,7 +217,7 @@ test("read-only operation configuration keeps omitted defaults and exact typed v
         ["Number", -Number.MAX_VALUE, Number.MAX_VALUE],
     ]) {
         const unlimited = mountForm({
-            edit: true,
+            mode: "view",
             initType: type,
             initConfiguration: { min, max },
         });
@@ -227,7 +227,7 @@ test("read-only operation configuration keeps omitted defaults and exact typed v
 
     const jsonConfiguration = { isJson: true, jsonNames: ["state", "value"] };
     const jsonForm = mountForm({
-        edit: true,
+        mode: "view",
         initType: "Text",
         initConfiguration: jsonConfiguration,
     });
@@ -244,7 +244,7 @@ test("read-only operation configuration keeps omitted defaults and exact typed v
         ],
     };
     const optionForm = mountForm({
-        edit: true,
+        mode: "view",
         initType: "Options",
         initConfiguration: optionConfiguration,
     });
@@ -255,7 +255,7 @@ test("read-only operation configuration keeps omitted defaults and exact typed v
     assert.equal(summaryValue(optionForm, "Text zero"), "0");
 
     for (const type of ["Text", "HexColor", "Boolean"]) {
-        const defaults = mountForm({ edit: true, initType: type, initConfiguration: {} });
+        const defaults = mountForm({ mode: "view", initType: type, initConfiguration: {} });
         assert.equal(summaryValue(defaults, "Data mapping"), "Plain text");
         assert.equal(summaryValue(defaults, "Save on user action"), "Enabled");
         assert.equal(defaults.child("JsonPathSelector"), undefined);
@@ -267,7 +267,7 @@ test("read-only operation configuration keeps omitted defaults and exact typed v
 });
 
 test("operation details children stay inside the keyboard scroll after configuration", () => {
-    const details = mountForm({ edit: true, children: { type: "DeleteSection" } });
+    const details = mountForm({ mode: "view", children: { type: "DeleteSection" } });
     const scroll = details.output();
     assert.equal(scroll.type, "KeyboardAwareScrollView");
     assert.ok(scroll.props.children.some((child) => child.type === "DeleteSection"));
@@ -611,4 +611,91 @@ test("Boolean inverse and option length boundaries preserve the submitted values
     option.value("y".repeat(127));
     option.press();
     assert.deepEqual(option.added, [{ name: "x".repeat(12), value: "y".repeat(127) }]);
+});
+
+test("edit mode sends only changed fields and keeps the type and its settings as text", async () => {
+    const sent = [];
+    const saved = {
+        mode: "edit",
+        initName: "Level",
+        initTopic: "home/level",
+        initType: "Integer",
+        initConfiguration: {
+            isJson: true,
+            jsonNames: ["state"],
+            saveOnUserAction: true,
+            min: 0,
+            max: 50,
+        },
+        onSubmit: async (...args) => sent.push(JSON.parse(JSON.stringify(args))),
+    };
+    const save = (form) => form.elements().find((node) => node.props?.name === "Save changes");
+    const last = async (form) => {
+        await form.submit();
+        return sent.at(-1)[0];
+    };
+
+    const form = mountForm(saved);
+    assert.equal(save(form).props.disabled, true);
+    await form.submit();
+    assert.deepEqual(sent, []);
+    assert.equal(form.selector("Operation type"), undefined);
+    assert.equal(form.child("NumericOperationForm"), undefined);
+    assert.match(form.text(), /These are fixed after creation\./);
+    assert.match(form.text(), /Maximum/);
+
+    form.change("Name", " Level ");
+    assert.equal(save(form).props.disabled, true, "spaces around the name are not a change");
+    form.change("Name", "Water level");
+    assert.equal(save(form).props.disabled, false);
+    assert.deepEqual(await last(form), { name: "Water level" });
+
+    const topic = mountForm(saved);
+    topic.chooseTopic("home/other");
+    await topic.submit();
+    assert.deepEqual(sent.at(-1), [{ dataPointId: "point" }, "home/other"]);
+
+    const path = mountForm(saved);
+    path.update("JsonPathSelector", "setJsonNames", ["state", "level"]);
+    assert.deepEqual(await last(path), { jsonNames: ["state", "level"] });
+
+    const text = mountForm(saved);
+    text.select("Data mapping", "Plain text");
+    text.select("Save on user action", "Disabled");
+    assert.deepEqual(await last(text), { isJson: false, saveOnUserAction: false });
+
+    const json = mountForm({ ...saved, initConfiguration: { isJson: false } });
+    json.select("Data mapping", "JSON");
+    const before = sent.length;
+    await json.submit();
+    assert.equal(sent.length, before, "JSON needs a path");
+    assert.match(json.text(), /Add 1–5 valid JSON path segments/);
+    json.update("JsonPathSelector", "setJsonNames", ["value"]);
+    assert.deepEqual(await last(json), { isJson: true, jsonNames: ["value"] });
+});
+
+test("edit mode explains an unfinished path segment and an invalid name, and locks while saving", async () => {
+    const saved = {
+        mode: "edit",
+        initName: "Level",
+        initTopic: "",
+        initType: "Text",
+        initConfiguration: { isJson: true, jsonNames: ["state"] },
+    };
+    const form = mountForm(saved);
+    form.update("JsonPathSelector", "onValidChange", false);
+    await form.submit();
+    assert.match(form.text(), /Add 1–5 valid JSON path segments/);
+    form.update("JsonPathSelector", "onValidChange", true);
+    form.change("Name", "ab");
+    await form.submit();
+    assert.equal(form.field("Name").props.error, "Use 3–64 characters.");
+    assert.deepEqual(form.writes, []);
+    form.change("Name", "Renamed");
+    await form.submit();
+    assert.deepEqual(form.writes, [{ name: "Renamed" }], "a missing topic does not block a rename");
+
+    const pending = mountForm({ ...saved, pending: true });
+    pending.change("Name", "Changed");
+    assert.equal(pending.field("Name").props.value, "Level");
 });

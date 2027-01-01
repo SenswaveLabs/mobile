@@ -1,0 +1,12 @@
+# Creates TOPIC in the topic sheet of the open operation form. TOPIC is relative to this run.
+appId: com.develite.senswave
+---
+- tapOn: "Topic, .*"
+- tapOn: "New topic"
+# The field gets the focus by itself, but text typed before that loses its first letters.
+- tapOn: "home/sensor/temperature"
+- inputText: "e2e/${MAESTRO_RUN_ID}/${TOPIC}"
+- tapOn: "Create topic"
+- extendedWaitUntil:
+    visible: "Topic, e2e/${MAESTRO_RUN_ID}/${TOPIC}"
+    timeout: 10000

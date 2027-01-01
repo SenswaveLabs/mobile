@@ -24,6 +24,13 @@ appId: com.develite.senswave
 - runFlow:
     file: ../common/create-operation.yaml
     env:
-        NAME: E2E Online
-        TOPIC: online
+        NAME: E2E Old Online
+        TOPIC: old-online
         TYPE: Boolean
+# Presence uses this operation later by its new name.
+- runFlow:
+    file: ../common/edit-operation.yaml
+    env:
+        NAME: E2E Old Online
+        NEW_NAME: E2E Online
+        TOPIC: online

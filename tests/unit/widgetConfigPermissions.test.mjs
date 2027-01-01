@@ -182,6 +182,7 @@ test("Display can view operation details without seeing deletion controls", asyn
                     AlertDialogHeader: "AlertDialogHeader",
                     AlertDialogTitle: "AlertDialogTitle",
                 },
+                "@/contexts/custom/DeviceProvider": { useDevice: () => ({ deviceId: "" }) },
                 "@/contexts/custom/DeviceListProvider": {
                     useDeviceList: () => ({
                         devices: [{ id: "device-a" }],
@@ -225,7 +226,8 @@ test("Display can view operation details without seeing deletion controls", asyn
     await new Promise((resolve) => setImmediate(resolve));
     route.render();
 
-    assert.ok(route.elements().some((node) => node.type === "OperationForm"));
+    const form = route.elements().find((node) => node.type === "OperationForm");
+    assert.equal(form.props.mode, "view");
     assert.equal(
         route
             .elements()
