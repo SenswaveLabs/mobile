@@ -191,3 +191,23 @@ test("refresh failure offers return-only recovery and no-history return keeps de
         { pathname: "/device/widget/list", params: { deviceId: "device-a" } },
     ]);
 });
+
+test("a conflict names its cause, and an unknown one keeps the general text", async () => {
+    for (const [code, text] of [
+        ["TopicUsedByAnotherDevice", /Another device now uses this topic/],
+        ["DataSourceReferenceAlreadyInUse", /Another device now uses this topic/],
+        ["OperationsLimitReached", /operation limit/],
+        ["SomethingNew", /Couldn't create the operation/],
+    ]) {
+        const route = mountRoute({
+            post: async () => ({
+                isSuccess: false,
+                statusCode: 409,
+                response: { json: async () => ({ errors: [{ code }] }) },
+            }),
+        });
+        await route.form().props.onSubmit({ name: "Light", topic: "home/light" });
+        route.render();
+        assert.match(JSON.stringify(route.form().props.feedback), text);
+    }
+});

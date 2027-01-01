@@ -1,4 +1,4 @@
-import { requestFailure } from "@/utils/requestFailure";
+import { errorCodes, requestFailure } from "@/utils/requestFailure";
 import Button from "@/components/common/Button";
 import Loading from "@/components/common/Loading";
 import OperationForm from "@/components/device/operation/OperationForm";
@@ -15,6 +15,14 @@ import { StyleSheet, View } from "react-native";
 const firstRouteValue = (value?: string | string[]) => {
     const first = Array.isArray(value) ? value[0] : value;
     return typeof first === "string" && first.trim() ? first : undefined;
+};
+
+const TOPIC_TAKEN = "Another device now uses this topic. Choose a different one.";
+const conflictMessages: Record<string, string> = {
+    TopicUsedByAnotherDevice: TOPIC_TAKEN,
+    DataSourceReferenceAlreadyInUse: TOPIC_TAKEN,
+    OperationsLimitReached:
+        "This device has reached its operation limit. Delete an operation to add another.",
 };
 
 const Add: FC = () => {
@@ -95,13 +103,17 @@ const Add: FC = () => {
                 deviceId,
             });
             if (!response.isSuccess) {
+                const codes = response.statusCode === 409 ? await errorCodes(response) : [];
+                const conflict = codes.find((code) => code in conflictMessages);
                 if (focused.current && current.current.identity === identity)
                     setFeedback({
                         identity,
-                        message: requestFailure(
-                            response,
-                            "Couldn't create the operation. Check your connection and try again.",
-                        ),
+                        message: conflict
+                            ? conflictMessages[conflict]
+                            : requestFailure(
+                                  response,
+                                  "Couldn't create the operation. Check your connection and try again.",
+                              ),
                         accepted: false,
                     });
                 return;

@@ -1,6 +1,16 @@
 import React, { ReactNode, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { StyleSheet, View, type TextInputInstance } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import {
+    AccessibilityInfo,
+    findNodeHandle,
+    StyleSheet,
+    View,
+    type TextInputInstance,
+    type ViewInstance,
+} from "react-native";
+import {
+    KeyboardAwareScrollView,
+    type KeyboardAwareScrollViewRef,
+} from "react-native-keyboard-controller";
 import BottomSheetSelect from "@/components/common/BottomSheetSelect";
 import Button from "@/components/common/Button";
 import FormSection from "@/components/common/FormSection";
@@ -12,6 +22,7 @@ import { OperationFormProvider, useOperationForm } from "@/contexts/custom/Opera
 import { keyboardOffset } from "@/styles/defaultStyles";
 import { OperationType } from "@/types/DeviceTypes";
 import { isValidJsonPathSegment } from "@/utils/jsonPath";
+import DataPointSelector from "./DataPointSelector";
 import BooleanOperationForm, {
     BoolValueType,
     defaultBoolValue,
@@ -130,7 +141,8 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
         const locked = useRef(false);
         locked.current = edit || disabled || pending;
         const nameInput = useRef<TextInputInstance>(null);
-        const topicInput = useRef<TextInputInstance>(null);
+        const topicInput = useRef<ViewInstance>(null);
+        const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
         const options = operationForm.getOptions();
         const invalidBool = (valueType: BoolValueType, value: string | boolean) =>
             valueType !== "boolean" &&
@@ -140,11 +152,7 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
             : name.trim().length < 3 || name.trim().length > 64
               ? "Use 3–64 characters."
               : "";
-        const topicError = !topic.trim()
-            ? "Topic is required."
-            : topic.length < 3 || topic.length > 256
-              ? "Use 3–256 characters."
-              : "";
+        const topicError = !topic.trim() ? "Choose a topic." : "";
         const rangeActive =
             (type === "Number" || type === "Integer") && numericTypeCheck === "check";
         const rangeError =
@@ -216,7 +224,12 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
             setSubmitted(true);
             if (!valid || (mapping === "json" && !jsonDraftValidRef.current)) {
                 if (nameError) nameInput.current?.focus();
-                else if (topicError) topicInput.current?.focus();
+                else if (topicError) {
+                    // The topic is the second field, so the top of the form shows it.
+                    scrollRef.current?.scrollTo({ y: 0, animated: true });
+                    const tag = findNodeHandle(topicInput.current);
+                    if (tag != null) AccessibilityInfo.setAccessibilityFocus(tag);
+                }
                 return;
             }
             submitLock.current = true;
@@ -356,6 +369,7 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
 
         return (
             <KeyboardAwareScrollView
+                ref={scrollRef}
                 bottomOffset={keyboardOffset}
                 keyboardShouldPersistTaps="handled"
                 style={styles.screen}
@@ -375,21 +389,15 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                         inputRef={nameInput}
                         editable={inputEditable}
                         accessibilityState={{ busy }}
-                        returnKeyType="next"
-                        onSubmitEditing={() => topicInput.current?.focus()}
-                    />
-                    <Input
-                        variant="auth"
-                        title="Topic"
-                        placeholder="example/nested/topic"
-                        value={topic}
-                        setValue={change(setTopic)}
-                        error={submitted ? topicError : ""}
-                        inputRef={topicInput}
-                        editable={inputEditable}
-                        accessibilityState={{ busy }}
                         returnKeyType="done"
-                        onSubmitEditing={submit}
+                    />
+                    <DataPointSelector
+                        deviceId={deviceId ?? ""}
+                        topic={topic}
+                        onSelected={(dataPoint) => change(setTopic)(dataPoint.topic)}
+                        error={submitted ? topicError : ""}
+                        disabled={selectionDisabled}
+                        triggerRef={topicInput}
                     />
                     <BottomSheetSelect
                         title="Operation type"

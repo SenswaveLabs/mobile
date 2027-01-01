@@ -84,6 +84,7 @@ function createLoader({ react, modules, requestIdleCallback, timers }) {
         useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }),
         AccessibilityInfo: { announceForAccessibility: () => {} },
         Keyboard: { dismiss: () => {} },
+        findNodeHandle: () => null,
     };
     // Entrance builders chain; animated values settle at once.
     const entrance = new Proxy({}, { get: (_target, _name, self) => () => self });

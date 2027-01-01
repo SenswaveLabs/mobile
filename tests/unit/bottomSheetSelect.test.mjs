@@ -37,6 +37,8 @@ function mountSelect({
     triggerRef,
     multiple,
     more,
+    value = "Required",
+    ...rest
 } = {}) {
     const animations = [];
     const options = choices ?? [
@@ -46,7 +48,7 @@ function mountSelect({
     const form = mountNativeComponent("src/components/common/BottomSheetSelect.tsx", {
         props: {
             title: "Transport security",
-            value: "Required",
+            value,
             options,
             disabled,
             onClosed,
@@ -59,6 +61,7 @@ function mountSelect({
             triggerRef,
             multiple,
             more,
+            ...rest,
         },
         requestIdleCallback: (callback) => idleCallbacks.push(callback),
         modules: {
@@ -618,4 +621,34 @@ test("disabled multiple selector blocks toggles", () => {
         option.props.onPress();
     }
     assert.deepEqual(toggled, []);
+});
+
+test("an empty value shows its placeholder in the muted color", () => {
+    const form = mountSelect({ value: "", placeholder: "Choose a topic" });
+    const field = elements(form).find(
+        (node) => node.props?.accessibilityLabel === "Transport security, Choose a topic",
+    );
+    const text = elements(form, field).find((node) => node.type === "NativeText");
+    assert.deepEqual(Array.from(text.props.children), ["Choose a topic"]);
+    assert.ok(text.props.style.some((style) => style?.color === "#615A50"));
+});
+
+test("content that handles Android Back keeps the sheet open", () => {
+    let handles = true;
+    let opened = 0;
+    const form = mountSelect({
+        onBack: () => handles,
+        onOpen: () => opened++,
+        fullHeight: true,
+        renderOptions: () => null,
+    });
+    open(form);
+    assert.equal(opened, 1);
+    modal(form).props.onRequestClose();
+    form.render();
+    assert.equal(modal(form).props.visible, true);
+    handles = false;
+    modal(form).props.onRequestClose();
+    form.render();
+    assert.equal(modal(form).props.visible, false);
 });

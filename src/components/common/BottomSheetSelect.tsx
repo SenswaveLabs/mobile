@@ -62,6 +62,13 @@ export interface BottomSheetSelectProps {
     leadingOnly?: boolean;
     /** Checkbox options: each press toggles its option and the sheet stays open. */
     multiple?: boolean;
+    /** Muted trigger text while `value` is empty. */
+    placeholder?: string;
+    onOpen?: () => void;
+    /** Returns true when the content handled Android Back, so the sheet stays open. */
+    onBack?: () => boolean;
+    /** Keeps one sheet height while `renderOptions` changes. The content owns scrolling and keyboard space. */
+    fullHeight?: boolean;
 }
 
 const focusNativeElement = (element: ViewInstance | TextInstance | null) => {
@@ -90,6 +97,10 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
     scrollable = true,
     leadingOnly = false,
     multiple = false,
+    placeholder,
+    onOpen,
+    onBack,
+    fullHeight = false,
 }) => {
     const { colors } = useTheme().current;
     const insets = useSafeAreaInsets();
@@ -127,6 +138,7 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
         progress.value = 0;
         setMoreVisible(false);
         setVisible(true);
+        onOpen?.();
     };
     const finishClose = () => {
         setVisible(false);
@@ -163,7 +175,9 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
         return true;
     };
 
-    const SheetScroll = !scrollable ? View : keyboardAware ? KeyboardAwareScrollView : ScrollView;
+    const maxSheetHeight = Math.min(height * 0.9, height - insets.top);
+    const SheetScroll =
+        !scrollable || fullHeight ? View : keyboardAware ? KeyboardAwareScrollView : ScrollView;
     const compactLeading = variant === "tile" && !!leading && (leadingOnly || triggerWidth < 96);
     const firstSelected = options.findIndex((option) => option.selected);
     const moreLabel = moreVisible ? more?.hideLabel : more?.showLabel;
@@ -263,7 +277,7 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
                     if (variant === "tile" && leading) setTriggerWidth(nativeEvent.layout.width);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={`${title}, ${value}${error ? ", invalid selection" : ""}`}
+                accessibilityLabel={`${title}, ${value || (placeholder ?? "")}${error ? ", invalid selection" : ""}`}
                 accessibilityHint={
                     error ? `${error} Opens ${title} options` : `Opens ${title} options`
                 }
@@ -294,9 +308,9 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
                             styles.value,
                             variant === "tile" && styles.tileValue,
                             variant === "tile" && !!leading && styles.tileLeadingValue,
-                            { color: colors.authForeground },
+                            { color: value ? colors.authForeground : colors.authMuted },
                         ]}>
-                        {value}
+                        {value || placeholder}
                     </Text>
                 )}
                 {variant === "tile" && leading ? (
@@ -343,7 +357,7 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
                 navigationBarTranslucent
                 accessibilityViewIsModal
                 onRequestClose={() => {
-                    close();
+                    if (!onBack?.()) close();
                 }}
                 onShow={show}
                 onDismiss={
@@ -369,7 +383,8 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
                             keyboardAware && styles.keyboardSheet,
                             {
                                 backgroundColor: colors.authFieldBackground,
-                                maxHeight: Math.min(height * 0.9, height - insets.top),
+                                maxHeight: maxSheetHeight,
+                                height: fullHeight ? maxSheetHeight : undefined,
                                 paddingBottom: insets.bottom + 24,
                             },
                             sheetStyle,
@@ -396,8 +411,12 @@ const BottomSheetSelect: FC<BottomSheetSelectProps> = ({
                             </Pressable>
                         </View>
                         <SheetScroll
-                            style={[styles.options, { maxHeight: height * 0.68 }]}
-                            {...(scrollable
+                            style={
+                                fullHeight
+                                    ? styles.fullHeightOptions
+                                    : [styles.options, { maxHeight: height * 0.68 }]
+                            }
+                            {...(scrollable && !fullHeight
                                 ? { contentContainerStyle: styles.optionsContent }
                                 : {})}
                             keyboardShouldPersistTaps="handled">
@@ -518,6 +537,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
     },
     options: { flexGrow: 0, flexShrink: 1 },
+    fullHeightOptions: { flex: 1 },
     optionsContent: { gap: 8 },
     option: {
         minHeight: 56,

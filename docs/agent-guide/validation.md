@@ -272,6 +272,8 @@ substitute for emulator screenshots or touch behavior.
 Automated suites map these required checks to implementation boundaries. `operationCreate.test.mjs`
 and `operationForm.test.mjs` run in `test:device-details` and cover route identity,
 accepted-once creation, active-field validation and typed option/path boundaries.
+`dataPoints.test.mjs` covers the topic picker: use by device, paging, search, empty and
+failed reads, topic rules and creation.
 `colorPickerField.test.mjs` covers draft confirmation, cancellation, HEX boundaries,
 pending locks and recovery. `widgetCommandSnackbar.test.mjs` covers retry/dismiss
 lifecycles; grid tests cover ownership and stale callbacks. A plan or handler assertion

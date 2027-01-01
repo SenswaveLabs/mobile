@@ -4,3 +4,18 @@ export const missingRightMessage =
 /** The text for a failed request: a 403 means that the user lacks the right, so Retry can't help. */
 export const requestFailure = (response: { statusCode: number }, fallback: string): string =>
     response.statusCode === 403 ? missingRightMessage : fallback;
+
+/** Codes from the `{ errors: [{ code }] }` body of a failed response. An unreadable body has none. */
+export const errorCodes = async (response: {
+    response?: { json(): Promise<unknown> } | null;
+}): Promise<string[]> => {
+    try {
+        const body = (await response.response?.json()) as { errors?: unknown } | null | undefined;
+        if (!Array.isArray(body?.errors)) return [];
+        return body.errors
+            .map((error: { code?: unknown } | null) => error?.code)
+            .filter((code): code is string => typeof code === "string");
+    } catch {
+        return [];
+    }
+};
