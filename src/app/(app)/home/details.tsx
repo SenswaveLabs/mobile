@@ -500,7 +500,7 @@ const DetailsPage: FC = () => {
                                           "this data source") +
                                       "” from “" +
                                       home.name +
-                                      "”? This removes its MQTT subscriptions. You can assign a data source again later."
+                                      "”? Its subscriptions are deleted, and operations in this home stop working until you link them to a topic again. Devices, history and widgets stay."
                                     : confirmAction === "removeRoom"
                                       ? `“${roomToRemove?.name ?? "This room"}” will be permanently deleted. Its devices will become unassigned. This action cannot be undone.`
                                       : home.isOwner

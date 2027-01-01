@@ -230,6 +230,7 @@ the item, and the confirmation says what that is:
 | Automation | its triggers, conditions and results are deleted |
 | Broker | it is disconnected and deleted with its subscriptions; its operations have no topic and its homes no data source |
 | Subscription | operations that used it have no topic, but keep their history and widgets |
+| Data source of a home (unlink) | its subscriptions are deleted; operations in the home have no topic, but devices, history and widgets stay |
 
 Deleting a device or an operation also disables the automations that used it. The confirmation
 names them (`reviewWarning`); when they cannot be read, it only says that this happens.
