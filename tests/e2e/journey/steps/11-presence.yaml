@@ -25,6 +25,28 @@ appId: com.develite.senswave
 - extendedWaitUntil:
     notVisible: "Reset"
     timeout: 20000
+
+# The owner gives a person of the home another access to this device, and takes it back.
+- tapOn: "Sharing"
+- extendedWaitUntil:
+    visible: "Nobody else has access to this home.*"
+    timeout: 20000
+- runScript: ../common/share-home.js
+- tapOn: "Overview"
+- tapOn: "Sharing"
+- extendedWaitUntil:
+    visible: ".*, Can control .from home."
+    timeout: 20000
+- tapOn: ".*, Can control .from home."
+- tapOn: "View only, .*"
+- extendedWaitUntil:
+    visible: ".*, View only"
+    timeout: 20000
+- tapOn: ".*, View only"
+- tapOn: "Same as home, .*"
+- extendedWaitUntil:
+    visible: ".*, Can control .from home."
+    timeout: 20000
 - tapOn: "Go back"
 - tapOn: "Go back"
 # No device reports its presence in this test.

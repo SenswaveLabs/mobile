@@ -8,6 +8,7 @@ import Button from "@/components/common/Button";
 import DeviceForm, { DeviceFormRef } from "@/components/device/DeviceForm";
 import DeviceDashboardsPane from "@/components/device/settings/DeviceDashboardsPane";
 import DevicePowerSection from "@/components/device/settings/DevicePowerSection";
+import DeviceSharingPane from "@/components/device/settings/DeviceSharingPane";
 import DeviceWidgetsPane from "@/components/device/settings/DeviceWidgetsPane";
 import SettingsTabs, {
     DeviceSettingsTab,
@@ -23,6 +24,7 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-rou
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { CircleAlert } from "lucide-react-native";
+import { useDevicePermissions } from "@/hooks/useDevicePermissions";
 
 interface DeleteTarget {
     deviceId: string;
@@ -36,7 +38,7 @@ function Details() {
         deviceId?: string | string[];
         tab?: string | string[];
     }>();
-    const [tab, setTab] = useState<DeviceSettingsTab>(() => toDeviceSettingsTab(tabParam));
+    const [selectedTab, setTab] = useState<DeviceSettingsTab>(() => toDeviceSettingsTab(tabParam));
     const requestedDeviceId = Array.isArray(deviceParam) ? deviceParam[0] : deviceParam;
     const deviceId =
         typeof requestedDeviceId === "string" && requestedDeviceId.trim()
@@ -44,7 +46,6 @@ function Details() {
             : undefined;
     const home = useHomes();
     const homeId = home.current?.id;
-    const canManage = home.current?.isOwner === true || home.current?.canManage === true;
     const formRef = useRef<DeviceFormRef>(null);
     const pending = useRef(false);
     const active = useRef(false);
@@ -56,6 +57,13 @@ function Details() {
     const [mutationPending, setMutationPending] = useState(false);
     const [loading, setLoading] = useState(true);
     const [device, setDevice] = useState<Device>();
+    // After a deletion the list no longer has the device, but its own read still has the access.
+    const permissions = useDevicePermissions(
+        deviceId,
+        device?.id === deviceId ? device?.permissions : undefined,
+    );
+    const canManage = permissions.manages;
+    const tab = selectedTab === "sharing" && !permissions.owns ? "overview" : selectedTab;
     const [loadedDeviceId, setLoadedDeviceId] = useState<string>();
     const [loadedHomeId, setLoadedHomeId] = useState<string>();
     const [failedDeviceId, setFailedDeviceId] = useState<string>();
@@ -70,10 +78,14 @@ function Details() {
     const currentHomeDevicesRef = useRef(devices.devices);
     currentHomeDevicesRef.current = devices.devices;
     const listedDevice = devices.devices.find((item) => item.id === deviceId);
+    // The list already knows that the user may not change this device.
+    const denied = !!listedDevice && !canManage;
     const hasChangesRef = useRef(hasChanges);
     hasChangesRef.current = hasChanges;
     const canManageRef = useRef(canManage);
     canManageRef.current = canManage;
+    const ownsRef = useRef(permissions.owns);
+    ownsRef.current = permissions.owns;
     const routeDeviceIdRef = useRef(deviceId);
     routeDeviceIdRef.current = deviceId;
     const homeIdRef = useRef(homeId);
@@ -111,7 +123,7 @@ function Details() {
         if (
             !deviceId ||
             !homeId ||
-            !canManageRef.current ||
+            !ownsRef.current ||
             !active.current ||
             pending.current ||
             hasChangesRef.current ||
@@ -201,7 +213,7 @@ function Details() {
                 if (!(await devices.refresh())) throw new Error("Device list refresh failed.");
                 refreshedAfterDelete.current = true;
             }
-            if (!sameFocus(generation) || !hasTarget(target) || !canManageRef.current) return;
+            if (!sameFocus(generation) || !hasTarget(target) || !ownsRef.current) return;
             if (router.canGoBack()) router.back();
             else router.replace("/");
             returnedAfterDelete.current = true;
@@ -232,7 +244,7 @@ function Details() {
             pending.current ||
             recoveryPending.current ||
             returnedAfterDelete.current ||
-            !canManageRef.current ||
+            !ownsRef.current ||
             !hasTarget(target)
         )
             return;
@@ -243,7 +255,7 @@ function Details() {
         if (
             pending.current ||
             !sameFocus(generation) ||
-            !canManageRef.current ||
+            !ownsRef.current ||
             hasChangesRef.current ||
             !isCurrentHomeMember(target) ||
             (acceptedDelete.current?.deviceId === target.deviceId &&
@@ -283,7 +295,7 @@ function Details() {
             confirmationRef.current !== target ||
             pending.current ||
             !sameFocus(focusGeneration.current) ||
-            !canManageRef.current ||
+            !ownsRef.current ||
             hasChangesRef.current ||
             !isCurrentHomeMember(target)
         )
@@ -299,7 +311,7 @@ function Details() {
             return recoverAcceptedDeleteRef.current(accepted, focusGeneration.current);
         if (
             !deleteRetryTarget ||
-            !canManageRef.current ||
+            !ownsRef.current ||
             hasChangesRef.current ||
             !isCurrentHomeMember(deleteRetryTarget)
         )
@@ -325,7 +337,7 @@ function Details() {
     useEffect(() => {
         let current = true;
         const load = async () => {
-            if (!deviceId || !homeId || home.loading || !canManageRef.current) {
+            if (!deviceId || !homeId || home.loading || denied) {
                 if (!home.loading) {
                     setDevice(undefined);
                     setLoadedDeviceId(undefined);
@@ -376,13 +388,13 @@ function Details() {
         };
         // Load when route id changes; the HTTP hook changes identity on renders.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [deviceId, loadAttempt, home.loading, homeId, canManage]);
+    }, [deviceId, loadAttempt, home.loading, homeId, denied]);
 
     useEffect(() => {
         setDeleteConfirmation(null);
         setDeleteError("");
         setDeleteRetryTarget(null);
-    }, [deviceId, homeId, canManage, loadedDeviceId, loadedHomeId]);
+    }, [deviceId, homeId, permissions.owns, loadedDeviceId, loadedHomeId]);
 
     const deleteAcceptedForCurrentDevice =
         acceptedDelete.current?.deviceId === deviceId && acceptedDelete.current?.homeId === homeId;
@@ -395,28 +407,28 @@ function Details() {
     const acceptedDeleteMatchesCurrentDevice =
         acceptedDelete.current?.deviceId === deviceId && acceptedDelete.current?.homeId === homeId;
 
+    const noPermission = (
+        <View style={styles.recovery}>
+            <Alert icon={CircleAlert} variant="destructive" accessibilityRole="alert">
+                <AlertDescription>
+                    You don't have permission to manage this device.
+                </AlertDescription>
+            </Alert>
+            <Button
+                name="Return to device"
+                type="auth"
+                loading={false}
+                onPress={() =>
+                    deviceId
+                        ? router.replace({ pathname: "/device/device", params: { deviceId } })
+                        : router.replace("/")
+                }
+            />
+        </View>
+    );
+
     if (home.loading) return <Loading />;
-    if (!canManage) {
-        return (
-            <View style={styles.recovery}>
-                <Alert icon={CircleAlert} variant="destructive" accessibilityRole="alert">
-                    <AlertDescription>
-                        You don't have permission to manage this device.
-                    </AlertDescription>
-                </Alert>
-                <Button
-                    name="Return to device"
-                    type="auth"
-                    loading={false}
-                    onPress={() =>
-                        deviceId
-                            ? router.replace({ pathname: "/device/device", params: { deviceId } })
-                            : router.replace("/")
-                    }
-                />
-            </View>
-        );
-    }
+    if (denied) return noPermission;
     if (!deviceId) {
         return (
             <View style={styles.recovery}>
@@ -490,6 +502,8 @@ function Details() {
         );
     }
 
+    if (!canManage) return noPermission;
+
     // Same header shape as the device screen: device name with a quiet status line.
     const roomName = home.current?.rooms?.find((room) => room.id === device.roomId)?.name;
     const headerSubtitle = ["Settings", roomName].filter(Boolean).join(" · ");
@@ -513,7 +527,7 @@ function Details() {
                     ),
                 }}
             />
-            <SettingsTabs value={tab} onChange={setTab} />
+            <SettingsTabs value={tab} onChange={setTab} owns={permissions.owns} />
             {tab === "widgets" && (
                 <DeviceWidgetsPane
                     deviceId={deviceId as string}
@@ -521,6 +535,7 @@ function Details() {
                     loading={home.loading}
                 />
             )}
+            {tab === "sharing" && permissions.owns && <DeviceSharingPane deviceId={deviceId} />}
             {tab === "dashboards" && (
                 <DeviceDashboardsPane
                     deviceId={deviceId as string}
@@ -582,46 +597,44 @@ function Details() {
                             disabled={mutationPending || deleteAcceptedForCurrentDevice}
                         />
                     )}
-                    <ContentSection
-                        title="Delete device"
-                        helper="Delete this device with its operations, history, widgets and dashboards."
-                        separated>
-                        {!!deleteError && (
-                            <>
-                                <Alert
-                                    icon={CircleAlert}
-                                    variant="destructive"
-                                    accessibilityRole="alert"
-                                    accessibilityLiveRegion="polite">
-                                    <AlertDescription>{deleteError}</AlertDescription>
-                                </Alert>
-                                <Button
-                                    name="Retry"
-                                    type="brand-outline"
-                                    loading={mutationPending}
-                                    disabled={
-                                        !canManage ||
-                                        mutationPending ||
-                                        hasChanges ||
-                                        (!deleteAcceptedForCurrentDevice && !deleteRetryTarget)
-                                    }
-                                    onPress={retryDelete}
-                                />
-                            </>
-                        )}
-                        <Button
-                            name="Delete device"
-                            type="brand-destructive"
-                            loading={mutationPending}
-                            disabled={
-                                !canManage ||
-                                mutationPending ||
-                                hasChanges ||
-                                deleteAcceptedForCurrentDevice
-                            }
-                            onPress={openDeleteConfirmation}
-                        />
-                    </ContentSection>
+                    {permissions.owns && (
+                        <ContentSection
+                            title="Delete device"
+                            helper="Delete this device with its operations, history, widgets and dashboards."
+                            separated>
+                            {!!deleteError && (
+                                <>
+                                    <Alert
+                                        icon={CircleAlert}
+                                        variant="destructive"
+                                        accessibilityRole="alert"
+                                        accessibilityLiveRegion="polite">
+                                        <AlertDescription>{deleteError}</AlertDescription>
+                                    </Alert>
+                                    <Button
+                                        name="Retry"
+                                        type="brand-outline"
+                                        loading={mutationPending}
+                                        disabled={
+                                            mutationPending ||
+                                            hasChanges ||
+                                            (!deleteAcceptedForCurrentDevice && !deleteRetryTarget)
+                                        }
+                                        onPress={retryDelete}
+                                    />
+                                </>
+                            )}
+                            <Button
+                                name="Delete device"
+                                type="brand-destructive"
+                                loading={mutationPending}
+                                disabled={
+                                    mutationPending || hasChanges || deleteAcceptedForCurrentDevice
+                                }
+                                onPress={openDeleteConfirmation}
+                            />
+                        </ContentSection>
+                    )}
                 </DeviceForm>
             </View>
         </View>

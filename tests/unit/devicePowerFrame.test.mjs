@@ -17,6 +17,7 @@ function mountFrame({ device = {}, action = {}, dataSource = source("Connected")
         id: "device-a",
         name: "Desk lamp",
         tile: { type: "Switch", value: true },
+        permissions: { acts: true },
         ...device,
     };
     const screen = mountNativeComponent("src/components/device/DevicePowerFrame.tsx", {
@@ -170,6 +171,12 @@ test("an on device or a missing reading shows dashboards without a power control
         assert.equal(mounted.headerActions(), 1, "the header holds settings only");
         assert.equal(mounted.header().props.subtitle, "Office");
     }
+});
+
+test("a person who may only view an off device sees its dashboards, not a dead power button", () => {
+    const mounted = mountFrame({ device: { ...off, permissions: { acts: false } } });
+    assert.equal(mounted.dashboards(), true);
+    assert.equal(mounted.turnOn(), undefined);
 });
 
 test("other tile types keep their dashboards, even with a false value", () => {

@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
+import { useDevicePermissions } from "@/hooks/useDevicePermissions";
 
 const List: FC = () => {
     const router = useRouter();
@@ -18,11 +19,12 @@ const List: FC = () => {
     const deviceId = rawDeviceId?.trim() ? rawDeviceId : device.deviceId;
     const home = useHomes();
     const { colors } = useTheme().current;
-    const canManage = home.current?.isOwner === true || home.current?.canManage === true;
+    const permissions = useDevicePermissions(deviceId);
+    const canManage = permissions.manages;
     const current = useRef({ canManage, deviceId, loading: home.loading });
     current.current = { canManage, deviceId, loading: home.loading };
 
-    if (home.loading) return <Loading />;
+    if (home.loading || permissions.loading) return <Loading />;
     return (
         <View style={[styles.screen, { backgroundColor: colors.background }]}>
             {canManage && deviceId ? (

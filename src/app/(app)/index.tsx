@@ -149,8 +149,10 @@ const Index: FC = () => {
                                             <ContentSection
                                                 title="Devices"
                                                 helper={
-                                                    canManage && devices.devices.length > 0
-                                                        ? homes.current.rooms.length > 0
+                                                    devices.devices.some(
+                                                        (device) => device.permissions?.manages,
+                                                    )
+                                                        ? canManage && homes.current?.rooms.length
                                                             ? "Hold a room or device for settings."
                                                             : "Hold a device for settings."
                                                         : undefined

@@ -47,6 +47,8 @@ import {
 import type { CalculatedWidget, PositionedWidget } from "../DashboardView";
 import DashboardSourceNotice from "../DashboardSourceNotice";
 import LayoutEditorBar from "./LayoutEditorBar";
+import { useDevicePermissions } from "@/hooks/useDevicePermissions";
+import ViewOnlyNotice from "../ViewOnlyNotice";
 
 const invalidWidget = (id: string): CalculatedWidget => ({
     id,
@@ -169,8 +171,9 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
         }, []),
     );
 
+    const { acts } = useDevicePermissions(deviceId);
     const controlsOff =
-        !canManage && !!home.current && blocksCommands(dataSourceStatus(home.current));
+        !canManage && (!acts || (!!home.current && blocksCommands(dataSourceStatus(home.current))));
 
     useEffect(() => {
         setSelectedWidgetId(undefined);
@@ -487,6 +490,7 @@ const GridDashboardView: FC<GridDashboardViewProps> = ({
                         />
                     }>
                     {header}
+                    {!canManage && !acts && <ViewOnlyNotice />}
                     {!canManage && home.current && <DashboardSourceNotice home={home.current} />}
                     {!canManage && positions.length === 0 && (
                         <Text style={[styles.helper, { color: colors.authMuted }]}>

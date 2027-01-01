@@ -326,6 +326,16 @@ another widget of the operation has the name.
 page also has `operations`, all operations of the device, so an operation without widgets keeps
 its section and its Add widget action.
 
+Every device in `GET v2/devices/display` and `GET v2/devices/{id}` has
+`permissions: { acts, manages, owns }`. `GET v1/devices/{id}/display` has none, so the device list
+keeps the ones it knows. The live update `devicePermissionsUpdate` reloads the list.
+
+The owner of the home sets the access of a person to one device. `GET v1/devices/sharings?deviceId=`
+lists every person of the home with `sharingId`, `friendEmail` and `sharingType` (`Display`, `Action`
+or `Manage`); `sharingId` is null when the access comes from the home. `PUT v1/devices/sharings`
+with `{ deviceId, sharingType, friendEmail }` sets it, and `DELETE v1/devices/sharings/{sharingId}`
+returns to the access from the home.
+
 A device in `GET v2/devices/display` that the backend cannot read has
 `error: { code: "DeviceParsingFailed", description }` and an empty tile type; otherwise `error` is
 null. Its tile shows "Can't read device" and has no control, and still opens the settings, where

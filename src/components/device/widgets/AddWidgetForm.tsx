@@ -11,6 +11,7 @@ import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import WidgetForm from "./WidgetForm";
+import { useDevicePermissions } from "@/hooks/useDevicePermissions";
 
 interface AddWidgetFormProps {
     operationId: string;
@@ -31,9 +32,9 @@ const AddWidgetForm: FC<AddWidgetFormProps> = ({ operationId, deviceId }) => {
     const accepted = useRef(false);
     const returning = useRef(false);
     const focused = useRef(false);
+    const permissions = useDevicePermissions(deviceId);
     const canManage = useRef(false);
-    canManage.current =
-        !home.loading && (home.current?.isOwner === true || home.current?.canManage === true);
+    canManage.current = !home.loading && permissions.manages;
     const deviceRef = useRef(device);
     deviceRef.current = device;
 

@@ -18,11 +18,12 @@ import FormSection from "@/components/common/FormSection";
 import Input from "@/components/common/Input";
 import JsonPathSelector from "@/components/common/JsonPathSelector";
 import { Text } from "@/components/ui/text";
+import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import { OperationFormProvider, useOperationForm } from "@/contexts/custom/OperationFormProvider";
 import { keyboardOffset } from "@/styles/defaultStyles";
 import { OperationType } from "@/types/DeviceTypes";
-import type { DataPoint } from "@/utils/dataPoints";
+import { type DataPoint, MAX_TOPIC_LENGTH, newTopicError } from "@/utils/dataPoints";
 import { isValidJsonPathSegment } from "@/utils/jsonPath";
 import DataPointSelector from "./DataPointSelector";
 import BooleanOperationForm, {
@@ -99,6 +100,9 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
     ) {
         const operationForm = useOperationForm();
         const { colors } = useTheme().current;
+        const home = useHomes().current;
+        // The topics of a home are readable only with Manage on the home, not on one device.
+        const canChooseTopic = home?.isOwner === true || home?.canManage === true;
         const [name, setName] = useState(initName ?? "");
         const [topic, setTopic] = useState(initTopic ?? "");
         const [dataPointId, setDataPointId] = useState<string>();
@@ -156,6 +160,7 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
         locked.current = mode === "view" || disabled || pending;
         const nameInput = useRef<TextInputInstance>(null);
         const topicInput = useRef<ViewInstance>(null);
+        const typedTopicInput = useRef<TextInputInstance>(null);
         const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
         const options = operationForm.getOptions();
         const invalidBool = (valueType: BoolValueType, value: string | boolean) =>
@@ -166,7 +171,14 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
             : name.trim().length < 3 || name.trim().length > 64
               ? "Use 3–64 characters."
               : "";
-        const topicError = mode === "create" && !topic.trim() ? "Choose a topic." : "";
+        const topicError =
+            mode !== "create"
+                ? ""
+                : canChooseTopic
+                  ? topic.trim()
+                      ? ""
+                      : "Choose a topic."
+                  : newTopicError(topic.trim());
         const rangeActive =
             (type === "Number" || type === "Integer") && numericTypeCheck === "check";
         const rangeError =
@@ -262,6 +274,7 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                 else if (topicError) {
                     // The topic is the second field, so the top of the form shows it.
                     scrollRef.current?.scrollTo({ y: 0, animated: true });
+                    typedTopicInput.current?.focus();
                     const tag = findNodeHandle(topicInput.current);
                     if (tag != null) AccessibilityInfo.setAccessibilityFocus(tag);
                 }
@@ -298,7 +311,13 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
             }
             if (type === "Options") configuration.options = options;
             try {
-                await onSubmit({ deviceId, name: name.trim(), topic, type, configuration });
+                await onSubmit({
+                    deviceId,
+                    name: name.trim(),
+                    topic: canChooseTopic ? topic : topic.trim(),
+                    type,
+                    configuration,
+                });
             } finally {
                 submitLock.current = false;
                 setLocalPending(false);
@@ -452,24 +471,44 @@ export const OperationFormInternal = React.forwardRef<OperationFormHandle, Opera
                         accessibilityState={{ busy }}
                         returnKeyType="done"
                     />
-                    <View style={styles.field}>
-                        <DataPointSelector
-                            deviceId={deviceId ?? ""}
-                            topic={topic}
-                            onSelected={change((dataPoint: DataPoint) => {
-                                setTopic(dataPoint.topic);
-                                setDataPointId(dataPoint.id);
-                            })}
+                    {canChooseTopic ? (
+                        <View style={styles.field}>
+                            <DataPointSelector
+                                deviceId={deviceId ?? ""}
+                                topic={topic}
+                                onSelected={change((dataPoint: DataPoint) => {
+                                    setTopic(dataPoint.topic);
+                                    setDataPointId(dataPoint.id);
+                                })}
+                                error={submitted ? topicError : ""}
+                                disabled={selectionDisabled}
+                                triggerRef={topicInput}
+                            />
+                            {mode === "edit" && !topic && (
+                                <Text style={[styles.error, { color: colors.error }]}>
+                                    This operation isn't linked to a topic, so it receives no data.
+                                </Text>
+                            )}
+                        </View>
+                    ) : mode === "edit" ? (
+                        field("Topic", topic || "Not linked to a topic")
+                    ) : (
+                        <Input
+                            variant="auth"
+                            title="Topic"
+                            placeholder="home/sensor/temperature"
+                            value={topic}
+                            setValue={change(setTopic)}
                             error={submitted ? topicError : ""}
-                            disabled={selectionDisabled}
-                            triggerRef={topicInput}
+                            inputRef={typedTopicInput}
+                            editable={!disabled}
+                            accessibilityState={{ busy }}
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            maxLength={MAX_TOPIC_LENGTH}
+                            returnKeyType="done"
                         />
-                        {mode === "edit" && !topic && (
-                            <Text style={[styles.error, { color: colors.error }]}>
-                                This operation isn't linked to a topic, so it receives no data.
-                            </Text>
-                        )}
-                    </View>
+                    )}
                     {mode === "create" && (
                         <BottomSheetSelect
                             title="Operation type"

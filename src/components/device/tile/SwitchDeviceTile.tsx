@@ -17,6 +17,8 @@ interface SwitchDeviceTileProps {
     name: string;
     action: SwitchTileAction;
     disablePress: boolean;
+    /** The user may not control the device, so the switch looks inactive. */
+    readOnly?: boolean;
     inactive?: boolean;
     layout?: DeviceLayout;
     /** Off when the tile already words the state itself, such as Enabled/Disabled. */
@@ -27,6 +29,7 @@ const SwitchDeviceTile: FC<SwitchDeviceTileProps> = ({
     name,
     action,
     disablePress,
+    readOnly = false,
     inactive = false,
     layout = "grid",
     showValue = true,
@@ -75,7 +78,7 @@ const SwitchDeviceTile: FC<SwitchDeviceTileProps> = ({
                             disabled={disablePress || action.pending}
                             trackColors={{ on: colors.authPrimary, off: colors.authBorder }}
                             thumbColor={isOn ? colors.authOnPrimary : colors.authFieldBackground}
-                            style={{ width: 52, height: 32 }}
+                            style={{ width: 52, height: 32, opacity: readOnly ? 0.5 : 1 }}
                         />
                     </>
                 )}

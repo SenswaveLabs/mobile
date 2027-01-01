@@ -6,7 +6,6 @@ import OperationTile from "@/components/device/operation/OperationTile";
 import WidgetListTile from "@/components/device/widgets/WidgetListTile";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
-import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
 import type { OperationGroup, OperationGroupListDto, WidgetListDto } from "@/types/DeviceTypes";
@@ -14,6 +13,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { CircleAlert } from "lucide-react-native";
 import React, { FC, useCallback, useRef, useState } from "react";
 import { Pressable, RefreshControl, SectionList, StyleSheet, View } from "react-native";
+import { useDevicePermissions } from "@/hooks/useDevicePermissions";
 
 const EmptyWidget: WidgetListDto = {
     id: "",
@@ -85,15 +85,14 @@ const WidgetList: FC<WidgetListProps> = ({
 }) => {
     const httpClient = useHttpClient();
     const device = useDevice();
-    const home = useHomes();
     const router = useRouter();
     const { colors } = useTheme().current;
-    const canManage = home.current?.isOwner === true || home.current?.canManage === true;
-    const canManageRef = useRef(canManage);
-    canManageRef.current = canManage;
     const disabledRef = useRef(disabled);
     disabledRef.current = disabled;
     const deviceId = explicitDeviceId || device.deviceId;
+    const canManage = useDevicePermissions(deviceId).manages;
+    const canManageRef = useRef(canManage);
+    canManageRef.current = canManage;
     const deviceIdRef = useRef(deviceId);
     deviceIdRef.current = deviceId;
     const requestRef = useRef(0);

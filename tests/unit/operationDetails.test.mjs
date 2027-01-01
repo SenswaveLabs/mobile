@@ -38,6 +38,7 @@ const device = (id = "device-a", value = false) => ({
     icon: "opaque-device-key",
     roomId: "room-a",
     tile: { type: "Default", value },
+    permissions: { acts: true, manages: true, owns: true },
     display: {},
     createdAtUtc: "",
     updatedAtUtc: "",

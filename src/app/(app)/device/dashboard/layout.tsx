@@ -10,6 +10,7 @@ import ResourceHeader from "@/components/headers/ResourceHeader";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
+import { useDevicePermissions } from "@/hooks/useDevicePermissions";
 
 const firstRouteValue = (value?: string | string[]) => {
     const first = Array.isArray(value) ? value[0] : value;
@@ -28,7 +29,8 @@ const DashboardLayout: FC = () => {
     const home = useHomes();
     const router = useRouter();
     const { colors } = useTheme().current;
-    const canManage = home.current?.isOwner === true || home.current?.canManage === true;
+    const permissions = useDevicePermissions(deviceId);
+    const canManage = permissions.manages;
 
     useEffect(() => {
         if (deviceId) device.setDeviceId(deviceId);
@@ -41,7 +43,7 @@ const DashboardLayout: FC = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [listed, dashboardId]);
 
-    if (home.loading) return <Loading />;
+    if (home.loading || permissions.loading) return <Loading />;
     if (!deviceId || !dashboardId || !canManage)
         return (
             <View style={styles.recovery}>

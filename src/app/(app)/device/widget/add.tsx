@@ -10,6 +10,7 @@ import { WidgetDetailsProvider } from "@/contexts/custom/WidgetDetailsProvider";
 import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useTheme } from "@/contexts/ThemeProvider";
+import { useDevicePermissions } from "@/hooks/useDevicePermissions";
 
 const Add: FC = () => {
     const params = useLocalSearchParams<{
@@ -26,9 +27,10 @@ const Add: FC = () => {
     const home = useHomes();
     const router = useRouter();
     const { colors } = useTheme().current;
-    const canManage = home.current?.isOwner === true || home.current?.canManage === true;
+    const permissions = useDevicePermissions(deviceId);
+    const canManage = permissions.manages;
 
-    if (home.loading) return <Loading />;
+    if (home.loading || permissions.loading) return <Loading />;
     return (
         <View style={[styles.screen, { backgroundColor: colors.background }]}>
             {canManage && operationId ? (

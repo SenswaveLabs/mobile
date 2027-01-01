@@ -22,6 +22,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { CircleAlert } from "lucide-react-native";
 import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { useDevicePermissions } from "@/hooks/useDevicePermissions";
 
 const firstRouteValue = (value?: string | string[]) => {
     const first = Array.isArray(value) ? value[0] : value;
@@ -82,8 +83,8 @@ const PlaceWidget: FC = () => {
         placementColumnSpan,
     ]);
     const resourceRef = useRef(resourceKey);
-    const canManage =
-        !home.loading && (home.current?.isOwner === true || home.current?.canManage === true);
+    const permissions = useDevicePermissions(deviceId);
+    const canManage = !home.loading && permissions.manages;
     const canManageRef = useRef(canManage);
     const deviceRef = useRef(device);
     const focusedRef = useRef(false);
@@ -342,7 +343,7 @@ const PlaceWidget: FC = () => {
         </View>
     );
 
-    if (home.loading) return <Loading />;
+    if (home.loading || permissions.loading) return <Loading />;
     if (!canManage) return screenMessage("You don't have permission to manage this device.");
     if (routeUnavailable)
         return screenMessage(

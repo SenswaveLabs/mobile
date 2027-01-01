@@ -36,7 +36,8 @@ const DeviceTile: FC<DeviceTileProps> = ({
     const list = layout === "list";
     const horizontal = list && width >= 360 && fontScale < 1.25 && device.tile.type !== "Slider";
     const roomName = home?.rooms.find((room) => room.id === device.roomId)?.name;
-    const canManage = home?.isOwner || home?.canManage;
+    const canManage = device.permissions?.manages === true;
+    const readOnly = device.permissions?.acts !== true;
     const hasControl = ["Switch", "Slider", "Options"].includes(device.tile.type);
     const hasPresence = device.presence?.type === "BooleanOperation";
     const unreadable = isUnreadableDevice(device);
@@ -47,6 +48,7 @@ const DeviceTile: FC<DeviceTileProps> = ({
         name: device.name,
         tile: device.tile,
         disabled: disablePress || !hasControl,
+        readOnly,
         inactive,
     });
     const [displayStale, setDisplayStale] = useState(false);
@@ -214,7 +216,8 @@ const DeviceTile: FC<DeviceTileProps> = ({
                         <SwitchDeviceTile
                             name={device.name}
                             action={action}
-                            disablePress={disablePress}
+                            disablePress={disablePress || readOnly}
+                            readOnly={readOnly}
                             inactive={inactive}
                             layout={horizontal ? "list" : "grid"}
                         />
@@ -225,7 +228,7 @@ const DeviceTile: FC<DeviceTileProps> = ({
                             name={device.name}
                             tile={device.tile}
                             action={action}
-                            disablePress={disablePress}
+                            disablePress={disablePress || readOnly}
                             inactive={inactive}
                         />
                     )}

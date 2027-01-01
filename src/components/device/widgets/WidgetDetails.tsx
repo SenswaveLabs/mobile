@@ -25,6 +25,7 @@ import { useDevice } from "@/contexts/custom/DeviceProvider";
 import { useHomes } from "@/contexts/domain/HomeProvider";
 import { useHttpClient } from "@/contexts/HttpClientProvider";
 import WidgetForm from "./WidgetForm";
+import { useDevicePermissions } from "@/hooks/useDevicePermissions";
 
 const SAVED = "Widget saved.";
 const SAVE_FAILED = "Couldn't save this widget. Check your connection and try again.";
@@ -52,9 +53,9 @@ const WidgetDetails: FC<WidgetDetailsProps> = ({ widgetId, deviceId }) => {
     const accepted = useRef(false);
     const returning = useRef(false);
     const focused = useRef(false);
+    const permissions = useDevicePermissions(deviceId ?? details.widget?.deviceId);
     const canManage = useRef(false);
-    canManage.current =
-        !home.loading && (home.current?.isOwner === true || home.current?.canManage === true);
+    canManage.current = !home.loading && permissions.manages;
     const widgetRef = useRef(details.widget);
     widgetRef.current = details.widget;
     const deviceRef = useRef(device);

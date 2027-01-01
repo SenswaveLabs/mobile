@@ -12,7 +12,10 @@ interface DeviceTileActionProps {
     deviceId: string;
     name?: string;
     tile: Device["tile"];
+    /** Stops commands and live values. */
     disabled: boolean;
+    /** Stops commands only, because the user may not control the device. */
+    readOnly?: boolean;
     inactive?: boolean;
 }
 
@@ -27,6 +30,7 @@ export const useDeviceTileAction = ({
     name = "Device",
     tile,
     disabled,
+    readOnly = false,
     inactive = false,
 }: DeviceTileActionProps) => {
     const homeId = useHomes().current?.id;
@@ -62,7 +66,7 @@ export const useDeviceTileAction = ({
     const currentIdentity = useRef(identity);
     currentIdentity.current = identity;
     const canSend = useRef(false);
-    canSend.current = !disabled && !inactive && Boolean(deviceId);
+    canSend.current = !disabled && !readOnly && !inactive && Boolean(deviceId);
 
     useEffect(() => {
         setReported(tile.value);

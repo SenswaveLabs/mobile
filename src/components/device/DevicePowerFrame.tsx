@@ -262,7 +262,8 @@ const DevicePowerFrame: FC<DevicePowerFrameProps> = ({
     children,
     ...header
 }) =>
-    device?.tile?.type === "Switch" ? (
+    // A person who may only view the device gets its dashboards at once.
+    device?.tile?.type === "Switch" && device.permissions?.acts ? (
         <SwitchDeviceFrame
             key={device.id}
             device={device}

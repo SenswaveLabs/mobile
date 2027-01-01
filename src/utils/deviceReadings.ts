@@ -1,5 +1,5 @@
 import type { Device } from "@/contexts/custom/DeviceListProvider";
-import type { OperationType } from "@/types/DeviceTypes";
+import type { DevicePermissions, OperationType } from "@/types/DeviceTypes";
 
 export interface DeviceReading {
     operationId?: string;
@@ -14,6 +14,12 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const isOptionalString = (value: unknown) =>
     value === undefined || value === null || typeof value === "string";
+
+export const isDevicePermissions = (value: unknown): value is DevicePermissions =>
+    isRecord(value) &&
+    typeof value.acts === "boolean" &&
+    typeof value.manages === "boolean" &&
+    typeof value.owns === "boolean";
 
 const isDeviceConfiguration = (value: unknown) => {
     if (value === undefined || value === null) return true;

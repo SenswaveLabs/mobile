@@ -1085,7 +1085,10 @@ test("switch widget grows with its tile and keeps the standard size in small cel
                 modules: commonModules,
             },
         );
-        return findElement(component, (node) => node.type === "Switch").props.style;
+        const { opacity, ...rest } = findElement(component, (node) => node.type === "Switch").props
+            .style;
+        assert.equal(opacity, 1);
+        return rest;
     };
     const standard = { width: 40, height: 24, padding: 3 };
     for (const size of [undefined, { width: 66, height: 58 }, { width: 86, height: 104 }])

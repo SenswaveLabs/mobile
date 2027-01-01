@@ -17,6 +17,7 @@ const device = (id = "device-1", value = false) => ({
     icon: "opaque-device-key",
     roomId: "room-1",
     tile: { type: "Switch", value },
+    permissions: { acts: true, manages: true, owns: true },
     presence: { type: "BooleanOperation", value: true },
     display: true,
     createdAtUtc: "",
@@ -508,10 +509,11 @@ test("device reads reject malformed consumed shapes and preserve valid historica
         },
         presence: null,
     };
-    refreshed = responseBody(historical);
+    // A live read of one device has no permissions, so the list keeps the ones it has.
+    refreshed = responseBody({ ...historical, permissions: undefined });
     assert.equal(await mounted.value().refreshDevice("device-1"), true);
     mounted.component.render();
-    assert.deepEqual(mounted.value().devices[0], historical);
+    assert.deepEqual(JSON.parse(JSON.stringify(mounted.value().devices[0])), historical);
 });
 
 test("late per-device refresh returns false after the current home changes", async () => {
@@ -607,7 +609,13 @@ test("compact device tiles preserve navigation, permissions, exact icons and sep
     for (const kind of ["Default", "Display", "Switch", "Slider", "Options"]) {
         for (const manager of [true, false]) {
             const navigation = [];
-            const props = { device: { ...device(), tile: { type: kind, value: true } } };
+            const props = {
+                device: {
+                    ...device(),
+                    tile: { type: kind, value: true },
+                    permissions: { acts: manager, manages: manager, owns: false },
+                },
+            };
             const component = mountNativeComponent("src/components/device/tile/DeviceTile.tsx", {
                 props,
                 modules: {
@@ -670,6 +678,10 @@ test("compact device tiles preserve navigation, permissions, exact icons and sep
                     .some((node) => ["SwitchDeviceTile", "ControlDeviceTile"].includes(node.type)),
                 false,
             );
+            const control = component
+                .elements()
+                .find((node) => ["SwitchDeviceTile", "ControlDeviceTile"].includes(node.type));
+            if (control) assert.equal(control.props.disablePress, !manager, "acts decides");
             assert.ok(component.text().includes("Living room"));
             assert.equal(component.text().includes("Open dashboard"), false);
             assert.equal(component.text().includes("Active"), false);

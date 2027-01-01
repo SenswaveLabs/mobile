@@ -110,6 +110,8 @@ function loadEnv() {
             "E2E_BROKER_PORT",
             "E2E_BROKER_USERNAME",
             "E2E_BROKER_PASSWORD",
+            "E2E_FRIEND_EMAIL",
+            "E2E_FRIEND_PASSWORD",
         );
     }
     const missing = required.filter((name) => !merged[name]);
@@ -203,6 +205,10 @@ function runMaestro() {
             MAESTRO_BROKER_TLS: env.E2E_BROKER_TLS,
             MAESTRO_BROKER_USERNAME: env.E2E_BROKER_USERNAME,
             MAESTRO_BROKER_PASSWORD: env.E2E_BROKER_PASSWORD,
+            MAESTRO_FRIEND_EMAIL: env.E2E_FRIEND_EMAIL,
+            MAESTRO_FRIEND_PASSWORD: env.E2E_FRIEND_PASSWORD,
+            // Scripts run on this computer, not on the device.
+            MAESTRO_API: new URL("/api/", backend).href,
             MAESTRO_RUN_ID: randomBytes(4).toString("hex"),
         },
     });

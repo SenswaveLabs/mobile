@@ -104,7 +104,7 @@ const SwitchWidget: FC<SwitchWidgetProps> = ({ size, widget, disabled, pending, 
                         onPress={() => void handleToggle()}
                         orientation="horizontal"
                         disabled={isDisabled}
-                        style={control}
+                        style={{ ...control, opacity: disabled ? 0.5 : 1 }}
                         trackColors={{ on: colors.authPrimary, off: colors.authBorder }}
                         thumbColor={isChecked ? colors.authOnPrimary : colors.authFieldBackground}
                     />

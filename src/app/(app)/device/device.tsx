@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { CircleAlert } from "lucide-react-native";
 import React, { FC, ReactNode, useEffect, useRef, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { useDevicePermissions } from "@/hooks/useDevicePermissions";
 
 const firstRouteValue = (value?: string | string[]) => {
     const first = Array.isArray(value) ? value[0] : value;
@@ -30,7 +31,8 @@ const Device: FC = () => {
     const { colors } = useTheme().current;
     const [refreshing, setRefreshing] = useState(false);
     const [tabsHeight, setTabsHeight] = useState(0);
-    const canManage = home.current?.isOwner === true || home.current?.canManage === true;
+    const permissions = useDevicePermissions(deviceId);
+    const canManage = permissions.manages;
     const canManageRef = useRef(canManage);
     canManageRef.current = canManage;
 
