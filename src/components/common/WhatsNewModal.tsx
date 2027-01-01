@@ -13,6 +13,12 @@ type ChangeEntry = {
 
 const CHANGES: ChangeEntry[] = [
     {
+        icon: "sparkles-outline",
+        title: "New Design",
+        description:
+            "The whole app has a new look and a new icon, with clearer screens, forms and messages in light and dark theme.",
+    },
+    {
         icon: "flash-outline",
         title: "Automation Triggers",
         description:
