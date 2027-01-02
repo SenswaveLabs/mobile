@@ -12,3 +12,11 @@ appId: com.develite.senswave
         text: "E2E Widget"
         checked: true
     timeout: 20000
+- tapOn: "E2E Second dashboard with a very long name"
+- extendedWaitUntil:
+    visible: "No widgets on this dashboard yet."
+    timeout: 20000
+- tapOn: "E2E Dashboard"
+- extendedWaitUntil:
+    visible: "E2E Widget"
+    timeout: 20000

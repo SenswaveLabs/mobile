@@ -76,9 +76,9 @@ order in one session, because each needs the data of the steps before it:
 | `04-assign-broker` | links the data source to the home |
 | `05-device` | creates a device in the room |
 | `06-operations` | creates Boolean, Integer and Number operations, each with a new topic from the topic sheet; gives one of them another name, topic and a JSON path |
-| `07-dashboard` | creates a dashboard |
+| `07-dashboard` | creates two dashboards, one with a long name |
 | `08-widget` | shows and hides the unavailable widget types, creates a switch widget and places it on the dashboard, adds a unit to a display widget and renames the placed widget |
-| `09-widget-command` | turns the widget on |
+| `09-widget-command` | turns the widget on, then switches between the dashboards |
 | `10-tile` | sets a switch tile, which shows the new value on the home screen |
 | `11-presence` | sets presence; the device shows as inactive because nothing reports it; shares the home with a second account through the API, then sets and removes its access to the device |
 | `12-automations` | creates Options, Text, Hex color and limited Integer operations, then an automation through the Overview, Triggers, Conditions and Results steps with a condition and a result of each value type; checks the validation messages and the saved values, adds a second trigger and removes the first, adds a result to the saved automation, deletes an operation that it uses, checks that it needs a review, and deletes it |
