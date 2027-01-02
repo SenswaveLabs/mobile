@@ -37,7 +37,7 @@ body:
     attributes:
       label: App version
       description: Shown in your profile in the app, next to "App version". For a build from source, give the commit.
-      placeholder: 1.1.0
+      placeholder: 1.2.0
     validations:
       required: true
   - type: input

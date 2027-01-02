@@ -36,7 +36,7 @@ They need no `.env`, backend or emulator.
 | `pnpm test` | every `tests/unit/*.test.mjs` suite |
 | `pnpm test:poc` | auth, consents, email confirmation, legal pages, profile and theme; required before a commit |
 | `pnpm test:homes` | homes, rooms, sharing and location |
-| `pnpm test:dashboard` | home dashboard and device tiles |
+| `pnpm test:dashboard` | home dashboard, device tiles and What's New |
 | `pnpm test:device-details` | devices, dashboards, widgets and operations |
 | `pnpm test:data-sources` | data sources and brokers |
 | `pnpm test:automations` | automations |

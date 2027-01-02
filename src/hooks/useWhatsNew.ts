@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 
 // Bump this string manually with each release that has new content
-export const WHATS_NEW_VERSION = "1.1.0";
+export const WHATS_NEW_VERSION = "1.2.0";
 
 const STORAGE_KEY = "whats_new_seen_version";
 

@@ -109,7 +109,7 @@ The app needs a running [Senswave backend](https://github.com/SenswaveLabs/Backe
 Without it you see only "Senswave is under maintenance". Start one with its
 [Docker instructions](https://github.com/SenswaveLabs/Backend/blob/main/docker/README.md),
 then open `http://localhost:<port>/api/version` in a browser. It should show a version
-such as `{"version":"1.0.0"}`.
+such as `{"version":"1.2.0"}`.
 
 ### The `.env` file
 
@@ -118,7 +118,7 @@ such as `{"version":"1.0.0"}`.
 | `EXPO_PUBLIC_ENVIRONMENT` | Keep `Development` |
 | `EXPO_PUBLIC_SENSWAVE__API__URL` | Backend address as the phone sees it, see below |
 | `EXPO_PUBLIC_API_GOOGLE_CLIENT_ID` | Any text. Google sign-in works only with a real OAuth client ID |
-| `EXPO_PUBLIC_MINIMAL_API_VERSION` | Keep `1.0.0`. Its major and minor numbers must match the backend version |
+| `EXPO_PUBLIC_MINIMAL_API_VERSION` | Keep `1.2.0`. Its major and minor numbers must match the backend version |
 | `EXPO_PUBLIC_CONTACT_EMAIL` | Keep the default |
 | `E2E_*` | Account and MQTT broker for the [end-to-end tests](#6-run-the-end-to-end-tests) |
 
