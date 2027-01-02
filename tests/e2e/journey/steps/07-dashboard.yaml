@@ -11,3 +11,15 @@ appId: com.develite.senswave
 - extendedWaitUntil:
     visible: "Edit layout of E2E Dashboard"
     timeout: 20000
+
+# A second dashboard with a name that is too long for its tab.
+- tapOn: "Add dashboard"
+- tapOn: "Name"
+- inputText: "E2E Second dashboard with a very long name"
+- tapOn: "Choose a name, icon and grid size.*"
+- tapOn:
+    text: "Create dashboard"
+    below: "Columns"
+- extendedWaitUntil:
+    visible: "Edit layout of E2E Second dashboard with a very long name"
+    timeout: 20000
