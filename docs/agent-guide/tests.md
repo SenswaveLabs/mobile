@@ -13,7 +13,7 @@ New to the project? Follow the [setup guide](../setup.md) first. CI runs only th
 | Tool | Version | Needed for | Source of truth |
 |------|---------|------------|-----------------|
 | Node.js | 26.15.1 | all tests | `.nvmrc` |
-| pnpm | 12.8.1 | all tests | `packageManager` in `package.json` |
+| pnpm | 12.10.1 | all tests | `packageManager` in `package.json` |
 | Java | 17 | Android build, Maestro | this guide and CI |
 | Maestro CLI | 2.13.0 | end-to-end | this guide |
 | Android emulator | API 36, x86_64 | end-to-end | this guide |

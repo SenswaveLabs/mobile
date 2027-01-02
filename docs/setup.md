@@ -22,7 +22,7 @@ Commands are for PowerShell and run from the repository root unless stated other
 | Git | any recent | <https://git-scm.com> |
 | nvm (Node version manager) | any recent | Windows: [nvm-windows](https://github.com/coreybutler/nvm-windows), macOS/Linux: [nvm](https://github.com/nvm-sh/nvm) |
 | Node.js | 26.15.1 | `nvm install 26.15.1` |
-| pnpm | 12.8.1 | `npm install -g pnpm@12.8.1` |
+| pnpm | 12.10.1 | `npm install -g pnpm@12.10.1` |
 | JDK | 17 | [Eclipse Temurin](https://adoptium.net/temurin/releases/?version=17) |
 | Android Studio | any recent | <https://developer.android.com/studio> |
 | Maestro | 2.13.0 | only for end-to-end tests, see [step 6](#6-run-the-end-to-end-tests) |
@@ -32,7 +32,7 @@ Install Node.js, then pnpm:
 ```powershell
 nvm install 26.15.1
 nvm use 26.15.1
-npm install -g pnpm@12.8.1
+npm install -g pnpm@12.10.1
 ```
 
 In Android Studio, open **SDK Manager** and install the items below. Select **Show Package
@@ -83,7 +83,7 @@ Check the result in a new terminal:
 
 ```powershell
 node -v         # v26.15.1
-pnpm -v         # 12.8.1
+pnpm -v         # 12.10.1
 java -version   # 17
 adb version
 ```
